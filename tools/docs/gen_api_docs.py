@@ -93,6 +93,11 @@ def cell(text: str | None) -> str:
     return escape_prose(" ".join(text.split())).replace("|", "\\|")
 
 
+def shown(annotation: object) -> object:
+    """Hide stubgen's ``Incomplete`` placeholder, which the merged ``.pyi`` stubs carry."""
+    return None if annotation is None or str(annotation) == "Incomplete" else annotation
+
+
 def code_cell(text: object) -> str:
     """Render an annotation or default value as inline code in a table cell."""
     value = "" if text is None else str(text)
@@ -140,10 +145,10 @@ def format_parameters(parameters: griffe.Parameters, *, drop_self: bool) -> list
             rendered.append("*")
         seen_kw_only = seen_kw_only or kind in {griffe.ParameterKind.keyword_only, griffe.ParameterKind.var_positional}
         name = {griffe.ParameterKind.var_positional: "*", griffe.ParameterKind.var_keyword: "**"}.get(kind, "") + parameter.name
-        if parameter.annotation is not None:
+        if shown(parameter.annotation) is not None:
             name += f": {parameter.annotation}"
         if parameter.default is not None:
-            name += f" = {parameter.default}" if parameter.annotation is not None else f"={parameter.default}"
+            name += f" = {parameter.default}" if shown(parameter.annotation) is not None else f"={parameter.default}"
         rendered.append(name)
     return rendered
 
@@ -152,7 +157,7 @@ def signature(obj: griffe.Object) -> str | None:
     """Render a Python signature block, or ``None`` for modules."""
     if isinstance(obj, griffe.Function):
         params = format_parameters(obj.parameters, drop_self=False)
-        returns = f" -> {obj.returns}" if obj.returns is not None else ""
+        returns = f" -> {obj.returns}" if shown(obj.returns) is not None else ""
         head = f"{'async ' if 'async' in obj.labels else ''}def {obj.name}"
     elif isinstance(obj, griffe.Class):
         init = obj.members.get("__init__")
@@ -160,7 +165,7 @@ def signature(obj: griffe.Object) -> str | None:
         returns = ""
         head = f"class {obj.name}"
     elif isinstance(obj, griffe.Attribute):
-        annotation = f": {obj.annotation}" if obj.annotation is not None else ""
+        annotation = f": {obj.annotation}" if shown(obj.annotation) is not None else ""
         value = f" = {obj.value}" if obj.value is not None else ""
         line = f"{obj.name}{annotation}{value}"
         return f"```python\n{line if len(line) <= SIGNATURE_WIDTH * 2 else line[: SIGNATURE_WIDTH * 2] + ' ...'}\n```"
@@ -179,18 +184,18 @@ def render_section(section: griffe.DocstringSection) -> Iterator[str]:
     if kind is griffe.DocstringSectionKind.text:
         yield escape_prose(section.value)
     elif kind is griffe.DocstringSectionKind.parameters:
-        rows = "\n".join(f"| `{p.name}` | {code_cell(p.annotation)} | {cell(p.description)} | {code_cell(p.value) or '*required*'} |" for p in section.value)
+        rows = "\n".join(f"| `{p.name}` | {code_cell(shown(p.annotation))} | {cell(p.description)} | {code_cell(p.value) or '*required*'} |" for p in section.value)
         yield f"**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n{rows}"
     elif kind in {griffe.DocstringSectionKind.returns, griffe.DocstringSectionKind.yields}:
         title = "Returns" if kind is griffe.DocstringSectionKind.returns else "Yields"
-        rows = "\n".join(f"| {code_cell(r.annotation)} | {cell(r.description)} |" for r in section.value)
+        rows = "\n".join(f"| {code_cell(shown(r.annotation))} | {cell(r.description)} |" for r in section.value)
         yield f"**{title}:**\n\n| Type | Description |\n| --- | --- |\n{rows}"
     elif kind is griffe.DocstringSectionKind.raises:
-        rows = "\n".join(f"| {code_cell(r.annotation)} | {cell(r.description)} |" for r in section.value)
+        rows = "\n".join(f"| {code_cell(shown(r.annotation))} | {cell(r.description)} |" for r in section.value)
         yield f"**Raises:**\n\n| Type | Description |\n| --- | --- |\n{rows}"
     elif kind in {griffe.DocstringSectionKind.attributes, griffe.DocstringSectionKind.other_parameters}:
         title = "Attributes" if kind is griffe.DocstringSectionKind.attributes else "Other Parameters"
-        rows = "\n".join(f"| `{a.name}` | {code_cell(a.annotation)} | {cell(a.description)} |" for a in section.value)
+        rows = "\n".join(f"| `{a.name}` | {code_cell(shown(a.annotation))} | {cell(a.description)} |" for a in section.value)
         yield f"**{title}:**\n\n| Name | Type | Description |\n| --- | --- | --- |\n{rows}"
     elif kind is griffe.DocstringSectionKind.examples:
         yield "**Examples:**"
