@@ -58,9 +58,9 @@ class RDEFormatFileCopier(Processor):
     """Specialized copier for RDEFormat mode."""
 ```
 
-#### Methods
+#### Methods {#methods_1}
 
-##### process
+##### process {#process_1}
 
 Execute RDEFormat-specific file copying operations.
 
@@ -97,9 +97,9 @@ class SmartTableFileCopier(Processor):
     """Specialized copier for SmartTable mode."""
 ```
 
-#### Methods
+#### Methods {#methods_2}
 
-##### process
+##### process {#process_2}
 
 Execute SmartTable-specific file copying operations.
 

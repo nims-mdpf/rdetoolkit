@@ -183,7 +183,7 @@ rdetoolkit validate all --quiet
 
 ---
 
-## Output Formats
+## Output Formats {#output-formats_1}
 
 ### Text Output (Default)
 

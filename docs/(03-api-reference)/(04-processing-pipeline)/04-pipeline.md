@@ -97,7 +97,7 @@ Initialize an empty pipeline.
 pipeline = Pipeline()
 ```
 
-#### Methods
+#### Methods {#methods_1}
 
 ##### add
 

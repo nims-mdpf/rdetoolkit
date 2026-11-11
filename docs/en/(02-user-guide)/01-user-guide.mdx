@@ -14,20 +14,20 @@ This section explains detailed usage methods and advanced features of RDEToolKit
 ### Basic Concepts
 
 - [What is Structuring Processing](/user-guide/structured-processing) - Core concepts and processing flow of RDEToolKit
-- [Processing Modes](/user-guide/config#processing-modes) - Characteristics and usage of four processing modes
+- [Processing Modes](/user-guide/config#3-processing-mode-specific-settings) - Characteristics and usage of four processing modes
 - [Directory Structure](/user-guide/structured-processing#directory-structure) - Standard file organization of RDE projects
-- [Structuring Processing Development Guide (Overview)](/usage/structured_process/development_guide#development-process-for-rde-structured-processing) - Practical development process and learning flow
+- [Structuring Processing Development Guide (Overview)](/usage/structured_process/development_guide#rde-structuring-processing-development-process) - Practical development process and learning flow
 
 ### Configuration and Customization
 
 - [Configuration File](/user-guide/config) - Behavior control using rdeconfig.yaml and pyproject.toml
-- [Magic Variables](/user-guide/config#magic-variables) - Dynamic metadata replacement functionality
+- [Magic Variables](/usage/config/magic_variable) - Dynamic metadata replacement functionality
 - [gen-config CLI](/usage/cli#gen-config-generate-rdeconfigyaml-templates) - Generate rdeconfig.yaml using ready-made templates or interactive prompts
 
 ### Template Files
 
 - [Template File Guide](/usage/metadata_definition_file) - Roles and structure of `invoice.schema.json`, `invoice.json`, `metadata-def.json`, and `metadata.json`
-- [init CLI](/usage/cli#init-create-a-startup-project) - Automatically scaffold key templates and directory layout
+- [init CLI](/usage/cli#init-create-startup-project) - Automatically scaffold key templates and directory layout
 - Repository samples: `templates/tasksupport/invoice.schema.json`, `templates/tasksupport/metadata-def.json`
 
 ### Practical Usage
@@ -43,7 +43,7 @@ This section explains detailed usage methods and advanced features of RDEToolKit
 ## Usage Flow
 
 1. **Concept Understanding**: Grasp the big picture via [What is Structuring Processing](/user-guide/structured-processing) and the [Structuring Processing Development Guide](/usage/structured_process/development_guide)
-2. **Template Preparation**: Use the [init CLI](/usage/cli#init-create-a-startup-project) and [gen-config CLI](/usage/cli#gen-config-generate-rdeconfigyaml-templates) to generate initial files
+2. **Template Preparation**: Use the [init CLI](/usage/cli#init-create-startup-project) and [gen-config CLI](/usage/cli#gen-config-generate-rdeconfigyaml-templates) to generate initial files
 3. **Environment Configuration**: Refine `rdeconfig.yaml` and invoice/metadata definitions with the [Configuration File](/user-guide/config) docs and [Template File Guide](/usage/metadata_definition_file)
 4. **Practical Application**: Operate workflows with the [CLI Tools](/usage/cli) and [Validation](/usage/validation) guides, expanding into advanced features as needed
 

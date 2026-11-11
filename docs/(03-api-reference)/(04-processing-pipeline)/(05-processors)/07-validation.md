@@ -72,7 +72,7 @@ validator.process(context)  # Validates invoice against schema
 
 Validates metadata.json files for completeness and format compliance.
 
-#### Constructor
+#### Constructor {#constructor_1}
 
 ```python
 MetadataValidator()
@@ -80,9 +80,9 @@ MetadataValidator()
 
 No parameters required. Inherits from `Processor` base class.
 
-#### Methods
+#### Methods {#methods_1}
 
-##### process(context)
+##### process(context) {#processcontext_1}
 
 Validate metadata.json if it exists.
 

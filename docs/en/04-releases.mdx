@@ -288,7 +288,7 @@ templates are unaffected by any of the changes in this release.
 - Pull requests: [#485](https://github.com/nims-mdpf/rdetoolkit/pull/485), [#486](https://github.com/nims-mdpf/rdetoolkit/pull/486)
 :::
 
-#### Highlights
+#### Highlights [#highlights_1]
 - Fixed SmartTable data registration order so that RDE registers tiles in table row order (`data/divided/0001..N` first, `data/` root last)
 - Removed all direct `click` imports from CLI modules and tests, eliminating an implicit dependency that caused `ModuleNotFoundError` in minimal environments
 
@@ -317,13 +317,13 @@ templates are unaffected by any of the changes in this release.
 - Updated tests: replaced `click.Abort` with `typer.Abort`, `click.termui.strip_ansi` with `re.sub`, and `runner.isolated_filesystem()` with `tempfile.TemporaryDirectory()`
 - Fixed CLI run error output to avoid leaking internal exception messages to users
 
-### Testing
+### Testing [#testing_1]
 
 - `tests/test_smarttable_checker.py`: Updated all ordering assertions and added new parametrized tests for both `save_table_file` modes and edge cases
 - `tests/cmd/test_run.py`: Removed click dependency; normalised error output assertions with `re.sub`
 - `tests/test_cli.py`: Removed all click imports; use `typer.Abort` and `tempfile.TemporaryDirectory`
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility]
 
 - No breaking changes. The SmartTable registration order fix restores previously-correct behavior; workflows relying on the incorrect order should be re-verified
 - CLI error messages for internal failures are now sanitized; the full exception detail is no longer shown to end users (it remains in logs)
@@ -337,11 +337,11 @@ templates are unaffected by any of the changes in this release.
 - Pull requests: [#474](https://github.com/nims-mdpf/rdetoolkit/pull/474), [#475](https://github.com/nims-mdpf/rdetoolkit/pull/475)
 :::
 
-#### Highlights
+#### Highlights [#highlights_2]
 - Fixed SmartTable new sample registration setting `sampleId` to empty string instead of `None`, which caused a server-side "non-existent sample ID" error
 - Fixed uppercase image file extensions (`.JPG`, `.JPEG`, `.PNG`) not being copied to the thumbnail folder on case-sensitive file systems
 
-### Bug Fixes
+### Bug Fixes [#bug-fixes_1]
 
 #### SmartTable New Sample Registration sampleId Fix (Issue #470)
 
@@ -365,13 +365,13 @@ templates are unaffected by any of the changes in this release.
 - Added 4 test cases in `tests/test_thumbnail.py` to verify uppercase extension handling
 - Fixed an unrelated mypy type error in `src/rdetoolkit/graph/renderers/plotly_renderer.py`
 
-### Testing
+### Testing [#testing_2]
 
 - `tests/processing/processors/test_invoice_smarttable.py`: Updated assertions and added regression test for Issue #470
 - `tests/test_smarttable_invoice_initializer.py`: Updated assertions from `== ""` to `is None`
 - `tests/test_thumbnail.py`: Added 4 new test cases for uppercase extension handling
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_1]
 
 - If your workflow relies on `sampleId` being an empty string `""` after `_clear_sample_for_new_registration()`, it is now `None`. This is the correct behavior for new sample registration on the RDE server
 - Thumbnail copy now supports uppercase image extensions (`.JPG`, `.JPEG`, `.PNG`, etc.) and `.tif`/`.tiff` formats, which were previously ignored on case-sensitive file systems. No user action required
@@ -385,11 +385,11 @@ templates are unaffected by any of the changes in this release.
 - Pull requests: [#457](https://github.com/nims-mdpf/rdetoolkit/pull/457), [#465](https://github.com/nims-mdpf/rdetoolkit/pull/465)
 :::
 
-#### Highlights
+#### Highlights [#highlights_3]
 - Fixed a bug where dummy sample `sampleId` from the original invoice.json was silently inherited when a SmartTable row specified `sample/names` without `sample/sampleId`
 - Improved error reporting when SmartTable `inputdata` column references files missing from the uploaded zip, now showing specific row number, column name, and file basename instead of a generic error
 
-### Bug Fixes
+### Bug Fixes [#bug-fixes_2]
 
 #### Prevent Silent Inheritance of Dummy sampleId in SmartTable (Issue #455)
 
@@ -432,7 +432,7 @@ row 4: inputdata1=doc2.txt
 row 5: inputdata1=doc3.txt
 ```
 
-### Testing
+### Testing [#testing_3]
 
 - `tests/test_smarttable_invoice_initializer.py`: Added TC-EP-005 through TC-EP-009 and TC-BV-004/005
 - `tests/processing/processors/test_invoice_smarttable.py`: Added 4 integration regression tests
@@ -442,7 +442,7 @@ row 5: inputdata1=doc3.txt
 
 - Added sample field auto-clearing rules to SmartTable documentation (Japanese and English)
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_2]
 
 - If your workflow previously relied on the implicit inheritance of `sampleId` from the original invoice.json, behavior changes in v1.6.2. Rows specifying only `sample/names` will now have dummy sample fields cleared and be treated as new sample registrations
 - Rows with an explicit `sample/sampleId` value continue to work as before
@@ -458,11 +458,11 @@ row 5: inputdata1=doc3.txt
 - Pull request: [#433](https://github.com/nims-mdpf/rdetoolkit/pull/433)
 :::
 
-#### Highlights
+#### Highlights [#highlights_4]
 - Removed dependency on `chardet.universaldetector` internal module path, migrated to public API for Python 3.14 + chardet>=7.0 compatibility
 - Fixed SmartTable custom field type casting that silently fell back to string for schema-undefined fields
 
-### Bug Fixes
+### Bug Fixes [#bug-fixes_3]
 
 #### chardet Public API Migration (Issue #427)
 
@@ -489,7 +489,7 @@ row 5: inputdata1=doc3.txt
 - Aligned `invoicefile._invoice` cast failure messages to the same format
 - Added comprehensive regression tests and property-based tests
 
-### Testing
+### Testing [#testing_4]
 
 - `test_detect_encoding_none_from_chardet`: Coverage for chardet returning `encoding=None`
 - `tests/test_smarttable_invoice_initializer_issue_429.py`: SmartTable custom field type cast regression tests
@@ -568,7 +568,7 @@ For more information on Python version support lifecycle, see: [https://endoflif
   - `Never`, `ParamSpec`, `TypeAlias` from `typing` module (instead of `typing_extensions`)
   - Simplified type annotations using native union syntax (`X | Y`)
 
-#### Documentation
+#### Documentation [#documentation_1]
 - Updated installation documentation (English and Japanese) to reflect Python 3.10+ requirement
 - Updated usage documentation (CLI, quickstart, validation, object storage) to specify Python 3.10+
 - Updated development documentation to remove Python 3.9 references
@@ -723,7 +723,7 @@ With Python 3.9 support dropped, enabled `slots=True` on all 13 dataclasses in `
 
 ---
 
-### Testing
+### Testing [#testing_5]
 All core tests pass successfully under Python 3.10-3.14:
 - **Unit tests**: 1,603 passed
 - **Quality checks**: ruff, mypy, pytest all pass
@@ -737,7 +737,7 @@ All core tests pass successfully under Python 3.10-3.14:
 - Key issues: [#389](https://github.com/nims-mdpf/rdetoolkit/issues/389), [#398](https://github.com/nims-mdpf/rdetoolkit/issues/398), [#399](https://github.com/nims-mdpf/rdetoolkit/issues/399)
 :::
 
-#### Highlights
+#### Highlights [#highlights_5]
 - Fixed SmartTable sample registration to automatically set `sample.ownerId` to `basic.dataOwnerId`. CSV-specified values take precedence when explicitly provided
 - Improved `check_exist_rawfiles` error message to report all missing raw files in alphabetical order
 - Quality improvements to `invoicefile.py`: removed stale TODO comment, fixed `mapping_rules` parameter being ignored, fixed docstring typo
@@ -770,7 +770,7 @@ All core tests pass successfully under Python 3.10-3.14:
 
 ### check_exist_rawfiles Error Message Improvement (Issue #398)
 
-#### Bug Fix
+#### Bug Fix [#bug-fix_1]
 - **Problem**: The `check_exist_rawfiles` function used `.pop()` to report only one missing file. This caused:
   - When multiple raw files were missing, users had to run repeatedly to discover all missing file names
   - Error messages varied between runs due to set order dependency, making log comparison and snapshot tests unreliable
@@ -791,14 +791,14 @@ ERROR: raw file not found: file_a.dat, file_b.dat, file_c.dat
 
 ### invoicefile.py Quality Improvements (Issue #399)
 
-#### Bug Fixes
+#### Bug Fixes [#bug-fixes_4]
 - **Stale TODO Comment Removal**: Removed obsolete `# [TODO] Correction of type definitions in version 0.1.6` comment from v0.1.6 era
 - **mapping_rules Parameter Bug Fix**: Fixed bug in `get_apply_rules_obj` method where `mapping_rules` parameter was ignored and `self.rules` was always used instead
 - **Docstring Typo Fix**: Corrected `tructuredError` to `StructuredError` in `check_exist_rawfiles` function's Raises section
 
 ---
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_3]
 
 #### SmartTable sample.ownerId
 - **Backward Compatible**: Workflows not specifying `sample/ownerId` in CSV will automatically use `basic.dataOwnerId`
@@ -825,7 +825,7 @@ ERROR: raw file not found: file_a.dat, file_b.dat, file_c.dat
 - Key issues: [#358](https://github.com/nims-mdpf/rdetoolkit/issues/358), [#359](https://github.com/nims-mdpf/rdetoolkit/issues/359), [#360](https://github.com/nims-mdpf/rdetoolkit/issues/360), [#361](https://github.com/nims-mdpf/rdetoolkit/issues/361), [#362](https://github.com/nims-mdpf/rdetoolkit/issues/362), [#370](https://github.com/nims-mdpf/rdetoolkit/issues/370), [#372](https://github.com/nims-mdpf/rdetoolkit/issues/372), [#373](https://github.com/nims-mdpf/rdetoolkit/issues/373), [#381](https://github.com/nims-mdpf/rdetoolkit/issues/381), [#382](https://github.com/nims-mdpf/rdetoolkit/issues/382)
 :::
 
-#### Highlights
+#### Highlights [#highlights_6]
 - Standardized CLI `validate` command exit codes (0/1/2) for CI/CD pipeline integration
 - Fixed `metadata-def.json` validation to use correct Pydantic model (`MetadataDefinitionValidator`)
 - Improved configuration error messages with detailed context (file path, line/column info, documentation links)
@@ -866,7 +866,7 @@ fi
 
 ### Metadata Definition Validation Fix (Issue #382)
 
-#### Enhancements
+#### Enhancements [#enhancements_1]
 - **New Pydantic Models**: Added `MetadataDefEntry` and `MetadataDefinition` models for proper `metadata-def.json` schema validation
   - Required fields: `name.ja`, `name.en`, `schema.type`
   - Optional fields: `unit`, `description`, `uri`, `mode`, `order`, `originalName`
@@ -878,7 +878,7 @@ fi
 
 ### Configuration Error Message Improvements (Issue #361)
 
-#### Enhancements
+#### Enhancements [#enhancements_2]
 - **ConfigError Exception**: New custom exception class with comprehensive error information:
   - File path that failed to load
   - Line/column information for parse errors (when available)
@@ -908,7 +908,7 @@ ConfigError: Invalid configuration in '/path/to/rdeconfig.yaml':
 
 ### Python 3.9 Deprecation Warning (Issue #360)
 
-#### Enhancements
+#### Enhancements [#enhancements_3]
 - **DeprecationWarning**: Added warning when rdetoolkit is imported under Python 3.9
 - **Clear Timeline**: Warning message indicates support removal in v2.0
 - **Session-Safe**: Warning appears only once per session to avoid noise
@@ -925,7 +925,7 @@ Please upgrade to Python 3.10 or later.
 
 ### Property-Based Testing Infrastructure (Issue #372)
 
-#### Enhancements
+#### Enhancements [#enhancements_4]
 - **Hypothesis Library**: Added `hypothesis>=6.102.0` to dev dependencies
 - **Test Directory**: Created `tests/property/` with shared strategies and profile configuration
 - **75 PBT Tests** across 5 modules:
@@ -954,7 +954,7 @@ HYPOTHESIS_PROFILE=ci pytest tests/property/ -v -m property
 
 ### Workflow Documentation Alignment (Issue #370)
 
-#### Enhancements
+#### Enhancements [#enhancements_5]
 - **Docstring Update**: Aligned `workflows.run` Note section with actual implementation
 - **Mode Selection**: Documented real mode precedence and allowed `extended_mode` values
 - **New Tests**: Added EP/BV tables and unit tests for `_process_mode` covering priority order and failure handling
@@ -971,14 +971,14 @@ HYPOTHESIS_PROFILE=ci pytest tests/property/ -v -m property
 
 ### Dependency Fix (Issue #373)
 
-#### Fixes
+#### Fixes [#fixes_1]
 - **pytz Dependency**: Added `pytz>=2024.1` to runtime dependencies to fix CI failures
   - Root cause: pandas 2.2 removed its pytz dependency, but `archive.py` and tests still import pytz directly
   - Resolution: Explicit pytz dependency in `pyproject.toml` and regenerated lock files
 
 ---
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_4]
 
 #### CLI Validate Exit Codes
 - **Exit code change**: Internal errors now return exit code 2 (was 3) for consistency
@@ -998,7 +998,7 @@ HYPOTHESIS_PROFILE=ci pytest tests/property/ -v -m property
 
 ---
 
-#### Known Issues
+#### Known Issues [#known-issues_1]
 - None reported at this time.
 
 ---
@@ -1009,7 +1009,7 @@ HYPOTHESIS_PROFILE=ci pytest tests/property/ -v -m property
 - Key issues: [#207](https://github.com/nims-mdpf/rdetoolkit/issues/207), [#210](https://github.com/nims-mdpf/rdetoolkit/issues/210)
 :::
 
-#### Highlights
+#### Highlights [#highlights_7]
 - Added `smarttable_row_data` property to `RdeDatasetPaths` for direct row data access in SmartTable mode, eliminating the need for users to manually read and parse CSV files
 - Feature-flagged items from `variable` array in `metadata.json` are now transcribed to description in array format (`[A,B,C]`)
 - Added `feature_description` configuration flag to enable/disable automatic feature transcription to description
@@ -1018,14 +1018,14 @@ HYPOTHESIS_PROFILE=ci pytest tests/property/ -v -m property
 
 ### SmartTable Row Data Direct Access (Issue #207)
 
-#### Enhancements
+#### Enhancements [#enhancements_6]
 - **New Attribute**: Added `smarttable_row_data: dict[str, Any] | None` to `RdeOutputResourcePath` dataclass
 - **New Property**: Added `smarttable_row_data` property to `RdeDatasetPaths` for user callback access
 - **Processor Update**: Modified `SmartTableInvoiceInitializer` to parse CSV and store row data in context
 - **Type Stubs**: Updated `.pyi` files for IDE autocomplete support
 - **Comprehensive Tests**: Added unit tests and integration tests covering new and legacy signatures
 
-#### Usage Examples
+#### Usage Examples [#usage-examples_1]
 
 **Before (existing method still works):**
 ```python
@@ -1048,7 +1048,7 @@ def custom_dataset(paths: RdeDatasetPaths):
 
 ### Variable Array Feature Support in Description (Issue #210)
 
-#### Enhancements
+#### Enhancements [#enhancements_7]
 - **New Helper Function**: `__collect_values_from_variable` collects all values for a specified key from the `variable` array
 - **New Helper Function**: `__format_description_entry` centralizes formatting logic (DRY principle)
 - **Extended Function**: `update_description_with_features` now supports variable array lookup
@@ -1075,7 +1075,7 @@ feature_description = false
 
 ---
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_5]
 
 #### SmartTable Row Data Access
 - **Backward Compatible**: Existing `smarttable_rowfile` path access continues to work
@@ -1090,7 +1090,7 @@ feature_description = false
 
 ---
 
-#### Known Issues
+#### Known Issues [#known-issues_2]
 - None reported at this time.
 
 ---
@@ -1101,7 +1101,7 @@ feature_description = false
 - Key issues: [#3](https://github.com/nims-mdpf/rdetoolkit/issues/3), [#247](https://github.com/nims-mdpf/rdetoolkit/issues/247), [#249](https://github.com/nims-mdpf/rdetoolkit/issues/249), [#262](https://github.com/nims-mdpf/rdetoolkit/issues/262), [#301](https://github.com/nims-mdpf/rdetoolkit/issues/301), [#323](https://github.com/nims-mdpf/rdetoolkit/issues/323), [#324](https://github.com/nims-mdpf/rdetoolkit/issues/324), [#325](https://github.com/nims-mdpf/rdetoolkit/issues/325), [#326](https://github.com/nims-mdpf/rdetoolkit/issues/326), [#327](https://github.com/nims-mdpf/rdetoolkit/issues/327), [#328](https://github.com/nims-mdpf/rdetoolkit/issues/328), [#329](https://github.com/nims-mdpf/rdetoolkit/issues/329), [#330](https://github.com/nims-mdpf/rdetoolkit/issues/330), [#333](https://github.com/nims-mdpf/rdetoolkit/issues/333), [#334](https://github.com/nims-mdpf/rdetoolkit/issues/334), [#335](https://github.com/nims-mdpf/rdetoolkit/issues/335), [#336](https://github.com/nims-mdpf/rdetoolkit/issues/336), [#337](https://github.com/nims-mdpf/rdetoolkit/issues/337), [#338](https://github.com/nims-mdpf/rdetoolkit/issues/338), [#341](https://github.com/nims-mdpf/rdetoolkit/issues/341)
 :::
 
-#### Highlights
+#### Highlights [#highlights_8]
 - Introduced Result type pattern (`Result[T, E]`) for explicit, type-safe error handling without exceptions
 - System logs now use timestamped filenames (`rdesys_YYYYMMDD_HHMMSS.log`) instead of static `rdesys.log`, enabling per-run log management and preventing log collision in concurrent or successive executions
 - CLI modernized with Typer, adding `validate` subcommands, `rdetoolkit run`, and init template path options while preserving `python -m rdetoolkit` compatibility
@@ -1112,7 +1112,7 @@ feature_description = false
 
 ### Result Type Pattern (Issue #334)
 
-#### Enhancements
+#### Enhancements [#enhancements_8]
 - **New Result Module** (`rdetoolkit.result`):
   - `Success[T]`: Immutable frozen dataclass for successful results with value
   - `Failure[E]`: Immutable frozen dataclass for failed results with error
@@ -1131,7 +1131,7 @@ feature_description = false
 - **Public API**: Result types exported from `rdetoolkit.__init__.py` for easy import
 - **100% Test Coverage**: 40 comprehensive unit tests for Result module
 
-#### Usage Examples
+#### Usage Examples [#usage-examples_2]
 
 **Result-based error handling:**
 ```python
@@ -1160,7 +1160,7 @@ except StructuredError as e:
 
 ### Timestamped Log Filenames (Issue #341)
 
-#### Enhancements
+#### Enhancements [#enhancements_9]
 - Added `generate_log_timestamp()` utility function to create filesystem-safe timestamp strings
 - Modified `workflows.run()` to generate unique timestamped log files for each workflow execution
 - Fixed P2 bug: Handler accumulation when `run()` called multiple times in the same process
@@ -1181,7 +1181,7 @@ except StructuredError as e:
 
 ### CLI Modernization and Validation (Issues #247, #262, #337, #338)
 
-#### Enhancements
+#### Enhancements [#enhancements_10]
 - Migrated CLI to Typer with lazy imports; preserved `python -m rdetoolkit` invocation and command names (`init`, `version`, `gen-config`, `make-excelinvoice`, `artifact`, `csv2graph`)
 - Added `rdetoolkit run <module_or_file::attr>` to load a function dynamically, reject classes/callables, and ensure the function accepts two positional arguments
 - Added `rdetoolkit validate` commands (`invoice-schema`, `invoice`, `metadata-def`, `metadata`, `all`) with `--format text|json`, `--quiet`, `--strict/--no-strict`, and CI-friendly exit codes (0/1/2/3)
@@ -1246,7 +1246,7 @@ init:
 
 ### Startup Performance Improvements (Issues #323-330)
 
-#### Enhancements
+#### Enhancements [#enhancements_11]
 - Implemented lazy exports in `rdetoolkit` and `rdetoolkit.graph` to avoid importing heavy submodules until needed
 - Deferred heavy dependencies in invoice/validation/encoding, core utilities, workflows, CLI commands, and graph renderers
 - Updated Ruff per-file ignores to allow intentional `PLC0415` in lazy-import modules
@@ -1255,7 +1255,7 @@ init:
 
 ### Type Safety and Refactors (Issues #333, #335, #336)
 
-#### Enhancements
+#### Enhancements [#enhancements_12]
 - Replaced `models.rde2types` aliases with NewType definitions and validated path classes; added `FileGroup` / `ProcessedFileGroup` for safer file grouping
 - Broadened read-only inputs to `Mapping` and mutable inputs to `MutableMapping`, including `Validator.validate()` accepting `Mapping` and normalizing to `dict`
 - Replaced if/elif chains with dispatch tables for `rde2util.castval`, invoice sheet processing, and archive format selection, preserving behavior with new tests
@@ -1264,7 +1264,7 @@ init:
 
 ### Workflow and Config Enhancements (Issues #3, #301)
 
-#### Enhancements
+#### Enhancements [#enhancements_13]
 - Added `system.save_invoice_to_structured` (default `false`) and `StructuredInvoiceSaver` to optionally copy `invoice.json` into the `structured` directory after thumbnail generation
 - Expanded Magic Variable patterns: `${invoice:basic:*}`, `${invoice:custom:*}`, `${invoice:sample:names:*}`, `${metadata:constant:*}`, with warnings on skipped values and strict validation for missing fields
 
@@ -1272,12 +1272,12 @@ init:
 
 ### Tooling and Platform Support (Issue #249)
 
-#### Enhancements
+#### Enhancements [#enhancements_14]
 - Added official Python 3.14 support across classifiers, tox environments, and CI build/test matrices
 
 ---
 
-### Migration / Compatibility
+### Migration / Compatibility [#migration-compatibility_6]
 
 #### Result Type Pattern
 - **Backward Compatible**: All original exception-based functions remain unchanged
@@ -1318,7 +1318,7 @@ init:
 
 ---
 
-#### Known Issues
+#### Known Issues [#known-issues_3]
 - Only `invoice_mode_process` has Result-based version; other mode processors will be migrated in future releases
 
 ---
@@ -1329,11 +1329,11 @@ init:
 - Key issues: [#292](https://github.com/nims-mdpf/rdetoolkit/issues/292), [#310](https://github.com/nims-mdpf/rdetoolkit/issues/310), [#311](https://github.com/nims-mdpf/rdetoolkit/issues/311), [#302](https://github.com/nims-mdpf/rdetoolkit/issues/302), [#304](https://github.com/nims-mdpf/rdetoolkit/issues/304)
 :::
 
-#### Highlights
+#### Highlights [#highlights_9]
 - SmartTable split processing now preserves `sample.ownerId`, respects boolean columns, and prevents empty cells from inheriting values from previous rows, restoring per-row data integrity.
 - csv2graph defaults HTML artifacts to the CSV directory (structured) and adds `html_output_dir` for overrides, while aligning Plotly/Matplotlib legend text and log-scale tick formatting for consistent outputs.
 
-#### Enhancements
+#### Enhancements [#enhancements_15]
 - Cache the base invoice once in SmartTable processing and pass deep copies per row so divided invoices retain `sample.ownerId`.
 - Detect empty SmartTable cells and clear mapped basic/custom/sample fields instead of reusing prior-row values.
 - Cast `"TRUE"` / `"FALSE"` (case-insensitive) according to schema boolean types so Excel-derived strings convert correctly during SmartTable writes.
@@ -1341,20 +1341,20 @@ init:
 - Standardized Plotly legend labels to series names (trimmed before `:`) and enforced decade-only log ticks with 10^ notation across Plotly and Matplotlib.
 - Added EP/BV-backed regression tests for SmartTable ownerId inheritance, empty-cell clearing, boolean casting, csv2graph HTML destinations, and renderer legend/log formatting.
 
-#### Fixes
+#### Fixes [#fixes_2]
 - Resolved loss of `sample.ownerId` on SmartTable rows after the first split.
 - Prevented empty SmartTable cells from carrying forward prior-row values into basic/description and sample/composition/description fields.
 - Fixed boolean casting that treated `"FALSE"` as truthy; schema-driven conversion now produces correct booleans.
 - Corrected csv2graph HTML placement when `output_dir` pointed to `other_image`, defaulting HTML to the CSV/structured directory unless overridden.
 - Normalized Plotly legends that previously showed full headers (e.g., `total:intensity`) and removed 2/5 minor log ticks while enforcing exponential labels.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_7]
 - csv2graph now saves HTML alongside the CSV by default (typically `data/structured`). Use `html_output_dir` (API) or `--html-output-dir` (CLI) to target a different directory.
 - SmartTable no longer reuses prior-row values for empty cells; provide explicit values on each row where inheritance was previously relied upon.
 - String booleans `"TRUE"` / `"FALSE"` are force-cast to real booleans. Review workflows that accidentally depended on non-empty strings always evaluating to `True`.
 - No other compatibility changes.
 
-#### Known Issues
+#### Known Issues [#known-issues_4]
 - None reported at this time.
 
 ---
@@ -1365,30 +1365,30 @@ init:
 - Key issues: [#30](https://github.com/nims-mdpf/rdetoolkit/issues/30), [#36](https://github.com/nims-mdpf/rdetoolkit/issues/36), [#246](https://github.com/nims-mdpf/rdetoolkit/issues/246), [#293](https://github.com/nims-mdpf/rdetoolkit/issues/293)
 :::
 
-#### Highlights
+#### Highlights [#highlights_10]
 - `InvoiceFile.overwrite()` now accepts dictionaries, validates them through `InvoiceValidator`, and can fall back to the existing `invoice_path`.
 - Excel invoice reading is centralized inside `ExcelInvoiceFile`, with `read_excelinvoice()` acting as a warning-backed compatibility wrapper slated for v1.5.0 removal.
 - `csv2graph` detects when a single series is requested and suppresses per-series plots unless the CLI flag explicitly demands them, keeping CLI and API defaults in sync.
 - MultiDataTile pipelines continue to run—and therefore validate datasets—even when the input directory only contains Excel invoices or is empty.
 
-#### Enhancements
+#### Enhancements [#enhancements_16]
 - Updated `InvoiceFile.overwrite()` to accept mapping objects, apply schema validation through `InvoiceValidator`, and default the destination path to the instance’s `invoice_path`; refreshed docstrings and `docs/rdetoolkit/invoicefile.md` to describe the new API.
 - Converted `read_excelinvoice()` into a wrapper that emits a deprecation warning and delegates to `ExcelInvoiceFile.read()`, updated `src/rdetoolkit/impl/input_controller.py` to use the class API directly, and clarified docstrings/type hints so `df_general` / `df_specific` may be `None`.
 - Adjusted `Csv2GraphCommand` so `no_individual` is typed as `bool | None`, added CLI plumbing that inspects `ctx.get_parameter_source()` to detect explicit user input, and documented the overlay-only default in `docs/rdetoolkit/csv2graph.md`.
 - Added `assert_optional_frame_equal` and new regression tests that cover csv2graph CLI/API flows plus MultiFileChecker behaviors for Excel-only, empty, single-file, and multi-file directories.
 
-#### Fixes
+#### Fixes [#fixes_3]
 - Auto-detecting single-series requests avoids generating empty per-series artifacts and aligns CLI defaults with the Python API.
 - `_process_invoice_sheet()`, `_process_general_term_sheet()`, and `_process_specific_term_sheet()` now correctly return `pd.DataFrame` objects, avoiding attribute errors in callers that expect frame operations.
 - `MultiFileChecker.parse()` returns `[()]` when no payload files are detected so MultiDataTile validation runs even on empty input directories, matching Invoice mode semantics.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_8]
 - Code calling `InvoiceFile.overwrite()` can now supply dictionaries directly; omit the destination argument to write to the instance path, and expect schema validation errors when invalid structures are provided.
 - `read_excelinvoice()` is officially deprecated and scheduled for removal in v1.5.0—migrate to `ExcelInvoiceFile().read()` or `ExcelInvoiceFile.read()` helpers.
 - `csv2graph` now generates only the overlay/summary graph when `--no-individual` is not specified and there is one (or zero) value columns; pass `--no-individual=false` to force legacy per-series output or `--no-individual` to always skip them.
 - MultiDataTile runs on empty directories no longer short-circuit; expect validation failures to surface when required payload files are absent.
 
-#### Known Issues
+#### Known Issues [#known-issues_5]
 - None reported at this time.
 
 ---
@@ -1399,29 +1399,29 @@ init:
 - Key issues: [#204](https://github.com/nims-mdpf/rdetoolkit/issues/204), [#272](https://github.com/nims-mdpf/rdetoolkit/issues/272), [#273](https://github.com/nims-mdpf/rdetoolkit/issues/273), [#278](https://github.com/nims-mdpf/rdetoolkit/issues/278)
 :::
 
-#### Highlights
+#### Highlights [#highlights_11]
 - Dedicated SmartTable row CSV accessors replace ad-hoc `rawfiles[0]` lookups without breaking existing callbacks.
 - MultiDataTile workflows now guarantee a returned status and surface the failing mode instead of producing silent job artifacts.
 - CSV parsing tolerates metadata comments and empty data windows, removing spurious parser exceptions.
 - Graph helpers (`csv2graph`, `plot_from_dataframe`) are now exported directly via `rdetoolkit.graph` for simpler imports.
 
-#### Enhancements
+#### Enhancements [#enhancements_17]
 - Introduced the `smarttable_rowfile` field on `RdeOutputResourcePath` and exposed it via `ProcessingContext.smarttable_rowfile` and `RdeDatasetPaths`.
 - SmartTable processors populate the new field automatically; when fallbacks hit `rawfiles[0]` a `FutureWarning` is emitted to prompt migration while preserving backward compatibility.
 - Refreshed developer guidance so SmartTable callbacks expect the dedicated row-file accessor.
 - Re-exported `csv2graph` and `plot_from_dataframe` from `rdetoolkit.graph`, aligning documentation and samples with the simplified import path.
 
-#### Fixes
+#### Fixes [#fixes_4]
 - Ensured MultiDataTile mode always returns a `WorkflowExecutionStatus` and raises a `StructuredError` that names the failing mode if the pipeline fails to report back.
 - Updated `CSVParser._parse_meta_block()` and `_parse_no_header()` to ignore `#`-prefixed metadata rows and return an empty `DataFrame` when no data remains, eliminating `ParserError` / `EmptyDataError`.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_9]
 - Existing callbacks using `resource_paths.rawfiles[0]` continue to work, but now emit a `FutureWarning`; migrate to `smarttable_rowfile` to silence it.
 - The `rawfiles` tuple itself remains the primary list of user-supplied files—only the assumption that its first entry is always the SmartTable row CSV is being phased out.
 - No configuration changes are required for CSV ingestion; the parser improvements are backward compatible.
 - Prefer `from rdetoolkit.graph import csv2graph, plot_from_dataframe`; the previous `rdetoolkit.graph.api` path remains available for now.
 
-#### Known Issues
+#### Known Issues [#known-issues_6]
 - None reported at this time.
 
 ---
@@ -1432,29 +1432,29 @@ init:
 - Key issues: [#144](https://github.com/nims-mdpf/rdetoolkit/issues/144), [#188](https://github.com/nims-mdpf/rdetoolkit/issues/188), [#197](https://github.com/nims-mdpf/rdetoolkit/issues/197), [#205](https://github.com/nims-mdpf/rdetoolkit/issues/205), [#236](https://github.com/nims-mdpf/rdetoolkit/issues/236)
 :::
 
-#### Highlights
+#### Highlights [#highlights_12]
 - SmartTableInvoice automatically writes `meta/` columns to `metadata.json`
 - Compact AI/LLM-friendly traceback output (duplex mode)
 - CSV visualization utility `csv2graph`
 - Configuration scaffold generator `gen-config`
 
-#### Enhancements
+#### Enhancements [#enhancements_18]
 - Added the `csv2graph` API with multi-format CSV support, direction filters, Plotly HTML export, and 220+ tests.
 - Added the `gen-config` CLI with template presets, bilingual interactive mode, and `--overwrite` safeguards.
 - SmartTableInvoice now maps `meta/` prefixed columns—converted via `metadata-def.json`—into the `constant` section of `metadata.json`, preserving existing values and skipping if definitions are missing.
 - Introduced selectable traceback formats (`compact`, `python`, `duplex`) with sensitive-data masking and local-variable truncation.
 - Consolidated RDE dataset callbacks around a single `RdeDatasetPaths` argument while emitting deprecation warnings for legacy signatures.
 
-#### Fixes
+#### Fixes [#fixes_5]
 - Resolved a MultiDataTile issue where `StructuredError` failed to stop execution when `ignore_errors=True`.
 - Cleaned up SmartTable error handling and annotations for more predictable failure behavior.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_10]
 - Legacy two-argument callbacks continue to work but should migrate to the single-argument `RdeDatasetPaths` form.
 - Projects using SmartTable `meta/` columns should ensure `metadata-def.json` is present for automatic mapping.
 - Traceback format configuration is optional; defaults remain unchanged.
 
-#### Known Issues
+#### Known Issues [#known-issues_7]
 - None reported at this time.
 
 ---
@@ -1465,19 +1465,19 @@ init:
 - Key issue: [#217](https://github.com/nims-mdpf/rdetoolkit/issues/217) (SmartTable/Invoice validation reliability)
 :::
 
-#### Highlights
+#### Highlights [#highlights_13]
 - Stabilized SmartTable/Invoice validation flow.
 
-#### Enhancements
+#### Enhancements [#enhancements_19]
 - Reworked validation and initialization to block stray fields and improve exception messaging.
 
-#### Fixes
+#### Fixes [#fixes_6]
 - Addressed SmartTableInvoice validation edge cases causing improper exception propagation or typing mismatches.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_11]
 - No breaking changes.
 
-#### Known Issues
+#### Known Issues [#known-issues_8]
 - None reported at this time.
 
 ---
@@ -1488,22 +1488,22 @@ init:
 - Key issue: [#201](https://github.com/nims-mdpf/rdetoolkit/issues/201)
 :::
 
-#### Highlights
+#### Highlights [#highlights_14]
 - Fixed `ValidationError` construction and stabilized Invoice processing.
 - Added `sampleWhenRestructured` schema for copy-restructure workflows.
 
-#### Enhancements
+#### Enhancements [#enhancements_20]
 - Introduced the `sampleWhenRestructured` pattern so copy-restructured `invoice.json` files requiring only `sampleId` validate correctly.
 - Expanded coverage across all sample-validation patterns to preserve backward compatibility.
 
-#### Fixes
+#### Fixes [#fixes_7]
 - Replaced the faulty `ValidationError.__new__()` usage with `SchemaValidationError` during `_validate_required_fields_only` checks.
 - Clarified optional fields for `InvoiceSchemaJson` and `Properties`, fixing CI/CD mypy failures.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_12]
 - No configuration changes required; existing `invoice.json` files remain compatible.
 
-#### Known Issues
+#### Known Issues [#known-issues_9]
 - None reported at this time.
 
 ---
@@ -1514,20 +1514,20 @@ init:
 - Key issue: [#193](https://github.com/nims-mdpf/rdetoolkit/issues/193)
 :::
 
-#### Highlights
+#### Highlights [#highlights_15]
 - Strengthened required-field validation for SmartTableInvoice.
 
-#### Enhancements
+#### Enhancements [#enhancements_21]
 - Added schema enforcement to restrict `invoice.json` to required fields, preventing unnecessary defaults.
 - Ensured validation runs even when pipelines terminate early.
 
-#### Fixes
+#### Fixes [#fixes_8]
 - Tidied exception handling and annotations within SmartTable validation.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_13]
 - Backward compatible, though workflows adding extraneous `invoice.json` fields should remove them.
 
-#### Known Issues
+#### Known Issues [#known-issues_10]
 - None reported at this time.
 
 ---
@@ -1538,28 +1538,28 @@ init:
 - Key issues: [#144](https://github.com/nims-mdpf/rdetoolkit/issues/144), [#161](https://github.com/nims-mdpf/rdetoolkit/issues/161), [#163](https://github.com/nims-mdpf/rdetoolkit/issues/163), [#168](https://github.com/nims-mdpf/rdetoolkit/issues/168), [#169](https://github.com/nims-mdpf/rdetoolkit/issues/169), [#173](https://github.com/nims-mdpf/rdetoolkit/issues/173), [#174](https://github.com/nims-mdpf/rdetoolkit/issues/174), [#177](https://github.com/nims-mdpf/rdetoolkit/issues/177), [#185](https://github.com/nims-mdpf/rdetoolkit/issues/185)
 :::
 
-#### Highlights
+#### Highlights [#highlights_16]
 - Fixed empty-sheet exports in Excel invoice templates.
 - Enforced stricter validation for `extended_mode`.
 
-#### Enhancements
+#### Enhancements [#enhancements_22]
 - Added `serialization_alias` to `invoice_schema.py`, ensuring `$schema` and `$id` serialize correctly in `invoice.schema.json`.
 - Restricted `extended_mode` in `models/config.py` to approved values and broadened tests for `save_raw` / `save_nonshared_raw` behavior.
 - Introduced `save_table_file` and `SkipRemainingProcessorsError` to SmartTable for finer pipeline control.
 - Updated `models/rde2types.py` typing and suppressed future DataFrame warnings.
 - Refreshed Rust string formatting, `build.rs`, and CI workflows for reliability.
 
-#### Fixes
+#### Fixes [#fixes_9]
 - Added raw-directory existence checks to prevent copy failures.
 - Ensured `generalTerm` / `specificTerm` sheets appear even when attributes are empty and corrected variable naming errors.
 - Specified `orient` in `FixedHeaders` to silence future warnings.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_14]
 - Invalid `extended_mode` values now raise errors; normalize configuration accordingly.
 - Review SmartTable defaults if relying on prior `save_table_file` behavior.
 - `tqdm` dependency removal may require adjustments in external tooling.
 
-#### Known Issues
+#### Known Issues [#known-issues_11]
 - None reported at this time.
 
 ---
@@ -1570,20 +1570,20 @@ init:
 - Key issue: [#157](https://github.com/nims-mdpf/rdetoolkit/issues/157)
 :::
 
-#### Highlights
+#### Highlights [#highlights_17]
 - Introduced MinIO storage integration.
 - Delivered artifact archiving and report-generation workflows.
 
-#### Enhancements
+#### Enhancements [#enhancements_23]
 - Implemented the `MinIOStorage` class for object storage access.
 - Added commands for archive creation (ZIP / tar.gz) and report generation.
 - Expanded documentation covering object-storage usage and reporting APIs.
 
-#### Fixes
+#### Fixes [#fixes_10]
 - Updated dependencies and modernized CI configurations.
 
-#### Migration / Compatibility
+#### Migration / Compatibility [#migration-compatibility_15]
 - Fully backward compatible; enable optional dependencies when using MinIO.
 
-#### Known Issues
+#### Known Issues [#known-issues_12]
 - None reported at this time.

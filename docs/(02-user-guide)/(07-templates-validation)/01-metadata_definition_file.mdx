@@ -122,13 +122,13 @@ RDEで扱う主要なテンプレートファイル：
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en                                                                      | string           | -            | ○    | -                                              | 見出しの英語表記。                                                                                                                                                 |
 | &ensp;&ensp;&ensp;&ensp;/required                                                                            | object           | -            | ○    | -                                              | 必須のキー名を指定する。複数指定可。                                                                                                                               |
 | &ensp;&ensp;&ensp;&ensp;/properties                                                                          | object           | -            | ○    | -                                              | 固有情報項目のマップ。表示や入力する際の項目の順序は、このスキーマでの記述順に従う。                                                                               |
-| &ensp;&ensp;&ensp;&ensp;&ensp;/{最初のキーの名前}                                                            | object           | -            | -    | -                                              | 最初の項目のキー名。キーの名前はファイル全体でユニークであること。                                                                                                 |
+| &ensp;&ensp;&ensp;&ensp;&ensp;/\{最初のキーの名前\}                                                            | object           | -            | -    | -                                              | 最初の項目のキー名。キーの名前はファイル全体でユニークであること。                                                                                                 |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/type                                                                    | string           | -            | ○    | -                                              | 項目の値のデータ型。"boolean", "integer", "number", "string"のいずれか1つを指定する。"boolean","integer", "number", "string"のいずれの場合もnullを許容しない。※注1 |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/description                                                             | string           | -            | -    | -                                              | 項目の説明。画面には表示しない。                                                                                                                                   |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/examples                                                                | array            | -            | -    | -                                              | 値の例。画面には表示しない。                                                                                                                                       |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/default                                                                 | 任意             | -            | -    | -                                              | 初期値を指定する。                                                                                                                                                 |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{最初のスキーマキーワード}                                              | キーワードに依存 | -            | -    | -                                              | 項目の値に関する制約を指定するキーワード。                                                                                                                         |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{2番目のスキーマキーワード}                                             | キーワードに依存 | -            | -    | -                                              | 同上                                                                                                                                                               |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{最初のスキーマキーワード\}                                              | キーワードに依存 | -            | -    | -                                              | 項目の値に関する制約を指定するキーワード。                                                                                                                         |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のスキーマキーワード\}                                             | キーワードに依存 | -            | -    | -                                              | 同上                                                                                                                                                               |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/...                                                                     | -                | -            | -    | -                                              |                                                                                                                                                                    |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/label                                                                   | object           | -            | ○    | -                                              | 画面に表示する項目のラベル。言語別に指定する。                                                                                                                     |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja                                                          | string           | -            | ○    | -                                              | 日本語表示時のラベル。                                                                                                                                             |
@@ -140,7 +140,7 @@ RDEで扱う主要なテンプレートファイル：
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/placeholder                                                 | object           | -            | -    | -                                              | 画面部品に設定するプレイスホルダ。言語別に指定する。省略可能。                                                                                                     |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja                                              | string           | -            | -    | -                                              | 日本語表示時のプレイスホルダ。                                                                                                                                     |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en                                              | string           | -            | -    | -                                              | 英語表示時のプレイスホルダ。                                                                                                                                       |
-| &ensp;&ensp;&ensp;&ensp;&ensp;/{2番目のキーの名前}                                                           | object           | -            | -    | -                                              | 2番目の項目のキー名。                                                                                                                                              |
+| &ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のキーの名前\}                                                           | object           | -            | -    | -                                              | 2番目の項目のキー名。                                                                                                                                              |
 | &ensp;&ensp;&ensp;&ensp;&ensp;(以下繰り返し)                                                                 | -                | -            | -    | -                                              |                                                                                                                                                                    |
 | &ensp;&ensp;/sample                                                                                          | object           | -            | -    | -                                              | 送り状の試料情報を格納するオブジェクト。試料情報を入力させない場合は省く。                                                                                         |
 | &ensp;&ensp;&ensp;&ensp;/type                                                                                | string           | -            | ○    | "object"                                       | 値は固定。                                                                                                                                                         |
@@ -326,7 +326,7 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | &ensp;&ensp;&ensp;&ensp;…                    | -          | -            | -    | 2番目以降の属性。                                                                                                                                                              |
 | &ensp;&ensp;/ownerId                         | string     | -            | -    | 試料管理者のID。                                                                                                                                                               |
 
-## metadata-def.json
+## metadata-def.json [#metadata-defjson_1]
 
 データ構造化が出力するメタデータの名前やデータ型を宣言するファイル。送り状等に入力されるメタデータは、`metadata-def.json`に定義する必要はありません。
 
@@ -417,7 +417,7 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | 項目 (JSONポインタ)             | バリュー型 | フォーマット | 必須 | 説明                                                                                                                        |
 | ------------------------------- | ---------- | ------------ | ---- | --------------------------------------------------------------------------------------------------------------------------- |
 | (ルート)                        | object     | -            | ○    | JSONドキュメントのルート。                                                                                                  |
-| /{最初のキーの名前}             | object     | -            | ○    | 最初のメタデータ項目のキー名。全てのキー名はファイル内でユニークであること。                                                |
+| /\{最初のキーの名前\}             | object     | -            | ○    | 最初のメタデータ項目のキー名。全てのキー名はファイル内でユニークであること。                                                |
 | &ensp;&ensp;/name               | object     | -            | ○    | -                                                                                                                           |
 | &ensp;&ensp;&ensp;&ensp;/ja     | string     | -            | ○    | メタデータ項目名の日本語表記。                                                                                              |
 | &ensp;&ensp;&ensp;&ensp;/en     | string     | -            | ○    | メタデータ項目名の英語表記。                                                                                                |
@@ -429,7 +429,7 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | &ensp;&ensp;/uri                | string     | uri          | -    | メタデータ項目のキーに紐づくURI/URL。                                                                                       |
 | &ensp;&ensp;/mode               | string     | -            | -    | "S このメタデータ項目が有効である計測モード。計測モードの指定がない場合は省略可。                                           |
 | &ensp;&ensp;/order              | integer    | -            | -    | メタデータ項目の表示順序。値の昇順に表示する。同値の場合の表示順は不定。                                                    |
-| /{2番目のキーの名前}            | object     | -            | -    | 2番目のメタデータ項目のキー名。                                                                                             |
+| /\{2番目のキーの名前\}            | object     | -            | -    | 2番目のメタデータ項目のキー名。                                                                                             |
 | &ensp;&ensp;(以下繰り返し)      |            | -            | -    |                                                                                                                             |
 
 :::note
@@ -500,17 +500,17 @@ metadata-def.jsoは、データ構造化処理が抽出したメタデータを�
 | 項目 (JSONポインタ)                        | バリュー型 | フォーマット | 必須 | 説明                                                                                 |
 | ------------------------------------------ | ---------- | ------------ | ---- | ------------------------------------------------------------------------------------ |
 | /constant                                  | object     | -            | ○    | 全ての計測に共通なメタデータの集合。このファイル定義での「計測」には計算などを含む。 |
-| &ensp;&ensp;/{キーの名前}                  | object     | -            | ○    | メタデータのキーの名前。                                                             |
+| &ensp;&ensp;/\{キーの名前\}                  | object     | -            | ○    | メタデータのキーの名前。                                                             |
 | &ensp;&ensp;&ensp;&ensp;/value             | キーに依存 | -            | ○    | メタデータの値。                                                                     |
 | &ensp;&ensp;&ensp;&ensp;/unit              | string     | -            | -    | メタデータの値の単位。単位が無い場合は省略可。                                       |
-| &ensp;&ensp;/{キーの名前}                  | object     | -            | ○    | メタデータのキーの名前。                                                             |
+| &ensp;&ensp;/\{キーの名前\}                  | object     | -            | ○    | メタデータのキーの名前。                                                             |
 | ...                                        | -          | -            | ○    |                                                                                      |
 | /variable                                  | array      | -            | ○    | 計測ごとに異なるメタデータセットの配列。                                             |
 | &ensp;&ensp;/0                             | object     | -            | ○    | 最初の計測に固有なメタデータの集合。                                                 |
-| &ensp;&ensp;&ensp;&ensp;/{キーの名前}      | object     | -            | -    | メタデータのキーの名前。配列の各要素でキーが存在しない場合は省略可能。               |
+| &ensp;&ensp;&ensp;&ensp;/\{キーの名前\}      | object     | -            | -    | メタデータのキーの名前。配列の各要素でキーが存在しない場合は省略可能。               |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/value | キーに依存 | -            | ○    | メタデータの値。                                                                     |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/unit  | string     | -            | -    | メタデータの値の単位。単位が無い場合は省略可。                                       |
-| &ensp;&ensp;&ensp;&ensp;/{キーの名前}      | object     | -            | -    | メタデータのキーの名前。                                                             |
+| &ensp;&ensp;&ensp;&ensp;/\{キーの名前\}      | object     | -            | -    | メタデータのキーの名前。                                                             |
 | &ensp;&ensp;&ensp;&ensp;...                | -          | -            | ○    |                                                                                      |
 | &ensp;&ensp;/1                             | object     | -            | ○    | 2番目の計測に固有なメタデータの集合。                                                |
 | &ensp;&ensp;(以下繰り返し)                 | -          | -            | ○    |                                                                                      |
@@ -647,13 +647,13 @@ RDEには、計測ごとに異なるメタデータセットとして繰り返�
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en                                      | string           | -            | ○    | 見出しの英語表記。                                                                                       |
 | &ensp;&ensp;&ensp;&ensp;/required                                            | object           | -            | ○    | 必須のキー名を指定する。複数指定可。                                                                     |
 | &ensp;&ensp;&ensp;&ensp;/properties                                          | object           | -            | ○    | データカタログ項目のマップ。表示や入力する際の項目の順序は、このスキーマでの記述順に従う。               |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{最初のキーの名前}                      | object           | -            | ○    | 最初の項目のキー名。キーの名前はファイル全体でユニークであること。                                       |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{最初のキーの名前\}                      | object           | -            | ○    | 最初の項目のキー名。キーの名前はファイル全体でユニークであること。                                       |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/type                        | string           | -            | ○    | 項目の値のデータ型。"boolean", "integer", "number", "string"のいずれか1つを指定する。                    |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/description                 | string           | -            | -    | 項目の説明。画面には表示しない。                                                                         |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/examples                    | array            | -            | -    | 値の例。画面には表示しない。                                                                             |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/default                     | 任意             | -            | -    | 初期値を指定する。                                                                                       |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{最初のスキーマキーワード}  | キーワードに依存 | -            | -    | 項目の値に関する制約を指定するキーワード。                                                               |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{2番目のスキーマキーワード} | キーワードに依存 | -            | -    | 同上                                                                                                     |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{最初のスキーマキーワード\}  | キーワードに依存 | -            | -    | 項目の値に関する制約を指定するキーワード。                                                               |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のスキーマキーワード\} | キーワードに依存 | -            | -    | 同上                                                                                                     |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;…       -                    | -                | -            |      |                                                                                                          |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/label                       | object           | -            | ○    | 画面に表示する項目のラベル。言語別に指定する。                                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja              | string           | -            | ○    | 日本語表示時のラベル。                                                                                   |
@@ -665,7 +665,7 @@ RDEには、計測ごとに異なるメタデータセットとして繰り返�
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/placeholder     | object           | -            | -    | 画面部品に設定するプレイスホルダ。言語別に指定する。省略可能。                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja  | string           | -            | -    | 日本語表示時のプレイスホルダ。                                                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en  | string           | -            | -    | 英語表示時のプレイスホルダ。                                                                             |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/{2番目のキーの名前}                     | object           | -            | ○    | 2番目の項目のキー名。                                                                                    |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のキーの名前\}                     | object           | -            | ○    | 2番目の項目のキー名。                                                                                    |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;(以下繰り返し)-              | -                | -            |      |                                                                                                          |
 
 ### catalog.schema.jsonで利用可能なスキーマキーワード一覧

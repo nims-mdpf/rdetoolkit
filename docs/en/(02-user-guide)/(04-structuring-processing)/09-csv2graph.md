@@ -544,7 +544,7 @@ python -m rdetoolkit.graph.api.csv2graph multi_sensor.csv \
     --grid
 ```
 
-### Using the Direction Feature
+### Using the Direction Feature {#using-the-direction-feature_1}
 
 ```bash
 # Visualize battery cycle data
@@ -558,7 +558,7 @@ python -m rdetoolkit.graph.api.csv2graph battery_cycles.csv \
 # Direction color customization (supported only in Python scripts)
 ```
 
-### Processing Transposed CSV
+### Processing Transposed CSV {#processing-transposed-csv_1}
 
 ```bash
 # Process transposed CSV
@@ -573,7 +573,7 @@ python -m rdetoolkit.graph.api.csv2graph no_header_data.csv \
     --output_dir plots
 ```
 
-### Controlling Output Directories
+### Controlling Output Directories {#controlling-output-directories_1}
 
 ```bash
 # Save overlay and individual plots to separate directories
@@ -584,7 +584,7 @@ python -m rdetoolkit.graph.api.csv2graph series.csv \
     --grid
 ```
 
-### Visualizing XPS Spectra
+### Visualizing XPS Spectra {#visualizing-xps-spectra_1}
 
 ```bash
 # Display XPS spectrum with inverted X-axis
@@ -595,7 +595,7 @@ python -m rdetoolkit.graph.api.csv2graph xps_spectrum.csv \
     --grid
 ```
 
-### Display Control Options
+### Display Control Options {#display-control-options_1}
 
 ```bash
 # Logarithmic scale and grid display
@@ -617,7 +617,7 @@ python -m rdetoolkit.graph.api.csv2graph data.csv \
     --invert_y
 ```
 
-### Legend Control
+### Legend Control {#legend-control_1}
 
 ```bash
 # Limit legend items

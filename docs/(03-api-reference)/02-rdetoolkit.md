@@ -48,7 +48,7 @@ This section provides comprehensive API documentation for RDEToolKit modules. Th
 - [command](/rdetoolkit/cmd/command): Base command implementations.
 - [gen_config](/rdetoolkit/cmd/gen_config): CLI for generating validated configuration templates.
 
-## Storage & Artifacts
+## Storage & Artifacts {#storage-artifacts}
 
 - [minio](/rdetoolkit/storage/minio): MinIO object storage integration.
 - [report](/rdetoolkit/artifact/report): Report generation functionality.

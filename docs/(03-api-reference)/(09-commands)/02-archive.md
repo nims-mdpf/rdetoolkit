@@ -75,7 +75,7 @@ command = CreateArtifactCommand(source)
 command.invoke()
 ```
 
-##### \_check\_file(target_filename, *, logo=None)
+##### \_check\_file(target_filename, *, logo=None) {#_check_filetarget_filename-logonone}
 
 Check for the existence of a specific file in the project directory.
 

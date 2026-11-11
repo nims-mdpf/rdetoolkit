@@ -53,9 +53,9 @@ class ExcelInvoiceInitializer(Processor):
     """Invoice initializer for ExcelInvoice mode."""
 ```
 
-#### Methods
+#### Methods {#methods_1}
 
-##### process
+##### process {#process_1}
 
 Execute Excel invoice initialization by parsing Excel data and creating invoice.
 
@@ -93,9 +93,9 @@ class SmartTableInvoiceInitializer(Processor):
     """Invoice initializer for SmartTable mode."""
 ```
 
-#### Methods
+#### Methods {#methods_2}
 
-##### process
+##### process {#process_2}
 
 Execute SmartTable invoice initialization by parsing CSV data and creating invoice.
 

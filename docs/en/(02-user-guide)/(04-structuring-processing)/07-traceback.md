@@ -170,7 +170,7 @@ def generate_bug_report(exception):
 
 ## Use Cases
 
-### 1. Development & Debugging
+### 1. Development & Debugging {#1-development-debugging}
 ```bash
 # Detailed output including local variables
 export TRACE_VERBOSE=context,locals

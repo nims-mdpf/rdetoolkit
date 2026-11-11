@@ -17,7 +17,7 @@ By the end you will be able to:
 
 ## 1. Create a Project
 
-### Purpose
+### Purpose [#purpose_1]
 
 Create a project directory for RDE structured processing.
 
@@ -41,7 +41,7 @@ cd my-rde-project
 
 ## 2. Define Dependencies
 
-### Purpose
+### Purpose [#purpose_2]
 Declare the Python packages required for the project.
 
 ### Install RDEToolKit
@@ -75,17 +75,17 @@ rdetoolkit                1.4.0
 
 ## 3. Create the Project Structure
 
-### Purpose
+### Purpose [#purpose_3]
 
 Generate the scaffolded directory layout for structured processing.
 
-### Code to Execute
+### Code to Execute [#code-to-execute_1]
 
 ```bash
 rdetoolkit init
 ```
 
-### Expected Result
+### Expected Result [#expected-result_1]
 
 ```bash
 Ready to develop a structured program for RDE.
@@ -103,7 +103,7 @@ Check the folder: /Users/user1/my-rde-project/my-rde-project
 
 ## 4. Create Custom Structured Processing
 
-### Purpose
+### Purpose [#purpose_4]
 
 Implement a custom function that contains your data processing logic.
 
@@ -172,7 +172,7 @@ def dataset(srcpaths: RdeInputDirPaths, resource_paths: RdeOutputResourcePath) -
 
 ## 5. Create the Main Script
 
-### Purpose
+### Purpose [#purpose_5]
 
 Provide the entry point that launches the RDEToolKit workflow.
 
@@ -206,11 +206,11 @@ if __name__ == "__main__":
 
 ## 6. Prepare Sample Data
 
-### Purpose
+### Purpose [#purpose_6]
 
 Create sample data (`data/inputdata/sample_data.txt`) to test the structured processing workflow.
 
-### File to Create
+### File to Create [#file-to-create_1]
 
 ```text title="container/data/inputdata/sample_data.txt"
 Sample Research Data
@@ -224,10 +224,10 @@ Status: Ready for processing
 
 ## 7. Run Structured Processing
 
-### Purpose
+### Purpose [#purpose_7]
 Execute the structured processing workflow and verify that the project works correctly.
 
-### Code to Execute
+### Code to Execute [#code-to-execute_2]
 
 Move into the same directory as `data` and run `main.py`.
 
@@ -237,7 +237,7 @@ cd container
 python main.py
 ```
 
-### Expected Result
+### Expected Result [#expected-result_2]
 
 The execution prints output similar to the following:
 
