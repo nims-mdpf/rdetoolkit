@@ -1,8 +1,6 @@
 ---
 title: Traceback API
 slug: rdetoolkit/traceback
-sidebar:
-  label: 概要
 ---
 
 ## Purpose

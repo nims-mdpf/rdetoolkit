@@ -1,8 +1,6 @@
 ---
 title: Compressed Controller API
 slug: rdetoolkit/impl/compressed_controller
-sidebar:
-  label: 圧縮
 ---
 
 ## Purpose

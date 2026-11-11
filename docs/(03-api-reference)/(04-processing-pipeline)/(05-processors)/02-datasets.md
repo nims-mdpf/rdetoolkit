@@ -1,8 +1,6 @@
 ---
 title: Dataset Processor
 slug: rdetoolkit/processing/processors/datasets
-sidebar:
-  label: データセット
 ---
 
 The dataset processor executes custom dataset processing functions as part of the processing pipeline.

@@ -1,8 +1,6 @@
 ---
 title: ModeProc API
 slug: rdetoolkit/modeproc
-sidebar:
-  label: モード処理
 ---
 
 ## Purpose

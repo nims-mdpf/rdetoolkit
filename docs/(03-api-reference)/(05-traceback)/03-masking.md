@@ -1,8 +1,6 @@
 ---
 title: Masking API
 slug: rdetoolkit/traceback/masking
-sidebar:
-  label: マスキング
 ---
 
 ## Purpose

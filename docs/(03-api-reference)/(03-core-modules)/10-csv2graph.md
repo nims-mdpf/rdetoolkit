@@ -1,8 +1,6 @@
 ---
 title: CSV to Graph API
 slug: rdetoolkit/csv2graph
-sidebar:
-  label: CSVグラフ化
 ---
 
 ## Overview

@@ -1,8 +1,6 @@
 ---
 title: Contributing to RDEToolKit
 slug: contribute/home
-sidebar:
-  label: コントリビューションガイド
 ---
 
 ## コントリビュートの準備

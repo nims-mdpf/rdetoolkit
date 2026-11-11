@@ -1,8 +1,6 @@
 ---
 title: Validation API
 slug: rdetoolkit/validation
-sidebar:
-  label: 検証
 ---
 
 ## Purpose

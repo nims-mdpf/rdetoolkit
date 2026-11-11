@@ -1,8 +1,6 @@
 ---
 title: Reports Module
 slug: rdetoolkit/models/report
-sidebar:
-  label: レポートモデル
 ---
 
 The `rdetoolkit.models.reports` module provides Pydantic models for generating and managing security scan reports and code analysis results. This module implements structured data models for documenting security vulnerabilities, external request activities, and code quality assessments in RDE systems.

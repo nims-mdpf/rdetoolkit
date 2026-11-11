@@ -1,8 +1,6 @@
 ---
 title: Exceptions API
 slug: rdetoolkit/exceptions
-sidebar:
-  label: 例外
 ---
 
 ## Purpose

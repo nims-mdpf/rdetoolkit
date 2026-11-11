@@ -1,8 +1,6 @@
 ---
 title: Thumbnail Processing Processor
 slug: rdetoolkit/processing/processors/thumbnails
-sidebar:
-  label: サムネイル
 ---
 
 The `rdetoolkit.processing.processors.thumbnails` module provides a processor for generating thumbnail images from source images. This processor creates optimized thumbnail versions of images for quick preview and display purposes.

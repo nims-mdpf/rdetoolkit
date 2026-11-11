@@ -317,6 +317,10 @@ def with_frontmatter(text: str, page: Page) -> str:
     if title is None:
         title = label or page.route.rsplit("/", 1)[-1]
         lines.insert(0, f"title: {yaml_str(title)}")
+    if page.locale == "shared" and len(set(page.labels.values())) > 1:
+        # One file serves both locales and a sidebar label cannot vary by locale,
+        # so let the title label it rather than show one locale's nav text in both.
+        label = None
     if page.route:
         lines.append(f"slug: {yaml_str(page.route)}")
     sidebar = []

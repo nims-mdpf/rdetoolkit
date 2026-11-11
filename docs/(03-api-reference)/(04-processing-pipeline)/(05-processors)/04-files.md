@@ -1,8 +1,6 @@
 ---
 title: File Processors
 slug: rdetoolkit/processing/processors/files
-sidebar:
-  label: ファイル
 ---
 
 The file processors handle file operations including copying raw files to designated directories with support for different processing modes.

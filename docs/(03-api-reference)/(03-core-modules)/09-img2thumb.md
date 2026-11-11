@@ -1,8 +1,6 @@
 ---
 title: Img2Thumb API
 slug: rdetoolkit/img2thumb
-sidebar:
-  label: 代表画像操作
 ---
 
 ## Purpose

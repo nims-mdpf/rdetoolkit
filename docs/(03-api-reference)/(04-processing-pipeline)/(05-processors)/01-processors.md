@@ -1,8 +1,6 @@
 ---
 title: Processors
 slug: rdetoolkit/processing/processors
-sidebar:
-  label: 概要
 ---
 
 The `rdetoolkit.processing.processors` module provides individual processor implementations for the processing pipeline. Each processor handles a specific aspect of the data processing workflow.

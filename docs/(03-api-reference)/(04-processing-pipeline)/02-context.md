@@ -1,8 +1,6 @@
 ---
 title: Processing Context
 slug: rdetoolkit/processing/context
-sidebar:
-  label: コンテキスト
 ---
 
 The `rdetoolkit.processing.context` module provides the `ProcessingContext` class, which encapsulates all the information needed for processing operations across different modes.

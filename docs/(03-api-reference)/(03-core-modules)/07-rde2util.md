@@ -1,8 +1,6 @@
 ---
 title: RDE2Util API
 slug: rdetoolkit/rde2util
-sidebar:
-  label: ユーティリティ
 ---
 
 ## Purpose

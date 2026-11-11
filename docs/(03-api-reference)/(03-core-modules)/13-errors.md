@@ -1,8 +1,6 @@
 ---
 title: Errors API
 slug: rdetoolkit/errors
-sidebar:
-  label: エラーハンドリング
 ---
 
 ## Purpose

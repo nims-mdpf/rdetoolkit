@@ -1,8 +1,6 @@
 ---
 title: FileChecker Interface API
 slug: rdetoolkit/interface/filechecker
-sidebar:
-  label: ファイルチェック
 ---
 
 ## Purpose

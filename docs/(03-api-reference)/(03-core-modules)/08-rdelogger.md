@@ -1,8 +1,6 @@
 ---
 title: RdeLogger API
 slug: rdetoolkit/rdelogger
-sidebar:
-  label: ロギング
 ---
 
 ## Purpose

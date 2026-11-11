@@ -1,8 +1,6 @@
 ---
 title: Workflows API
 slug: rdetoolkit/workflows
-sidebar:
-  label: ワークフロー
 ---
 
 ## Purpose

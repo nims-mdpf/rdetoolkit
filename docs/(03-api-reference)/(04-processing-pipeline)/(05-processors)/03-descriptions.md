@@ -1,8 +1,6 @@
 ---
 title: Description Processor
 slug: rdetoolkit/processing/processors/descriptions
-sidebar:
-  label: 説明
 ---
 
 The `rdetoolkit.processing.processors.descriptions` module provides processing functionality for updating descriptions with feature information. This module contains processors specifically designed to enhance invoice descriptions with extracted features while maintaining robust error handling.

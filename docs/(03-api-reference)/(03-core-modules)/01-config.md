@@ -1,8 +1,6 @@
 ---
 title: Config API
 slug: rdetoolkit/config
-sidebar:
-  label: 設定
 ---
 
 ## Purpose

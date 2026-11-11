@@ -1,8 +1,6 @@
 ---
 title: FileOps API
 slug: rdetoolkit/fileops
-sidebar:
-  label: ファイル操作
 ---
 
 ## Purpose

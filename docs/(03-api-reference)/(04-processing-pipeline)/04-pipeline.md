@@ -1,8 +1,6 @@
 ---
 title: Pipeline Architecture
 slug: rdetoolkit/processing/pipeline
-sidebar:
-  label: パイプライン
 ---
 
 The `rdetoolkit.processing.pipeline` module provides the core pipeline architecture for sequential processing operations. It defines the base classes and interfaces for building modular, extensible processing workflows.

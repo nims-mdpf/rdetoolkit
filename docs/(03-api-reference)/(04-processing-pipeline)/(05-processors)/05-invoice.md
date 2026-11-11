@@ -1,8 +1,6 @@
 ---
 title: Invoice Processors
 slug: rdetoolkit/processing/processors/invoice
-sidebar:
-  label: 送り状
 ---
 
 The invoice processors handle invoice initialization for different processing modes including standard, Excel-based, and SmartTable-based invoice creation.

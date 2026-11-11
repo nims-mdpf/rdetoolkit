@@ -1,8 +1,6 @@
 ---
 title: API Documentation
 slug: rdetoolkit
-sidebar:
-  label: 概要
 ---
 
 ## Purpose

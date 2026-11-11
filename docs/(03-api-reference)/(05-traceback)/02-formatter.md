@@ -1,8 +1,6 @@
 ---
 title: Formatter API
 slug: rdetoolkit/traceback/formatter
-sidebar:
-  label: フォーマッター
 ---
 
 ## Purpose

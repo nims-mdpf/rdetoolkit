@@ -1,8 +1,6 @@
 ---
 title: Processing Module
 slug: rdetoolkit/processing
-sidebar:
-  label: 概要
 ---
 
 The `rdetoolkit.processing` module provides a modern, pipeline-based architecture for data processing operations in the RDE toolkit. This module replaces the traditional mode-based processing approach with a more flexible and extensible pipeline system.

@@ -1,8 +1,6 @@
 ---
 title: InvoiceFile API
 slug: rdetoolkit/invoicefile
-sidebar:
-  label: Invoiceファイル
 ---
 
 ## Purpose
