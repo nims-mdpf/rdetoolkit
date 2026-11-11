@@ -195,3 +195,9 @@ launch.json
 .mcp.json
 .rdetoolkit-issue-agent
 claudedocs
+
+# Blume docs site (docs/)
+docs/node_modules/
+docs/.blume/
+docs/.env.local
+docs/_api/
