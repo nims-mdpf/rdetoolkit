@@ -27,8 +27,9 @@ If you wish to make changes, please read the following document first:
 
 - **Python**: 3.10 or higher
 
-!!! note "Python 3.9 Support Removed"
-    Python 3.9 support was removed in rdetoolkit 1.6.x. If you need Python 3.9 support, use rdetoolkit 1.5.x or earlier.
+> [!NOTE]
+> **Python 3.9 Support Removed**
+> Python 3.9 support was removed in rdetoolkit 1.6.x. If you need Python 3.9 support, use rdetoolkit 1.5.x or earlier.
 
 ## Install
 

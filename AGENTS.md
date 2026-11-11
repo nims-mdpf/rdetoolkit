@@ -65,12 +65,18 @@ tox -e lizard
 
 **Documentation:**
 
-```bash
-# Serve documentation locally
-mkdocs serve
+The site is built with Blume (Node.js 22.19+). `dev` and `build` first generate the API reference into `docs/_api/` with `tools/docs/gen_api_docs.py`.
 
-# Build documentation
-mkdocs build
+```bash
+cd docs
+npm ci
+
+# Serve documentation locally
+npm run dev
+
+# Build documentation and check links
+npm run build
+npm run validate
 ```
 
 ## 3. Code Formatting & Linters

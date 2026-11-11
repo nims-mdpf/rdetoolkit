@@ -14,7 +14,7 @@ RDEToolKitのモジュールドキュメントは、ユーザーがRDE構造化�
 
 ### RDEToolKitのドキュメント
 
-rdetoolkitのドキュメントは、本リポジトリの`docs`フォルダに格納しています。ドキュメントは、[MkDocs](https://www.mkdocs.org/)を使用してドキュメントを構築しています。すべてのコードが適切に文書化されていることを確認してください。以下は、適切にフォーマットされた docstring を使用して文書化する必要があります。
+rdetoolkitのドキュメントは、本リポジトリの`docs`フォルダに格納しています。ドキュメントサイトは[Blume](https://useblume.dev)でビルドしています。すべてのコードが適切に文書化されていることを確認してください。以下は、適切にフォーマットされた docstring を使用して文書化する必要があります。
 
 - モジュール
 - クラス定義
@@ -26,7 +26,7 @@ rdetoolkitのドキュメントは、本リポジトリの`docs`フォルダに�
 ドキュメント更新に関して知っておくべき重要事項について:
 
 - rdetoolkitのドキュメントは、コード自体のdocstringと、その他のドキュメントの2つに大別されます。
-- docstringは、各種モジュールの利用法が記載され、GitLab CI/CDで、自動ビルドされドキュメントが更新されます。
+- docstringには各種モジュールの利用法を記載します。APIリファレンスは`tools/docs/gen_api_docs.py`がdocstringから生成し、GitHub Actionsでのビルドのたびに更新されます。
 - docstringは、[PEP 257](https://peps.python.org/pep-0257/)ガイドラインに従ってフォーマットされた[Google Styleのdocstring](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings)を使用します。 (その他の例については、「[Google スタイルの Python ドキュメント文字列の例](https://sphinxcontrib-napoleon.readthedocs.io/en/latest/example_google.html)」を参照してください。)
   - Google Styleの docstring と pydocstyle lint の間で競合する場合は、pydocstyle lint のヒントに従ってください。
 
@@ -59,19 +59,15 @@ git push origin <対象のブランチ名>
 
 ドキュメントをWebで確認する場合、以下の手順でドキュメントサーバーを起動して確認してください。
 
-#### uvをインストールしている場合
+Node.js 22.19以降と[uv](https://docs.astral.sh/uv/)が必要です。`npm run dev`は、APIリファレンスを生成してから開発サーバーを起動します。
 
 ```shell
-uv sync
-mkdocs serve
+cd docs
+npm ci
+npm run dev
 ```
 
-#### uvをインストールしていない場合
-
-```shell
-pip install -r requirements.lock
-mkdocs serve
-```
+詳しい書き方は[ドキュメント作成方法](/development/docs)を参照してください。
 
 ### ドキュメントをmainブランチにマージする
 

@@ -310,7 +310,8 @@ config = Config(
 - **Core**: pandas, polars, pydantic, jsonschema, openpyxl, PyYAML
 - **Optional**: minio (for S3-compatible storage)
 - **Build**: maturin (Rust/Python bridge), build
-- **Dev**: pytest, ruff, mypy, tox, mkdocs, hypothesis (property-based testing)
+- **Dev**: pytest, ruff, mypy, tox, hypothesis (property-based testing)
+- **Docs**: Blume (Node.js, `docs/package.json`), griffe (`docs` dependency group) for the API reference generator
 
 ## Property-Based Testing (PBT)
 

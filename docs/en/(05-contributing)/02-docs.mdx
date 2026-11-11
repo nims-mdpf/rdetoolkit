@@ -7,15 +7,16 @@ sidebar:
 
 ## Purpose
 
-This guide explains how to create and update documentation for RDEToolKit. It provides a comprehensive documentation creation process including multilingual support, structured writing, and quality assurance procedures.
+This guide explains how to create and update the RDEToolKit documentation. The site is built with [Blume](https://useblume.dev) and published on GitHub Pages.
 
 ## Prerequisites
 
-Before starting documentation creation, please ensure the following:
+Before you start, confirm the following:
 
-- **Development Environment**: [Development environment setup](/development#development-environment-setup) completed
-- **MkDocs Knowledge**: Basic understanding of Markdown and MkDocs
-- **Multilingual Support**: Ability to write in both Japanese and English
+- **Development environment**: [Development environment setup](/development#development-environment-setup) is complete
+- **Node.js 22.19 or later** and **uv**: used to build the site and generate the API reference
+- **Markdown/MDX knowledge**: basic Markdown, and how components are written in MDX
+- **Multilingual support**: ability to write in Japanese and English
 
 ## Steps
 
@@ -23,30 +24,30 @@ Before starting documentation creation, please ensure the following:
 
 #### Directory Structure
 
-```
+```text
 docs/
-├── index.ja.md, index.en.md
-├── installation.ja.md, installation.en.md
-├── quick-start.ja.md, quick-start.en.md
-├── user-guide/
-│   ├── index.ja.md, index.en.md
-│   ├── structured-processing.ja.md, structured-processing.en.md
-│   ├── config.ja.md, config.en.md
-│   └── ...
-├── api/
-│   ├── index.ja.md, index.en.md
-│   └── ...
-└── development/
-    ├── index.ja.md, index.en.md
-    ├── contributing.ja.md, contributing.en.md
-    └── docs.ja.md, docs.en.md
+├── blume.config.ts            # Site settings (i18n, theme, deployment)
+├── package.json               # Pinned Blume version and npm scripts
+├── index.mdx                  # Home page (Japanese)
+├── (01-getting-started)/      # A sidebar group (not part of the URL)
+│   ├── meta.ts                # Group label
+│   └── 03-installation.mdx    # slug: installation
+├── (02-user-guide)/
+├── (03-api-reference)/
+├── en/                        # English pages, mirroring the Japanese tree
+│   ├── index.mdx
+│   └── (01-getting-started)/...
+├── img/                       # Images that pages reference by relative path
+├── public/                    # Files served at a fixed URL (logo, search index)
+└── _api/                      # Generated API reference. Not committed
 ```
 
-#### File Naming Convention
+#### Files and URLs
 
-- **Japanese Version**: `[filename].ja.md`
-- **English Version**: `[filename].en.md`
-- **Paired Files**: Create both Japanese and English versions for all pages
+- **Japanese** (the default locale) lives directly under `docs/`, and **English** at the same relative path under `docs/en/`. A page without an English version shows the Japanese page at its English URL.
+- A parenthesized folder such as `(01-getting-started)` is a sidebar group and adds nothing to the URL. Its label comes from the `meta.ts` in that folder (the one under `en/` gives the English label).
+- A numeric filename prefix (`03-`) sets the sidebar order.
+- The `slug` in a page's frontmatter sets its URL. Don't change the `slug` of an existing page: other sites link to it.
 
 ### 2. Determine Page Type
 
@@ -74,82 +75,68 @@ graph TD
 
 #### Basic Template
 
-```markdown title="template.ja.md"
-# [Verb-form Title]
+Put the page title in the frontmatter `title`, and start the body at H2 (`##`).
+
+````mdx title="template.mdx"
+---
+title: Title in verb form
+slug: user-guide/example
+---
 
 ## Purpose
 
-Clearly describe the purpose of this page and the value readers will gain.
+Describe the purpose of this page and the value readers get from it.
 
-## [Prerequisites/Challenges and Background]
+## Prerequisites
 
-Explain required knowledge, environment, or challenges to be solved.
+Describe the knowledge, environment, or problem the reader starts from.
 
-## [Key Concepts/Steps]
+## Steps
 
 ### Subsection 1
 
-Describe specific content in a structured manner.
-
 ```python title="example.py"
-# Add comments to important lines
+# Comment the important lines
 def example_function():
     return "Hello, RDE!"
 ```
 
 ### Subsection 2
 
-:::tip[Tip]
-Provide additional information useful to readers.
+:::tip[Hint]
+Additional information that helps the reader.
 :::
-
-:::warning[Warning]
-Emphasize important precautions.
-:::
-
-## Summary
-
-Summarize key points in bullet points:
-
-- Point 1
-- Point 2
-- Point 3
 
 ## Next Steps
 
-Provide links to related pages:
-
-- [Developer Guide](/development) - Development environment setup
-- [Contributing](/development/contributing) - How to contribute
-```
+- [Developer Guide](/development) - Setting up the development environment
+````
 
 #### Writing Guidelines
 
-**Structured Writing**:
-- Actively use bullet points and tables
-- Avoid long sentences, prioritize readability
-- Set clear purpose for each section
+**Structured writing**:
+- Use bullet points and tables actively
+- Avoid long paragraphs and prioritize readability
+- Give each section a clear purpose
 
-**Code Block Writing**:
-```python title="config_example.py"
-# Load configuration file
-config = load_config("rdeconfig.yaml")
+**`.md` or `.mdx`**:
+- Use `.mdx` for pages with callouts (`:::note`), tabs, Mermaid, or components.
+- In `.mdx`, `{` and `<` are read as JSX. In prose, write them as code (`` `{key}` ``) or escape them (`\{`).
 
-# Get important configuration values
-extended_mode = config.system.extended_mode  # Specify processing mode
-save_raw = config.system.save_raw  # Enable raw saving
-```
+**Callouts**:
 
-**Admonition Usage**:
-```markdown
-!!! note "Additional Information"
-    Provide additional explanations or background information.
+```mdx
+:::note[Additional information]
+Background or supplementary explanation.
+:::
 
-!!! tip "Practical Tips"
-    Introduce efficient usage methods or convenient features.
+:::tip[Practical tip]
+Efficient usage or handy features.
+:::
 
-!!! warning "Important Precautions"
-    Explain warnings or limitations to avoid errors.
+:::warning[Important]
+Warnings and limitations that help avoid errors.
+:::
 ```
 
 ### 4. Translate to English
@@ -173,7 +160,7 @@ save_raw = config.system.save_raw  # Enable raw saving
 #### Translation Example
 
 **Japanese**:
-```markdown
+````markdown
 ## 手順
 
 ### 1. 環境を準備する
@@ -183,10 +170,10 @@ save_raw = config.system.save_raw  # Enable raw saving
 ```bash
 pip install rdetoolkit
 ```
-```
+````
 
 **English**:
-```markdown
+````markdown
 ## Steps
 
 ### 1. Prepare Environment
@@ -196,58 +183,39 @@ Execute the following command to install required dependencies:
 ```bash
 pip install rdetoolkit
 ```
-```
+````
 
 ### 5. Set Up Internal Links
 
-#### Types of Links
+Link to a page by its `slug` (URL). Write the same path on English pages too: Blume moves the link to the English URL.
 
-```markdown
-# Links within same language
-[設定ファイル](config.ja.md)
-[Configuration File](config.en.md)
+```mdx
+<!-- Link to a page -->
+[Configuration File](/user-guide/config)
 
-# Section links
-[手順](#手順)
+<!-- Link to a heading on the same page -->
 [Steps](#steps)
 
-# External links
+<!-- External link -->
 [GitHub Issues](https://github.com/nims-mdpf/rdetoolkit/issues)
 ```
 
-#### Link Verification
+Reference images by a path relative to the page (for example `![Diagram](../img/overview_workflow.svg)`).
+
+### 6. Build and Check the Site
+
+Run the following in `docs/`. `dev` and `build` first generate the API reference into `docs/_api/`.
 
 ```bash title="terminal"
-# Check internal links
-mkdocs build --strict
+cd docs
+npm ci
 
-# Detect broken links
-find docs/ -name "*.md" -exec grep -l "](.*\.md)" {} \;
-```
+# Development server (Japanese at /rdetoolkit/, English at /rdetoolkit/en/)
+npm run dev
 
-### 6. Build MkDocs Site
-
-#### Local Verification
-
-```bash title="terminal"
-# Start development server
-mkdocs serve
-
-# Check Japanese version
-open http://localhost:8000
-
-# Check English version
-open http://localhost:8000/en/
-```
-
-#### Handle Build Errors
-
-```bash title="terminal"
-# Display detailed error information
-mkdocs build --verbose --strict
-
-# Test specific pages only
-mkdocs build --config-file mkdocs.yml --site-dir test-site
+# The production build and the link check
+npm run build
+npm run validate
 ```
 
 ## Verification
@@ -257,73 +225,47 @@ mkdocs build --config-file mkdocs.yml --site-dir test-site
 #### Content Quality
 
 - [ ] Purpose is clearly described
-- [ ] Structured writing is used
+- [ ] Writing is structured
 - [ ] Code blocks have titles
-- [ ] Appropriate admonitions are used
+- [ ] Appropriate callouts are used
 - [ ] Next steps are provided
 
 #### Multilingual Support
 
-- [ ] Both Japanese and English files exist
-- [ ] Terms are consistent
-- [ ] Internal links are correctly set
-- [ ] Language switching functions
+- [ ] Japanese and English pages sit at the same relative path
+- [ ] Terminology is consistent
+- [ ] The language switcher opens the matching page
 
 #### Technical Quality
 
-- [ ] MkDocs build succeeds
-- [ ] No broken links
-- [ ] Images display correctly
-- [ ] Code blocks are properly highlighted
+- [ ] `npm run build` succeeds
+- [ ] `npm run validate` reports no broken links
+- [ ] Images and Mermaid diagrams display correctly
 
-### Automated Checks
-
-```bash title="terminal"
-# Lint documentation
-markdownlint docs/**/*.md
-
-# Link check
-markdown-link-check docs/**/*.md
-
-# Spell check
-cspell "docs/**/*.md"
-```
+On pull requests, CI (`.github/workflows/docs.yml`) runs the same build and link check. Check Japanese prose with textlint as well.
 
 ## Troubleshooting
 
 ### Common Issues and Solutions
 
-#### MkDocs Build Error
+#### The build fails with `BLUME_MDX_SYNTAX`
 
-```bash
-ERROR - Config value: 'nav'. Error: Page file 'missing-page.md' does not exist.
-```
+An `.mdx` page has `{` or `<` in prose. Put it in code, or escape it (`\{`, `&lt;`).
 
-**Solution**: Check nav section in `mkdocs.yml` and remove non-existent files
+#### `BLUME_BROKEN_LINK` or `BLUME_BROKEN_ANCHOR`
 
-#### Broken Links
+Check the target's `slug` or heading. To pin a heading's id, end the heading with `[#id]`.
 
-```bash
-ERROR - The following pages exist in the docs directory, but are not included in the "nav" configuration: page.md
-```
+#### Japanese text in the English sidebar
 
-**Solution**: Add page to `mkdocs.yml` or delete unnecessary files
-
-#### Multilingual Display Issues
-
-**Check items**:
-1. `extra.alternate` settings in `mkdocs.yml`
-2. File naming convention (.ja.md/.en.md)
-3. Language-specific nav section settings
+The page has no English version, so the Japanese page stands in. Add the English page at the same relative path under `docs/en/`, and set the group label in the `meta.ts` under `en/`.
 
 ## Related Information
 
-Detailed information about documentation creation:
-
-- [Developer Guide](/development) - Development environment setup
+- [Developer Guide](/development) - Setting up the development environment
 - [Contributing](/development/contributing) - How to contribute
-- [MkDocs Official Documentation](https://www.mkdocs.org/) - Detailed MkDocs specifications
+- [Blume documentation](https://useblume.dev/docs) - Syntax, navigation, and configuration
 
 :::tip[Continuous Improvement]
-Documentation should be continuously improved. Actively collect user feedback and conduct regular reviews.
+Documentation is continuously improved. Actively collect user feedback and conduct regular reviews.
 :::

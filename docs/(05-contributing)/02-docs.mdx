@@ -7,14 +7,15 @@ sidebar:
 
 ## 目的
 
-このガイドでは、RDEToolKitのドキュメントを作成・更新する方法を説明します。多言語対応、構造化された執筆、品質保証の手順を含む包括的なドキュメント作成プロセスを提供します。
+このガイドでは、RDEToolKitのドキュメントを作成・更新する方法を説明します。ドキュメントサイトは[Blume](https://useblume.dev)でビルドし、GitHub Pagesで公開しています。
 
 ## 前提条件
 
 ドキュメント作成を開始する前に、以下を確認してください：
 
 - **開発環境**: [開発環境の構築](/development#開発環境の構築)が完了済み
-- **MkDocs知識**: 基本的なMarkdownとMkDocsの理解
+- **Node.js 22.19以降**と**uv**: サイトのビルドとAPIリファレンスの生成に使います
+- **Markdown/MDXの知識**: 基本的なMarkdownと、MDXでのコンポーネントの書き方
 - **多言語対応**: 日本語と英語での執筆能力
 
 ## 手順
@@ -23,30 +24,30 @@ sidebar:
 
 #### ディレクトリ構成
 
-```
+```text
 docs/
-├── index.ja.md, index.en.md
-├── installation.ja.md, installation.en.md
-├── quick-start.ja.md, quick-start.en.md
-├── user-guide/
-│   ├── index.ja.md, index.en.md
-│   ├── structured-processing.ja.md, structured-processing.en.md
-│   ├── config.ja.md, config.en.md
-│   └── ...
-├── api/
-│   ├── index.ja.md, index.en.md
-│   └── ...
-└── development/
-    ├── index.ja.md, index.en.md
-    ├── contributing.ja.md, contributing.en.md
-    └── docs.ja.md, docs.en.md
+├── blume.config.ts            # サイト設定（i18n、テーマ、公開先など）
+├── package.json               # Blumeのバージョンとnpmスクリプト
+├── index.mdx                  # トップページ（日本語）
+├── (01-getting-started)/      # サイドバーのグループ（URLには現れない）
+│   ├── meta.ts                # グループ名
+│   └── 03-installation.mdx    # slug: installation
+├── (02-user-guide)/
+├── (03-api-reference)/
+├── en/                        # 英語版。日本語版と同じ構成
+│   ├── index.mdx
+│   └── (01-getting-started)/...
+├── img/                       # ページから相対パスで参照する画像
+├── public/                    # URLで直接配信するファイル（ロゴ、検索インデックスなど）
+└── _api/                      # 生成物（APIリファレンス）。コミットしない
 ```
 
-#### ファイル命名規則
+#### ファイルとURLの規則
 
-- **日本語版**: `[filename].ja.md`
-- **英語版**: `[filename].en.md`
-- **ペアファイル**: 全てのページで日英両方を作成
+- **日本語版**（既定の言語）は`docs/`直下、**英語版**は`docs/en/`の同じ相対パスに置きます。英語版が無いページは、英語のURLでも日本語版が表示されます。
+- `(01-getting-started)`のような括弧付きのフォルダはサイドバーのグループで、URLには含まれません。表示名は同じフォルダの`meta.ts`で指定します（`en/`側の`meta.ts`が英語の表示名です）。
+- ファイル名先頭の番号（`03-`）はサイドバーでの並び順です。
+- 各ページのURLはフロントマターの`slug`で決まります。既存ページの`slug`は外部からのリンクを保つために変更しないでください。
 
 ### 2. ページタイプを決定する
 
@@ -74,22 +75,25 @@ graph TD
 
 #### 基本テンプレート
 
-```markdown title="template.ja.md"
-# [動詞形のタイトル]
+ページのタイトルはフロントマターの`title`に書きます。本文はH2（`##`）から始めます。
+
+````mdx title="template.mdx"
+---
+title: 動詞形のタイトル
+slug: user-guide/example
+---
 
 ## 目的
 
 このページの目的と読者が得られる価値を明確に記述します。
 
-## [前提条件/課題と背景]
+## 前提条件
 
 必要な知識や環境、解決すべき課題を説明します。
 
-## [主要コンセプト/手順]
+## 手順
 
 ### サブセクション1
-
-具体的な内容を構造化して記述します。
 
 ```python title="example.py"
 # 重要な行にはコメントを追加
@@ -103,25 +107,10 @@ def example_function():
 読者に役立つ追加情報を提供します。
 :::
 
-:::warning[注意]
-重要な注意事項を強調します。
-:::
-
-## まとめ
-
-主要なポイントを箇条書きでまとめます：
-
-- ポイント1
-- ポイント2
-- ポイント3
-
 ## 次のステップ
 
-関連するページへのリンクを提供します：
-
 - [開発者ガイド](/development) - 開発環境の構築
-- [コントリビューション](/development/contributing) - 貢献の方法
-```
+````
 
 #### 執筆ガイドライン
 
@@ -130,26 +119,24 @@ def example_function():
 - 長い文章を避け、読みやすさを重視
 - セクションごとに明確な目的を設定
 
-**コードブロックの書き方**:
-```python title="config_example.py"
-# 設定ファイルの読み込み
-config = load_config("rdeconfig.yaml")
+**`.md`と`.mdx`の使い分け**:
+- コールアウト（`:::note`）、タブ、Mermaid、コンポーネントを使うページは`.mdx`にします。
+- `.mdx`では`{`と`<`がJSXとして解釈されます。文中で使う場合は`` `{key}` ``のようにコードにするか、`\{`のようにエスケープします。
 
-# 重要な設定値の取得
-extended_mode = config.system.extended_mode  # 処理モードの指定
-save_raw = config.system.save_raw  # Raw保存の有効化
-```
+**コールアウトの書き方**:
 
-**Admonitionの使用**:
-```markdown
-!!! note "補足情報"
-    追加の説明や背景情報を提供します。
+```mdx
+:::note[補足情報]
+追加の説明や背景情報を提供します。
+:::
 
-!!! tip "実践的なヒント"
-    効率的な使用方法や便利な機能を紹介します。
+:::tip[実践的なヒント]
+効率的な使用方法や便利な機能を紹介します。
+:::
 
-!!! warning "重要な注意事項"
-    エラーを避けるための警告や制限事項を説明します。
+:::warning[重要な注意事項]
+エラーを避けるための警告や制限事項を説明します。
+:::
 ```
 
 ### 4. 英語版を翻訳する
@@ -173,7 +160,7 @@ save_raw = config.system.save_raw  # Raw保存の有効化
 #### 翻訳例
 
 **日本語**:
-```markdown
+````markdown
 ## 手順
 
 ### 1. 環境を準備する
@@ -183,10 +170,10 @@ save_raw = config.system.save_raw  # Raw保存の有効化
 ```bash
 pip install rdetoolkit
 ```
-```
+````
 
 **英語**:
-```markdown
+````markdown
 ## Steps
 
 ### 1. Prepare Environment
@@ -196,58 +183,39 @@ Execute the following command to install required dependencies:
 ```bash
 pip install rdetoolkit
 ```
-```
+````
 
 ### 5. 内部リンクを設定する
 
-#### リンクの種類
+ページへのリンクは`slug`（URL）で書きます。英語版のページでも同じパスを書けば、Blumeが英語のURLに変換します。
 
-```markdown
-# 同一言語内のリンク
-[設定ファイル](config.ja.md)
-[Configuration File](config.en.md)
+```mdx
+<!-- ページへのリンク -->
+[設定ファイル](/user-guide/config)
 
-# セクション内リンク
+<!-- ページ内の見出しへのリンク -->
 [手順](#手順)
-[Steps](#steps)
 
-# 外部リンク
+<!-- 外部リンク -->
 [GitHub Issues](https://github.com/nims-mdpf/rdetoolkit/issues)
 ```
 
-#### リンク検証
+画像はページからの相対パスで参照します（例: `![図](../img/overview_workflow.svg)`）。
+
+### 6. サイトをビルドして確認する
+
+`docs/`で以下を実行します。`dev`と`build`は、先にAPIリファレンスを`docs/_api/`へ生成します。
 
 ```bash title="terminal"
-# 内部リンクの確認
-mkdocs build --strict
+cd docs
+npm ci
 
-# リンク切れの検出
-find docs/ -name "*.md" -exec grep -l "](.*\.md)" {} \;
-```
+# 開発サーバー（日本語版は /rdetoolkit/、英語版は /rdetoolkit/en/）
+npm run dev
 
-### 6. MkDocsサイトをビルドする
-
-#### ローカルでの確認
-
-```bash title="terminal"
-# 開発サーバーの起動
-mkdocs serve
-
-# 日本語版の確認
-open http://localhost:8000
-
-# 英語版の確認
-open http://localhost:8000/en/
-```
-
-#### ビルドエラーの対処
-
-```bash title="terminal"
-# 詳細なエラー情報を表示
-mkdocs build --verbose --strict
-
-# 特定のページのみテスト
-mkdocs build --config-file mkdocs.yml --site-dir test-site
+# 本番と同じビルドとリンクチェック
+npm run build
+npm run validate
 ```
 
 ## 結果の確認
@@ -259,70 +227,44 @@ mkdocs build --config-file mkdocs.yml --site-dir test-site
 - [ ] 目的が明確に記述されている
 - [ ] 構造化された執筆になっている
 - [ ] コードブロックにタイトルが付いている
-- [ ] 適切なAdmonitionが使用されている
+- [ ] 適切なコールアウトが使用されている
 - [ ] 次のステップが提供されている
 
 #### 多言語対応
 
-- [ ] 日英両方のファイルが存在する
+- [ ] 日本語版と英語版が同じ相対パスにある
 - [ ] 用語が統一されている
-- [ ] 内部リンクが正しく設定されている
-- [ ] 言語切り替えが機能する
+- [ ] 言語切り替えで対応するページが開く
 
 #### 技術的品質
 
-- [ ] MkDocsビルドが成功する
-- [ ] リンク切れがない
-- [ ] 画像が正しく表示される
-- [ ] コードブロックが正しくハイライトされる
+- [ ] `npm run build`が成功する
+- [ ] `npm run validate`でリンク切れが無い
+- [ ] 画像とMermaid図が正しく表示される
 
-### 自動チェック
-
-```bash title="terminal"
-# ドキュメントのリント
-markdownlint docs/**/*.md
-
-# リンクチェック
-markdown-link-check docs/**/*.md
-
-# スペルチェック
-cspell "docs/**/*.md"
-```
+プルリクエストでは、CI（`.github/workflows/docs.yml`）が同じビルドとリンクチェックを実行します。日本語の文章はtextlintでも確認してください。
 
 ## トラブルシューティング
 
 ### よくある問題と解決方法
 
-#### MkDocsビルドエラー
+#### `BLUME_MDX_SYNTAX`でビルドが失敗する
 
-```bash
-ERROR - Config value: 'nav'. Error: Page file 'missing-page.md' does not exist.
-```
+`.mdx`ページの文中に`{`や`<`があります。コードにするか、`\{`、`&lt;`のようにエスケープしてください。
 
-**解決方法**: `mkdocs.yml`のnavセクションを確認し、存在しないファイルを削除
+#### `BLUME_BROKEN_LINK`、`BLUME_BROKEN_ANCHOR`が出る
 
-#### リンク切れ
+リンク先の`slug`や見出しを確認してください。見出しのIDを固定したいときは、見出しの末尾に`[#id]`を付けます。
 
-```bash
-ERROR - The following pages exist in the docs directory, but are not included in the "nav" configuration: page.md
-```
+#### 英語のサイドバーに日本語が表示される
 
-**解決方法**: `mkdocs.yml`にページを追加するか、不要なファイルを削除
-
-#### 多言語表示の問題
-
-**確認事項**:
-1. `mkdocs.yml`の`extra.alternate`設定
-2. ファイル名の命名規則（.ja.md/.en.md）
-3. navセクションの言語別設定
+英語版のページが無く、日本語版が代わりに表示されています。`docs/en/`の同じ相対パスに英語版を追加し、グループ名は`en/`側の`meta.ts`で指定してください。
 
 ## 関連情報
 
-ドキュメント作成の詳細情報：
-
 - [開発者ガイド](/development) - 開発環境の構築
 - [コントリビューション](/development/contributing) - 貢献の方法
-- [MkDocs公式ドキュメント](https://www.mkdocs.org/) - MkDocsの詳細仕様
+- [Blume公式ドキュメント](https://useblume.dev/docs) - 記法、ナビゲーション、設定の詳細
 
 :::tip[継続的改善]
 ドキュメントは継続的に改善していくものです。ユーザーフィードバックを積極的に収集し、定期的な見直しを行いましょう。
