@@ -35,7 +35,7 @@ PKG_ROOT: str = "src"
 PKG_NAME: str = "rdetoolkit"
 
 ROOT: pathlib.Path = pathlib.Path(__file__).resolve().parents[1]
-OUT_PATH: pathlib.Path = ROOT / "docs" / "search" / "rdetoolkit_code_index.jsonl"
+OUT_PATH: pathlib.Path = ROOT / "docs" / "public" / "search" / "rdetoolkit_code_index.jsonl"
 
 # Regex patterns for fallback symbol extraction
 _DEF_RE = re.compile(r"^\s*def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.M)
