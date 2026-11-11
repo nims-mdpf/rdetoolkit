@@ -2213,7 +2213,7 @@ wheels = [
 
 [[package]]
 name = "rdetoolkit"
-version = "1.7.0"
+version = "2.0.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "build" },
@@ -2234,6 +2234,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rpds-py" },
     { name = "toml" },
+    { name = "tomli", marker = "python_full_version < '3.11'" },
     { name = "tomlkit" },
     { name = "typer" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
@@ -2279,7 +2280,7 @@ docs = [
 requires-dist = [
     { name = "build", specifier = ">=1.0.3" },
     { name = "chardet", specifier = ">=5.2.0" },
-    { name = "charset-normalizer", specifier = ">=3.2.0" },
+    { name = "charset-normalizer", specifier = ">=3.2.0,<3.5" },
     { name = "eval-type-backport", specifier = ">=0.2.0" },
     { name = "jsonschema", specifier = ">=4.21.1" },
     { name = "markdown", specifier = ">=3.7" },
@@ -2290,12 +2291,13 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pip", specifier = ">=24.3.1" },
     { name = "plotly", marker = "extra == 'plotly'", specifier = ">=6.3.1" },
-    { name = "polars", specifier = ">=1.9.0" },
+    { name = "polars", specifier = ">=1.9.0,<2" },
     { name = "pyarrow", specifier = ">=19.0.0" },
     { name = "pydantic", specifier = ">=2.8.3" },
     { name = "pyyaml", specifier = ">=6.0.1" },
     { name = "rpds-py", specifier = ">=0.26" },
     { name = "toml", specifier = ">=0.10.2" },
+    { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" },
     { name = "tomlkit", specifier = ">=0.12.4" },
     { name = "typer", specifier = ">=0.9.0" },
     { name = "typing-extensions", marker = "python_full_version < '3.11'", specifier = ">=4.12.2" },

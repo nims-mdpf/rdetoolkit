@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import contextlib
+import sys
 import traceback
-from collections.abc import Generator
+import warnings
+from collections.abc import Callable, Generator, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -10,118 +12,16 @@ from typing import TYPE_CHECKING, Any, cast
 if TYPE_CHECKING:
     from rdetoolkit.models.config import Config
     from rdetoolkit.models.rde2types import DatasetCallback, PathTuple, RawFiles, RdeInputDirPaths, RdeOutputResourcePath, SmartTableRawFiles
-    from rdetoolkit.models.result import WorkflowExecutionStatus
+    from rdetoolkit.report.run_report import RunReport
     from rdetoolkit.result import Result
+    from rdetoolkit.templates import ProcessingTemplate
 
 
 from rdetoolkit.exceptions import StructuredError
+from rdetoolkit.report.events import _best_effort_stderr
 
 # Expected arity of a SmartTableRawFiles element: (row_csv | None, user_files).
 _SMARTTABLE_PAIR_LEN = 2
-
-
-def excel_invoice_mode_process(*args: Any, **kwargs: Any) -> WorkflowExecutionStatus:
-    """Run the Excel invoice workflow.
-
-    Args:
-        *args: Positional arguments forwarded to the mode processor.
-        **kwargs: Keyword arguments forwarded to the mode processor.
-
-    Returns:
-        WorkflowExecutionStatus: Execution status for the workflow.
-    """
-    from rdetoolkit.modeproc import excel_invoice_mode_process as _impl
-
-    return _impl(*args, **kwargs)
-
-
-def invoice_mode_process(*args: Any, **kwargs: Any) -> WorkflowExecutionStatus:
-    """Run the invoice workflow.
-
-    Args:
-        *args: Positional arguments forwarded to the mode processor.
-        **kwargs: Keyword arguments forwarded to the mode processor.
-
-    Returns:
-        WorkflowExecutionStatus: Execution status for the workflow.
-    """
-    from rdetoolkit.modeproc import invoice_mode_process as _impl
-
-    return _impl(*args, **kwargs)
-
-
-def multifile_mode_process(*args: Any, **kwargs: Any) -> WorkflowExecutionStatus:
-    """Run the multifile workflow.
-
-    Args:
-        *args: Positional arguments forwarded to the mode processor.
-        **kwargs: Keyword arguments forwarded to the mode processor.
-
-    Returns:
-        WorkflowExecutionStatus: Execution status for the workflow.
-    """
-    from rdetoolkit.modeproc import multifile_mode_process as _impl
-
-    return _impl(*args, **kwargs)
-
-
-def rdeformat_mode_process(*args: Any, **kwargs: Any) -> WorkflowExecutionStatus:
-    """Run the RDE format workflow.
-
-    Args:
-        *args: Positional arguments forwarded to the mode processor.
-        **kwargs: Keyword arguments forwarded to the mode processor.
-
-    Returns:
-        WorkflowExecutionStatus: Execution status for the workflow.
-    """
-    from rdetoolkit.modeproc import rdeformat_mode_process as _impl
-
-    return _impl(*args, **kwargs)
-
-
-def smarttable_invoice_mode_process(*args: Any, **kwargs: Any) -> WorkflowExecutionStatus:
-    """Run the smart table invoice workflow.
-
-    Args:
-        *args: Positional arguments forwarded to the mode processor.
-        **kwargs: Keyword arguments forwarded to the mode processor.
-
-    Returns:
-        WorkflowExecutionStatus: Execution status for the workflow.
-    """
-    from rdetoolkit.modeproc import smarttable_invoice_mode_process as _impl
-
-    return _impl(*args, **kwargs)
-
-
-def _create_error_status(
-    idx: int,
-    error_info: dict[str, Any],
-    rdeoutput_resource: RdeOutputResourcePath,
-    mode: str,
-) -> WorkflowExecutionStatus:
-    """Create error status from error information."""
-    from rdetoolkit.models.result import WorkflowExecutionStatus
-
-    _code = error_info.get("code")
-    code = 999
-    if isinstance(_code, int):
-        code = _code
-    elif isinstance(_code, str):
-        with contextlib.suppress(ValueError):
-            code = int(_code)
-
-    return WorkflowExecutionStatus(
-        run_id=str(idx),
-        title=f"Structured Process Failed: {mode}",
-        status="failed",
-        mode=mode,
-        error_code=code,
-        error_message=error_info.get("message"),
-        stacktrace=error_info.get("stacktrace"),
-        target=",".join(str(file) for file in rdeoutput_resource.rawfiles),
-    )
 
 
 def check_files_result(srcpaths: RdeInputDirPaths, *, mode: str | None, config: Config | None = None) -> Result[tuple[RawFiles | SmartTableRawFiles, Path | None, Path | None], StructuredError]:
@@ -150,7 +50,7 @@ def check_files_result(srcpaths: RdeInputDirPaths, *, mode: str | None, config: 
         ...     error = result.error
         ...     print(f"Error: {error.emsg}")
     """
-    from rdetoolkit.modeproc import selected_input_checker
+    from rdetoolkit.domain.input_checker import selected_input_checker
     from rdetoolkit.rde2util import StorageDir
     from rdetoolkit.result import Success, Failure
 
@@ -349,83 +249,272 @@ def generate_folder_paths_iterator(
         yield rdeoutput_resource_path
 
 
-def _process_mode(  # noqa: C901 PLR0912
-    idx: int,
-    srcpaths: RdeInputDirPaths,
-    rdeoutput_resource: RdeOutputResourcePath,
-    config: Config,
-    excel_invoice_files: Path | None,
-    smarttable_file: Path | None,
-    custom_dataset_function: DatasetCallback | None,
-    logger: Any,
-) -> tuple[WorkflowExecutionStatus, dict[str, Any] | None, str]:
-    """Process a single data tile based on the appropriate mode.
+#: Single stderr line the v1 callback entry writes before exiting non-zero.
+#: v1 printed the failure through its ``handle_*_error`` helpers; the unified
+#: entry's failure detail already reached ``data/job.failed`` and the RunReport,
+#: so this line only tells an operator where to look.
+_CALLBACK_ENTRY_FAILURE_NOTICE = (
+    "rdetoolkit: the structured process failed; see data/job.failed for the error code\n"
+)
+
+
+def _callback_entry_log_path(root: Path, data_root: Path) -> Path:
+    """Return the ``rdesys_<ts>.log`` path the v1 callback entry logs into.
+
+    Decided **after** ``resolve_data_root`` (Session J-REVIEW ruling #3). For
+    the standard layout -- ``data_root == <cwd>/data`` -- the path is taken
+    through v1's own ``StorageDir``, the identical ritual the v1 loop
+    performed: it is the only seam a v1 caller (or a v1 test) can redirect, and
+    there it names the same directory. For any other data root (an alias-flat
+    project, or a CWD that already is ``data``) ``StorageDir`` would create
+    ``<cwd>/data``, and an existing ``data`` child outranks the RDE markers in
+    ``resolve_data_root`` -- creating the log directory would move the data
+    root the Runner resolves next. The log then lives below the data root.
+
+    Args:
+        root: The process CWD the entry point runs from.
+        data_root: ``resolve_data_root(root)``, resolved before anything exists.
 
     Returns:
-        tuple[WorkflowExecutionStatus, dict | None, str]: Status, error info if any, and mode
+        ``<data root>/logs/rdesys_<timestamp>.log``, its parent created.
     """
-    from rdetoolkit.errors import skip_exception_context
+    from rdetoolkit.rde2util import StorageDir
+    from rdetoolkit.rdelogger import generate_log_timestamp
 
-    error_info = None
-    status: WorkflowExecutionStatus | None = None
-
-    # Execute processing
-    try:
-        if smarttable_file is not None:
-            mode = "SmartTableInvoice"
-            status = smarttable_invoice_mode_process(str(idx), srcpaths, rdeoutput_resource, smarttable_file, custom_dataset_function)
-        elif excel_invoice_files is not None:
-            mode = "Excelinvoice"
-            status = excel_invoice_mode_process(srcpaths, rdeoutput_resource, excel_invoice_files, idx, custom_dataset_function)
-        elif config.system.extended_mode is not None and config.system.extended_mode.lower() == "rdeformat":
-            mode = "rdeformat"
-            status = rdeformat_mode_process(str(idx), srcpaths, rdeoutput_resource, custom_dataset_function)
-        elif config.system.extended_mode is not None and config.system.extended_mode.lower() == "multidatatile":
-            mode = "MultiDataTile"
-            ignore_error = config.multidata_tile.ignore_errors if config.multidata_tile else False
-            if ignore_error:
-                # Catch exceptions only when ignore_error is enabled
-                with skip_exception_context(Exception, logger=logger, enabled=True) as error_info:
-                    status = multifile_mode_process(str(idx), srcpaths, rdeoutput_resource, custom_dataset_function)
-                if status is None:
-                    if any(value is not None for value in error_info.values()):
-                        return status, error_info, mode
-                    emsg = "MultiDataTile mode did not return a workflow status"
-                    raise StructuredError(emsg)
-                return status, error_info, mode
-            status = multifile_mode_process(str(idx), srcpaths, rdeoutput_resource, custom_dataset_function)
-        else:
-            mode = "Invoice"
-            status = invoice_mode_process(str(idx), srcpaths, rdeoutput_resource, custom_dataset_function)
-
-        if status is None:
-            emsg = f"Processing mode {mode} did not return a workflow status"
-            raise StructuredError(emsg)
-
-        if status.status == "failed":
-            if hasattr(status, "exception_object"):
-                if isinstance(status.exception_object, StructuredError):
-                    raise status.exception_object
-                logger.error(f"Non-StructuredError exception object encountered: {status.exception_object}")
-            emsg = f"Processing failed in {mode} mode: {status.error_message}"
-            raise StructuredError(emsg, status.error_code or 999)
-
-        return status, error_info, mode
-
-    except StructuredError:
-        raise
-    except Exception as e:
-        emsg = f"Unexpected error in {mode} mode: {str(e)}"
-        raise StructuredError(emsg, 999) from e
+    log_filename = f"rdesys_{generate_log_timestamp()}.log"
+    if data_root == root / "data":
+        return StorageDir.get_specific_outputdir(True, "logs").joinpath(log_filename)
+    logs_dir = data_root / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    return logs_dir / log_filename
 
 
-def run(*, custom_dataset_function: DatasetCallback | None = None, config: Config | None = None) -> str:  # pragma: no cover
+def _run_callback_entry(custom_dataset_function: DatasetCallback | None, config: Any = None) -> str:
+    """Run the v1 dataset-callback entry point through the unified Runner.
+
+    Session J2 / merge-v1 I7 (Phase J ruling #2): ``run(custom_dataset_function=...)``
+    calls the single Runner exactly once while keeping every observable half of
+    the v1 contract — the ``rdesys_<ts>.log`` file logger, the legacy JSON return
+    value, ``SystemExit(1)`` for a failed run, and v1's fail-fast iteration
+    policy. The v1 orchestration itself was removed in Phase K2; the frozen
+    contract fixtures carry its observable behaviour.
+
+    Order matters (Session J-REVIEW ruling #3): the data root is resolved
+    before anything is created, so neither the log directory nor any later
+    step can move it.
+
+    Args:
+        custom_dataset_function: Optional v1 dataset callback, invoked once per
+            data tile by ``LegacyCallbackInvoker``.
+        config: ``None`` resolves the v1 configuration from
+            ``<data root>/tasksupport`` with v1's own loader; a v1 ``Config`` is
+            passed through unchanged. Both keep the v1 contract — fail-fast
+            unless ``multidata_tile.ignore_errors`` says otherwise. An
+            ``RdeConfig`` is used as-is; a mapping is merged over the
+            discovered files as a v2 source.
+
+    Returns:
+        The v1 ``{"statuses": [...]}`` JSON string for a successful or partial
+        run.
+
+    Raises:
+        SystemExit: With code 1 when the run failed. ``Runner.finalize`` has
+            already written ``<data root>/job.failed``, exactly as v1 did before
+            it exited. A configuration that cannot be loaded exits the same way
+            after writing v1's generic ``ErrorCode=999`` marker.
+    """
+    from rdetoolkit.api.request import LegacyCallbackTarget, RunRequest
+    from rdetoolkit.config import load_config as load_v1_config
+    from rdetoolkit.rdelogger import get_logger
+    from rdetoolkit.runner.invoker import capture_run_failures, capture_target_failures
+    from rdetoolkit.runner.lifecycle import Runner
+    from rdetoolkit.runner.paths import resolve_data_root
+
+    root = Path.cwd()
+    data_root = resolve_data_root(root)
+    get_logger("rdetoolkit", file_path=_callback_entry_log_path(root, data_root))
+    # The handler is created with ``delay=True``, so the log file only appears
+    # once a record is emitted. v1 emitted plenty of them from the pipeline it
+    # ran next; the Runner logs through its own channels, so the entry point
+    # opens the file itself -- the frozen v1 observations carry
+    # ``data/logs/rdesys_<ts>.log`` as an existing file (Phase J ruling #3).
+    get_logger(__name__).debug("rdetoolkit structured process started (unified Runner)")
+
+    # ``config=None`` must not fall through to v2 config discovery: that path
+    # takes the v2 default ``on_iteration_error: continue`` and ignores the v1
+    # material a structured program ships, while Design §7.2 contracts the v1
+    # API as fail-fast. v1's own loader answers both questions at once -- it
+    # honours ``system.extended_mode`` and ``multidata_tile.ignore_errors`` from
+    # ``data/tasksupport``, exactly as the v1 loop did, and the v1
+    # ``Config`` it returns reaches ``ConfigNormalizer`` with ``origin="v1"``
+    # (Phase J ruling #2c, amended by the Session J2 B-ruling #1b). It runs
+    # before the Runner's failure route exists, so its failure takes v1's
+    # generic route here (Session J-REVIEW ruling #4).
+    config_source: Any = config
+    if config is None:
+        try:
+            config_source = load_v1_config(str(data_root / "tasksupport"), config=None)
+        except Exception as error:  # noqa: BLE001 -- v1 converted every loader failure
+            # v1's ``handle_generic_error`` observation, field for field --
+            # stderr traceback, ``ErrorCode=999`` with its fixed message, the
+            # exception in the rdesys log, exit 1 -- except that the marker is
+            # written below the *resolved* data root: the helper itself writes
+            # below ``<cwd>/data``, which an alias-flat project does not have.
+            from rdetoolkit.errors import handle_exception, write_job_errorlog_file
+
+            _best_effort_stderr((handle_exception(error, verbose=True).traceback_info or "") + "\n")
+            data_root.mkdir(parents=True, exist_ok=True)
+            with warnings.catch_warnings():
+                # Same as Runner finalize: the deprecated v1 StorageDir only
+                # supplies a base the absolute filename discards.
+                warnings.filterwarnings("ignore", message="get_datadir is deprecated", category=DeprecationWarning)
+                write_job_errorlog_file(
+                    999,
+                    "Error: Please check the logs and code, then try again.",
+                    filename=str(data_root / "job.failed"),
+                )
+            get_logger(__name__).exception(str(error))
+            sys.exit(1)
+    with capture_target_failures() as failures, capture_run_failures() as run_failures:
+        report = Runner(
+            root=root,
+            inputdata_path=data_root / "inputdata",
+            unpacked_dir_path=data_root / "temp",
+        ).run(
+            RunRequest(
+                root=root,
+                target=LegacyCallbackTarget(function=custom_dataset_function),
+                config_source=config_source,
+            ),
+        )
+    if report.status == "failed":
+        failure = _v1_failure_exception(report.error, failures, run_failures)
+        if failure is not None:
+            _write_v1_failure_traceback(failure, config_source)
+        _best_effort_stderr(_CALLBACK_ENTRY_FAILURE_NOTICE)
+        sys.exit(1)
+    return report.to_legacy_statuses()
+
+
+def _v1_failure_exception(
+    error: Mapping[str, Any] | None,
+    failures: Sequence[Exception],
+    run_failures: Sequence[Exception] = (),
+) -> Exception | None:
+    """Return the exception v1.7.1 formatted on stderr for this failed run.
+
+    v1 formatted the exception that reached ``run()``: a ``StructuredError``
+    the callback raised, or else the ``StructuredError`` wrapper chained from
+    the callback's exception -- in both cases the error ``job.failed`` reports.
+    The unified Runner's counterpart of that wrapper is the tile failure the
+    invoker raised (``TileExecutionError``, ``__cause__`` = the callback's
+    exception), so the same rule picks between the cause and the wrapper.
+
+    A run error without ``call_id`` is not a tile failure (configuration,
+    mode, pre/post validation): it is paired only with the run-level
+    exception the Runner recorded, never with a captured tile exception, so
+    the traceback always belongs to the failure ``job.failed`` reports.
+
+    Args:
+        error: ``RunReport.error`` of the failed run.
+        failures: Exceptions captured from the target invoker, in order.
+        run_failures: The run-level exception the Runner recorded, if any.
+
+    Returns:
+        The exception to format, or ``None`` when there is none to pair.
+    """
+    if error is None:
+        return None
+    if "call_id" not in error:
+        return run_failures[-1] if run_failures else None
+    if not failures:
+        return None
+    failure = failures[-1]
+    if isinstance(failure.__cause__, StructuredError):
+        return failure.__cause__
+    return failure
+
+
+def _write_v1_failure_traceback(failure: Exception, config_source: Any) -> None:
+    """Write v1.7.1's stderr traceback for ``failure``, never raising.
+
+    The text comes from v1's own formatter, ``errors.handle_exception`` with
+    ``verbose=True`` -- the call ``handle_and_exit_on_structured_error`` and
+    ``handle_generic_error`` made -- so ``Config.traceback`` (explicit, or read
+    from ``data/tasksupport`` by the v1 loader), then ``TRACE_*``, then the
+    plain python form decide the format exactly as in v1. A ``StructuredError``
+    that already carries ``traceback_info`` is written verbatim, as v1 did.
+
+    The traceback is a diagnostic of a failure already decided: a formatter
+    defect or an unusable stderr must not change the exit code or
+    ``job.failed`` (the python form writes ``sys.stderr`` directly).
+
+    Args:
+        failure: Exception selected by :func:`_v1_failure_exception`.
+        config_source: The v1 entry's configuration source; only a v1
+            ``Config`` carries traceback settings.
+    """
+    from rdetoolkit.errors import handle_exception
+    from rdetoolkit.models.config import Config
+
+    v1_config = config_source if isinstance(config_source, Config) else None
+    with contextlib.suppress(Exception):
+        if isinstance(failure, StructuredError) and failure.traceback_info is not None:
+            _best_effort_stderr(failure.traceback_info + "\n")
+            return
+        # v1's formatter reads ``sys.exc_info()``, so it must run while the
+        # failure is being handled -- exactly where v1's ``except`` called it.
+        # Raising sets ``__context__`` to whatever the caller is handling (run()
+        # may itself be called from an ``except`` block), which would replace the
+        # callback's own implicit chain; restore it before formatting.
+        context, suppress_context = failure.__context__, failure.__suppress_context__
+        try:
+            raise failure
+        except Exception as shown:  # noqa: BLE001 -- re-raised only to be formatted
+            shown.__context__, shown.__suppress_context__ = context, suppress_context
+            formatted = handle_exception(shown, verbose=True, config=v1_config)
+        _best_effort_stderr((formatted.traceback_info or "") + "\n")
+
+
+def _validate_exit_option(flow: object, *, exit_on_failure: bool) -> None:
+    """Keep the opt-in process policy confined to the v2 entry."""
+    if exit_on_failure and flow is None:
+        from rdetoolkit.errors import ERROR_CATALOG, RdeConfigError
+
+        definition = ERROR_CATALOG[1001]
+        message = "exit_on_failure=True requires run(flow=...). Remediation: use the v2 flow entry or omit this option on the legacy entry."
+        error_cls: Any = RdeConfigError
+        raise error_cls(code=1001, name=definition.name, message=message)
+
+
+def _flow_entry_result(report: RunReport, *, exit_on_failure: bool) -> RunReport:
+    """Apply the process policy only after Runner finalization has completed."""
+    if exit_on_failure and report.exit_code:
+        raise SystemExit(report.exit_code)
+    return report
+
+
+def run(  # pragma: no cover
+    *,
+    flow: Callable[..., Any] | type[ProcessingTemplate] | None = None,
+    custom_dataset_function: DatasetCallback | None = None,
+    config: Any = None,
+    exit_on_failure: bool = False,
+) -> str | RunReport:
     """Execute the RDE workflow pipeline with custom processing.
 
     This is the main entry point for rdetoolkit. It orchestrates the entire RDE workflow:
     processing input data, generating invoices, creating thumbnails, and executing custom
     data transformations. The workflow supports multiple processing modes (Invoice,
     Excelinvoice, MultiDataTile, SmartTable) configured via the Config object.
+
+    Both public forms execute through the **single unified Runner** (merge-v1
+    I7): ``run(flow=...)`` returns its ``RunReport`` by default, while
+    ``run(custom_dataset_function=...)`` keeps the v1 return and exit contract on
+    top of it — the ``rdesys_<ts>.log`` file logger, the legacy ``{"statuses":
+    [...]}`` JSON string, v1's fail-fast iteration policy, and ``SystemExit(1)``
+    after ``data/job.failed`` has been written for a failed run. No
+    DeprecationWarning is emitted for either form.
 
     The workflow pipeline processes data in the following stages:
     1. Validation: Verify directory structure and configuration
@@ -436,6 +525,8 @@ def run(*, custom_dataset_function: DatasetCallback | None = None, config: Confi
     6. Output Generation: Produce final RDE-structured output
 
     Args:
+        flow: Optional v2 flow function. When provided, execution is delegated
+            to the v2 Runner and a RunReport is returned.
         custom_dataset_function: Optional user-defined function for data processing.
             Must have signature: (RdeDatasetPaths) -> None or (RdeInputDirPaths, RdeOutputResourcePath) -> None.
             The recommended signature uses the unified `RdeDatasetPaths` class, which bundles
@@ -443,14 +534,27 @@ def run(*, custom_dataset_function: DatasetCallback | None = None, config: Confi
             For backward compatibility, callbacks accepting the two legacy arguments are still supported.
             This function receives input paths (raw data) and output paths (processed data)
             and should perform domain-specific data transformations.
-        config: Optional Config object with system settings. If None, config is loaded from
-            tasksupport/config.toml. The config controls processing mode (extended_mode),
-            output options (save_raw, save_thumbnail_image, save_main_image),
-            and mode-specific settings (multidata_tile, smarttable configurations)
+        config: Optional Config object with system settings. The config controls
+            processing mode (extended_mode), output options (save_raw,
+            save_thumbnail_image, save_main_image), and mode-specific settings
+            (multidata_tile, smarttable configurations). On the
+            ``custom_dataset_function`` path ``None`` means "the v1 defaults",
+            which keeps the v1 fail-fast iteration policy; on the ``flow`` path
+            ``None`` lets the Runner discover ``rdeconfig.yaml`` /
+            ``tasksupport/`` configuration. A config object (``Config`` or
+            ``RdeConfig``) is used as the whole configuration without reading
+            any file; a mapping is merged over the discovered files.
+        exit_on_failure: Opt into process exits for the v2 flow entry. Failed
+            runs raise ``SystemExit(1)`` and partial runs ``SystemExit(2)``,
+            after reports and artifacts are finalized. Successful runs still
+            return their report. The default preserves programmatic report
+            inspection. This option requires ``flow``; legacy calls retain
+            their existing exit contract.
 
     Returns:
-        str: JSON representation of workflow execution results containing a list of
-            WorkflowExecutionStatus objects (one per dataset). Each status includes:
+        For ``run(flow=...)``, a v2 ``RunReport``. For the v1
+        ``custom_dataset_function`` path, a JSON ``str`` containing a list of
+        WorkflowExecutionStatus objects (one per dataset). Each status includes:
             - run_id: Dataset identifier
             - title: Processing title
             - status: "success" or "failed"
@@ -467,6 +571,10 @@ def run(*, custom_dataset_function: DatasetCallback | None = None, config: Confi
             - Invoice schema validation failures
             - Custom function execution errors
         Exception: For unexpected errors during processing
+        RdeConfigError: If both entry points are supplied, or a legacy entry
+            requests ``exit_on_failure=True``.
+        SystemExit: For a failed v1 entry (1), or when ``exit_on_failure=True``
+            and the flow report is failed (1) or partial (2), after finalization.
 
     Examples:
         Basic usage with custom processing:
@@ -558,81 +666,28 @@ def run(*, custom_dataset_function: DatasetCallback | None = None, config: Confi
         - RdeOutputResourcePath: Output path structure (legacy)
         - WorkflowExecutionStatus: Execution result details
     """
-    from rdetoolkit.config import load_config
-    from rdetoolkit.errors import handle_and_exit_on_structured_error, handle_generic_error
-    from rdetoolkit.invoicefile import backup_invoice_json_files
-    from rdetoolkit.models.result import WorkflowResultManager
-    from rdetoolkit.models.rde2types import RdeInputDirPaths
-    from rdetoolkit.rde2util import StorageDir
-    from rdetoolkit.rdelogger import get_logger, generate_log_timestamp
+    _validate_exit_option(flow, exit_on_failure=exit_on_failure)
+    if flow is not None:
+        from rdetoolkit.api.request import build_run_request
+        from rdetoolkit.runner.lifecycle import Runner
+        from rdetoolkit.runner.paths import resolve_data_root
 
-    log_timestamp = generate_log_timestamp()
-    log_filename = f"rdesys_{log_timestamp}.log"
-    log_path = StorageDir.get_specific_outputdir(True, "logs").joinpath(log_filename)
-    get_logger("rdetoolkit", file_path=log_path)
-    logger = get_logger(__name__)
-
-    wf_manager = WorkflowResultManager()
-    error_info = None
-    __config: Config | None = None
-
-    try:
-        # Enabling mode flag and validating input file
-        srcpaths = RdeInputDirPaths(
-            inputdata=StorageDir.get_specific_outputdir(False, "inputdata"),
-            invoice=StorageDir.get_specific_outputdir(False, "invoice"),
-            tasksupport=StorageDir.get_specific_outputdir(False, "tasksupport"),
+        request = build_run_request(
+            flow=flow,
+            custom_dataset_function=custom_dataset_function,
+            config=config,
         )
+        # The public entry is a consumer of the single data root, not a second
+        # authority on it (Session I-REVIEW-A ruling #1). Hardcoding
+        # ``request.root / "data"`` made an alias-flat project -- one whose
+        # inputdata/invoice/tasksupport sit directly below the root -- run with
+        # zero inputs and still report success.
+        data_root = resolve_data_root(request.root)
+        report = Runner(
+            root=request.root,
+            inputdata_path=data_root / "inputdata",
+            unpacked_dir_path=data_root / "temp",
+        ).run(request)
+        return _flow_entry_result(report, exit_on_failure=exit_on_failure)
 
-        # Loading configuration file
-        __config = load_config(str(srcpaths.tasksupport), config=config)
-        srcpaths.config = __config
-
-        raw_files_group, excel_invoice_files, smarttable_file = check_files(
-            srcpaths,
-            mode=__config.system.extended_mode,
-            config=__config,
-        )
-        if smarttable_file is not None:
-            from rdetoolkit.processing.processors.invoice import SmartTableInvoiceInitializer
-
-            SmartTableInvoiceInitializer.clear_base_invoice_cache()
-
-        # Backup of invoice.json
-        invoice_org_filepath = backup_invoice_json_files(
-            excel_invoice_files,
-            __config.system.extended_mode,
-        )
-        invoice_schema_filepath = srcpaths.tasksupport.joinpath("invoice.schema.json")
-
-        # Execution of data set structuring process based on various modes
-        # Use iterator directly to avoid loading all items into memory at once
-        rde_data_tiles_iterator = generate_folder_paths_iterator(
-            raw_files_group,
-            invoice_org_filepath,
-            invoice_schema_filepath,
-            smarttable_mode=smarttable_file is not None,
-        )
-
-        for idx, rdeoutput_resource in enumerate(rde_data_tiles_iterator):
-            status, error_info, mode = _process_mode(
-                idx,
-                srcpaths,
-                rdeoutput_resource,
-                __config,
-                excel_invoice_files,
-                smarttable_file,
-                custom_dataset_function,
-                logger,
-            )
-            if error_info and any(value is not None for value in error_info.values()):
-                status = _create_error_status(idx, error_info, rdeoutput_resource, mode)
-
-            wf_manager.add_status(status)
-
-    except StructuredError as e:
-        handle_and_exit_on_structured_error(e, logger, config=__config)
-    except Exception as e:
-        handle_generic_error(e, logger, config=__config)
-
-    return wf_manager.to_json()
+    return _run_callback_entry(custom_dataset_function, config)

@@ -15,7 +15,6 @@ This section provides comprehensive API documentation for RDEToolKit modules. Th
 - [rde2util](<./(03-core-modules)/07-rde2util.md>): Module providing RDE-related utility functions.
 - [invoicefile](<./(03-core-modules)/05-invoicefile.md>): Module for processing invoice files.
 - [validation](<./(03-core-modules)/11-validation.md>): Module for data validation and verification.
-- [modeproc](<./(03-core-modules)/04-modeproc.md>): Module for mode processing operations.
 - [img2thumb](<./(03-core-modules)/09-img2thumb.md>): Module for converting images to thumbnails.
 - [rdelogger](<./(03-core-modules)/08-rdelogger.md>): Module providing logging functionality.
 - [exceptions](<./(03-core-modules)/12-exceptions.md>): Module for exception handling.
