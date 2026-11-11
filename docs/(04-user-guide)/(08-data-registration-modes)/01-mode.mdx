@@ -1,0 +1,140 @@
+---
+title: データ登録モードとは
+slug: usage/mode/mode
+sidebar:
+  label: 概要
+---
+
+## 目的
+
+RDEToolKit には Invoice、ExcelInvoice、SmartTableInvoice、MultiDataTile、RDEFormat の 5 つのデータ登録モードがあります。このページでは、モードがどう決まるか、モードごとに `@flow` 関数が何回どのような入力で呼ばれるか、どのモードを選べばよいかを説明します。
+
+モードの判定と処理の進め方は Runner が受け持ちます。`@flow` 関数はどのモードでも同じ書き方で、Runner がタイル(データタイル)ごとに 1 回ずつ呼び出します。
+
+## モードの比較
+
+| モード | 用途 | タイル数 | 有効にする方法 |
+| --- | --- | --- | --- |
+| Invoice | 送り状 (Web 上の登録画面) から 1 件ずつ登録する | 1 | 既定。設定不要 |
+| ExcelInvoice | Excel の送り状で複数件を一括登録する | Excel のデータ行数 | `*_excel_invoice.xlsx` を `inputdata` に置く |
+| SmartTableInvoice | テーブルファイルからメタデータを読み取って一括登録する | テーブルのデータ行数 | `smarttable_*.xlsx` / `.csv` / `.tsv` を `inputdata` に置く |
+| MultiDataTile | 同じ送り状の内容で複数ファイルを一括登録する | `inputdata` のファイル数 | `system.extended_mode: MultiDataTile` |
+| RDEFormat | RDE 形式に整ったデータをそのまま登録する | zip 内の `NNNN/` フォルダ数 (なければ 1) | `system.extended_mode: rdeformat` |
+
+## モードの決まり方
+
+Runner は次の順にモードを判定します。この順番は v1 と同じです。
+
+1. `inputdata` に `smarttable_` で始まる `.xlsx` / `.csv` / `.tsv` があれば SmartTableInvoice
+2. `inputdata` に名前が `_excel_invoice` で終わる `.xlsx` / `.xls` があれば ExcelInvoice
+3. 設定の `system.extended_mode` が `MultiDataTile` なら MultiDataTile、`rdeformat` なら RDEFormat
+4. どれにも当てはまらなければ Invoice
+
+```mermaid
+flowchart TD
+    A[inputdata を確認] --> B{smarttable_* がある}
+    B -->|はい| ST[SmartTableInvoice]
+    B -->|いいえ| C{*_excel_invoice.xlsx がある}
+    C -->|はい| EX[ExcelInvoice]
+    C -->|いいえ| D{system.extended_mode}
+    D -->|MultiDataTile| MD[MultiDataTile]
+    D -->|rdeformat| RF[RDEFormat]
+    D -->|未指定| IV[Invoice]
+```
+
+ファイルによる判定は設定より優先されます。設定で `extended_mode` を明示しているのに SmartTable ファイルや ExcelInvoice ファイルが見つかってモードが置き換わった場合、Runner は警告 `W1001 ModeOverriddenByFileDetection` を標準エラー出力とイベントログに出します。
+
+```text
+ModeOverriddenByFileDetection: Configured mode was overridden by input file detection: excelinvoice
+```
+
+`extended_mode` を書いていない場合や、`extended_mode: null` の場合は、ファイルで判定されても W1001 は出ません。
+
+:::note[2.0.0rc1 での W1001]
+2.0.0rc1 では、`extended_mode` を書いていない場合も、SmartTable ファイルや ExcelInvoice ファイルがあると W1001 が出ます。モードの判定結果は同じで、警告だけが余分に出ます。明示した場合だけに絞る修正は、2.0.0rc1 の次のリリースに入ります。
+:::
+
+:::warning[extended_mode の値は大文字と小文字を区別します]
+`extended_mode` に書ける値は `MultiDataTile` と `rdeformat` の 2 つだけで、表記が 1 文字でも違うと MultiDataTile や RDEFormat になりません。
+
+- `data/tasksupport/rdeconfig.yaml` (v1 形式の設定) に `multidatatile` などと書くと、設定の読み込みエラー (1002) で実行が止まります。
+- プロジェクト直下の `rdeconfig.yaml` (v2 形式の設定) では、`multidatatile` などの値はエラーにならず、Invoice モードとして実行されます。
+
+意図したモードで動いたかは、`RunReport.mode` で確認できます (`invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat` のいずれか)。
+:::
+
+設定ファイルの置き場所と書き方は[設定ファイル](/user-guide/config)を参照してください。
+
+## flow から見たモード
+
+`@flow` 関数はモードを意識せずに書けます。Runner はタイルごとに `@flow` 関数を 1 回呼び、そのタイルの入力ファイルを `InputPaths.rawfiles` に、そのタイルの出力先を `OutputContext` に入れて渡します。今が何番目のタイルか、どのモードかを知りたいときは、引数に `IterationInfo` 型を宣言します。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    print(f"{info.mode}: タイル {info.index + 1} / {info.total}")
+    for src in paths.rawfiles:
+        out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+`IterationInfo.index` は 0 から始まります。出力先は次の規則で決まります。
+
+- 最初のタイル (`index` が 0) は `data/` 直下の `structured/`、`meta/`、`raw/` などに書き出します。
+- 2 番目以降のタイル (`index` が 1 以上) は `data/divided/0001/`、`data/divided/0002/` … の下に書き出します。
+
+`OutputContext` の `out.struct` や `out.meta` は、Runner がこの規則で決めたタイルのディレクトリを指します。`@flow` 関数の中でパスを組み立てる必要はありません。
+
+## モードごとのタイルの分け方
+
+| モード | タイルの単位 | `rawfiles` に入るファイル |
+| --- | --- | --- |
+| Invoice | 実行全体で 1 タイル | `inputdata` のファイルすべて |
+| ExcelInvoice | Excel の 1 行 = 1 タイル | その行に対応するファイル (zip から展開したもの) |
+| SmartTableInvoice | テーブルの 1 行 = 1 タイル | その行の `inputdataN` 列で指定したファイル |
+| MultiDataTile | `inputdata` の 1 ファイル = 1 タイル | そのファイル 1 つ |
+| RDEFormat | zip 内の `NNNN/` フォルダ 1 つ = 1 タイル | そのフォルダ内のファイル |
+
+各モードの詳細は、それぞれのページで説明します。
+
+## v1 入口で変わらないこと
+
+`workflows.run(custom_dataset_function=...)` で v1 形式のコールバックを動かす場合も、モードの判定順、タイルの分け方、出力ディレクトリの構成は上の説明と同じです。v2 の Runner は v1.7.1 の実行結果から取った契約スナップショットと比較するテストで、この挙動を v1 と揃えています。コールバックは従来どおり `(srcpaths, resource_paths)` を受け取り、タイルの入力は `resource_paths.rawfiles` に入ります。
+
+違いが出るのは、途中のタイルが失敗したときの扱いです。flow 入口と v1 入口では既定の扱いが異なります。詳しくは[MultiDataTile モード](/usage/mode/mode_multidatatile)と[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
+
+## よくある質問とモードの選び方
+
+### Q1: 初めて RDEToolKit を使います。どのモードを選べばよいですか
+
+Invoice モードから始めてください。設定が不要で、1 件のデータから試せます。`@flow` 関数の書き方は他のモードでも変わらないため、あとから別のモードに切り替えても処理本体はそのまま使えます。
+
+### Q2: 複数の実験データを一括で登録したい
+
+データの性質で選びます。
+
+- 試料情報やデータ所有者、実験条件がデータごとに異なり、1 件ずつ細かく調整したい場合は ExcelInvoice モードを選びます。
+- 送り状の一部の項目だけがデータごとに変わる場合や、1 つのデータタイルに複数のファイルを登録したい場合は SmartTableInvoice モードを選びます。
+- 同じ試料を複数の手法や条件で測定したデータを、同じ送り状の内容で登録したい場合は MultiDataTile モードを選びます。
+
+### Q3: すでに RDE の登録形式に整ったデータがあり、そのまま登録したい
+
+RDEFormat モードを使います。RDE 形式のディレクトリ構成を zip にまとめて登録できます。別のシステムとの連携や、データセットをモック的に作る場合に向きます。
+
+## 次のステップ
+
+- [Invoice モード](/usage/mode/mode_invoice)
+- [ExcelInvoice モード](/usage/mode/mode_excelinvoice)
+- [SmartTableInvoice モード](/usage/mode/mode_smarttableinvoice)
+- [MultiDataTile モード](/usage/mode/mode_multidatatile)
+- [RDEFormat モード](/usage/mode/mode_rdeformat)
+- [Runner のライフサイクルとデータ登録モード](/concepts/runner)

@@ -1,0 +1,194 @@
+---
+title: ExcelInvoiceモードとは
+slug: usage/mode/mode_excelinvoice
+sidebar:
+  label: ExcelInvoiceモード
+---
+
+## 目的
+
+ExcelInvoice モードは、Excel ファイルに書いた複数の送り状を使って、複数のデータを一括登録するモードです。Invoice モードの登録を Excel の行の数だけ束ねたものと考えてください。Runner は Excel の 1 行を 1 タイルとして扱い、行ごとに `@flow` 関数を呼び出します。
+
+## 特徴
+
+- 複数の送り状を 1 つの Excel ファイルに書いて、一括でデータを登録できます。
+- 行ごとに試料情報や実験条件を変えられます。
+- `invoice.schema.json` があれば、Excel の雛形をコマンドで作れます。
+
+## 使用場面
+
+- 同種の実験を大量に実施し、試料情報や条件がデータごとに異なる場合
+
+## 設定方法
+
+名前が `_excel_invoice` で終わる Excel ファイル (`*_excel_invoice.xlsx`) を `inputdata` に置くと、ExcelInvoice モードになります。設定ファイルの変更は不要です。設定で `extended_mode` を明示していても ExcelInvoice モードが優先され、そのときは警告 W1001 が出ます。
+
+## Excel ファイルのフォーマット
+
+ExcelInvoice モードは `invoice.schema.json` があることを前提にしています。次のコマンドで ExcelInvoice の雛形ファイルを作れます。
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+
+# 例
+python3 -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json
+```
+
+```powershell title="Windows"
+py -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+
+# 例
+py -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json
+```
+
+</CodeGroup>
+
+`-o` を省略すると、カレントディレクトリに `template_excel_invoice.xlsx` が作られます。`-m` は `file` (既定) か `folder` で、1 行に 1 ファイルを対応させるか、1 行に 1 フォルダを対応させるかを決めます。違いは[ファイルモードとフォルダモード](/usage/config/file_folder_mode)を参照してください。
+
+次のような Excel ファイルが作られます。データは 5 行目から書き、1 行が 1 データタイルとして登録されます。各行に、そのデータタイルで登録したい送り状の内容を書いてください。
+
+![excelinvoice_format](../../img/excelinvoice_format.png)
+
+:::warning
+データ登録者の UUID (NIMS user UUID) や、既存の試料を参照する場合の試料 UUID が正しくないと、登録エラーになることがあります。
+:::
+
+### RDE 上でユーザー UUID を確認する方法
+
+[https://rde.nims.go.jp/rde/datasets](https://rde.nims.go.jp/rde/datasets) にログインし、画面右上のユーザー名をクリックします。ユーザー情報が表示されたら、URL の `users/` より後ろの文字列が UUID です。
+
+![UserUUID](../../img/rde_user_uuid.png)
+
+### RDE 上で試料 UUID を確認する方法
+
+試料情報のページで UUID を確認できます。
+
+![SampleUUID](../../img/rde_sample_uuid.png)
+
+## 入力ファイルの作成
+
+Excel ファイルと一緒に、データファイルをまとめた zip ファイルを用意します。ファイルモードでは、Excel の A 列に書いたファイル名と同じ名前のファイルを zip に入れます。
+
+> ファイルは例です。
+
+```bash
+files.zip
+├── sample1.data
+├── sample2.data
+└── sample3.data
+```
+
+zip を置かずに Excel ファイルだけで実行することもできます。その場合、各タイルの `rawfiles` は空になります。
+
+## flow の書き方
+
+各タイルの `paths.rawfiles` には、その行に対応するファイルだけが入ります。ファイルモードなら 1 行に 1 ファイル、フォルダモードなら 1 行にそのフォルダ内のファイルすべてです。`@flow` 関数は Invoice モードと同じ書き方で動きます。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    # info.index は Excel のデータ行の順番 (0 始まり)
+    for src in paths.rawfiles:
+        out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+Runner は行ごとの送り状を各タイルの `invoice/invoice.json` に書き出します。flow で送り状の値を読む必要はありません。
+
+### ディレクトリ構造
+
+`inputdata` に Excel ファイルと zip ファイルを置きます。
+
+```bash
+data/
+├── inputdata/
+│   ├── files.zip
+│   └── experiment_excel_invoice.xlsx
+├── invoice/
+└── tasksupport/
+```
+
+実行後は次のようになります。Excel の 1 行目のデータは `data/` 直下に、2 行目以降は `divided/0001/`、`divided/0002/` … に書き出されます。
+
+```bash
+data/
+├── inputdata/
+│   ├── files.zip
+│   └── experiment_excel_invoice.xlsx
+├── invoice/
+│   └── invoice.json      # 1 行目の送り状
+├── structured/
+├── meta/
+├── nonshared_raw/
+│   └── sample1.data
+├── divided/
+│   ├── 0001/
+│   │   ├── invoice/
+│   │   │   └── invoice.json  # 2 行目の送り状
+│   │   ├── structured/
+│   │   ├── meta/
+│   │   └── nonshared_raw/
+│   │       └── sample2.data
+│   └── 0002/
+│       └── ...           # 3 行目
+├── logs/
+├── tasksupport/
+└── temp/                 # zip の展開先
+```
+
+## よくあるエラー
+
+### データ行がない Excel ファイル
+
+ヘッダーだけでデータ行がない Excel ファイルは、タイルを実行する前に検出されます。flow 入口では `ErrorCode=4004` (`EmptyExcelInvoice`) で失敗し、`job.failed` に「データ行を追加して再実行する」案内が書かれます。
+
+```text title="data/job.failed"
+ErrorCode=4004
+ErrorMessage=The Excel invoice has no data rows. Remediation: Add at least one data row to the Excel invoice, then rerun.
+```
+
+v1 入口 (`run(custom_dataset_function=...)`) では、v1 と同じ汎用エラー `ErrorCode=999` になります。
+
+:::note[2.0.0rc1 の次のリリースで入る挙動]
+`EmptyExcelInvoice` (4004) による検出は develop/v2 で追加されたもので、2.0.0rc1 には含まれていません。
+:::
+
+### UUID が正しく指定されていない
+
+データ登録者 UUID や試料 UUID が正しくないと、登録エラーになります。UUID は RDE 上で確認してください。
+
+### 送り状の内容がスキーマに合わない
+
+各行から作った送り状は `invoice.schema.json` で検証されます。必須項目の書き漏れなどで検証に失敗すると `ErrorCode=4001` (`InvoiceSchemaInvalid`) になり、`job.failed` に失敗した項目名が書かれます。
+
+### Excel ファイルが ExcelInvoice として認識されない
+
+ファイル名が次のようになっていると、ExcelInvoice ファイルとして認識されません。
+
+- 名前の末尾が `_excel_invoice` ではない (拡張子を除いた部分で判定します)
+- 末尾に余計な文字列がある (`_excel_invoice(1).xlsx`、`_excel_invoiceのコピー.xlsx` など)
+
+### zip ファイルの中身と Excel の記載が合わない
+
+Excel の A 列に書いたファイルが zip にない場合や、zip から取り出したフォルダの数が Excel の行数と合わない場合はエラーになります。macOS の `.DS_Store` や `__MACOSX` などのシステムファイルは展開後に取り除かれますが、不要なファイルは zip に入れないでください。
+
+## v1 入口で変わらないこと
+
+v1 形式のコールバックでも、ファイルの認識方法、行とタイルの対応、出力ディレクトリは同じです。変わるのは、データ行がない Excel ファイルのエラーコード (v1 入口は 999、2.0.0rc1 の次のリリースからの flow 入口は 4004) です。
+
+## 次のステップ
+
+- [ファイルモードとフォルダモード](/usage/config/file_folder_mode)で zip の構成を確認する
+- [SmartTableInvoice モード](/usage/mode/mode_smarttableinvoice)
+- [エラーハンドリング](/usage/structured_process/errorhandling)

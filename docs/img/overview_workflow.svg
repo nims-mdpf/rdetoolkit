@@ -44,8 +44,8 @@
     <text x="530" y="54" font-size="12" font-weight="600" letter-spacing="1.5" opacity="0.85">STEP 2 · YOUR CODE</text>
     <text x="530" y="84" font-size="20" font-weight="700">Custom processing</text>
     <g font-size="14" opacity="0.92">
-      <text x="530" y="126" font-family="'SFMono-Regular', Menlo, Consolas, monospace">dataset(paths)</text>
-      <text x="530" y="150">Convert &amp; analyze</text>
+      <text x="530" y="126" font-family="'SFMono-Regular', Menlo, Consolas, monospace">@flow pipeline(...)</text>
+      <text x="530" y="150">@node steps</text>
       <text x="530" y="174">Plots, CSV, metadata</text>
     </g>
 

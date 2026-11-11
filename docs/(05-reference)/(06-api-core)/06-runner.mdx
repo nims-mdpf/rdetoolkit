@@ -1,0 +1,28 @@
+---
+title: rdetoolkit.runner
+slug: rdetoolkit/runner
+---
+
+`rdetoolkit.runner` からは、Runner と同じ規則で設定を読み込む関数と、データ登録モードの判定関数を使えます。`load_run_config()` が返す `RdeConfig` を `run(flow=..., config=...)` に渡すと、その値が設定の全体として使われます。
+
+`rdetoolkit.runner.__all__` には `Runner` クラスも含まれますが、構造化処理は `rdetoolkit.workflows.run()` から実行してください。このページでは `Runner` を扱いません。
+
+:::note[load_run_config は 2.0.0rc1 にない]
+`load_run_config()` は develop/v2 の未リリース分(#600)で追加された関数で、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。`RdeConfig` オブジェクトを `run(flow=..., config=...)` に渡したとき設定ファイルを読まずにそのまま使う挙動も、同じ未リリース分の変更です。
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.runner.load_run_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.load_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.resolve_mode.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.ModeKind.md</include>

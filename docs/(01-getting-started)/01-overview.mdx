@@ -1,0 +1,94 @@
+---
+title: RDEToolKit v2 とは
+slug: overview
+---
+
+RDEToolKit v2 は、ソフトウェア開発を専門としない研究者が普通の Python 関数を書くだけで、RDE の構造化処理を動かせるようにするライブラリです。データをどう読み、何を保存するかだけを書けば、モードの判定、パスの規約、検証、invoice、`job.failed` の出力は RDEToolKit が受け持ちます。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        if "intensity" in df.columns:
+            df["intensity_norm"] = df["intensity"] / df["intensity"].max()
+        save_csv(df, out, f"{src.stem}.csv")
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+この関数はそのままの Python として実行されます。`if`、`for`、f-string、リテラル引数、デフォルト引数は、通常の Python と同じ意味で動きます。
+
+## v2 を構成する 4 つの要素
+
+### Runner
+
+Runner は RDE の決まった手順をすべて実行する枠組みです。利用者が書く flow 関数は、その中の 1 ステップとして呼ばれます。
+
+```mermaid
+graph LR
+    A[設定の読み込み] --> B[モードの判定]
+    B --> C[事前検証]
+    C --> D[データタイルごとに flow を実行]
+    D --> E[事後検証]
+    E --> F[RunReport と job.failed の出力]
+```
+
+`run(flow=...)` と v1 の `run(custom_dataset_function=...)` は、どちらも同じ Runner を通ります。flow を直接呼び出したときは通常の関数呼び出しとして動き、引数への値の注入は Runner から実行したときだけ行われます。
+
+### 組込ノード
+
+ファイルの読み込み、CSV や JSON の保存、メタデータの作成、画像の変換、グラフの描画は、`rdetoolkit.nodes` の組込ノードとして提供されます。一覧は `rdetoolkit nodes list` で確認できます。成果物の保存はすべて組込ノードを通すので、何を保存したかが実行記録に残ります。
+
+### 実行記録(コールログ)
+
+`@node` を付けた関数を呼ぶたびに、どのノードをどの順で呼んだか、所要時間、成功したかどうかが記録されます。記録は実行後に `data/logs/run_report_<run_id>.json` へ書き出され、`rdetoolkit graph` で呼び出し順(Call Sequence)として表示できます。記録するのは呼び出しの履歴であり、値がどのノードからどのノードへ渡ったかという来歴は記録しません。
+
+### ProcessingTemplate
+
+`ProcessingTemplate` は、測定手法ごとの処理の骨格をドメインパッケージ側が持ち、利用者は決められた穴(`@slot`)だけを実装する仕組みです。テンプレートの中身は配線済みの flow なので、Runner、実行記録、テストの仕組みは flow と共通です。
+
+:::note[テンプレートの提供状況]
+RDEToolKit 本体にはテンプレートが同梱されていません。`rdetoolkit templates list` は、テンプレートを提供するパッケージを入れるまで何も表示しません。テンプレートがない測定手法では、`@flow` 関数を 1 つ書く方法が最短です。
+:::
+
+## v2 がしないこと
+
+RDEToolKit v2 はワークフローエンジンではありません。次の機能は提供しません。
+
+- スケジューリングや分散実行
+- ノードの並列実行
+- 途中からの再開
+- 結果のキャッシュ
+
+RDE の構造化処理は、1 回のデータ登録ごとに 1 台のマシンで数秒から数分で終わる変換が中心です。途中で止まった処理は最初から再実行します。将来、性能のために並列化する場合も、対象はデータタイル単位の並列化に限られます。
+
+## 段階的に使う
+
+必要になるまで、上の段階の概念を知る必要はありません。
+
+| レベル | 対象 | 書くもの | 知っておく概念 |
+|---|---|---|---|
+| 0 | v1 の既存ユーザー | `run(custom_dataset_function=fn)` | v1 と同じ |
+| 1 | テンプレートがある測定手法の研究者 | テンプレートの継承と 2〜3 個の slot | テンプレート、予約型 |
+| 2 | テンプレートがない処理を書く研究者 | `@flow` 関数 1 つと型注釈 | 5 つの予約型 |
+| 3 | 処理を部品に分けたい利用者 | `@node` での分割と組込ノードの組み合わせ | `@node`、`nodes list` |
+| 4 | 拡張を作る開発者 | テンプレートやプラグインの開発 | `ProcessingTemplate`、entry points |
+
+予約型は、flow の引数に型注釈を付けると Runner が値を渡す 5 つの型(`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo`)です。詳しくは[予約型と依存性注入](/concepts/reserved-types)で説明します。
+
+## どこから読むか
+
+- はじめて構造化処理を書く方は、[インストール](/installation)と[クイックスタート](/quick-start)のあと、[最初の構造化処理を作る](/tutorials/first-flow)に進んでください。
+- v1 で書いた構造化処理を使っている方は、[v1 からの主な変更点](/whats-new)と[v1 から v2 への移行](/migration)を読んでください。v1 のコードは書き換えなくても v2 で動きます。
+- 設計の背景を知りたい方は、[Eager 実行と「DAG は観測される」](/concepts/eager-execution)と[`@node` と `@flow`](/concepts/node-and-flow)を読んでください。
+- 個別の機能の使い方は[ユーザーガイド](/user-guide)を参照してください。

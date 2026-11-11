@@ -1,0 +1,146 @@
+---
+title: v1 からの主な変更点
+slug: whats-new
+---
+
+v2 では、構造化処理の書き方が「コールバック関数と Processor」から「そのまま実行される `@flow` 関数」に変わり、すべての入口が 1 つの Runner を通るようになりました。v1 の `run(custom_dataset_function=...)` は v1 の契約を保ったまま動くので、既存の構造化処理は書き換えなくても実行できます。
+
+## 処理の書き方
+
+v1 では、入力と出力のパスを受け取るコールバック関数を書き、`workflows.run()` に渡していました。
+
+```python title="v1 の書き方"
+import pandas as pd
+from rdetoolkit import workflows
+
+
+def dataset(srcpaths, resource_paths):
+    for src in resource_paths.rawfiles:
+        df = pd.read_csv(src)
+        df.to_csv(resource_paths.struct / f"{src.stem}.csv", index=False)
+
+
+if __name__ == "__main__":
+    workflows.run(custom_dataset_function=dataset)
+```
+
+v2 では `@flow` を付けた関数を書き、必要な値を型注釈で受け取ります。読み込みと保存には `rdetoolkit.nodes` の組込ノードを使います。
+
+```python title="v2 の書き方"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        save_csv(df, out, f"{src.stem}.csv")
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+flow 関数は普通の Python として実行されます。実行前にグラフを組み立てる段階はなく、`@node` を付けた関数の呼び出しが実行中に記録されるだけです。Runner が型注釈を見て値を渡す型は `InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo` の 5 つです。
+
+## 1 つの Runner
+
+`run(flow=...)` と `run(custom_dataset_function=...)` は同じ Runner で実行されます。v1 の入口では、次の契約を v1.7.1 と同じに保ちます。
+
+- コールバックのシグネチャ `(srcpaths, resource_paths)`
+- 戻り値の JSON(タイルごとの status の一覧)
+- 失敗時の `SystemExit(1)` と、最初の失敗で止まる動作
+- `data/job.failed` の書式
+- 出力ディレクトリの構成(`raw/`、`structured/`、`divided/NNNN/` など)
+- `data/logs/rdesys_<タイムスタンプ>.log`
+
+`rdetoolkit.models.rde2types`、`rdetoolkit.rde2util`、`rdetoolkit.invoicefile`、`rdetoolkit.errors`、`rdetoolkit.exceptions` も引き続き使えます。v1 と結果が変わるケースは[v1 と結果が変わるケース](/migration/differences)にまとめています。
+
+## 実行結果の受け取り方
+
+flow の入口は `RunReport` を返します。同じ内容が `data/logs/run_report_<run_id>.json`(`schema_version` は `"2"`)に書き出され、`report.status` は `success`、`partial`、`failed` のいずれかになります。実行ごとのイベントログ `data/logs/events_<run_id>.jsonl` も出力されます。
+
+`rdetoolkit run` コマンドの終了コードは次のとおりです。
+
+| 終了コード | 意味 |
+|---|---|
+| `0` | 成功 |
+| `1` | 失敗 |
+| `2` | 一部のタイルだけ失敗 |
+| `3` | 引数の誤りや flow を解決できないなどの使い方の誤り |
+
+Python から `run(flow=...)` を呼んだ場合、既定では失敗してもプロセスは終了せず、`RunReport` が返ります。CHANGELOG_v2.md の Unreleased には `run(flow=..., exit_on_failure=True)` が追加されています。この指定では、レポートと成果物を確定したあと、失敗なら終了コード 1、一部失敗なら 2 で終了します。2.0.0rc1 にはこの引数がないため、rc1 では `report.status` を見て `SystemExit` を送出してください。
+
+## タイルが失敗したときの既定動作
+
+設定項目 `execution.on_iteration_error` は、あるデータタイルが失敗したときに残りのタイルを続けるか(`continue`)、そこで止めるか(`fail_fast`)を決めます。
+
+:::warning[既定値は設定ファイルの置き場所で変わります]
+flow の入口の既定値は `continue` です。ただし、v1 形式の設定ファイル `data/tasksupport/rdeconfig.yaml` を読み込んだ場合は、v1 と同じ `fail_fast` から始まります。この場合に `continue` になるのは、`multidata_tile.ignore_errors: true` を指定したときだけです。
+
+設定ファイルがない場合と、プロジェクト直下に v2 形式の `rdeconfig.yaml` を置いた場合は `continue` になります。既存の RDE 構造化処理はたいてい `data/tasksupport/` に設定ファイルを持つため、実際には `fail_fast` で動くことが多くなります。どちらの動作が必要かを決めて、設定に明示してください。
+:::
+
+v1 の入口 `run(custom_dataset_function=...)` は、どの設定でも v1 の反復規則のままです。
+
+## 削除されたモジュール
+
+2.0.0rc1 で次のモジュールと関数が削除されました。
+
+- `rdetoolkit.modeproc`
+- `rdetoolkit.processing` パッケージ(`Pipeline`、`ProcessingContext`、`Processor` とその派生クラス)
+- `rdetoolkit.workflows` のモード別関数(`invoice_mode_process`、`excel_invoice_mode_process`、`multifile_mode_process`、`rdeformat_mode_process`、`smarttable_invoice_mode_process`)
+- `rdetoolkit` パッケージからの `impl` と `interfaces` の公開(Runner の内部実装としては残ります)
+
+これらを直接 import しているコードは、`run(custom_dataset_function=...)` 経由の呼び出しに戻すか、flow 関数へ移行してください。`rdetoolkit.errors.handle_and_exit_on_structured_error` と `rdetoolkit.models.result.WorkflowResultManager` は互換のためだけに残っている非推奨の API です。
+
+## 新しい CLI コマンド
+
+v1 からある `init`、`gen-invoice`、`make-excelinvoice`、`gen-config`、`validate`、`csv2graph`、`artifact`、`agent-guide` はそのまま使えます。v2 では次のコマンドが加わりました。
+
+| コマンド | 用途 |
+|---|---|
+| `run --flow <module>:<関数名>` | flow を Runner で実行します。`--validate-only` で flow を呼ばずに設定とモードだけを確認できます |
+| `nodes list` / `describe` / `lint` | 登録されたノードの一覧、説明、静的チェック |
+| `flows list` / `describe` | 登録された flow の一覧と説明 |
+| `templates list` / `describe` | 登録された `ProcessingTemplate` の一覧と説明 |
+| `formats list` | プラグインが提供するファイル形式ハンドラーの一覧 |
+| `graph <run_report.json>` | 実行記録を呼び出し順(Call Sequence)として表示 |
+| `report show <run_report.json>` | 実行結果の状態、タイル、失敗した呼び出しを表示 |
+| `repro export` / `import` | 実行のレポート、入力、設定をアーカイブし、別の場所で再構成 |
+| `migrate check` / `apply` | v1 のコードから移行が必要な箇所を探し、flow へ書き換えた結果を表示 |
+
+`rdetoolkit init` は v2 でも v1 形式の `main.py`(`rdetoolkit.workflows.run()` を呼ぶだけのもの)を生成します。flow で書く場合は、生成された `main.py` を手で書き換えてください。手順は[クイックスタート](/quick-start)にあります。各コマンドの詳細は[CLI リファレンス](/reference/cli)を参照してください。
+
+## エラーコードの体系
+
+v2 のエラーは 4 桁の整数コードを持ち、1 つのカタログで管理されます。
+
+| 範囲 | 分類 |
+|---|---|
+| 1xxx | 設定・環境 |
+| 2xxx | ノードや flow の登録・宣言 |
+| 3xxx | 実行時のエラー |
+| 4xxx | 検証(invoice のスキーマ、metadata-def、成果物の欠落など) |
+| 5xxx | RDEToolKit 内部のエラー |
+
+すべてのエラー定義は対処法(remediation)を持ち、エラーメッセージ、`job.failed`、RunReport に対処法が含まれます。警告は `W1001` のように `W` から始まるコードで出力されます。一覧は[エラーカタログ](/reference/error-catalog)を参照してください。
+
+## リリースの予定
+
+- 現在公開されている版は `2.0.0rc1`(2026-10-19)です。
+- 版番号 `2.0.0` は PyPI で使えないため欠番になり、正式版は `2.0.1` として公開される予定です。
+- v2 で問題が出た場合は、v1 系の最新版 `rdetoolkit==1.7.1` に固定すると元に戻せます。
+
+このマニュアルは develop/v2 ブランチの最新の状態を説明しています。CHANGELOG_v2.md の Unreleased にある変更は 2.0.0rc1 には含まれていません。たとえば組込ノード `save_text`、`run(flow=...)` の `exit_on_failure` 引数、`rdetoolkit` コマンドがカレントディレクトリのモジュールを読み込む修正は rc1 にはありません。開発版の入れ方は[インストール](/installation)で説明します。
+
+## 次のステップ
+
+- [v1 から v2 への移行](/migration)
+- [v1 → v2 API 対応表](/migration/api-mapping)
+- [v1 と結果が変わるケース](/migration/differences)
+- [クイックスタート](/quick-start)

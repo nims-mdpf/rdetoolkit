@@ -1,0 +1,251 @@
+---
+title: エラーハンドリングする方法
+slug: usage/structured_process/errorhandling
+sidebar:
+  label: エラーハンドリング
+---
+
+## 目的
+
+このページでは、構造化処理が失敗したときに RDEToolKit が何を書き出すか、`@flow` 関数の中で RDE に伝えるエラーコードとメッセージをどう決めるか、複数タイルの途中で失敗したときにどう振る舞うかを説明します。
+
+## 前提条件
+
+- `@flow` 関数と `workflows.run(flow=...)` の基本的な使い方 ([`@node` と `@flow`](/concepts/node-and-flow))
+- データ登録モードとタイルの考え方 ([データ登録モードの概要](/usage/mode/mode))
+
+## 失敗したときに書き出されるもの
+
+構造化処理が失敗すると、Runner は次のものを書き出します。どれも Runner が最後にまとめて書き出すので、`@flow` 関数の中で書く必要はありません。
+
+- `data/job.failed`: RDE に失敗を伝えるファイルです。書式は v1 と同じで、エラーコード (整数) とメッセージの 2 行です。
+- `data/logs/run_report_<run_id>.json`: 実行結果の RunReport です。失敗したときは `error` にエラーコード、名前、メッセージ、対処法 (`remediation`) が入ります。
+- `data/logs/iterations/iteration_<N>.json`: タイルごとの結果です。失敗したタイルのエラーが入ります。
+- 標準エラー出力: 失敗したタイルの数 (`1 iteration(s) failed` など)。
+
+たとえば `@flow` 関数の中で `ValueError("cannot parse bad.dat")` が送出された場合、`job.failed` は次のようになります。
+
+```text title="data/job.failed"
+ErrorCode=3001
+ErrorMessage=Node execution failed for call unknown: cannot parse bad.dat Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
+```
+
+RunReport の `error` には同じ内容が項目に分かれて入ります。
+
+```json title="data/logs/run_report_<run_id>.json (抜粋)"
+{
+  "status": "failed",
+  "error": {
+    "code": 3001,
+    "name": "NodeExecutionFailed",
+    "message": "Node execution failed for call unknown: cannot parse bad.dat Remediation: ...",
+    "remediation": "Inspect the chained original exception (__cause__) and the call-log entry for the failing call; ...",
+    "call_id": "unknown"
+  }
+}
+```
+
+失敗したタイルの Python のトレースバックは、RunReport の `iterations[*].stacktrace` に入ります。
+
+## エラーコードの体系
+
+RDEToolKit 自身が出すエラーは、1 つのエラーカタログで番号が決まっています。カタログのすべてのエラーには対処法が付いていて、`job.failed` のメッセージと RunReport の `remediation` に出力されます。
+
+| 番号帯 | 分類 | 主なコード |
+| --- | --- | --- |
+| 1xxx | 設定・環境 | 1001 `RunArgumentUsageError`、1002 `ConfigLoadFailed` |
+| 2xxx | 登録・宣言 | 2003 `UnresolvableFlowParam`、2101〜2105 テンプレートの検証 |
+| 3xxx | 実行時 | 3001 `NodeExecutionFailed`、3004 `RunInterrupted`、3005 `ArtifactPublicationFailed`、3006 `InvoiceArtifactFailed` |
+| 4xxx | 検証 | 4001 `InvoiceSchemaInvalid`、4002 `MetadataDefinitionInvalid`、4003 `RequiredArtifactMissing`、4004 `EmptyExcelInvoice` |
+| 5xxx | 内部エラー (RDEToolKit の不具合) | 5001 `InternalInvariantViolation` |
+| W1xxx | 警告 (実行は止まらない) | W1001 `ModeOverriddenByFileDetection`、W1002 `EventsLogTruncated` |
+
+全コードのメッセージと対処法は[エラーカタログ](/reference/error-catalog)にあります。
+
+検証のエラーは `@flow` 関数の前後で起きます。`invoice.schema.json` や送り状がスキーマに合わない場合は、`@flow` 関数を呼ぶ前に `ErrorCode=4001` で止まり、タイルの成果物は作られません。flow の実行後には、書き出した `metadata.json` などが検証され、問題があれば 4002 や 4003 になります。
+
+## flow の中でエラーコードを決める
+
+### StructuredError でコードとメッセージを指定する
+
+RDE に伝えるエラーコードとメッセージを自分で決めたい場合は、v1 と同じく `StructuredError` を送出します。`StructuredError` のコードとメッセージは、そのまま `job.failed` と `RunReport.error` に入ります。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.exceptions import StructuredError
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.types import InputPaths
+
+
+@flow
+def pipeline(paths: InputPaths) -> None:
+    csv_files = [src for src in paths.rawfiles if src.suffix == ".csv"]
+    if not csv_files:
+        raise StructuredError("CSV ファイルが見つかりません", ecode=42)
+    read_csv_with_header(csv_files[0])
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+```text title="data/job.failed"
+ErrorCode=42
+ErrorMessage=CSV ファイルが見つかりません
+```
+
+`ecode` を省略すると 1 になります。RunReport の `error.name` は `StructuredError` になり、`remediation` は入りません。
+
+### 素の例外は 3001 になる
+
+`StructuredError` 以外の例外 (`ValueError`、`KeyError` など) が `@flow` 関数から送出されると、`ErrorCode=3001` (`NodeExecutionFailed`) になります。メッセージには元の例外のメッセージが含まれます。v1 ではこの場合 `ErrorCode=999` でした。
+
+### @flow(error_code=, error_message=) でまとめて変換する
+
+:::note[2.0.0rc1 の次のリリースで入る機能]
+`@flow` の `error_code` と `error_message` は develop/v2 で追加されたもので、2.0.0rc1 には含まれていません。2.0.0rc1 では、上の `StructuredError` を使ってください。
+:::
+
+`@flow` に `error_code` と `error_message` を指定すると、flow の本体から送出された素の例外を、指定したコードとメッセージに変換できます。`error_message` の中の `{error}` は例外のメッセージに、`{error_type}` は例外のクラス名に置き換わります。それ以外の波括弧はそのまま残ります。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.types import InputPaths
+
+
+@flow(error_code=7, error_message="試料データを読めません: {error} ({error_type})")
+def pipeline(paths: InputPaths) -> None:
+    for src in paths.rawfiles:
+        read_csv_with_header(src)
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+本体で `ValueError("cannot parse bad.dat")` が起きた場合、`job.failed` は次のようになります。
+
+```text title="data/job.failed"
+ErrorCode=7
+ErrorMessage=試料データを読めません: cannot parse bad.dat (ValueError)
+```
+
+指定の組み合わせによる違いは次のとおりです。
+
+| 指定 | エラーコード | メッセージ |
+| --- | --- | --- |
+| `error_code` と `error_message` | 指定したコード | 指定したメッセージ |
+| `error_code` だけ | 指定したコード | 元の例外のメッセージ |
+| `error_message` だけ | 3001 | 指定したメッセージ |
+| 本体が `StructuredError` を送出 | `StructuredError` のコード | `StructuredError` のメッセージ |
+
+この変換は Runner から実行したときだけ行われます。テストなどで `pipeline(...)` を直接呼んだ場合は、元の例外がそのまま送出されます。`KeyboardInterrupt` や `SystemExit` は変換されません。
+
+## 複数タイルの途中で失敗したとき
+
+ExcelInvoice、SmartTableInvoice、MultiDataTile、RDEFormat モードでは、1 回の実行で複数のタイルを処理します。途中のタイルが失敗したときの扱いは、flow 入口では `execution.on_iteration_error` で決まります。
+
+- `continue`: 失敗したタイルを記録して、残りのタイルを処理します。
+- `fail_fast`: 最初に失敗したタイルで実行を止めます。
+
+flow 入口での既定値は `continue` です。ただし、v1 形式の `data/tasksupport/rdeconfig.yaml` を読み込んだ場合は、`fail_fast` から始まります (`multidata_tile.ignore_errors: true` のときだけ `continue`)。実際の RDE 構造化処理の多くは `data/tasksupport/rdeconfig.yaml` を持つため、多くの場合は `fail_fast` が実効値になります。
+
+`execution.on_iteration_error` を書けるのは、プロジェクト直下の v2 形式の `rdeconfig.yaml` か、`run(flow=..., config={...})` に渡すマッピングです。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書いても反映されません。設定例と、全タイルが失敗した場合の扱いは [MultiDataTile モード](/usage/mode/mode_multidatatile)を参照してください。
+
+## 実行結果と終了コード
+
+flow 入口の実行結果は `RunReport.status` の 3 種類です。
+
+| `status` | 意味 | `job.failed` | `python -m rdetoolkit run` の終了コード |
+| --- | --- | --- | --- |
+| `success` | すべてのタイルが成功 | 書き出さない | 0 |
+| `partial` | `continue` で一部のタイルが失敗 | 書き出さない | 2 |
+| `failed` | 失敗 (`fail_fast` での失敗、全タイルの失敗、設定や検証のエラーなど) | 書き出す | 1 |
+
+コマンドラインから `--flow` を指定して実行すると、終了コードに結果が反映されます。引数の誤りや、`--flow` で指定した関数が見つからない場合は 3 です。
+
+```shell
+python -m rdetoolkit run --flow main:pipeline
+```
+
+Python から `workflows.run(flow=...)` を呼んだ場合は、失敗しても一部失敗しても例外にならず、RunReport が返ります。RDE 上でプロセスの終了コードに結果を反映させるには、`report.status` を見て `SystemExit` を送出してください。
+
+```python title="main.py"
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    for iteration in report.iterations:
+        print(iteration["index"], iteration["status"], iteration["error"])
+    if report.status == "failed":
+        raise SystemExit(1)
+    if report.status == "partial":
+        raise SystemExit(2)
+```
+
+`report.iterations` の各要素は辞書です。`iteration["status"]` は `completed` か `failed` です。
+
+:::note[2.0.0rc1 の次のリリースで入る機能]
+develop/v2 には、`run(flow=..., exit_on_failure=True)` が追加されています。RunReport、`job.failed`、完了済みの成果物を書き出したあとで、失敗なら終了コード 1、一部失敗なら 2 でプロセスを終了します。同じ値は `report.exit_code` でも読めます。どちらも 2.0.0rc1 には含まれていません。
+:::
+
+### 実行中に停止された場合
+
+実行中に SIGTERM でプロセスが停止された場合、`job.failed` に `ErrorCode=3004` (`RunInterrupted`) が書かれ、RunReport も書き出されます。完了済みのタイルの成果物は残ります。v1 ではプロセスが終わるだけで、`job.failed` も記録も残りませんでした。
+
+## v1 入口で変わらないこと
+
+`workflows.run(custom_dataset_function=...)` で v1 形式のコールバックを動かす場合は、v1 の失敗の契約が保たれます。
+
+- 失敗すると `data/job.failed` を書き出したあとで `SystemExit(1)` で終了します。
+- 複数タイルでは即時停止が既定です。`multidata_tile.ignore_errors: true` を指定した MultiDataTile モードだけ、失敗したタイルを飛ばして続けます。
+- `StructuredError(msg, ecode)` のコードとメッセージは、そのまま `job.failed` に入ります。
+- `rdetoolkit.errors.catch_exception_with_message` デコレータも従来どおり使えます。
+- 失敗時の標準エラー出力へのトレースバックと `traceback:` 設定は v1 入口だけで使えます ([LLM/AI 向けトレースバック](/usage/structured_process/traceback))。
+- `data/logs/rdesys_<タイムスタンプ>.log` が書き出されます。
+
+v1 と結果が変わるのは次の点です。
+
+- コールバックから素の例外が送出された場合、エラーコードは 999 ではなく 3001 になります。
+- 送り状がスキーマに違反している場合、コールバックは呼ばれずに 4001 で止まります。
+
+ほかの差分は [v1 と結果が変わるケース](/migration/differences)にまとめています。
+
+## 結果の確認
+
+エラーを直したあとは、次を確認してください。
+
+```shell title="結果の確認"
+# job.failed がないこと (成功または一部失敗)
+ls data/job.failed
+
+# 最新の RunReport の status と error
+ls -t data/logs/run_report_*.json | head -1 | xargs cat
+```
+
+RunReport の読み方と、`report show` などのコマンドは[実行結果を確認・再現する](/usage/run-reports)を参照してください。
+
+## トラブルシューティングチェックリスト
+
+### 実行前
+
+- [ ] `inputdata`、`invoice`、`tasksupport` に必要なファイルがある
+- [ ] 設定ファイルの形式が正しい (未知のキーや値の誤りは 1002 になります)
+- [ ] `invoice.json` が `invoice.schema.json` に合っている (`rdetoolkit validate` で確認できます)
+
+### エラー発生時
+
+- [ ] `data/job.failed` のエラーコードを[エラーカタログ](/reference/error-catalog)で引き、対処法を読む
+- [ ] `run_report_<run_id>.json` の `error` と、失敗したタイルの `stacktrace` を読む
+- [ ] 複数タイルのモードでは、どのタイルが失敗したかを `iterations` で確認する
+
+## 次のステップ
+
+- [エラーカタログ](/reference/error-catalog)
+- [MultiDataTile モード](/usage/mode/mode_multidatatile)で `on_iteration_error` の設定を確認する
+- [ログ出力](/usage/logging)
+- [実行結果を確認・再現する](/usage/run-reports)
+- [バリデーション機能](/usage/validation)

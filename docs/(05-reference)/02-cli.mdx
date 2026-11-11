@@ -1,0 +1,461 @@
+---
+title: CLI リファレンス
+slug: reference/cli
+---
+
+`rdetoolkit` コマンドのすべてのサブコマンドとオプション、既定値、終了コードを一覧できます。内容は `src/rdetoolkit/cli/` のソースと各コマンドの `--help` 出力から作っています。使い方の流れは [CLIについて](/usage/cli) を参照してください。
+
+コマンドは `rdetoolkit <サブコマンド>` と `python -m rdetoolkit <サブコマンド>` のどちらでも実行できます。
+
+:::warning[2.0.0rc1 ではプロジェクトのモジュールに python -m を使う]
+PyPI の 2.0.0rc1 では、インストールされた `rdetoolkit` コマンドがカレントディレクトリのモジュールを import できません。`rdetoolkit run --flow main:pipeline` は `No module named 'main'` で失敗します(終了コード 3)。`python -m rdetoolkit run --flow main:pipeline` は動きます。同じ問題は `run module::attr`、各コマンドの `--module` オプションにもあります。develop/v2 の未リリース分で修正され、両方の形が同じように動くようになりました。このページの例は `python -m rdetoolkit` の形で書いています。
+:::
+
+## コマンド一覧
+
+| コマンド | 内容 |
+| --- | --- |
+| [`init`](#init) | 構造化処理プロジェクトのひな形を作る |
+| [`version`](#version) | バージョンを表示する |
+| [`run`](#run) | 構造化処理を実行する |
+| [`gen-config`](#gen-config) | v1 形式の `rdeconfig.yaml` を作る |
+| [`artifact`](#artifact) | RDE に提出する zip とレポートを作る |
+| [`make-excelinvoice`](#make-excelinvoice) | `invoice.schema.json` から Excel invoice を作る |
+| [`gen-invoice`](#gen-invoice) | `invoice.schema.json` から `invoice.json` を作る |
+| [`csv2graph`](#csv2graph) | CSV からグラフを作る |
+| [`agent-guide`](#agent-guide) | AI コーディングアシスタント向けガイドを表示する |
+| [`validate`](#validate) | スキーマとデータファイルを検証する |
+| [`nodes`](#nodes) | 登録済みノードの一覧、詳細、静的検査 |
+| [`flows`](#flows) | 登録済み flow の一覧と詳細 |
+| [`templates`](#templates) | 登録済み `ProcessingTemplate` の一覧と詳細 |
+| [`formats`](#formats) | プラグインが提供するファイル形式の一覧 |
+| [`graph`](#graph) | run report のコールシーケンスを描く |
+| [`report`](#report) | run report の要約を表示する |
+| [`repro`](#repro) | 実行の入力と設定をアーカイブし、復元する |
+| [`migrate`](#migrate) | v1 のソースを調べ、v2 の flow に書き換える |
+
+## 終了コード
+
+`run` は、どちらの形(`run <module_or_file::attr>` と `run --flow`)でも次の終了コードを返します。
+
+| コード | 意味 |
+| --- | --- |
+| 0 | 成功(RunReport の `status` が `success`) |
+| 1 | 失敗(`status` が `failed`) |
+| 2 | 一部失敗(`status` が `partial`。一部のタイルだけが失敗) |
+| 3 | 使い方の誤り(rdetoolkit が検出したもの) |
+
+rdetoolkit が使い方の誤りとして 3 を返すのは、`run` に `TARGET` と `--flow` を両方指定した、またはどちらも指定しなかった場合、`--validate-only` や `--config` を `--flow` なしで指定した場合、`--flow` の形式が `pkg.mod:callable` でない場合、`--flow` の対象を import できない場合、`--config` の YAML を読めない場合です。
+
+:::warning[引数解析のエラーは 2 になる]
+未知のオプション、必須引数の不足、`TARGET` が `module_or_file::attr` の形でない場合など、コマンドライン引数の解析段階で見つかるエラーは、Click の規定により終了コード **2** になります。一部失敗と同じ値なので、終了コードだけで両者を区別できません。`run` の結果を判定するときは、標準出力の RunReport JSON の `status` も確かめてください。
+:::
+
+ほかのコマンドの終了コードは次のとおりです。
+
+- `nodes`、`flows`、`templates`、`graph`、`report`、`repro`、`migrate` は、rdetoolkit が検出した使い方の誤り(ファイルが読めない、モジュールを import できないなど)で 3 を返します。
+- `nodes lint` は、違反が 1 件でもあれば 3 を返します。
+- `validate` の各サブコマンドは、成功で 0、検証エラーで 1、使い方の誤り(ファイルが見つからないなど)で 2 を返します。
+- `agent-guide` は、ガイドファイルを読めないと 1 を返します。
+
+## init
+
+```bash
+rdetoolkit init [OPTIONS]
+```
+
+カレントディレクトリに構造化処理プロジェクトのひな形を作ります。作られるのは `container/`(`main.py`、`requirements.txt`、`Dockerfile`、`modules/`、`data/inputdata/`、`data/invoice/`、`data/tasksupport/`)、`input/`(`invoice/`、`inputdata/`)、`templates/tasksupport/` です。
+
+**`init` が書く `container/main.py` は v1 形式です**(`rdetoolkit.workflows.run()` を呼ぶもの)。`@flow` で書く場合は、このファイルを手で書き換えます。
+
+| オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `--template PATH` | なし | テンプレート設定ファイル、または `pyproject.toml` / `rdeconfig.yaml` / `rdeconfig.yml` を含むディレクトリ。その中の init 用の設定に従ってファイルをコピーします |
+| `--entry-point FILE` | なし | `container/main.py` としてコピーするファイル |
+| `--modules PATH` | なし | `container/modules/` の下にコピーするファイルまたはディレクトリ |
+| `--tasksupport PATH` | なし | tasksupport の各場所にコピーするファイルまたはディレクトリ |
+| `--inputdata DIRECTORY` | なし | inputdata の各場所にコピーするディレクトリ |
+| `--other PATH` | なし | `container/` の下に追加でコピーするファイルまたはディレクトリ。複数回指定できます |
+| `--processing-template TEXT` | なし | 登録済み `ProcessingTemplate` の名前。指定すると上のひな形の代わりに、カレントディレクトリへ `processing.py`、`tests/test_processing.py`、`main.py` を書きます |
+| `--module TEXT` | なし | `--processing-template` の前に import するテンプレート提供モジュール。複数回指定できます |
+| `--force` | 無効 | `--processing-template` の出力先に既存ファイルがあっても上書きします。指定しないと、既存ファイルがあれば終了コード 3 で止まります |
+
+`--processing-template` を指定したときは、`--template` と `--entry-point` から `--other` までのオプションは使われません。rdetoolkit 本体には登録済みのテンプレートがないので、`--processing-template` はテンプレートを提供するパッケージと組み合わせて使います。
+
+:::note[テンプレート指定はカレントディレクトリの設定ファイルに保存される]
+`--entry-point`、`--modules`、`--tasksupport`、`--inputdata`、`--other` の指定は、カレントディレクトリの `pyproject.toml`(なければ `rdeconfig.yaml` / `rdeconfig.yml`、どれもなければ新しい `pyproject.toml`)の init 用セクション(`[tool.rdetoolkit.init]`)に保存されます。flow 入口は実行ディレクトリの `pyproject.toml` の `[tool.rdetoolkit]` を v2 形式の設定として読み、未知のキー `init` を E1002 として拒否します。init を実行したディレクトリで `run --flow` を実行する場合は注意してください。
+:::
+
+## version
+
+```bash
+rdetoolkit version
+```
+
+インストールされている rdetoolkit のバージョンを表示します。
+
+## run
+
+```bash
+python -m rdetoolkit run <module_or_file::attr>
+python -m rdetoolkit run --flow pkg.mod:callable [--validate-only] [--config FILE]
+```
+
+構造化処理を実行します。カレントディレクトリをプロジェクトのルートとして扱い、その下の `data/` を入出力に使います。`TARGET` と `--flow` のどちらか一方だけを指定します。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `TARGET` | なし | v1 のコールバック関数。`main::dataset` のようにモジュール名と属性名を `::` でつなぐか、`./main.py::dataset` のようにファイルパスで指定します。2 つの位置引数で呼べる関数である必要があります(クラスは不可) |
+| `--flow TEXT` | なし | v2 の flow。`pkg.mod:callable` の形で指定します。対象は `@flow` 関数か `ProcessingTemplate` のサブクラスです |
+| `--validate-only` | 無効 | 設定、モード、入力の invoice を検証するだけで、flow は呼びません。`--flow` が必要です |
+| `--config PATH` | なし | 設定の上書き値を書いた YAML。トップレベルはマッピングにします。読み込んだ設定に再帰的にマージされます。`--flow` が必要です |
+
+`TARGET` の形は `rdetoolkit.workflows.run(custom_dataset_function=...)` を呼び、戻り値の v1 形式 JSON を標準出力に出します。v1 の Python API は一部失敗でも正常終了しますが、CLI はその JSON に `failed` の要素があれば終了コード 2 を返します。
+
+`--flow` の形は `rdetoolkit.workflows.run(flow=..., config=...)` を呼び、RunReport を JSON で標準出力に出します。RunReport は `data/logs/run_report_<run_id>.json` にも保存されます。
+
+`--validate-only` は、成功すると `Validation succeeded` を表示して 0 を返し、失敗すると `Validation failed: <理由>` を標準エラー出力に出して 1 を返します。このとき run report は書きますが、`data/job.failed` は書きません。
+
+```bash title="flow を実行する"
+python -m rdetoolkit run --flow main:pipeline
+```
+
+## gen-config
+
+```bash
+rdetoolkit gen-config [OUTPUT_DIR] [--template NAME] [--overwrite] [--lang en|ja]
+```
+
+`OUTPUT_DIR`(省略時はカレントディレクトリ)に `rdeconfig.yaml` のひな形を書きます。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `OUTPUT_DIR` | カレントディレクトリ | `rdeconfig.yaml` を書くディレクトリ |
+| `--template TEXT` | `minimal` | `minimal`、`full`、`multitile`、`rdeformat`、`smarttable`、`interactive` のいずれか。`interactive` は質問に答えて内容を決めます |
+| `--overwrite` | 無効 | 既存の `rdeconfig.yaml` を置き換えます |
+| `--lang TEXT` | `en` | 質問の言語(`en` / `ja`)。`--template interactive` のときだけ指定できます |
+
+書き出されるのは v1 形式の設定(`system:`、`traceback:` などのセクション)です。`data/tasksupport/` に置いて使ってください。プロジェクト直下の `rdeconfig.yaml` は v2 形式として読まれるので、`traceback:` などの v1 のキーがあると E1002 になります。詳しくは [設定ファイル仕様](<./03-config.mdx>) を参照してください。
+
+## artifact
+
+```bash
+rdetoolkit artifact --source-dir DIR [--output-archive FILE] [--exclude NAME ...]
+```
+
+RDE に提出するため、ソースディレクトリを zip にまとめ、Dockerfile や requirements.txt の有無、コード中の外部通信やセキュリティ上の注意点を調べたレポートを作ります。
+
+| オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `-s`, `--source-dir DIRECTORY` | 必須 | まとめるディレクトリ |
+| `-o`, `--output-archive PATH` | `<source-dir の親>/<YYYYMMDD>_<ランダムな16進>_rde_artifact.zip` | 出力する zip のパス |
+| `-e`, `--exclude TEXT` | `.*`、`venv`、`.venv`、`site-packages` | 除外するディレクトリ名。複数回指定できます |
+
+`--help` には既定の除外が `venv` と `site-packages` と表示されますが、実際の既定値は上の表の 4 つです。
+
+## make-excelinvoice
+
+```bash
+rdetoolkit make-excelinvoice INVOICE_SCHEMA_JSON_PATH [-o FILE] [-m file|folder]
+```
+
+`invoice.schema.json` から Excel invoice のテンプレートを作ります。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `INVOICE_SCHEMA_JSON_PATH` | 必須 | `invoice.schema.json` のパス |
+| `-o`, `--output FILE` | `./template_excel_invoice.xlsx` | 出力先 |
+| `-m`, `--mode TEXT` | `file` | 登録モード。`file` か `folder` |
+
+## gen-invoice
+
+```bash
+rdetoolkit gen-invoice SCHEMA_PATH [-o FILE] [--no-fill-defaults] [--required-only] [--format pretty|compact]
+```
+
+`invoice.schema.json` から `invoice.json` を作ります。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `SCHEMA_PATH` | 必須 | `invoice.schema.json` のパス |
+| `-o`, `--output FILE` | `./invoice.json` | 出力先 |
+| `--fill-defaults` / `--no-fill-defaults` | `--fill-defaults` | 型に応じた既定値を埋めるかどうか |
+| `--required-only` | 無効 | 必須項目だけを出力します |
+| `--format TEXT` | `pretty` | `pretty`(整形)か `compact` |
+
+既定値は、スキーマの `default`、`examples` の先頭、型ごとの既定値(文字列は `""`、数値は `0.0`、整数は `0`、真偽値は `false`)の順に決まります。
+
+## csv2graph
+
+```bash
+rdetoolkit csv2graph CSV_PATH [OPTIONS]
+```
+
+CSV ファイルからグラフ画像を作ります。
+
+| オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `CSV_PATH` | 必須 | CSV ファイルのパス |
+| `-o`, `--output-dir PATH` | なし | グラフの出力先 |
+| `--main-image-dir PATH` | なし | 系列を重ねたグラフの出力先 |
+| `--html-output-dir PATH` | CSV と同じディレクトリ | HTML の出力先 |
+| `--csv-format TEXT` | `standard` | CSV の形式。`standard`、`transpose`、`noheader` |
+| `--logy`, `--logx` | 無効 | Y 軸、X 軸を対数にします |
+| `--html` | 無効 | 操作できる HTML も出力します |
+| `--mode TEXT` | `overlay` | 描画モード。`overlay`、`individual`、`dual_axis` |
+| `--x-col TEXT` | なし | X 軸の列(番号または名前)。複数回指定できます |
+| `--y-cols TEXT` | なし | Y 軸の列(番号または名前)。複数回指定できます |
+| `--direction-cols TEXT` | なし | 方向を表す列。複数回指定できます |
+| `--direction-filter TEXT` | なし | 描く方向の値。複数回指定できます |
+| `--direction-colors TEXT` | なし | 方向ごとの色(`方向=色`)。複数回指定できます |
+| `--title TEXT` | なし | グラフのタイトル |
+| `--legend-info TEXT` | なし | 凡例に加える情報 |
+| `--legend-loc TEXT` | なし | 凡例の位置 |
+| `--xlim FLOAT FLOAT`, `--ylim FLOAT FLOAT` | なし | 軸の範囲(最小 最大) |
+| `--grid` | 無効 | グリッドを表示します |
+| `--invert-x`, `--invert-y` | 無効 | 軸を反転します |
+| `--no-individual` / `--individual` | 自動 | 系列ごとのグラフを作るかどうか。指定しないと、系列が 1 つの overlay では作りません |
+| `--max-legend-items INTEGER` | なし | 凡例に載せる項目の上限 |
+| `--legend-policy TEXT` | `legacy` | 凡例の配置方針。`legacy`、`auto`、`inside`、`outside_right`、`outside_bottom`、`hide` |
+| `--legend-outside-threshold INTEGER` | `8` | `auto` で凡例をグラフの外に出す項目数 |
+| `--legend-bottom-threshold INTEGER` | `21` | `auto` で凡例をグラフの下に置く項目数。0 以下で無効 |
+| `--legend-ncol INTEGER` | なし | `outside_bottom` の凡例の列数 |
+| `--x-tick-format TEXT`, `--y-tick-format TEXT` | `auto` | 目盛りラベルの書式。`auto`、`plain`、`sci`、`eng` |
+
+## agent-guide
+
+```bash
+rdetoolkit agent-guide [--detailed]
+```
+
+Claude Code や GitHub Copilot などの AI コーディングアシスタント向けのガイドを表示します。`--detailed` を付けると、詳しい版を表示します。同じ内容は Python から `rdetoolkit.get_agent_guide()` で取得できます。
+
+## validate
+
+```bash
+rdetoolkit validate <サブコマンド> [OPTIONS]
+```
+
+RDE のスキーマとデータファイルを検証します。どのサブコマンドも次のオプションを持ちます。
+
+| オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `-f`, `--format [text\|json]` | `text` | 出力形式。`json` は機械可読な出力です |
+| `--strict` / `--no-strict` | `--no-strict` | 警告も失敗として扱います |
+| `-q`, `--quiet` | 無効 | エラーだけを表示します(`text` のときのみ) |
+
+### validate invoice-schema
+
+```bash
+rdetoolkit validate invoice-schema SCHEMA_PATH
+```
+
+`invoice.schema.json` の構造と項目定義を検証します。
+
+### validate metadata-def
+
+```bash
+rdetoolkit validate metadata-def METADATA_DEF_PATH
+```
+
+メタデータ定義ファイル(`metadata-def.json`)の構造を検証します。
+
+### validate invoice
+
+```bash
+rdetoolkit validate invoice INVOICE_PATH -s SCHEMA_PATH
+```
+
+`invoice.json` を `invoice.schema.json` に照らして検証します。`-s` / `--schema` は必須です。
+
+### validate metadata
+
+```bash
+rdetoolkit validate metadata METADATA_PATH -s METADATA_DEF_PATH
+```
+
+`metadata.json` をメタデータ定義に照らして検証します。`-s` / `--schema` は必須です。
+
+### validate all
+
+```bash
+rdetoolkit validate all [PROJECT_DIR]
+```
+
+`init` が作る標準構成から次のファイルを探して、すべて検証します。`PROJECT_DIR` の既定値はカレントディレクトリです。
+
+- `container/data/tasksupport/invoice.schema.json`、`container/data/tasksupport/metadata-def.json`
+- `templates/tasksupport/invoice.schema.json`、`templates/tasksupport/metadata-def.json`
+- `input/invoice/invoice.json`(スキーマに照らして)
+- `input/metadata/metadata.json`(存在する場合、定義に照らして)
+
+## nodes
+
+`@node` で登録されたノードを調べます。ノードは、そのノードを定義するモジュールを import したときに登録されるので、プロジェクトのノードを対象にするには `--module` でモジュールを指定します。
+
+### nodes list
+
+```bash
+python -m rdetoolkit nodes list [--json] [--plugin] [--module MOD ...]
+```
+
+| オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `--json` | 無効 | JSON で出力します |
+| `--plugin` | 無効 | 検出したプラグインが登録したノードだけを表示します |
+| `--module TEXT` | なし | 一覧の前に import するモジュール。複数回指定できます |
+
+### nodes describe
+
+```bash
+python -m rdetoolkit nodes describe <id> [--json] [--module MOD ...]
+```
+
+ノード ID を指定して、そのノードの情報を表示します。オプションは `nodes list` の `--json` と `--module` と同じです。
+
+### nodes lint
+
+```bash
+python -m rdetoolkit nodes lint [--module MOD ...]
+```
+
+登録済みのノードと flow を静的に検査します。違反がなければ `0 violations` を表示して 0 を返し、違反があればその一覧を表示して 3 を返します。検査するのは次の項目です。
+
+- ノード ID の重複(E2001)
+- 型注釈のないノード引数
+- ローカル関数から作られた不安定なノード ID(E2005)
+- flow の引数で同じ予約型が 2 回以上注釈されていること(E2006)
+- テンプレートのスロットやフックが `self` の状態を使っていること(W1101)
+
+## flows
+
+### flows list
+
+```bash
+python -m rdetoolkit flows list [--json] [--module MOD ...]
+```
+
+登録済みの flow を一覧します。
+
+### flows describe
+
+```bash
+python -m rdetoolkit flows describe <name> [--json] [--module MOD ...]
+```
+
+flow の ID を指定して、その flow の情報を表示します。
+
+## templates
+
+`ProcessingTemplate` の骨組み(skeleton)を調べます。`--module` で指定したモジュール、インストール済みプラグイン、カレントディレクトリ直下と `modules/` の下で骨組みを宣言している Python ファイルが探索対象です。rdetoolkit 本体には登録済みのテンプレートがないので、テンプレートを提供するパッケージがなければ `templates list` は何も表示しません。
+
+:::note[2.0.0rc1 との違い]
+カレントディレクトリ直下と `modules/` の骨組みを `--module` なしで見つける機能(#579)と、`templates describe --json` の引数ごとの `kind`、`default`、`default_literal` フィールドは、develop/v2 の未リリース分で追加されました。
+:::
+
+### templates list
+
+```bash
+python -m rdetoolkit templates list [--json] [--module MOD ...]
+```
+
+### templates describe
+
+```bash
+python -m rdetoolkit templates describe <name> [--json] [--module MOD ...]
+```
+
+## formats
+
+### formats list
+
+```bash
+rdetoolkit formats list [--json]
+```
+
+インストール済みプラグインが `rdetoolkit.plugins` エントリポイントで宣言したファイル形式ハンドラを一覧します。テキスト出力は 1 行に `名前 (拡張子) -> 対象 [プラグイン名]` の形で表示します。
+
+## graph
+
+```bash
+rdetoolkit graph <run_report.json> [--format json|mermaid|html]
+```
+
+run report に記録されたノード呼び出しを、タイルごとに呼び出し順で描きます。出力はコールシーケンスで、データの流れ(dataflow DAG)ではありません。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `<run_report.json>` | 必須 | run report のパス |
+| `--format TEXT` | `json` | `json`、`mermaid`、`html` のいずれか |
+
+`json` 形式は `title`(`"Call Sequence"`)、`run_id`、`iterations` を持ち、各呼び出しについて `call_id`、`node_id`、`seq`、`status`、`duration_ms` を出力します。
+
+## report
+
+### report show
+
+```bash
+rdetoolkit report show <run_report.json>
+```
+
+run report の `run_id`、`status`、タイル数、失敗した呼び出しの `call_id`、エラーメッセージを表示します。`schema_version` が `"2"` でなければ、標準エラー出力に警告を出します。
+
+## repro
+
+実行を再現するための入力と設定を zip にまとめ、別の場所に復元します。
+
+### repro export
+
+```bash
+rdetoolkit repro export <run_report.json> --output FILE [--config FILE]
+```
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `<run_report.json>` | 必須 | `data/logs/` にある run report のパス |
+| `--output PATH` | 必須 | 出力する zip のパス |
+| `--config PATH` | なし | 実行時に `run --config` で渡した上書き YAML |
+
+run report の 2 つ上のディレクトリをデータルートとして、`inputdata/`、`invoice/`、`tasksupport/` が揃っている必要があります。zip には `data/inputdata/`、`data/invoice/`、`data/tasksupport/`、`data/logs/<run report>`、実行時の実効設定を v2 形式で書いた `rdeconfig.yaml`、`repro_manifest.json` が入ります。
+
+探索した設定から計算した `config_digest` が run report の値と一致しないと、zip を書かずに終了コード 3 で止まります。実行時に `run --config` や Python API で上書きした場合は、同じ上書き YAML を `--config` で渡してください。
+
+:::note[2.0.0rc1 との違い]
+`repro export --config` は develop/v2 の未リリース分で追加されました。また、未リリース分では `config_digest` の計算方法が変わったため、2.0.0rc1 が書いた run report はこの版の `repro export` で拒否されます(終了コード 3)。この版で実行し直した run report を使ってください。
+:::
+
+### repro import
+
+```bash
+rdetoolkit repro import <archive> <target_dir>
+```
+
+zip の中身を `target_dir` に展開します。`target_dir` は存在しないか、空のディレクトリである必要があります。絶対パスや `..` を含む要素がある zip は拒否します(終了コード 3)。
+
+## migrate
+
+v1 の構造化処理のソースを調べ、v2 の flow に書き換えます。手順は [migrate check / apply で書き換える](/migration/migrate-command) を参照してください。
+
+### migrate check
+
+```bash
+rdetoolkit migrate check [path]
+```
+
+1 つの Python ファイル、またはディレクトリ以下のすべての `.py` ファイルを読み、v2 への移行で確認が必要な箇所を `ファイル:行: 分類` の形で表示します。ファイルは変更しません。`path` の既定値は `.` です。
+
+### migrate apply
+
+```bash
+rdetoolkit migrate apply [path] [--out DIR] [--no-dry-run]
+```
+
+v1 のコールバックを v2 の flow に変換します。入力ファイルは変更しません。
+
+| 引数・オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `path` | `.` | 変換するファイルまたはディレクトリ |
+| `--out PATH` | `path` の隣の `<名前>_migrated` | 変換結果を書くディレクトリ |
+| `--dry-run` / `--no-dry-run` | `--dry-run` | 既定では変換結果を表示するだけです。`--no-dry-run` で書き出します |
+
+出力先がすでに存在する場合と、入力ディレクトリの内側にある場合は、終了コード 3 で止まります。自動で変換できない箇所には `TODO(rdetoolkit-migrate)` の行が入ります。

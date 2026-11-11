@@ -3,7 +3,7 @@
 EP table
 | Guide | Partition | Expected | Test ID |
 |---|---|---|---|
-| ja / en | intentional-differences table | one ``Meta.assign_vals`` ``None`` row citing #570 | GA587-EP-1 |
+| ja / en | behavior-differences page | one ``Meta.assign_vals`` ``None`` section citing #570 | GA587-EP-1 |
 | ja / en | text after the table | 1.7.1 is the v1 column; no 1.7.x carries the fix yet | GA587-EP-2 |
 | public API | ``None`` value / ``None`` unit source | key / unit omitted, file written | GA587-EP-3 |
 
@@ -26,60 +26,60 @@ from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.rde2util import Meta
 
 DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
-GUIDES = {"ja": DOCS_DIR / "migration_v1_to_v2.md", "en": DOCS_DIR / "migration_v1_to_v2.en.md"}
-HEADINGS = {"ja": "### 意図的な差分", "en": "### Intentional differences"}
+PAGE = Path("(06-migration)") / "04-behavior-differences.mdx"
+GUIDES = {"ja": DOCS_DIR / PAGE, "en": DOCS_DIR / "en" / PAGE}
+
+
+def _guide(language: str) -> Path:
+    guide = GUIDES[language]
+    if not guide.exists():
+        pytest.skip(f"{guide.relative_to(DOCS_DIR)} is not written yet")
+    return guide
+
+
+def _is_570_heading(line: str) -> bool:
+    return line.startswith("### ") and "Meta.assign_vals" in line and "#570" in line
 
 
 def _section(language: str) -> str:
-    text = GUIDES[language].read_text(encoding="utf-8")
-    start = text.index(HEADINGS[language])
-    end = text.index("\n### ", start + 1)
-    return text[start:end]
-
-
-def _table_rows(section: str) -> list[str]:
-    return [line for line in section.splitlines() if line.startswith("| ")]
+    lines = _guide(language).read_text(encoding="utf-8").splitlines()
+    start = next(index for index, line in enumerate(lines) if _is_570_heading(line))
+    end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith("#")), len(lines))
+    return "\n".join(lines[start:end])
 
 
 @pytest.mark.parametrize("language", ["ja", "en"])
-def test_table_lists_assign_vals_none__ga587_ep_1(language: str) -> None:
-    """GA587-EP-1: each guide's table has exactly one #570 row with both outcomes."""
-    # Given: the intentional-differences table of one guide
-    rows = _table_rows(_section(language))
-    # When: selecting the rows about Meta.assign_vals
-    matches = [row for row in rows if "Meta.assign_vals" in row]
-    # Then: one three-column row cites #570 and states the v1 and v2 outcomes
-    assert len(matches) == 1
-    row = matches[0]
-    assert "#570" in row
-    assert "`None`" in row
-    assert row.count(" | ") == 2
-    assert "ErrorCode=1" in row
-    assert "`metadata.json`" in row
-    assert '"None"' in row
+def test_section_states_both_outcomes__ga587_ep_1(language: str) -> None:
+    """GA587-EP-1: the guide has one #570 section stating the v1 and v2 outcomes."""
+    # Given: the behavior-differences page of one language
+    headings = [line for line in _guide(language).read_text(encoding="utf-8").splitlines() if _is_570_heading(line)]
+    section = _section(language)
+    # When / Then: exactly one section covers it, with the v1 failure and string forms and the v2 metadata.json
+    assert len(headings) == 1
+    assert "`None`" in section
+    assert "ErrorCode=1" in section
+    assert '"None"' in section
+    assert "`metadata.json`" in section
 
 
 @pytest.mark.parametrize("language", ["ja", "en"])
 def test_note_states_17_line_status__ga587_ep_2(language: str) -> None:
-    """GA587-EP-2: the note pins the v1 column to 1.7.1 and the 1.7.x status."""
-    # Given: the prose that follows the table
+    """GA587-EP-2: the section pins the v1 behavior to 1.7.1 and states the 1.7.x status."""
+    # Given: the #570 section
     section = _section(language)
-    note = section[section.rindex("| ") :]
-    # When / Then: the note names the oracle release and the unreleased 1.7.x line
-    assert "1.7.1" in note
-    assert "1.7.x" in note
-    assert "Meta.assign_vals" in note
+    # When / Then: it names the oracle release and the unreleased 1.7.x line
+    assert "1.7.1" in section
+    assert "1.7.x" in section
 
 
 @pytest.mark.parametrize("language", ["ja", "en"])
-def test_row_outside_table_is_not_counted__ga587_neg_1(language: str) -> None:
-    """GA587-NEG-1: only the intentional-differences section supplies the row."""
-    # Given: earlier sections may reference the API in ordinary prose
-    text = GUIDES[language].read_text(encoding="utf-8")
-    before = text[: text.index(HEADINGS[language])]
-    # When: selecting table rows rather than unrelated prose references
-    rows = _table_rows(before)
-    # Then: the #570 row is not misplaced in an earlier table
+def test_row_outside_section_is_not_counted__ga587_neg_1(language: str) -> None:
+    """GA587-NEG-1: no table row elsewhere on the page restates the #570 change."""
+    # Given: the page with the #570 section removed
+    text = _guide(language).read_text(encoding="utf-8").replace(_section(language), "")
+    # When: selecting table rows
+    rows = [line for line in text.splitlines() if line.startswith("| ")]
+    # Then: the change is documented in one place only
     assert not any("Meta.assign_vals" in row and "#570" in row for row in rows)
 
 

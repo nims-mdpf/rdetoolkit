@@ -1,0 +1,110 @@
+---
+title: v1 と結果が変わるケース
+slug: migration/differences
+---
+
+このページは、v2 で v1 と結果が変わるケースの一覧です。前半は v1 の入口 `run(custom_dataset_function=...)` のまま v2 に上げたときに変わるもの、後半は `@flow` の入口に移ったときに変わるものです。比較の基準は、v1 系の最新リリース 1.7.1 です。
+
+## v1 の入口でも変わるもの
+
+v2 の Runner は、入力と invoice の検証をコールバックの前に行います。そのため、異常な入力に対するエラーコードや、失敗時に残る出力が v1 と異なる場合があります。
+
+| ケース | v1(1.7.1) | v2 |
+|---|---|---|
+| コールバックが `StructuredError(msg, ecode)` を送出 | `job.failed` に `ecode` と `msg` | 同じ |
+| コールバックが素の例外を送出 | `ErrorCode=999`、`Unexpected error in <mode> mode: ...` | `ErrorCode=3001`。メッセージはエラーカタログ E3001 の文で、ユーザーの例外メッセージを含む |
+| `invoice.schema.json` 自体が不正で、コールバックも失敗 | コールバック側のエラーコード(検証はコールバックの後) | `ErrorCode=4001`(スキーマ検証の理由付き)。コールバックは呼ばれない |
+| invoice がスキーマに違反 | モードごとに異なるコード。一部のモードではコールバックが実行済みで、出力も生成済み | `ErrorCode=4001`。コールバックは呼ばれず、タイルの成果物は作られない(`job.failed`、ログ、run report は残る) |
+| 設定ファイルの探索(`config=None`) | `data/tasksupport` から読み込む | 同じ。不正な設定ファイルは v1 と同じく `ErrorCode=999` |
+| `rdesys_<タイムスタンプ>.log` の場所 | `data/logs` | 標準構成では同じ |
+| 実行中の SIGTERM | プロセスが終了するだけで、`job.failed` も記録も残らない | `job.failed` に `ErrorCode=3004`(`RunInterrupted`)。`RunReport` も書き出し、完了済みタイルの成果物は残る。公開入口の終了コードは 1 |
+| `multidata_tile.ignore_errors: true` で全タイルが失敗 | MultiDataTile のみ全件 `failed` の JSON を返し、終了コード 0。他のモードではフラグは無視され、最初の失敗で停止 | v1 の入口は全モードで v1 と同じ。flow の入口では、全タイル失敗は `failed` となり `job.failed` を書く |
+
+### データ行のない Excel invoice
+
+ヘッダーだけでデータ行がない Excel invoice は、タイルの実行前に検出されます。v1 の入口では v1 の汎用エラー(999)を保ち、flow の入口では入力検証エラー `EmptyExcelInvoice`(4004)と、データ行を追加するよう求める案内を返します。invoice シート自体がないブックについては、既存のエラーの扱いを変えていません。
+
+### コールバック失敗時のトレースバック
+
+v1 では、コールバックが失敗すると `errors.handle_exception` が標準エラー出力にトレースバックを出します。形式(`compact` / `python` / `duplex`)は `Config.traceback`、なければ環境変数 `TRACE_*`、なければ python 形式の順で決まります。
+
+v2 の v1 入口も、同じフォーマッタ・同じ設定・同じ優先順でトレースバックを出し、この設定に警告は出しません。違いは次の 3 点です。
+
+- コールバックが素の例外を送出した場合、最外の例外は `StructuredError: Unexpected error in <mode> mode: ...` ではなく、E3001 のメッセージを持つ `TileExecutionError` になります。ユーザーの例外はその原因として連鎖します。
+- `run()` 自体を `except` ブロックの中から呼んだ場合も、例外の連鎖は Python が記録したとおりに表示されます。1.7.1 はこの場合、コールバック自身の暗黙の連鎖を失っていました。
+- コールバックの外での失敗(設定、invoice の検証、出力の検証など)でも、`job.failed` が報告するエラーのトレースバックを同じ形式で出力します。
+
+flow の入口(`run(flow=...)`、`rdetoolkit run --flow`)はこのトレースバックを出しません。プロジェクト直下に置く v2 形式の `rdeconfig.yaml` に `traceback:` を書くと、設定エラー(1002)になります。
+
+### `rde2util.Meta.assign_vals` が `None` を受け取ったとき(#570)
+
+v1(1.7.1)は値 `None` を文字列 `"None"` として変換します。
+
+- `number` / `integer` / `boolean` の項目は `StructuredError`(`ERROR: failed to cast metaDef value` など)になります。コールバックが捕捉しなければ `job.failed` に `ErrorCode=1` が書かれ、`metadata.json` など以降の出力は作られません。
+- `string` の項目は値 `"None"`、`$` 参照の単位は `"unit": "None"` として書き出されます。
+
+v2 では、そのキーは代入されません。`metadata.json` はそのキー(参照単位の場合は `unit`)を含めずに書き出され、コールバックの他の出力もそのまま作られます。`None` 以外の変換できない値は、従来どおり `ErrorCode=1` です。
+
+これは Tier 1 API の不具合修正なので、v1 の入口にも適用されます。同じ不具合は 1.7 系にもありますが、修正を含む 1.7.x はまだリリースされていません。1.7.1 にロールバックすると旧挙動に戻ります。今後 1.7.x に同じ修正が入った場合、その版との比較ではこの差はなくなります。
+
+## flow の入口に移ると変わるもの
+
+ここからは、`run(flow=...)` や `rdetoolkit run --flow` で実行したときの違いです。v1 の入口には当てはまりません。
+
+### 戻り値と終了コード
+
+| 項目 | v1 の入口 | flow の入口 |
+|---|---|---|
+| 戻り値 | 各タイルの status 一覧の JSON 文字列 | `RunReport`(`status` は `success` / `partial` / `failed`) |
+| 失敗時のプロセス | `SystemExit(1)` | 既定では `RunReport` を返すだけで、プロセスは 0 で終わる。`exit_on_failure=True`(次版)で失敗 1、一部失敗 2 |
+| `rdetoolkit run` CLI の終了コード | v1 に `run` コマンドはない | `0` 成功 / `1` 失敗 / `2` 一部失敗 / `3` 使い方の誤り |
+
+`exit_on_failure=True` を指定すると、RunReport、`job.failed`、完了済みの成果物を確定してから終了します。同じ値は `RunReport.exit_code`(次版)でも得られます。`exit_code` は `status` から決まる値で、run report の JSON には書かれません。本番の `main.py` では、失敗をプロセスの終了コードに反映するため、次のように書いてください。
+
+{/* test: ga572-main */}
+```python title="main.py(末尾)"
+if __name__ == "__main__":
+    workflows.run(flow=pipeline, exit_on_failure=True)
+```
+
+### タイルが失敗したときの続行と停止
+
+`on_iteration_error` は、あるタイルが失敗したときに残りのタイルを続けるか(`continue`)、そこで止めるか(`fail_fast`)を決める設定です。v1 の入口は v1 の規則(即時停止)を保ちます。flow の入口では、**どの設定ファイルから読んだかで既定値が変わります**。
+
+| 設定の読み込み元 | 既定値 |
+|---|---|
+| 設定ファイルなし、または `run(flow=..., config={...})` に辞書を渡した場合 | `continue` |
+| プロジェクト直下の v2 形式の `rdeconfig.yaml` | `continue` |
+| `data/tasksupport/rdeconfig.yaml`(v1 形式) | `fail_fast`。`multidata_tile.ignore_errors: true` のときだけ `continue` |
+
+実際の構造化処理は `data/tasksupport/rdeconfig.yaml` を持つことが多いため、そのまま flow の入口に移ると、v1 と同じ即時停止になります。v1 形式の設定は Runner が v2 の設定に変換し、その変換が `fail_fast` から始まるためです。
+
+3 ファイルの MultiDataTile 実行で 2 番目のファイルだけが失敗する flow を使い、それぞれの場合を確かめました。
+
+| 設定 | 実行されたタイル | `status` |
+|---|---|---|
+| 設定ファイルなし(モードは `config=` の辞書で指定) | 3(成功・失敗・成功) | `partial` |
+| `data/tasksupport/rdeconfig.yaml` | 2(成功・失敗で停止) | `failed` |
+| `data/tasksupport/rdeconfig.yaml` に `multidata_tile.ignore_errors: true` | 3 | `partial` |
+| プロジェクト直下の `rdeconfig.yaml`(`execution` の指定なし) | 3 | `partial` |
+| プロジェクト直下の `rdeconfig.yaml` に `execution.on_iteration_error: fail_fast` | 2 | `failed` |
+
+どちらの動作が必要かは明示的に書くことをすすめます。プロジェクト直下の `rdeconfig.yaml` は v2 形式で、`execution.on_iteration_error` を書けます。v1 のキー(`multidata_tile` など)を書くと、未知のキーとして設定エラー(1002)になります。
+
+```yaml title="rdeconfig.yaml(プロジェクト直下)"
+execution:
+  on_iteration_error: fail_fast
+```
+
+### その他の違い
+
+- flow の入口は `data/logs/rdesys_<タイムスタンプ>.log` を書きません。実行記録は `data/logs/run_report_<run_id>.json`、`data/logs/events_<run_id>.jsonl`、`data/logs/iterations/` に残ります。develop/v2 の開発版で、v1 の入口の実行では `rdesys_*.log` が作られ、flow の入口の実行では作られないことを確かめました。
+- flow に注入される `InputPaths` のパスは、v1 と同じく作業ディレクトリからの相対パスです。入力パスを含むユーザーのエラーメッセージも v1 と同じ表記になります。
+- `@flow(error_code=..., error_message=...)`(次版)は、flow 本体の例外を指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は、v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping) を参照してください。
+- `rdetoolkit graph` が出力するのは、実行前の DAG ではなく、実行後に記録された呼び出し順(Call Sequence)です。flow の中では `if` や `for` などの Python の構文をそのまま使えます。
+
+## 次のステップ
+
+- [v1 から v2 への移行](/migration): 維持されるもの、削除されたもの、ロールバックの方法です。
+- [設定ファイル仕様](/reference/config): `execution.on_iteration_error` を含む設定項目の一覧です。
+- [エラーカタログ](/reference/error-catalog): 3001、4001、4004 などのエラーコードの意味と対処です。

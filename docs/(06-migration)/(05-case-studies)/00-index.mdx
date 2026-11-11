@@ -1,0 +1,68 @@
+---
+title: 置き換え事例
+slug: migration/cases
+---
+
+公開されている v1 の構造化処理テンプレート 8 本を、v2 の `@flow` / `@node` で書き直した記録です。各ページでは、v1 の処理の棚卸しから、v2 での設計、置き換えの対応、v1 の出力との比較までを示します。自分のテンプレートを移すときに、似た構成の事例から読んでください。
+
+## 事例の一覧
+
+「検証範囲」は、v1 の出力と比べて一致を確かめた入力の範囲です。範囲の外の形式やモードは、各ページの「検証」に書いています。
+
+| テンプレート | 検証範囲 | 主な学び |
+|---|---|---|
+| [RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration) | invoice / MultiDataTile / ExcelInvoice の全モード。テンプレートに同梱のサンプルで一致 | 解析の無いテンプレートの暗黙の規則(代表画像、invoice の控え、画像の変換) |
+| [RDE_ELN](/migration/cases/eln) | 同梱の ELN ワークブックで一致 | 入力の前処理を `run()` の前に置く(#573)、入力を消費する挙動 |
+| [RDE_XRD](/migration/cases/xrd) | 同梱のテストデータで一致(plotly HTML の乱数 id を除く) | 状態の受け渡し、`Meta` の暗黙の対応付け、invoice のキャスト |
+| [RDE_SAXS](/migration/cases/saxs) | 公開リポジトリ RDE_XRD のテストデータで一致(HTML の id とログの時刻を除く) | 重い計算の分離、plotly HTML の再現、`rc_context` |
+| [RDE_SEM](/migration/cases/sem) | ZEISS / Thermo Fisher の TIFF だけ。JEOL の 2 形式と SmartTable は比較していない | 形式の振り分け、Runner の raw コピーの扱い |
+| [RDE_VSM](/migration/cases/vsm) | MPMS 形式だけ。LakeShore / TAMAKAWA は比較していない | ファクトリから分岐への置き換え、invoice を「書かない」条件の移植 |
+| [RDE_XPS](/migration/cases/xps) | VAMAS 形式だけ。ULVAC-PHI 形式は移植も比較もしていない | 行単位のパーサの書き直し、検証できない経路を明示的に止める |
+| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | SmartTable(TED)で一致。Em 系は `st_ctime` 由来の 1 項目以外が一致 | 依存ライブラリの版合わせ、`out.path_for` とライブラリ自身の書き込み、#586 |
+
+v1 のテンプレートはどれも [nims-mdpf](https://github.com/nims-mdpf) の公開リポジトリにあります。RDE_SEM と RDE_VSM は測定データを公開していないため、公開されていない別テンプレートのデータを入力に使いました。RDE_SAXS は、公開リポジトリ RDE_XRD のテストデータを使いました。
+
+## 各ページの構成
+
+どのページも、次の 8 つの節で書いています。
+
+1. このテンプレートについて。対象データ、対応モード、v1 の構成、この事例で学べること。
+2. v1 の処理の棚卸し。v1 のコードが、どの条件で何を出力するかの表。
+3. v2 での設計。フローの形と、組込ノード・自前ノードの分担。
+4. 置き換え対応表。v1 のコードと v2 のコードの対応と、before / after の抜粋。
+5. 書き直しの手順。実際に進めた順序。
+6. つまずきやすい点。v1 との差が出やすい箇所と、その扱い。
+7. 検証。比較の基準、使った入力、ケースごとの結果、許容した差分、検証できなかった範囲。
+8. 他のテンプレートに応用するときのポイント。
+
+コードは書き直しの抜粋です。`nodes.` で始まる呼び出しは、書き直しで作った自前ノードのモジュールを指し、`rdetoolkit.nodes` の組込ノードとは別物です。各ページの「抜粋の import」に、どちらから取り込んだ名前かを示しています。
+
+## 記録した版と、その後の修正
+
+:::note[必要な rdetoolkit の版]
+どの事例のコードも、2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。`build_meta`、`read_json`、`save_invoice`、`save_text`、`save_figure` などの組込ノード、`@flow(error_code=...)`、`workflows.run(..., exit_on_failure=True)` は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。下の #589 と #590 の修正も同じリリースに含まれます。各ページの冒頭に、そのページのコードが使う API を挙げています。
+:::
+
+比較は、v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、事例が「この版の制約」として挙げていた次の 2 件が修正されています。各ページの本文は修正後の挙動に合わせて書き直しましたが、修正で結果が変わりうる比較は取り直していません。該当する箇所には、そのつど注記しています。
+
+- [#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)。記録の時点では、`@flow(error_code=..., error_message=...)` が、本体で送出した `StructuredError` のコードとメッセージまで上書きしていました。現在は、`StructuredError` は自分のコードとメッセージを保ち、`error_code` / `error_message` が当てはまるのはそれ以外の例外だけです。v1 の `catch_exception_with_message` と同じ扱いです。
+- [#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)。組込ノードのオプションが足りず、v1 とバイト単位でそろえられない箇所がありました。現在は次のように変わっています。
+  - `save_meta` は既定で 4 スペースのインデントで書き(v1 の `Meta.writefile` と同じ)、`indent=` で変えられます。
+  - `save_figure` と `plot_lines` は `bbox_inches` / `pad_inches` を受け取ります。`bbox_inches=None` で、v1 の `fig.savefig(path)` と同じく図の全体を書きます。
+  - `@flow(error_message=)` に `{error}`(例外の文)と `{error_type}`(例外のクラス名)を埋め込めます。
+  - `build_meta` の `originalName` による対応付けと、その優先順位が文書化されました。`match=` で対応付けの規則を選べます([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。
+
+次の Issue は記録の時点でも現在も未解決で、各ページはそのまま参照しています。
+
+- [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)。モード判定の前に入力を作り替えるフックが無い。
+- [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)。v1 入口で `srcpaths.config.custom` が失われる。
+- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)。組込の入出力ノードに残っているオプションの不足(`save_json` の `indent`、`to_png` の出力先、`save_csv` の quoting など)。
+- [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)。invoice の custom の値を schema でキャストする公開 API と、実行全体の invoice に書き込む手段が無い。
+
+## 事例を読むときの注意
+
+- 「一致」は、各ページの「検証」に書いた基準での一致です。画像は名前を比べ、画素は比べていません。metadata.json は JSON として比べたものと、バイト単位で比べたものがあります。
+- v1 の暗黙の挙動(不具合に見えるものを含む)は、成果物の形を決めるので、修正せずに v2 でも再現しています。各ページでは「元テンプレートの挙動の再現」としてまとめています。
+- 失敗時の ErrorCode は、v1 にエラーデコレータがあったかどうかで扱いが変わります。デコレータの無い本体で出た素の例外は、v1 の 999 ではなく 3001 になります。これは移行ガイドが意図的な差分として扱っているものです([v1 と結果が変わるケース](/migration/differences))。
+
+移行の全体の流れは [v1 から v2 への移行](/migration)、名前の対応は [v1 → v2 API 対応表](/migration/api-mapping) を参照してください。

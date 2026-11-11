@@ -1,0 +1,130 @@
+---
+title: Runner のライフサイクルとデータ登録モードの位置づけ
+slug: concepts/runner
+sidebar:
+  label: Runner とデータ登録モード
+---
+
+RDE の構造化処理に必要な手続き(設定の読み込み、モードの決定、検証、タイルの反復、`job.failed` の出力など)は、すべて Runner が受け持ちます。ユーザーの flow は、その中の 1 ステップとしてタイルごとに 1 回呼ばれる関数です。このページでは、Runner の各段階と、データ登録モードがどこで効くかを説明します。
+
+`run(flow=...)` と `python -m rdetoolkit run --flow ...` だけでなく、v1 の `run(custom_dataset_function=...)` も同じ Runner を通ります。v1 の入口に固有の規則は [v1 との差分](/migration/differences) を参照してください。
+
+## 6 つの段階
+
+```mermaid
+flowchart TD
+    S1["1. 設定の読み込み"] --> S2["2. モードの決定"]
+    S2 --> S3["3. 事前検証"]
+    S3 -->|"--validate-only"| S6
+    S3 --> S4["4. タイルごとの反復<br/>(タイルごとに flow を呼ぶ)"]
+    S4 --> S5["5. 事後検証"]
+    S5 --> S6["6. 確定<br/>RunReport と job.failed"]
+```
+
+1. 設定の読み込み: 設定ファイルを探して読み込み、`RdeConfig` に正規化します。探す場所と優先順位は [設定ファイル](/user-guide/config) を参照してください。
+2. モードの決定: 入力ファイルと設定から、データ登録モードを 1 つに決めます(次の節)。
+3. 事前検証: `invoice/invoice.json` と `tasksupport/invoice.schema.json` が存在することを確かめ、invoice をスキーマで検証します。どちらかのファイルがなければ E4003(`RequiredArtifactMissing`)です。
+4. タイルごとの反復: モードに応じて入力をタイルに分け、タイルごとに flow を呼びます。開始時に `data/logs/iterations/` を空にします。
+5. 事後検証: 成功したタイルについて、タイルの `invoice.json` をスキーマで検証し、`metadata.json` があればその形式を検証します。
+6. 確定: `data/logs/run_report_<run_id>.json` を書き、実行が `failed` なら `data/job.failed` を書きます。
+
+`--validate-only` を付けると、3 の後でタイルを作らずに 6 へ進みます。この場合 RunReport は書きますが、`job.failed` は書きません。1 から 5 のどこかで失敗した場合も、6 で失敗の RunReport と `job.failed` が書かれます。
+
+## モードの決まり方
+
+モードは次の順で判定し、最初に当てはまったものに決まります。この順序は v1 と同じです。
+
+| 順 | 条件 | モード |
+|----|------|--------|
+| 1 | `inputdata/` に `smarttable_` で始まる `.xlsx`・`.csv`・`.tsv` がある | SmartTable |
+| 2 | `inputdata/` に名前が `_excel_invoice` で終わる `.xls`・`.xlsx` がある | ExcelInvoice |
+| 3 | 設定 `system.extended_mode` が `rdeformat` | RDEFormat |
+| 4 | 設定 `system.extended_mode` が `MultiDataTile` | MultiDataTile |
+| 5 | どれにも当てはまらない | invoice |
+
+ファイルによる判定(1 と 2)は設定より優先されます。`system.extended_mode` を明示しているのにファイルの判定で別のモードになった場合、Runner は W1001(`ModeOverriddenByFileDetection`)をイベントログと標準エラーに出します。モードごとの使い方は [データ登録モード](/usage/mode/mode) を参照してください。
+
+## モードごとのタイル
+
+タイルは、flow を 1 回呼ぶ単位です。モードによって、入力のどこを 1 タイルにするかが変わります。
+
+| モード | 1 タイルになるもの | タイル数 |
+|--------|--------------------|----------|
+| invoice | `inputdata/` のファイルすべて | 1 |
+| ExcelInvoice | Excel invoice の 1 行 | 行数 |
+| MultiDataTile | `inputdata/` のファイル 1 つ | ファイル数(空なら 1) |
+| SmartTable | テーブルの 1 行 | 行数 |
+| RDEFormat | ZIP 内の `NNNN` フォルダ 1 つ | フォルダ数(分割がなければ 1) |
+
+SmartTable で `smarttable.save_table_file` を有効にすると、元のテーブルファイルを保持するタイルが 1 つ加わります。Runner はこのタイルの raw をコピーして検証しますが、flow は呼びません。
+
+flow はタイルの反復を意識しません。Runner がタイルごとに `InputPaths` と `OutputContext` をそのタイル用に作って渡すので、flow は「1 タイル分の処理」として書けます。何番目のタイルかが必要なときだけ、`IterationInfo` の引数を書いてください。
+
+## 1 タイルの中で起きること
+
+```mermaid
+flowchart TD
+    P["タイルの invoice を用意する"] --> R["raw をコピーする"]
+    R --> Q{"flow を呼ばないタイルか<br/>(SmartTable の元テーブル)"}
+    Q -->|はい| V["invoice と metadata を検証する"]
+    V --> OK["completed"]
+    Q -->|いいえ| I["型注釈から注入する値を決める"]
+    I -->|"E2003 / E2006"| NG["failed"]
+    I --> F["flow を呼ぶ<br/>(@node の呼び出しを記録する)"]
+    F -->|例外| NG
+    F --> A["モードごとの成果物処理"]
+    A -->|失敗| NG
+    A --> OK
+```
+
+raw のコピーは flow より前に行います。そのため、flow が失敗したタイルでも `raw/` と `nonshared_raw/` には入力が残ります。これは v1 と同じ順序です。
+
+### flow の後に Runner が行う処理
+
+flow が正常に終わったタイルについて、Runner は次の処理をモードごとに決まった順で行います。flow が失敗したタイルでは行いません。
+
+| 処理 | 内容 | 有効にする設定 |
+|------|------|----------------|
+| thumbnail | `main_image/` の画像を `thumbnail/` にコピー | `system.save_thumbnail_image` |
+| structured | invoice を `structured/` にコピー | `system.save_invoice_to_structured` |
+| magic | invoice のマジック変数の展開([説明](/usage/config/magic_variable)) | `system.magic_variable` |
+| description | メタデータ項目をデータタイル説明欄に転記([説明](/usage/structured_process/feature_description)) | `system.feature_description` |
+
+| モード | 順序 |
+|--------|------|
+| invoice、SmartTable | thumbnail → structured → magic → description |
+| MultiDataTile、ExcelInvoice | magic → thumbnail → structured → description |
+| RDEFormat | thumbnail → description |
+
+順序は v1 のモード別処理と同じです。途中の処理が失敗したとき、どの成果物が残るかもこの順序で決まります。
+
+## タイルごとのディレクトリ
+
+タイル 0 の出力は `data/` 直下(`data/structured/` など)に、タイル 1 以降は `data/divided/0001/structured/` のように `divided/` の下に書かれます。ディレクトリの構成は v1 の `RdeOutputResourcePath` と同じです。詳しくは [ディレクトリ構造](/usage/structured_process/directory) を参照してください。
+
+Runner は v1 と同じく、タイルごとに `temp/` と `invoice_patch/` も作ります。ただしこの 2 つは `OutputContext` のフィールドには含まれません。
+
+## タイルが失敗したとき
+
+タイルが失敗した後の動きは、設定 `execution.on_iteration_error` で決まります。
+
+| 値 | 動き | 実行全体の結果 |
+|----|------|----------------|
+| `continue` | 残りのタイルを続けて処理する | 一部が失敗なら `partial`、すべて失敗なら `failed` |
+| `fail_fast` | 最初の失敗で反復をやめる | `failed` |
+
+1 つでもタイルが失敗すると、Runner は標準エラーに `N iteration(s) failed` と出し、RunReport の `warnings` にも失敗したタイル数を入れます。`job.failed` は実行全体が `failed` のときだけ書かれ、`partial` では書かれません。
+
+:::warning[既定値は設定ファイルの形式で変わります]
+flow の入口では、`on_iteration_error` の既定値は `continue` です。ただし、設定を v1 形式の `data/tasksupport/rdeconfig.yaml`(または `rdeconfig.yml`、`pyproject.toml`)から読み込んだ場合、正規化は `fail_fast` から始まります。この場合に `continue` になるのは、v1 の設定 `multidata_tile.ignore_errors: true` を書いたときだけです。
+
+`execution` セクションは v2 形式の設定にだけ書けます。v1 形式の tasksupport の設定ファイルに書いた `execution` は Runner の設定にならず、`custom` の下に入ります。確実に指定したいときは、プロジェクト直下の v2 形式の `rdeconfig.yaml` か、`run(flow=..., config={"execution": {"on_iteration_error": "fail_fast"}})` で指定してください。
+:::
+
+v1 の入口 `run(custom_dataset_function=...)` は、v1 と同じく fail-fast が既定です。
+
+## 次に読むページ
+
+- [実行記録](/concepts/run-records)
+- [データ登録モード](/usage/mode/mode)
+- [エラーハンドリング](/usage/structured_process/errorhandling)

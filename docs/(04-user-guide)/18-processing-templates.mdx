@@ -1,0 +1,237 @@
+---
+title: ProcessingTemplate を使う・作る
+slug: usage/processing-templates
+---
+
+## 概要
+
+このページでは、`ProcessingTemplate` で用意された処理の骨格を使って構造化処理を書く方法と、骨格そのものを作って配布する方法を説明します。
+
+`ProcessingTemplate` は、処理の流れ（骨格）をテンプレートの作者が書き、利用者は決められた穴（slot）だけを実装する仕組みです。骨格は `__flow__` メソッドとして書かれ、Runner はこれを通常の `@flow` と同じように実行します。slot と hook は `@node` として登録されるため、実行記録（コールログ）にも残ります。
+
+:::note[rdetoolkit 本体にはテンプレートが含まれていません]
+rdetoolkit 本体は `ProcessingTemplate` の仕組みだけを提供し、装置や手法ごとのテンプレートは同梱していません。テンプレートは、プロジェクト内のモジュールか、`rdetoolkit.plugins` エントリポイントを持つパッケージから読み込みます。使えるテンプレートがない場合は、通常の `@flow` で処理を書いてください。
+:::
+
+## テンプレートを使う
+
+### 1. テンプレートを探す
+
+`templates list` で、読み込めるテンプレートの一覧を表示します。
+
+```shell
+python -m rdetoolkit templates list
+```
+
+```text
+instrument_template.InstrumentTemplate
+```
+
+この出力は、後述の「テンプレートを作る」の `instrument_template.py` をカレントディレクトリに置いた場合のものです。テンプレートが1つも見つからないときは何も表示しません。
+
+`--module` を省略した場合は、カレントディレクトリ直下の `.py` ファイルと `modules/` パッケージの中から骨格の宣言を探し、インストール済みのプラグインも読み込みます。別の場所にあるモジュールは `--module` で指定します（複数回指定できます）。
+
+:::note[2.0.0rc1 との違い]
+`--module` を省略したときにプロジェクト内のモジュールを探す動作と、`init --processing-template` が `main.py` も生成する動作は、2.0.0rc1 の次のリリースで入ります（CHANGELOG_v2 の Unreleased）。2.0.0rc1 では、プロジェクト内の骨格は `--module` で指定し、`init` が生成するのは `processing.py` と `tests/test_processing.py` の2ファイルです。
+:::
+
+`templates describe` で、slot と hook の引数・戻り値の型を確認できます。
+
+```shell
+python -m rdetoolkit templates describe InstrumentTemplate
+```
+
+```text
+id: instrument_template.InstrumentTemplate
+name: InstrumentTemplate
+slots: ({'name': 'read', 'parameters': ({'name': 'paths', 'type_name': 'rdetoolkit.types.InputPaths', ...},), 'return_type': 'pandas.DataFrame', 'docstring': '入力ファイルを DataFrame にする。'},)
+hooks: ({'name': 'transform', ...},)
+domain_types: ('pandas.DataFrame',)
+```
+
+どちらのコマンドも `--json` を付けると JSON で出力します。
+
+### 2. 雛形を生成する
+
+`init --processing-template` に、テンプレートのクラス名か完全な id を渡します。
+
+```shell
+python -m rdetoolkit init --processing-template InstrumentTemplate
+```
+
+```text
+Generated /path/to/project/processing.py
+Generated /path/to/project/tests/test_processing.py
+Generated /path/to/project/main.py
+```
+
+カレントディレクトリに次の3ファイルが作られます。
+
+- `processing.py`: テンプレートを継承したクラス。slot ごとに `TODO` コメントと `raise NotImplementedError` が入ります。クラス名はテンプレート名の末尾の `Template` を `Processing` に置き換えたものです。
+- `tests/test_processing.py`: pytest のサンプルテスト。rdetoolkit の pytest プラグインが提供するフィクスチャ `rde_paths`、`rde_out`、`rde_config`、`rde_invoice` を受け取ります。
+- `main.py`: `workflows.run(flow=<クラス>)` を呼び、`report.exit_code` でプロセスを終了するエントリポイント（2.0.0rc1 では生成されません）。
+
+3ファイルのどれかがすでにあると、上書きせずに終了コード 3 で止まります。作り直す場合は `--force` を付けます。
+
+:::warning[通常の init とは別の動作です]
+`--processing-template` を付けると、`container/` や `data/` のディレクトリは作りません。`--processing-template` なしの `rdetoolkit init` は v1 と同じプロジェクト雛形を作ります。v1 の `--template`（雛形用の設定ファイルの指定）とは別のオプションです。
+:::
+
+### 3. slot を実装する
+
+生成された `processing.py` の slot を実装します。引数名と型注釈は、テンプレートで宣言されたものと一致させる必要があります。
+
+```python title="processing.py"
+"""Generated ProcessingTemplate implementation."""
+
+from __future__ import annotations
+
+from instrument_template import InstrumentTemplate
+from pandas import DataFrame
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.types import InputPaths
+
+
+class InstrumentProcessing(InstrumentTemplate):
+    def read(self, paths: InputPaths) -> DataFrame:
+        return read_csv_with_header(paths.rawfiles[0])
+```
+
+slot は値を引数と戻り値で受け渡す、ただの関数として書きます。`self.df` のようにインスタンスに値を保存して別の slot から読む書き方は避けてください。`nodes lint` が `W1101` で知らせます。
+
+### 4. 実行する
+
+CLI でクラスを指定して実行します。`main.py` が生成されている場合は `python main.py` でも実行できます。
+
+```shell
+python -m rdetoolkit run --flow processing:InstrumentProcessing
+```
+
+`run --flow` にはテンプレートを継承したクラスを渡せます。Runner はそのクラスを引数なしで生成し、`__flow__` を flow として実行します。
+
+実行記録には、slot と hook が `processing.InstrumentProcessing.read` のような id で残ります。
+
+```shell
+python -m rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+```
+
+```text
+flowchart TB
+    %% Call Sequence
+    subgraph tile_0["Tile 0: completed"]
+        call_0_0["1. rdetoolkit.nodes.io.read_csv_with_header#1 ..."]
+        call_0_1["2. processing.InstrumentProcessing.read#2 ..."]
+        call_0_2["3. processing.InstrumentProcessing.transform#3 ..."]
+        call_0_3["4. rdetoolkit.nodes.structured.save_csv#4 ..."]
+        call_0_4["5. rdetoolkit.nodes.plot.plot_lines#5 ..."]
+        ...
+    end
+```
+
+## テンプレートを作る
+
+### 骨格を書く
+
+`ProcessingTemplate` を直接継承したクラスが骨格です。
+
+```python title="instrument_template.py"
+from typing import final
+
+import pandas as pd
+
+from rdetoolkit.nodes import plot_lines, save_csv
+from rdetoolkit.templates import ProcessingTemplate, slot
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+class InstrumentTemplate(ProcessingTemplate):
+    """CSV 1 枚を読み、構造化 CSV とグラフを出力する骨格。"""
+
+    @slot
+    def read(self, paths: InputPaths) -> pd.DataFrame:
+        """入力ファイルを DataFrame にする。"""
+        ...
+
+    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        return df
+
+    @final
+    def __flow__(self, paths: InputPaths, out: OutputContext) -> None:
+        df = self.read(paths)
+        df = self.transform(df)
+        save_csv(df, out, "data.csv")
+        plot_lines(df, out, "data.png")
+```
+
+骨格には次の3種類のメソッドを書きます。
+
+- slot: `@slot` を付けたメソッド。利用者が必ず実装します。docstring は `templates describe` に表示されます。
+- hook: `@slot` を付けない公開メソッド（名前が `_` で始まらないもの）。既定の実装を持ち、利用者は必要なときだけ上書きします。
+- `__flow__`: 処理の流れ。予約型（`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo`）は、通常の `@flow` と同じく型注釈で注入されます。`typing.final` を付けて、利用者が上書きしないことを示します。
+
+slot の入出力にはドメイン固有の型（例では `pd.DataFrame`）を使います。`templates describe` は、slot の型のうち標準ライブラリと `rdetoolkit.types` 以外のものを `domain_types` に表示します。
+
+利用者クラスは `cls()` で生成されるため、引数を必要とする `__init__` は書けません。パラメータは `config.custom` から受け取ってください。
+
+### 継承の制約とエラー
+
+利用者クラスの検査は、クラスを定義した時点（モジュールの import 時）に行われます。違反すると `RdeRegistryError` が送出されます。
+
+| コード | 名前 | 発生する条件 |
+|--------|------|--------------|
+| E2101 | `TemplateSlotMissing` | 必須の slot を実装していない |
+| E2102 | `TemplateSlotSignatureMismatch` | slot の引数名・引数の種類・型注釈・戻り値の型が宣言と一致しない |
+| E2103 | `TemplateFinalOverride` | 利用者クラスで `__flow__` を定義した |
+| E2104 | `TemplateDeepInheritance` | 利用者クラスをさらに継承した（継承は骨格から1段まで） |
+| E2105 | `TemplateCtorNotDefault` | クラスを引数なしで生成できない |
+
+`nodes lint --module <モジュール>` でも同じ検査を実行できます。違反があると内容を表示し、終了コード 3 で終わります。
+
+```shell
+python -m rdetoolkit nodes lint --module processing
+```
+
+```text
+TemplateSlotSignatureMismatch (E2102): Template slot signature mismatch: read; expected (self, paths: rdetoolkit.types.InputPaths) -> pandas.DataFrame; actual (self, p: rdetoolkit.types.InputPaths) -> pandas.DataFrame Remediation: ...
+```
+
+公開済みの骨格を拡張するときは、hook を追加してください。必須の slot を追加すると、既存の利用者クラスが E2101 で読み込めなくなるため、利用者側の実装も更新が必要です。
+
+### プラグインとして配布する
+
+骨格をパッケージとして配布する場合は、`pyproject.toml` に `rdetoolkit.plugins` グループのエントリポイントを書きます。値には、骨格を定義したモジュールを指定します。
+
+```toml title="pyproject.toml"
+[project]
+name = "rdetoolkit-demo"
+version = "0.1.0"
+
+[project.entry-points."rdetoolkit.plugins"]
+demo = "rdetoolkit_demo"
+```
+
+パッケージをインストールすると、`--module` を付けなくても `templates list` や `init --processing-template` から見つかるようになります。読み込みに失敗したプラグインは、標準エラーに警告を出して読み飛ばされます。
+
+プラグインはテンプレートのほかに、ノードとファイル形式の宣言も提供できます。ファイル形式は、モジュールに `rdetoolkit.plugin.FormatHandler` のタプル `FORMAT_HANDLERS` を置いて宣言し、`formats list` で確認します。
+
+```python title="rdetoolkit_demo/__init__.py"
+from rdetoolkit.plugin import FormatHandler
+
+FORMAT_HANDLERS = (
+    FormatHandler(name="Demo CSV", extensions=(".csv",), target="rdetoolkit_demo:DemoTemplate"),
+)
+```
+
+```shell
+python -m rdetoolkit formats list
+```
+
+```text
+Demo CSV (.csv) -> rdetoolkit_demo:DemoTemplate [demo]
+```
+
+## 次のステップ
+
+- [テンプレートの考え方](/concepts/templates)で設計上の位置づけを確認する
+- [CLIについて](/usage/cli)で `templates` / `nodes` / `run --flow` の使い方を確認する
+- [実行結果を確認・再現する](/usage/run-reports)で実行記録の読み方を学ぶ

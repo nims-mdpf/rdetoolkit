@@ -1,0 +1,187 @@
+---
+title: MultiDataTileモードとは
+slug: usage/mode/mode_multidatatile
+sidebar:
+  label: MultiDataTileモード
+---
+
+## 目的
+
+MultiDataTile モードは、送り状 (Web 上の登録画面) 1 つで複数のファイルを一括登録するモードです。Invoice モードの拡張にあたり、Excel ファイルを使わずに登録できます。Runner は `inputdata` の 1 ファイルを 1 タイルとして扱い、ファイルごとに `@flow` 関数を呼び出します。
+
+複数のデータを登録するモードには ExcelInvoice モードもありますが、MultiDataTile モードではすべてのタイルが同じ送り状の内容 (同じ試料情報など) で登録されます。
+
+![multidatatile_mode](../../img/multidatatile_mode.svg)
+
+## 特徴
+
+- 設定 1 つで、送り状から複数のデータを一括登録できます。
+- 実験条件や試料情報が同じデータの登録に向きます。
+
+## 使用場面
+
+- 実験条件や試料情報が同じデータを一括で登録したい場合
+
+## 設定方法
+
+`system.extended_mode` に `MultiDataTile` を指定します。値は大文字と小文字を区別するので、この表記のとおりに書いてください。
+
+```yaml title="data/tasksupport/rdeconfig.yaml"
+system:
+  extended_mode: "MultiDataTile"
+```
+
+v2 形式の設定 (プロジェクト直下の `rdeconfig.yaml`) でも、`system.extended_mode` の書き方は同じです。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を参照してください。
+
+## flow の書き方
+
+各タイルの `paths.rawfiles` には、そのタイルのファイルが 1 つだけ入ります。
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    src = paths.rawfiles[0]
+    print(f"{src.name}: {info.index + 1} / {info.total}")
+    out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    for iteration in report.iterations:
+        print(iteration["index"], iteration["status"])
+    if report.status == "failed":
+        raise SystemExit(1)
+    if report.status == "partial":
+        raise SystemExit(2)
+```
+
+## ディレクトリ構造
+
+`inputdata` に登録したいファイルを置きます。
+
+```bash
+data/
+├── inputdata/
+│   ├── file1.rasx
+│   └── file2.rasx
+├── invoice/
+└── tasksupport/
+    └── rdeconfig.yaml
+```
+
+実行後は次のようになります。1 つ目のファイルのタイルは `data/` 直下に、2 つ目以降は `divided/0001/` … に書き出されます。
+
+```bash
+data/
+├── inputdata/
+│   ├── file1.rasx
+│   └── file2.rasx
+├── invoice/
+│   └── invoice.json
+├── structured/          # file1.rasx のタイル
+├── meta/
+├── nonshared_raw/
+│   └── file1.rasx
+├── divided/
+│   └── 0001/            # file2.rasx のタイル
+│       ├── invoice/
+│       │   └── invoice.json
+│       ├── structured/
+│       ├── meta/
+│       └── nonshared_raw/
+│           └── file2.rasx
+├── logs/
+├── tasksupport/
+└── temp/
+```
+
+## 一部のファイルの処理が失敗したとき
+
+MultiDataTile モードは複数のタイルを順に処理するため、途中のタイルで `@flow` 関数が失敗したときの扱いを決めておく必要があります。flow 入口では `execution.on_iteration_error` で指定します。
+
+- `continue`: 失敗したタイルを記録して、残りのタイルの処理を続けます。
+- `fail_fast`: 最初に失敗したタイルで実行を止めます。
+
+### 既定値は設定ファイルの形式で決まります
+
+flow 入口 (`run(flow=...)`) での `on_iteration_error` の既定値は `continue` です。ただし、v1 形式の設定ファイル `data/tasksupport/rdeconfig.yaml` (`rdeconfig.yml`、`pyproject.toml` も同じ) を読み込んだ場合は、`fail_fast` から始まります。v1 形式の設定を v2 の設定に変換するとき、v1 と同じ即時停止を初期値にするためです。
+
+| 読み込んだ設定 | flow 入口での既定 |
+| --- | --- |
+| 設定ファイルなし (`run(flow=..., config=...)` でモードを指定) | `continue` |
+| プロジェクト直下の `rdeconfig.yaml` (v2 形式) | `continue` |
+| `data/tasksupport/rdeconfig.yaml` (v1 形式)、`ignore_errors` の指定なし | `fail_fast` |
+| `data/tasksupport/rdeconfig.yaml` (v1 形式)、`multidata_tile.ignore_errors: true` | `continue` |
+
+実際の RDE 構造化処理は `data/tasksupport/rdeconfig.yaml` を持つことが多いため、多くの場合は `fail_fast` が実効値になります。どちらで動くかを確実にしたい場合は、値を明示してください。
+
+v1 形式の設定では、`multidata_tile.ignore_errors` で指定します。
+
+```yaml title="data/tasksupport/rdeconfig.yaml"
+system:
+  extended_mode: "MultiDataTile"
+multidata_tile:
+  ignore_errors: true   # continue。false なら fail_fast
+```
+
+v2 形式の設定では、`execution.on_iteration_error` で指定します。v2 形式の設定に `multidata_tile` を書くと、未知のキーとして設定エラー (1002) になります。
+
+```yaml title="rdeconfig.yaml (プロジェクト直下)"
+system:
+  extended_mode: "MultiDataTile"
+execution:
+  on_iteration_error: fail_fast   # または continue
+```
+
+`execution` セクションは v2 形式でしか使えません。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書いても、未知のキーとして `custom` に移され (`UserWarning` が出ます)、`on_iteration_error` には反映されません。`data/tasksupport/rdeconfig.yaml` を残したまま flow 入口だけで `continue` にしたい場合は、`run` の `config` にマッピングを渡します。マッピングは見つかった設定ファイルの上に重ねてマージされます。
+
+```python title="main.py"
+report = workflows.run(
+    flow=pipeline,
+    config={"execution": {"on_iteration_error": "continue"}},
+)
+```
+
+### 実行結果の違い
+
+3 つのファイルのうち 2 つ目だけが失敗した場合、flow 入口の結果は次のようになります。
+
+| | `continue` | `fail_fast` |
+| --- | --- | --- |
+| 処理されるタイル | 1, 2, 3 | 1, 2 (3 つ目は処理しない) |
+| `RunReport.status` | `partial` | `failed` |
+| `python -m rdetoolkit run` の終了コード | 2 | 1 |
+| `data/job.failed` | 書き出さない | 書き出す |
+
+どちらの場合も、標準エラー出力に `1 iteration(s) failed` のように失敗したタイルの数が表示され、`RunReport.warnings` にも同じ件数が記録されます。すべてのタイルが失敗した場合は、`continue` でも `status` は `failed` になり、`job.failed` が書き出されます。
+
+`run(flow=...)` は失敗しても一部失敗しても例外を出さずに RunReport を返します。`report.iterations` の各要素は辞書なので、`iteration["status"]` のように読みます。プロセスの終了コードに結果を反映させたい場合は、上の例のように `report.status` を見て `SystemExit` を送出してください。
+
+:::note[2.0.0rc1 の次のリリースで入る機能]
+develop/v2 には、`run(flow=..., exit_on_failure=True)` (失敗で 1、一部失敗で 2 を終了コードにする) と、同じ値を返す `RunReport.exit_code` が追加されています。どちらも 2.0.0rc1 には含まれていません。
+:::
+
+## v1 入口で変わらないこと
+
+v1 形式のコールバック (`run(custom_dataset_function=...)`) では、v1 の規則がそのまま適用されます。
+
+- 既定は即時停止です。`multidata_tile.ignore_errors: true` のときだけ、失敗したタイルを飛ばして続けます。
+- `ignore_errors: true` で全タイルが失敗した場合も、v1 と同じく各タイルの status 一覧 (JSON) を返し、`job.failed` は書き出さず、終了コードは 0 です。flow 入口ではこの場合 `failed` になります。
+
+ファイルの認識方法、タイルの分け方、出力ディレクトリはどちらの入口でも同じです。
+
+## よくあるエラーや質問
+
+### 1 つのタイルに複数のファイルを登録したい
+
+MultiDataTile モードでは、1 つのタイルに 1 つのファイルが対応します。1 つのタイルに複数のファイルを登録したい場合は、SmartTableInvoice モードの `inputdataN` 列を使うか、タイルごとに登録したいファイルを zip にまとめ、flow の中で展開してください。
+
+## 次のステップ
+
+- [エラーハンドリング](/usage/structured_process/errorhandling)で失敗時の扱いを確認する
+- [設定ファイル](/user-guide/config)
+- [RDEFormat モード](/usage/mode/mode_rdeformat)

@@ -1,0 +1,197 @@
+---
+title: "実行記録: コールログ・RunReport・Events"
+slug: concepts/run-records
+sidebar:
+  label: 実行記録
+---
+
+v2 の Runner は、実行のたびに「何が起きたか」をファイルに残します。中心になるのは `@node` の呼び出しを 1 件ずつ記録したコールログで、RunReport とイベントログはそこから作られます。このページでは、各記録の中身と、どの記録を何に使うかを説明します。
+
+記録は実行を制御しません。flow とノードの動きは、記録があってもなくても同じです。
+
+## 記録されるファイル
+
+| ファイル | 中身 | 実行をまたいで残るか |
+|----------|------|----------------------|
+| `data/logs/run_report_<run_id>.json` | 実行全体の結果(RunReport) | 残る |
+| `data/logs/events_<run_id>.jsonl` | 実行中のイベントを 1 行 1 件で並べたもの | 残る |
+| `data/logs/iterations/iteration_<n>.json` | タイル `n` のコールログの全項目 | 次の実行の反復開始時に消える |
+| `data/job.failed` | RDE 基盤に渡す失敗の通知 | 実行が `failed` のときだけ書かれる |
+
+`<run_id>` は実行ごとに振られる 32 桁の 16 進文字列です。`python -m rdetoolkit run --flow` は、同じ RunReport を標準出力にも JSON で出します。flow の入口は `rdesys_*.log` を書きません。`data/logs/` の下は v1 の成果物契約の対象外です。
+
+```mermaid
+flowchart LR
+    N["@node の呼び出し"] --> C["コールログ<br/>(CallLogRecorder)"]
+    C --> I["iterations/iteration_n.json"]
+    C --> R["run_report_run_id.json"]
+    C --> E["events_run_id.jsonl"]
+    R --> J["job.failed<br/>(failed のときだけ)"]
+    R --> G["rdetoolkit graph"]
+```
+
+## コールログ(`NodeCallRecord`)
+
+Runner の実行中に `@node` が呼ばれると、呼び出し 1 件につき 1 つの `NodeCallRecord` が作られます。
+
+| フィールド | 中身 |
+|------------|------|
+| `call_id` | `ノード id#seq` の形の呼び出し id(例: `main.normalize#2`) |
+| `node_id` | ノード id |
+| `parent_flow` | その呼び出しを直接囲んでいる `@flow` の id |
+| `seq` | 実行全体での通し番号。タイルをまたいで増え続ける |
+| `iteration_index` | 呼び出しが属するタイルの番号 |
+| `started_at` | 呼び出しの開始時刻(ISO 8601、UTC) |
+| `duration_ms` | 所要時間(ミリ秒) |
+| `status` | `completed` または `failed` |
+| `inputs` | 引数名ごとの型の要約 |
+| `outputs` | 戻り値の型の要約(タプルなら要素ごと) |
+| `error` | 失敗したときの例外の型名とメッセージ |
+
+`seq` は呼び出しが終わった順に振られます。ノードの中で別のノードを呼んだ場合は、内側のノードが先に番号を受け取ります。
+
+`parent_flow` は、普通の flow なら RunReport の `flow_id` と同じ値です。flow の中から別の flow を呼んだ場合、内側の flow で呼ばれたノードの `parent_flow` は内側の flow の id になります。ProcessingTemplate の実行では、slot と hook の記録の `parent_flow` は `null` です(テンプレートの `__flow__` は `@flow` を通らないため。RunReport の `flow_id` はテンプレートクラスの `モジュール名.クラス名` です)。
+
+型の要約(`inputs` と `outputs` の各要素)は、型名 `type_name` と、値の `repr` の先頭部分 `repr_head` を持ちます。`repr_head` は既定で先頭 80 文字を残します。値の中身を残したくないときは、v2 形式の設定(プロジェクト直下の `rdeconfig.yaml` など)で切れます。v1 形式の `data/tasksupport/rdeconfig.yaml` に書いた `provenance` は Runner の設定にならず、`custom` の下に入ります。
+
+```yaml
+provenance:
+  repr_head: "off"     # on(既定)| off
+  repr_head_len: 80
+```
+
+コールログが記録するのは、呼び出しの順序、所要時間、成否、型までです。値の同一性は追跡しないので、あるノードの戻り値が別のノードの引数になったかどうかは記録に残りません。設定のキー名は `provenance` ですが、データの来歴(lineage)を記録する機能ではありません。
+
+`iterations/iteration_<n>.json` には、そのタイルの `NodeCallRecord` がすべての項目つきで入ります。
+
+```json title="data/logs/iterations/iteration_0.json(抜粋)"
+{
+  "iteration_index": 0,
+  "status": "completed",
+  "call_records": [
+    {
+      "call_id": "rdetoolkit.nodes.io.read_csv_with_header#1",
+      "node_id": "rdetoolkit.nodes.io.read_csv_with_header",
+      "parent_flow": "main.pipeline",
+      "seq": 1,
+      "iteration_index": 0,
+      "started_at": "2026-11-11T16:21:15.791909+00:00",
+      "duration_ms": 4.49,
+      "status": "completed",
+      "inputs": {
+        "path": {
+          "type_name": "pathlib.PosixPath",
+          "repr_head": "PosixPath('data/inputdata/s1.csv')"
+        }
+      },
+      "outputs": [
+        {
+          "type_name": "pandas.core.frame.DataFrame",
+          "repr_head": "   x  y\n0  1  2\n1  2 -8"
+        }
+      ],
+      "error": null
+    }
+  ]
+}
+```
+
+## RunReport
+
+RunReport は実行全体の結果です。`run(flow=...)` の戻り値であり、`data/logs/run_report_<run_id>.json` にも保存されます。
+
+| フィールド | 中身 |
+|------------|------|
+| `schema_version` | スキーマの版。現在は `"2"` |
+| `run_id` | 実行 id |
+| `status` | `success`、`partial`、`failed` のいずれか |
+| `flow_id` | 実行した flow の id |
+| `mode` | 決定されたモード名(小文字) |
+| `started_at` | 開始時刻 |
+| `duration_ms` | 所要時間(ミリ秒) |
+| `config_digest` | 実際に使った設定のダイジェスト(`sha256:...`) |
+| `iterations` | タイルごとの結果のリスト |
+| `warnings` | 警告のリスト |
+| `error` | 実行全体が `failed` のときのエラー |
+
+`iterations` の各要素は、`index`、`datatile_id`、`status`、`node_calls`、`error`、`title`、`target`、`stacktrace` を持ちます。`node_calls` はコールログの要約で、`call_id`、`node_id`、`seq`、`status`、`duration_ms` だけを含みます。`parent_flow` や型の要約が必要なときは `iterations/iteration_<n>.json` を読んでください。
+
+`error` は `code`、`name`、`message`、`remediation`(対処法)、`call_id` を持ちます。`code` はエラーカタログの番号です。一覧は [エラーカタログ](/reference/error-catalog) を参照してください。
+
+### 終了コード
+
+終了コードは `status` から決まります。
+
+| `status` | `exit_code` |
+|----------|-------------|
+| `success` | 0 |
+| `failed` | 1 |
+| `partial` | 2 |
+
+`python -m rdetoolkit run --flow` は、この値を終了コードにします。引数の誤りや flow が見つからないときは、使い方の誤りとして終了コード 3 で終わります。
+
+Python の API では、`RunReport.exit_code` で同じ値を読めます(JSON には含まれません)。`run(flow=..., exit_on_failure=True)` を使うと、`failed` と `partial` のときに同じ終了コードでプロセスを終えます。
+
+:::note[2.0.0rc1 には含まれません]
+`RunReport.exit_code` と `exit_on_failure` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。2.0.0rc1 では `report.status` を見て判断してください。
+:::
+
+### `config_digest`
+
+`config_digest` は、実際に使った設定をキーの順に並べ、空白なしの UTF-8 JSON にしたものの sha256 です。YAML のキーの順序を入れ替えても値は変わりません。リストの順序と値の型は区別されます。
+
+:::note[2.0.0rc1 との互換性]
+`config_digest` の計算方法は 2.0.0rc1 の後に変わりました。2.0.0rc1 が書いた RunReport のダイジェストは今の値と一致しないので、`rdetoolkit repro export` はその RunReport を拒否します(終了コード 3)。同じ設定でも、新しい版で再実行して RunReport を作り直してください。
+:::
+
+## イベントログ
+
+`events_<run_id>.jsonl` は、実行中の出来事を 1 行に 1 件ずつ JSON で並べたファイルです。1 行目は実行の情報を持つ `run.meta` 行で、その後に次のイベントが続きます。
+
+- `run.started`、`run.completed`
+- `iteration.started`、`iteration.completed`
+- `node.started`、`node.completed`、`node.failed`
+- `warning`
+
+`node.*` のイベントは、各タイルの flow が戻った後に、コールログから `seq` の順で書き出されます。各行の `timestamp` は書き出した時刻なので、ノードの実行時刻は `node.*` ではなくコールログの `started_at` で確かめてください。
+
+イベントログには 1 実行あたり 64 MiB の上限があります。上限を超えそうになると、Runner は W1002(`EventsLogTruncated`)の `warning` を 1 回だけ書き、標準エラーにも 1 行出します。それ以降、その実行の `node.*` イベントは書かれません。`run.*`、`iteration.*`、`warning` のイベントは書き続けるので、実行の大まかな流れは残ります。
+
+RunReport はイベントログから作られるのではありません。Runner が持つタイルの結果とコールログから作られます。イベントログは観察用の出力で、書き込みに失敗しても RunReport は変わりません。
+
+## `job.failed`
+
+`data/job.failed` は、RDE 基盤に構造化処理の失敗を伝えるファイルです。実行全体が `failed` のときだけ書かれ、`partial` や `success` では書かれません。`--validate-only` の実行でも書かれません。
+
+```text title="data/job.failed"
+ErrorCode=3001
+ErrorMessage=Node execution failed for call main.count_lines#5: cannot parse Remediation: ...
+```
+
+形式は v1 と同じです。`ErrorCode` には RunReport の `error.code` が入ります。flow やノードが `StructuredError(emsg, ecode)` を送出した場合は、その `ecode` と `emsg` がそのまま入ります。
+
+## コールログを見る
+
+`rdetoolkit graph` は RunReport から、タイルごとの呼び出しの順序を表示します。出力の見出しは「Call Sequence」で、データフローのグラフではありません。`--format` には `json`(既定)、`mermaid`、`html` を指定できます。
+
+```bash
+rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+```
+
+```text title="出力例"
+flowchart TB
+    %% Call Sequence
+    subgraph tile_0["Tile 0: completed"]
+        call_0_0["1. main.count_lines#1 (main.count_lines) - completed, 0.29 ms"]
+        call_0_1["2. main.write_count#2 (main.write_count) - completed, 0.17 ms"]
+        call_0_0 -->|seq| call_0_1
+    end
+```
+
+矢印は呼び出しの順序(`seq`)を表し、値の受け渡しは表しません。RunReport の読み方と活用法は [RunReport の活用](/usage/run-reports) を、スキーマの全項目は [RunReport リファレンス](/reference/run-report) を参照してください。
+
+## 次に読むページ
+
+- [RunReport の活用](/usage/run-reports)
+- [エラーハンドリング](/usage/structured_process/errorhandling)
+- [エラーカタログ](/reference/error-catalog)

@@ -1,0 +1,365 @@
+---
+title: 組込ノードで読み書きする
+slug: usage/builtin-nodes
+---
+
+このページでは、`rdetoolkit.nodes` が提供する組込ノードを使って、入力ファイルを読み、構造化データ・メタデータ・画像・グラフを保存する方法を説明します。組込ノードは `@node` を付けた普通の関数で、flow から呼ぶと呼び出しが実行記録に残ります。保存系のノードは `OutputContext`(`out`)とディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。
+
+:::note[2.0.0rc1 では使えない機能]
+このページは develop/v2 の最新のコードに合わせています。次の機能は 2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
+
+- ノード `read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`save_figure`、`build_meta`
+- 既存のノードのキーワード引数: `read_excel` の行・列の指定、`save_csv` の `float_format` などの指定、`save_json` の `kind`、`plot_lines` の `x` や `title` などの指定、`save_meta` の `indent`、`unzip_inputs` の `include_dirs` と戻り値
+
+2.0.0rc1 では、位置引数だけの基本の呼び出し(たとえば `save_csv(df, out, "data.csv")`)が使えます。
+:::
+
+## 一覧
+
+| 分類 | ノード | 出力先 |
+|---|---|---|
+| 読み込み | `read_text`、`read_csv_with_header`、`read_excel`、`read_excel_fills`、`read_json`、`unzip_inputs` | なし(`unzip_inputs` は指定したディレクトリ) |
+| 保存 | `save_csv`、`save_json`、`save_text`、`save_invoice` | `structured/`(`save_json` と `save_text` は `kind` で変更可)、`invoice/` |
+| メタデータ | `build_meta`、`parse_invoice_meta`、`save_meta` | `meta/metadata.json` |
+| 画像 | `to_png`、`to_jpeg`、`make_thumbnail`、`save_main_image`、`copy_raw` | `other_image/`、`thumbnail/`、`main_image/`、`raw/` |
+| グラフ | `plot_lines`、`plot_scatter`、`save_figure` | `main_image/`(`plot_lines` と `save_figure` は `kind` で変更可) |
+
+どのノードも `from rdetoolkit.nodes import ...` で読み込みます。
+
+## 入力ファイルを読む
+
+### テキストと CSV
+
+`read_text(path)` はテキストファイルを文字列で返します。`read_csv_with_header(path)` は、1 行目を列名として CSV を読み、pandas の `DataFrame` を返します。どちらも文字コードを判定してから読むので、Shift_JIS(CP932)のファイルも読めます。
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, read_text
+from rdetoolkit.types import InputPaths
+
+
+@flow
+def pipeline(paths: InputPaths) -> None:
+    text = read_text(paths.rawfiles[0])
+    df = read_csv_with_header(paths.rawfiles[0])
+```
+
+### JSON
+
+`read_json(path)` は、文字コードを判定して JSON を読み、デコードした値を返します。
+
+```python
+from rdetoolkit.nodes import read_json
+
+invoice = read_json(paths.invoice_org)
+```
+
+### Excel
+
+`read_excel(path, *, sheet_name=0, header=0, skiprows=None, nrows=None, usecols=None, **pandas_kwargs)` は、ワークシートを `DataFrame` で返します。引数の意味は `pandas.read_excel` と同じです。
+
+```python
+from rdetoolkit.nodes import read_excel
+
+df = read_excel(path, sheet_name="data", header=1, usecols="A:D")
+```
+
+セルの塗りつぶし色で行を選ぶ処理には、`read_excel_fills(path, *, column, sheet_name=0, header=0, skiprows=0, nrows=None)` を使います。`read_excel` と同じ `sheet_name`、`header`、`skiprows`、`nrows` を指定すると、`DataFrame` の行ごとに 1 つずつ、`column` の列のセルの塗りつぶし色を返します。色は ARGB の 16 進文字列、テーマ色なら `"theme:<n>"`、塗りつぶしがなければ `None` です。`column` には列の文字(`"A"`)か、0 から数えた列番号を指定します。
+
+```python
+from rdetoolkit.nodes import read_excel, read_excel_fills
+
+df = read_excel(path, sheet_name="data")
+df["fill"] = read_excel_fills(path, column="A", sheet_name="data")
+selected = df[df["fill"] == "FFFFFF00"]
+```
+
+### ZIP
+
+`unzip_inputs(src_zip, dst_dir, *, include_dirs=False)` は ZIP を `dst_dir` に展開し、展開したファイルの絶対パスをアーカイブの順に返します。Shift_JIS で記録されたファイル名は日本語に直して展開します。展開先が `dst_dir` の外になるメンバーは、警告を出して展開しません。`include_dirs=True` を指定すると、空のディレクトリを含むディレクトリのエントリーも返します。
+
+```python
+import tempfile
+from pathlib import Path
+
+from rdetoolkit.nodes import unzip_inputs
+
+with tempfile.TemporaryDirectory() as tmp:
+    files = unzip_inputs(paths.rawfiles[0], Path(tmp))
+```
+
+## 構造化データを保存する
+
+### CSV
+
+`save_csv(df, out, filename, *, float_format=None, header=True, index=False)` は、`DataFrame` を UTF-8 の CSV として `structured/` に保存します。`header` には列名を書くかどうか、または書き出す列名のリストを指定します。列が複数段(MultiIndex)の `DataFrame` は、ヘッダーが複数行になるため `ValueError` になります。
+
+```python
+from rdetoolkit.nodes import save_csv
+
+save_csv(df, out, "measurement.csv")
+save_csv(df, out, "measurement_3f.csv", float_format="%.3f", header=["angle", "intensity"])
+```
+
+### JSON とテキスト
+
+`save_json(content, out, filename, *, kind="struct")` は、値を 2 スペースのインデントの JSON で保存します。日本語はエスケープせずに書きます。`save_text(text, out, filename, *, kind="struct", encoding="utf-8")` は文字列を保存します。どちらも `kind` で出力先を変えられます。`kind` に指定できる値は[ディレクトリパスのアクセス](/usage/structured_process/rdepath)の `OutputContext` の表を参照してください。
+
+```python
+from rdetoolkit.nodes import save_json, save_text
+
+save_json({"peak": 28.4}, out, "summary.json")
+save_text("measured by A\n", out, "note.txt", kind="attachment")
+```
+
+### 送り状
+
+`save_invoice(content, out)` は、`InvoiceData` または送り状の辞書を、そのタイルの `invoice/invoice.json` に保存します。v1 と同じく 4 スペースのインデントで、日本語はエスケープしません。
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_json, save_invoice
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    invoice = read_json(paths.invoice_org)
+    invoice["basic"]["description"] = "measured at 300 K"
+    save_invoice(invoice, out)
+```
+
+`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`invoice_org`)は書き換えません。
+
+## メタデータを保存する
+
+### build_meta と save_meta
+
+`build_meta(values, metadef_path, *, repeated=None, match="both", keep_empty_strings=False)` は、測定値の辞書に `metadata-def.json` の定義を当てはめて、`Metadata` を返します。`save_meta(metadata, out, *, indent=4)` は、それを `meta/metadata.json` に書きます。
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import build_meta, save_meta
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    values = {"sample_name": "alpha", "temperature": "300"}
+    meta = build_meta(values, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+```
+
+`build_meta` は次のように値を処理します。
+
+- `metadata-def.json` に定義されたキーだけを、定義の順に取り出します。定義にないキーと、値のないキーは含めません。
+- `schema.type` と `schema.format` に従って値を変換します。たとえば `"number"` の項目の `"300"` は数値になります。
+- 定義の `unit` に書いた単位と、`$キー名` で別の値を参照する単位を付けます。
+- `"variable": 1` の項目にスカラー値を渡すと、繰り返しメタデータの 1 行になります。
+- 定義に合わない値は `StructuredError` になります。
+
+`save_meta` は、v1 の `Meta.writefile` と同じ 4 スペースのインデントで書きます。`indent=` で変更できます。`Metadata.basic` は `metadata.json` に書きません。
+
+### 値のキーと originalName
+
+`values` のキーには、定義キーと、定義の `originalName` のどちらも使えます。`match` で照合の規則を選べます。
+
+| `match` | 規則 |
+|---|---|
+| `"both"`(既定) | 定義キーを優先し、定義キーが `values` にないときだけ `originalName` を使う。定義キーが値 `None` で存在する場合は、`originalName` を使わずに除外する |
+| `"key"` | 定義キーだけを使う |
+| `"original_name"` | `originalName` を使う。`originalName` がない定義では定義キーを使う |
+
+`"both"` は v1 の `Meta.assign_vals` と同じ規則です。
+
+### 繰り返しメタデータ
+
+`"variable": 1` の項目の値は、`repeated=` に列として渡します。列ごとに長さが違ってもかまいません。
+
+```python
+meta = build_meta(
+    {"operator": "Mike"},
+    metadef_path,
+    repeated={"specimen": ["C", "H", "O"], "peak": [120, 58, 190]},
+)
+```
+
+### 空文字の扱い
+
+文字列は、空かどうかを判定する前に前後の空白を取り除きます。空文字と空白だけの文字列は、次の規則で扱います。
+
+| スキーマの型 | 既定 | `keep_empty_strings=True` |
+|---|---|---|
+| `string` | 値を除外する | format が許す場合に `""` を保持する |
+| `number`、`integer`、`boolean` | 型変換の前に除外する | `StructuredError`(`ecode=1`) |
+
+### 定義を絞り込んで渡す
+
+第 2 引数には、`metadata-def.json` のパスの代わりに定義の辞書も渡せます。共有の定義から一部の項目だけを使いたいとき、一時ファイルを作らずに済みます。
+
+```python
+from rdetoolkit.nodes import build_meta, read_json
+
+definitions = read_json(paths.tasksupport / "metadata-def.json")
+selected = {key: value for key, value in definitions.items() if key.startswith("meas_")}
+meta = build_meta(values, selected)
+```
+
+### Metadata を直接組み立てる
+
+`Metadata`(`rdetoolkit.types.Metadata`)を自分で組み立てて `save_meta` に渡すこともできます。`custom` は定数の値、`units` は定数の単位、`variable` は繰り返しの行です。`set(key, value, unit=...)` で値と単位を一緒に設定できます。この場合、`metadata-def.json` による型変換は行われません。
+
+### 送り状からメタデータを作る
+
+`parse_invoice_meta(invoice, metadef_path)` は、送り状の `custom` の値に `build_meta` と同じ変換を当てはめ、送り状の `basic` を `Metadata.basic` に入れて返します。
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import parse_invoice_meta, save_meta
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    meta = parse_invoice_meta(invoice, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+```
+
+## 画像を保存する
+
+| ノード | 出力先 | 内容 |
+|---|---|---|
+| `to_png(source_path, out, filename)` | `other_image/` | 画像を PNG に変換する |
+| `to_jpeg(source_path, out, filename)` | `other_image/` | 画像を RGB の JPEG に変換する |
+| `make_thumbnail(source_path, out, filename=None)` | `thumbnail/` | 縦横比を保って 640×480 に収まる PNG のサムネイルを作る。`filename` を省略すると `<元のファイル名の stem>.png` |
+| `save_main_image(source_path, out, filename)` | `main_image/` | 画像ファイルをそのままコピーする |
+| `copy_raw(source_path, out, filename)` | `raw/` | ファイルをそのままコピーする |
+
+```python
+from rdetoolkit.nodes import make_thumbnail, save_main_image, to_png
+
+save_main_image(image_path, out, "image.png")
+make_thumbnail(image_path, out)
+to_png(tiff_path, out, "sub_image.png")
+```
+
+設定ファイルで `save_thumbnail_image: true` を指定すると、flow の後に Runner が `main_image/` の画像からサムネイルを作ります。その場合は `make_thumbnail` を呼ぶ必要はありません。
+
+## グラフを保存する
+
+### plot_lines
+
+`plot_lines(df, out, filename, ...)` は、`DataFrame` の列を折れ線グラフにして保存します。既定の出力先は `main_image/` です。
+
+```python
+from rdetoolkit.nodes import plot_lines
+
+plot_lines(
+    df, out, "xrd.png",
+    x="two_theta", y="intensity",
+    title="XRD Pattern", xlabel="2Theta (degrees)", ylabel="Intensity",
+    grid=True,
+)
+```
+
+主なキーワード引数は次のとおりです。
+
+| 引数 | 既定値 | 内容 |
+|---|---|---|
+| `x` | `None` | 横軸の列。省略すると index を使う |
+| `y` | `None` | 縦軸の列、または列のリスト。省略すると `x` 以外のすべての列 |
+| `pairs` | `None` | 系列ごとの `(x, y)` または `(x, y, ラベル)` の列の組。`x`、`y` とは同時に指定できない |
+| `labels` | `None` | 系列ごとの凡例名。省略すると `y` の列名 |
+| `title`、`xlabel`、`ylabel` | `None` | タイトルと軸ラベル |
+| `yscale` | `"linear"` | 縦軸のスケール(`"log"` など) |
+| `legend` | `True` | 凡例を表示するか |
+| `grid` | `False` | グリッド線を描くか |
+| `label_fontsize` | `None` | 軸ラベルの文字サイズ。省略すると matplotlib の設定に従う |
+| `figsize` | `None` | 図の大きさ(インチ) |
+| `dpi` | `150` | 解像度 |
+| `bbox_inches` | `"tight"` | `Figure.savefig` に渡す余白の指定 |
+| `pad_inches` | `None` | `bbox_inches="tight"` のときの余白 |
+| `kind` | `"main_image"` | 出力先 |
+
+列の組で、別々の x 列を持つ系列を重ねることもできます。
+
+```python
+plot_lines(
+    df, out, "compare.png",
+    pairs=[("x1", "y1", "before"), ("x2", "y2", "after")],
+)
+```
+
+### plot_scatter
+
+`plot_scatter(df, out, filename, x, y)` は、`x` と `y` の列の散布図を `main_image/` に保存します。
+
+### save_figure
+
+自分で matplotlib の図を作った場合は、`save_figure(fig, out, filename, *, kind="main_image", dpi=150, bbox_inches="tight", pad_inches=None)` で保存します。ファイル名の拡張子で形式が決まります。`save_figure` は図を閉じないので、保存した後に `plt.close(fig)` を呼んでください。
+
+```python
+import matplotlib.pyplot as plt
+
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, save_figure
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    df = read_csv_with_header(paths.rawfiles[0])
+    fig, ax = plt.subplots()
+    ax.plot(df["x"], df["y"])
+    save_figure(fig, out, "graph.png")
+    plt.close(fig)
+```
+
+### v1 と同じ画像にする
+
+`plot_lines` と `save_figure` は、既定で余白を詰めて(`bbox_inches="tight"`)保存します。v1 で書いた画像とピクセル単位で合わせたい場合は、v1 の保存方法に合わせて次のように指定します。
+
+| v1 の保存方法 | v2 の指定 |
+|---|---|
+| `fig.savefig(path)` | `bbox_inches=None` |
+| `fig.savefig(path, bbox_inches="tight", pad_inches=0)` | `pad_inches=0` |
+
+v1 で `dpi` を指定していた場合は、同じ値を `dpi=` に指定してください。既定値は 150 です。
+
+## 組込ノードを調べる
+
+`rdetoolkit nodes list` は、登録されているノードの ID を一覧表示します。`rdetoolkit nodes describe <ID>` は、ノードの引数、戻り値、タグ、版を表示します。
+
+```bash
+rdetoolkit nodes list
+rdetoolkit nodes describe rdetoolkit.nodes.meta.save_meta
+```
+
+```text
+id: rdetoolkit.nodes.meta.save_meta
+name: save_meta
+input_schema: {'metadata': {'type_name': 'rdetoolkit.types.Metadata', 'has_default': False, 'default_repr': None}, 'out': {'type_name': 'rdetoolkit.types.OutputContext', 'has_default': False, 'default_repr': None}, 'indent': {'type_name': 'int | None', 'has_default': True, 'default_repr': '4'}}
+output_schema: ('pathlib.Path',)
+tags: ('builtin', 'meta')
+version: 2.0.0
+idempotent: True
+source_location: rdetoolkit.nodes.meta:save_meta
+```
+
+`--json` を付けると JSON で出力します。自分のモジュールで定義したノードも表示するには、`--module modules.xrd` のようにモジュールを指定します。
+
+## 組込ノードで足りない場合
+
+組込ノードにない形式や出力先は、`out.write_bytes(kind, filename, content)` または `out.path_for(kind, filename)` を使う小さな `@node` を書いて補います。書き方は[ディレクトリパスのアクセス](/usage/structured_process/rdepath)を参照してください。
+
+次の機能は組込ノードにまだなく、追加が検討されています。
+
+- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599): `save_csv` の文字コード(BOM 付き UTF-8 など)や引用符の指定、`save_json` の `indent` と `ensure_ascii`、`to_png` と `to_jpeg` の出力先の指定(現在は `other_image/` だけ)、任意の出力先へのファイルのコピー、`read_csv_with_header` の先頭行の読み飛ばしなど
+- [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603): `invoice.schema.json` の型に従った送り状の値の変換、実行全体の送り状(`invoice_org`)への書き戻し
+
+## 次のステップ
+
+- [ディレクトリパスのアクセス](/usage/structured_process/rdepath)
+- [スキーマファイル](/usage/metadata_definition_file)
+- [構造化処理とは](/user-guide/structured-processing)
+- [API リファレンス](/api)

@@ -4,9 +4,11 @@ on:
   pull_request:
     branches:
       - main
+      - develop/v2
     paths:
       - "docs/**"
       - "tools/docs/**"
+      - "scripts/gen_error_docs.py"
       - "src/rdetoolkit/**"
       - "pyproject.toml"
       - "uv.lock"
@@ -45,6 +47,11 @@ jobs:
       - name: Generate the API reference
         working-directory: docs
         run: npm run api
+
+      - name: Check generated docs inputs are up to date
+        run: |
+          python3 tools/docs/gen_v1_redirects.py --check
+          uv run --frozen --only-group docs python scripts/gen_error_docs.py --check
 
       - name: Check configuration and content
         working-directory: docs

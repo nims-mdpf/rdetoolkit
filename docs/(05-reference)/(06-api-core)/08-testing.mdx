@@ -1,0 +1,48 @@
+---
+title: rdetoolkit.testing
+slug: rdetoolkit/testing
+---
+
+`rdetoolkit.testing` は flow とノードをテストするためのヘルパーです。手順は [flow とノードをテストする](/tutorials/testing) を参照してください。
+
+`rdetoolkit.testing.plugin` は `pytest11` エントリポイントとして登録されているので、rdetoolkit をインストールした環境では `rde_paths`、`rde_out`、`rde_config`、`rde_invoice` の各フィクスチャを import なしで使えます。
+
+:::note[2.0.0rc1 との違い]
+`run_flow(flow, data_root=...)` で既存の RDE ディレクトリをその場で実行する機能と、`make_input_paths(files=...)` の入力パス検査(エラー 1003)は、develop/v2 の未リリース分で入った変更です。PyPI の 2.0.0rc1 にはありません。
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_input_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_output_context.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.run_flow.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.assert_output_tree.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_out.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_invoice.md</include>

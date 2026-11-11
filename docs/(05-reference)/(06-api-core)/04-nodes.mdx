@@ -1,0 +1,107 @@
+---
+title: rdetoolkit.nodes
+slug: rdetoolkit/nodes
+---
+
+`rdetoolkit.nodes` は flow から呼ぶ組込ノードを提供します。どのノードも `@node` で登録された普通の関数なので、flow の外から直接呼んでテストできます。使い方は [組込ノードで読み書きする](/usage/builtin-nodes) を参照してください。
+
+| 用途 | ノード |
+| --- | --- |
+| 入力の読み込み | `read_text`, `read_json`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `unzip_inputs` |
+| 構造化ファイルと invoice の保存 | `save_csv`, `save_json`, `save_text`, `save_invoice` |
+| メタデータ | `parse_invoice_meta`, `build_meta`, `save_meta` |
+| 画像と raw | `to_png`, `to_jpeg`, `make_thumbnail`, `save_main_image`, `copy_raw` |
+| グラフ | `plot_lines`, `plot_scatter`, `save_figure` |
+| 移行補助 | `as_node`(既存クラスのメソッドをノードとして登録します) |
+
+:::note[2.0.0rc1 にないノード]
+`read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`save_figure` は develop/v2 の未リリース分(CHANGELOG_v2.md の Unreleased)で追加されたノードで、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_csv_with_header.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel_fills.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.unzip_inputs.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_csv.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.parse_invoice_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.build_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_jpeg.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.make_thumbnail.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_main_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_raw.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_scatter.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.as_node.md</include>

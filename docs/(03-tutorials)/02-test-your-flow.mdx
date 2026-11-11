@@ -1,0 +1,188 @@
+---
+title: flow とノードをテストする
+slug: tutorials/testing
+---
+
+このチュートリアルでは、[最初の構造化処理を作る](/tutorials/first-flow) で書いた `pipeline` に pytest のテストを付けます。ノード単体、flow の直接呼び出し、Runner を通した実行の 3 段階を順に書き、どの段階で何を確かめられるかを示します。
+
+前のチュートリアルを最後まで終えた `my-first-flow/container/` から始めます。`main.py` は手順 8 で `@flow(error_code=50, ...)` に変えたもの、`data/inputdata/sample.csv` は元の 5 行の CSV です。このページの出力は、develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際に pytest を実行して得たものです。
+
+:::warning[PyPI の 2.0.0rc1 では動きません]
+前のチュートリアルと同じく、2.0.0rc1 の次のリリースに入る機能を使います。このページに関係するものでは、2.0.0rc1 の `run_flow` には `data_root=` 引数がなく、`RunReport` には `exit_code` がありません。`make_input_paths(files=...)` が `rawfiles` を埋める動作と、範囲外の名前をエラーコード 1003 で拒否する動作も、2.0.0rc1 の後に入った変更です。
+:::
+
+## 1. 準備する
+
+pytest は rdetoolkit の依存パッケージに含まれないので、別にインストールします。テストは `container/tests/` に置きます。以降のコマンドはすべて `container/` で実行します。
+
+{/* test: install-pytest */}
+```bash
+pip install pytest
+mkdir tests
+```
+
+rdetoolkit をインストールすると、pytest のプラグインも登録されます。`conftest.py` を書かなくても、後述のフィクスチャ `rde_paths`、`rde_out`、`rde_config`、`rde_invoice` を使えます。
+
+## 2. ノードを直接呼ぶ
+
+`@node` を付けた関数は、Runner の外でも普通の関数として呼べます。組込ノードも同じです。`tests/test_pipeline.py` を作り、`read_csv_with_header` を直接呼ぶテストを書きます。このページで使う import は、ここでまとめて先頭に書いておきます。
+
+{/* test: test-node */}
+```python title="container/tests/test_pipeline.py"
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from rdetoolkit.errors import RdeConfigError
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.testing import make_input_paths, run_flow
+
+from main import pipeline
+
+PROJECT_DATA = Path(__file__).resolve().parent.parent / "data"
+SAMPLE_CSV = "time_s,temperature_K\n0,300.0\n10,305.2\n20,311.8\n"
+
+
+def test_read_csv_with_header(tmp_path):
+    source = tmp_path / "sample.csv"
+    source.write_text(SAMPLE_CSV, encoding="utf-8")
+
+    df = read_csv_with_header(source)
+
+    assert list(df.columns) == ["time_s", "temperature_K"]
+    assert len(df) == 3
+```
+
+`from main import pipeline` で `main.py` を読み込めるのは、`main.py` の `workflows.run(...)` が `if __name__ == "__main__":` の中にあり、import しただけでは実行されないからです。
+
+## 3. flow を直接呼ぶ
+
+`@flow` を付けた関数も、直接呼べば普通の関数呼び出しです。Runner は動かず、予約型の自動注入もありません。そのため `InputPaths` と `OutputContext` は自分で用意して渡します。
+
+`rdetoolkit.testing.make_input_paths(tmp_path, files=[...])` は、`tmp_path` の下に `inputdata/`、`invoice/`、`tasksupport/` を作り、`files` に挙げた名前の空ファイルを `inputdata/` に作ります。戻り値の `rawfiles` には、指定した順にそのファイルのパスが入ります。出力側は、出力ディレクトリをすべて作った `OutputContext` を返すフィクスチャ `rde_out` を使います。
+
+{/* test: test-flow-direct */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_pipeline_called_directly(tmp_path, rde_out):
+    paths = make_input_paths(tmp_path, files=["sample.csv"])
+    paths.rawfiles[0].write_text(SAMPLE_CSV, encoding="utf-8")
+    shutil.copy(PROJECT_DATA / "tasksupport" / "metadata-def.json", paths.tasksupport)
+
+    pipeline(paths, rde_out)
+
+    metadata = json.loads((rde_out.meta / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["constant"]["data_points"] == {"value": 3}
+    assert metadata["constant"]["max_temperature"] == {"value": 311.8, "unit": "K"}
+    assert (rde_out.struct / "sample.csv").exists()
+    assert (rde_out.main_image / "temperature.png").exists()
+```
+
+直接呼び出しでは `@flow(error_code=50, ...)` の置き換えも行われません。flow の中で例外が起きると、元の例外がそのまま pytest に届きます。
+
+`files` に渡せるのは `inputdata/` の中のファイル名だけです。絶対パス、ディレクトリ名、`inputdata/` の外を指す名前は、ファイルを作る前にエラーコード 1003 の `RdeConfigError` で拒否されます。
+
+{/* test: test-1003 */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_make_input_paths_rejects_escaping_name(tmp_path):
+    with pytest.raises(RdeConfigError) as excinfo:
+        make_input_paths(tmp_path, files=["../outside.csv"])
+
+    assert excinfo.value.code == 1003
+```
+
+## 4. Runner を通して実行する
+
+予約型の注入、データタイルの反復、RunReport の作成まで含めて確かめるには、`rdetoolkit.testing.run_flow` を使います。`run_flow(flow, data_root=...)` は、`inputdata/`、`invoice/`、`tasksupport/` を持つ RDE のディレクトリを、`workflows.run(flow=...)` と同じ経路で実行します。出力と `job.failed` はそのディレクトリに残るので、実行後に中身を検査できます。
+
+ここでは、プロジェクトの `data/` から入力側の 3 ディレクトリだけを `tmp_path` に複製して実行します。こうするとテストの出力がプロジェクトの `data/` に混ざりません。
+
+{/* test: test-run-flow-data-root */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_pipeline_through_runner(tmp_path):
+    data_root = tmp_path / "data"
+    for name in ("inputdata", "invoice", "tasksupport"):
+        shutil.copytree(PROJECT_DATA / name, data_root / name)
+
+    report = run_flow(pipeline, data_root=data_root)
+
+    assert report.status == "success"
+    assert report.exit_code == 0
+    assert [call["node_id"] for call in report.iterations[0]["node_calls"]] == [
+        "rdetoolkit.nodes.io.read_csv_with_header",
+        "rdetoolkit.nodes.structured.save_csv",
+        "rdetoolkit.nodes.meta.build_meta",
+        "rdetoolkit.nodes.meta.save_meta",
+        "rdetoolkit.nodes.plot.plot_lines",
+    ]
+    assert (data_root / "meta" / "metadata.json").exists()
+    assert not (data_root / "job.failed").exists()
+```
+
+`run_flow` の戻り値は `RunReport` です。`report.iterations` の各要素と `report.error` は辞書なので、`report.iterations[0]["node_calls"]` のように添字で読みます。`report.exit_code` は `status` から決まる値で、成功 0 / 失敗 1 / 一部失敗 2 です。
+
+`run_flow` には、入力ファイルだけを置いたディレクトリを渡す使い方 `run_flow(flow, fixture_dir)` もあります。この場合は一時ディレクトリに RDE のツリーを組み立て、`fixture_dir` の中身を `inputdata/` に複製し、仮の invoice.json と中身が空の invoice.schema.json を置いて実行します。一時ディレクトリは実行後に削除されます。
+
+この仮のツリーには metadata-def.json がありません。`pipeline` は metadata-def.json を読むので、`fixture_dir` で実行すると失敗します。次のテストでその挙動を確かめます。
+
+{/* test: test-run-flow-fixture */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_fixture_dir_tree_has_no_metadata_def(tmp_path):
+    fixture_dir = tmp_path / "fixture"
+    fixture_dir.mkdir()
+    (fixture_dir / "sample.csv").write_text(SAMPLE_CSV, encoding="utf-8")
+
+    report = run_flow(pipeline, fixture_dir)
+
+    assert report.status == "failed"
+    assert report.error["code"] == 50
+    assert "metadata-def.json" in report.error["message"]
+```
+
+Runner を通しているので、`@flow(error_code=50, ...)` の指定どおりエラーコードは 50 になります。metadata-def.json や本物の invoice.json を使う flow には `data_root=` を、入力ファイルだけで完結する flow には `fixture_dir` を使ってください。
+
+## 5. テストを実行する
+
+`container/` で pytest を実行します。`python -m pytest` の形で実行すると、カレントディレクトリが import の検索パスに入り、`from main import pipeline` が解決できます。
+
+{/* test: run-pytest */}
+```bash
+python -m pytest -q tests
+```
+
+```text
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_pipeline.py::test_pipeline_through_runner
+tests/test_pipeline.py::test_pipeline_through_runner
+tests/test_pipeline.py::test_fixture_dir_tree_has_no_metadata_def
+  .../site-packages/jsonschema/validators.py:1326: DeprecationWarning: The metaschema specified by $schema was not found. Using the latest draft to validate, but this will raise an error in the future.
+    cls = validator_for(schema)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 3 warnings in 0.98s
+```
+
+5 件すべて成功します。警告は、Runner を通す 2 つのテストで出る jsonschema の `DeprecationWarning` です。jsonschema 4.26.0 の環境で確認しました。rdetoolkit に同梱されているスキーマの `$schema` の書き方に対する警告で、テストの結果には影響しません。
+
+## pytest フィクスチャの一覧
+
+rdetoolkit の pytest プラグインが提供するフィクスチャは次の 4 つです。どれもテストごとに新しく作られます。
+
+| フィクスチャ | 型 | 中身 |
+|---|---|---|
+| `rde_paths` | `InputPaths` | `tmp_path` の下に作った最小の入力ツリー。`rawfiles` は空 |
+| `rde_out` | `OutputContext` | `tmp_path / "out"` の下に、すべての出力ディレクトリを作ったもの |
+| `rde_config` | `RdeConfig` | 既定値の v2 設定(`RdeConfig()`) |
+| `rde_invoice` | `InvoiceData` | `basic.dataName` だけを持つ最小の invoice |
+
+入力ファイルが必要なテストでは、`rde_paths` の代わりに手順 3 のように `make_input_paths(tmp_path, files=[...])` を使います。invoice の中身を変えたい場合は `rdetoolkit.testing.make_invoice({...})` で作れます。値のキーが `basic` などの節の名前でなければ、`custom` の中に入ります。
+
+`rdetoolkit.testing.assert_output_tree(out, golden_dir)` は、`OutputContext` の下にあるディレクトリの集合を `golden_dir` と比べます。比べるのはディレクトリの有無だけで、ファイルの有無や中身は比べません。`rde_out` は 10 種類の出力ディレクトリを最初から作るので、`golden_dir` にもその 10 ディレクトリが必要です。
+
+## 次のステップ
+
+- [`@node` と `@flow`](/concepts/node-and-flow): 処理を自分のノードに分け、ノード単位でテストする方法を説明します。
+- [予約型と依存性注入](/concepts/reserved-types): Runner が flow に渡す 5 つの型と、注入の規則を説明します。
+- [RunReport / Events スキーマ](/reference/run-report): `report.iterations` や `report.error` に入るフィールドの一覧です。
+- [API リファレンス](/api): `rdetoolkit.testing` の関数の引数と戻り値を確認できます。

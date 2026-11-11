@@ -1,180 +1,112 @@
 ---
-title: RDEToolKitをインストールする方法
+title: インストール
 slug: installation
-sidebar:
-  label: インストール
 ---
 
-## 目的
-
-このガイドでは、RDEToolKitをPython環境にインストールする手順を説明します。開発環境とプロダクション環境の両方に対応した複数のインストール方法を提供します。
+RDEToolKit v2 は PyPI から pip でインストールできます。v2 はまだリリース候補版なので、`--pre` を付けるか版番号を指定してください。
 
 ## 前提条件
 
-RDEToolKitをインストールする前に、以下の要件を満たしていることを確認してください：
+- Python 3.10 から 3.14 まで
+- pip
 
-- **Python**: バージョン 3.10 以上
-- **pip**: 最新版を推奨
-- **インターネット接続**: PyPIからのパッケージダウンロードに必要
+対応 OS は Linux、Windows、macOS です。PyPI のビルド済み wheel を使う場合、Rust などのコンパイラは不要です。
 
-:::warning[Python 3.9 サポート終了のお知らせ]
-RDEToolKit v1.6.0 からは Python 3.9 のサポートが削除されました。Python 3.9 をご利用の場合は、Python 3.10 以上へアップグレードするか、RDEToolKit v1.5.x 系を使用してください。
+:::warning[`pip install rdetoolkit` だけでは v1 が入ります]
+`2.0.0rc1` はリリース候補版のため、pip は指定がない限り選びません。2026-11-12 時点で `pip install rdetoolkit` を実行すると、v1 系の `1.7.1` がインストールされます。
 :::
 
-:::tip[Python環境の確認]
-現在のPython環境を確認するには、以下のコマンドを実行してください：
-```bash
-python --version
-pip --version
-```
-:::
+## v2 をインストールする
 
-## 手順
-
-### 1. 標準インストール
-
-最も一般的なインストール方法です。PyPIからの安定版をインストールします。
+仮想環境を作ってからインストールすることを勧めます。
 
 <CodeGroup>
 
-```bash title="Unix/macOS"
-pip install rdetoolkit
+```bash title="macOS / Linux"
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --pre rdetoolkit
 ```
 
-```cmd title="Windows"
-pip install rdetoolkit
+```powershell title="Windows"
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install --pre rdetoolkit
 ```
 
 </CodeGroup>
 
-### 2. MinIOサポート付きインストール
-
-オブジェクトストレージ（MinIO）機能を使用する場合は、追加の依存関係をインストールします。
-
-<CodeGroup>
-
-```bash title="Unix/macOS"
-pip install 'rdetoolkit[minio]'
-```
-
-```cmd title="Windows"
-pip install 'rdetoolkit[minio]'
-```
-
-</CodeGroup>
-
-### 3. Plotlyサポート付きインストール
-
-Plotlyは、Pythonなどでインタラクティブなグラフやダッシュボード（Webブラウザ上で動的操作可能）を生成する可視化ライブラリ。RDEToolKitでPlotly機能を使用する場合は、追加の依存関係をインストールします。
-
-<CodeGroup>
-
-```bash title="Unix/macOS"
-pip install 'rdetoolkit[plotly]'
-```
-
-```cmd title="Windows"
-pip install 'rdetoolkit[plotly]'
-```
-
-</CodeGroup>
-
-### 4. 開発版インストール
-
-最新の開発版を使用する場合は、GitHubリポジトリから直接インストールします。
-
-<CodeGroup>
-
-```bash title="Unix/macOS"
-pip install git+https://github.com/nims-mdpf/rdetoolkit.git
-```
-
-```cmd title="Windows"
-pip install git+https://github.com/nims-mdpf/rdetoolkit.git
-```
-
-</CodeGroup>
-
-:::warning[開発版の注意事項]
-開発版は不安定な場合があります。プロダクション環境では安定版の使用を推奨します。
-:::
-
-### 5. 仮想環境でのインストール
-
-プロジェクトごとに独立した環境を作成する場合の手順です。
-
-<CodeGroup>
-
-```bash title="venv使用"
-# 仮想環境を作成
-python -m venv rde_env
-
-# 仮想環境を有効化
-source rde_env/bin/activate  # Unix/macOS
-# rde_env\Scripts\activate  # Windows
-
-# RDEToolKitをインストール
-pip install rdetoolkit
-```
-
-```bash title="conda使用"
-# 新しい環境を作成
-conda create -n rde_env python=3.10
-
-# 環境を有効化
-conda activate rde_env
-
-# RDEToolKitをインストール
-pip install rdetoolkit
-```
-
-</CodeGroup>
-
-## 結果の確認
-
-インストールが正常に完了したかを確認します。
-
-### インストール確認
-
-```python title="python_console"
-import rdetoolkit
-print(rdetoolkit.__version__)
-```
-
-期待される出力例：
-```
-1.2.3
-```
-
-### 基本機能テスト
-
-```python title="test_installation.py"
-from rdetoolkit import workflows
-from rdetoolkit.models.rde2types import RdeInputDirPaths, RdeOutputResourcePath
-
-# 基本的なインポートが成功することを確認
-print("RDEToolKit installation successful!")
-```
-
-## トラブルシューティング
-
-#### 依存関係の競合
+版を固定する場合は、版番号を指定します。
 
 ```bash
-ERROR: pip's dependency resolver does not currently take into account all the packages
+pip install "rdetoolkit==2.0.0rc1"
 ```
 
-**解決方法**: 仮想環境を使用する
-```bash title="terminal"
-python -m venv clean_env
+構造化処理の `requirements.txt` にも同じ指定を書きます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit の版(`rdetoolkit==2.0.0rc1` など)が書き込まれます。
+
+## 追加機能を含めてインストールする
+
+オブジェクトストレージ(MinIO)を使う場合は `minio`、Plotly によるグラフ出力を使う場合は `plotly` を指定します。
+
+```bash
+pip install --pre "rdetoolkit[minio]"
+pip install --pre "rdetoolkit[plotly]"
+```
+
+## 開発版をインストールする
+
+このマニュアルは develop/v2 ブランチの最新の状態を説明しています。CHANGELOG_v2.md の Unreleased にある機能(組込ノード `save_text`、`run(flow=...)` の `exit_on_failure` 引数など)を使う場合は、GitHub から開発版をインストールします。
+
+```bash
+pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
+```
+
+RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。
+
+## インストールを確認する
+
+`rdetoolkit version` で版を表示します。
+
+```bash
+rdetoolkit version
+```
+
+```text title="出力"
+2.0.0rc1
+```
+
+Python から v2 の API を読み込めることも確認できます。
+
+```bash
+python -c "from rdetoolkit import flow, node; import rdetoolkit; print(rdetoolkit.__version__)"
+```
+
+## v1 に戻す
+
+v2 で問題が出た場合は、v1 系の最新版に固定します。
+
+```bash
+pip install "rdetoolkit==1.7.1"
+```
+
+`requirements.txt` には `rdetoolkit==1.7.1` と書きます。v1 の旧実行経路を残した開発版は PyPI にはなく、git タグ `v2.0.0a1` からソースでインストールする場合だけ使えます。このタグは問題の切り分け用で、`__version__` は `2.0.0` と表示されます。
+
+## 32 ビット x86 Linux の場合
+
+2.0.0rc1 から、manylinux の i686 向け wheel は作られなくなりました。32 ビット x86 の Linux では、musllinux の i686 向け wheel かソース配布物(sdist)を使います。ほかの wheel の対象は変わっていません。
+
+## 依存関係が競合する場合
+
+既存の環境で pip が依存関係の競合を報告した場合は、新しい仮想環境を作ってインストールし直してください。
+
+```bash
+python3 -m venv clean_env
 source clean_env/bin/activate
-pip install rdetoolkit
+pip install --pre rdetoolkit
 ```
 
-## 関連情報
+## 次のステップ
 
-インストール完了後の次のステップ：
-
-- [クイックスタート](/quick-start) - 最初の構造化処理を実行
-- [設定ファイル](/user-guide/config) - 動作設定のカスタマイズ
-- [API リファレンス](/api) - 詳細な機能説明
+- [クイックスタート](/quick-start)
+- [最初の構造化処理を作る](/tutorials/first-flow)
+- [v1 からの主な変更点](/whats-new)

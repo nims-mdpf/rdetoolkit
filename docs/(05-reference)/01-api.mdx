@@ -1,0 +1,100 @@
+---
+title: API リファレンス
+slug: api
+---
+
+RDEToolKit v2 の公開 API を、モジュールごとに一覧できます。各モジュールのページは、冒頭の短い説明と、ソースコードの docstring から生成した関数・クラスの仕様でできています。生成部分は docstring の原文どおり英語です。
+
+## ページの読み方
+
+関数やクラスごとに、見出し、シグネチャ、docstring の本文が並びます。docstring に Google 形式のセクションがあれば、次の表に変換されます。
+
+- `Parameters`: 引数名、型、説明、既定値。既定値の欄が *required* の引数は省略できません。
+- `Returns` / `Yields`: 戻り値の型と説明。
+- `Raises`: 送出する例外と条件。
+- `Attributes`: クラスの属性。
+
+クラスの下には、公開メソッドと属性が 1 段深い見出しで続きます。名前が `_` 1 文字で始まるメンバーは載せていません。
+
+## どこから読むか
+
+v2 で新しく書く構造化処理は、[v2 コア API](<./(06-api-core)/02-core.md>) の `@flow` / `@node`、[予約型](<./(06-api-core)/03-types.md>)、[組込ノード](<./(06-api-core)/04-nodes.mdx>) を中心に使います。v1 から続くモジュールは、v1 入口 `run(custom_dataset_function=...)` で書かれた既存の構造化処理と、flow の中から v1 の部品を呼ぶ場合に使います。
+
+v1 の API と v2 の API の対応は [v1 → v2 API 対応表](/migration/api-mapping) にまとめています。
+
+## v2 で削除されたモジュール
+
+次のモジュールと関数は 2.0.0rc1 で削除されたため、このリファレンスにはありません。v1 の API ページはバージョン切り替えで v1 を選ぶと読めます。
+
+- `rdetoolkit.modeproc`
+- `rdetoolkit.processing` パッケージ全体(`Pipeline`、`ProcessingContext`、各 `Processor`)
+- `rdetoolkit.workflows` のモード別関数(`invoice_mode_process`、`excel_invoice_mode_process`、`multifile_mode_process`、`rdeformat_mode_process`、`smarttable_invoice_mode_process`)
+
+`rdetoolkit.impl` と `rdetoolkit.interfaces` は Runner の内部実装として残っていますが、公開 API ではなくなりました。このリファレンスでは扱いません。
+
+## モジュール一覧
+
+### v2 コア API
+
+- [rdetoolkit パッケージ](<./(06-api-core)/01-rdetoolkit.mdx>): トップレベルから import できる名前と、その定義場所
+- [rdetoolkit.core](<./(06-api-core)/02-core.md>): `@node` / `@flow` デコレータと Rust 拡張の関数
+- [rdetoolkit.types](<./(06-api-core)/03-types.md>): 予約型(`InputPaths`、`OutputContext` ほか)と `RdeConfig`
+- [rdetoolkit.nodes](<./(06-api-core)/04-nodes.mdx>): 組込ノード(読み込み、保存、メタデータ、画像、グラフ)と `as_node`
+- [rdetoolkit.workflows](<./(06-api-core)/05-workflows.mdx>): 実行入口 `run()` と入力ファイル分類の関数
+- [rdetoolkit.runner](<./(06-api-core)/06-runner.mdx>): 設定の読み込み(`load_run_config`)とモード判定
+- [rdetoolkit.templates](<./(06-api-core)/07-templates.md>): `ProcessingTemplate` と `@slot`
+- [rdetoolkit.testing](<./(06-api-core)/08-testing.mdx>): flow とノードのテスト用ヘルパーと pytest フィクスチャ
+- [rdetoolkit.report](<./(06-api-core)/09-report.mdx>): `RunReport` と実行イベント(`Event`、`EventSink`)
+- [rdetoolkit.plugin](<./(06-api-core)/10-plugin.md>): `rdetoolkit.plugins` エントリポイントの検出
+- [rdetoolkit.result](<./(06-api-core)/11-result.md>): 例外を使わずに成否を返す `Result` 型
+
+### エラーとトレースバック
+
+- [rdetoolkit.errors](<./(07-api-errors)/01-errors.md>): エラーカタログ、v2 例外階層、v1 のエラー処理関数
+- [rdetoolkit.exceptions](<./(07-api-errors)/02-exceptions.md>): `StructuredError` とモード別の例外
+- [rdetoolkit.traceback](<./(07-api-errors)/03-traceback.md>): LLM/AI 向けトレースバック整形の設定
+- [rdetoolkit.traceback.formatter](<./(07-api-errors)/04-formatter.md>): `CompactTraceFormatter`
+- [rdetoolkit.traceback.masking](<./(07-api-errors)/05-masking.md>): `SecretsSanitizer`
+
+### v1 から続くモジュール
+
+- [rdetoolkit.config](<./(08-api-v1-modules)/01-config.md>): v1 形式の設定ファイルの読み込み
+- [rdetoolkit.invoicefile](<./(08-api-v1-modules)/02-invoicefile.md>): invoice.json と Excel invoice の読み書き
+- [rdetoolkit.invoice_generator](<./(08-api-v1-modules)/03-invoice_generator.md>): invoice.schema.json から invoice.json を生成
+- [rdetoolkit.rde2util](<./(08-api-v1-modules)/04-rde2util.md>): メタデータ書き出し(`Meta`)と型変換などのユーティリティ
+- [rdetoolkit.rdelogger](<./(08-api-v1-modules)/05-rdelogger.md>): ロガーの取得とログ用デコレータ
+- [rdetoolkit.img2thumb](<./(08-api-v1-modules)/06-img2thumb.md>): 代表画像からサムネイル画像を作成
+- [rdetoolkit.graph (csv2graph)](<./(08-api-v1-modules)/07-csv2graph.md>): CSV からグラフを描く `csv2graph` と `plot_from_dataframe`
+- [rdetoolkit.validation](<./(08-api-v1-modules)/08-validation.md>): invoice とメタデータの検証
+- [rdetoolkit.fileops](<./(08-api-v1-modules)/09-fileops.md>): 文字コードを判定する JSON の読み書き
+
+### データモデル
+
+- [rdetoolkit.models.config](<./(09-api-models)/01-config.md>): v1 形式の設定モデル `Config`
+- [rdetoolkit.models.invoice](<./(09-api-models)/02-invoice.md>): Excel invoice テンプレート生成用のモデル
+- [rdetoolkit.models.invoice_schema](<./(09-api-models)/03-invoice_schema.md>): invoice.schema.json のモデル
+- [rdetoolkit.models.metadata](<./(09-api-models)/04-metadata.md>): metadata.json のモデル
+- [rdetoolkit.models.rde2types](<./(09-api-models)/05-rde2types.md>): v1 のパス型(`RdeInputDirPaths`、`RdeOutputResourcePath` ほか)
+- [rdetoolkit.models.result](<./(09-api-models)/06-result.md>): v1 入口が返す実行ステータスのモデル
+- [rdetoolkit.models.reports](<./(09-api-models)/07-report.md>): `rdetoolkit artifact` のレポート項目モデル
+
+### コマンド実装
+
+- [rdetoolkit.cmd.command](<./(10-api-commands)/01-command.md>): `init` と `version` コマンドの実装
+- [rdetoolkit.cmd.archive](<./(10-api-commands)/02-archive.md>): `artifact` コマンドの実装
+- [rdetoolkit.cmd.gen_config](<./(10-api-commands)/03-gen_config.md>): `gen-config` コマンドの実装
+- [rdetoolkit.cmd.gen_excelinvoice](<./(10-api-commands)/04-gen_excelinvoice.md>): `make-excelinvoice` コマンドの実装
+- [rdetoolkit.cmd.gen_invoice](<./(10-api-commands)/05-gen_invoice.md>): `gen-invoice` コマンドの実装
+- [rdetoolkit.cmd.validate](<./(10-api-commands)/06-validate.md>): `validate` サブコマンドの実装
+
+### ストレージとアーティファクト
+
+- [rdetoolkit.storage.minio](<./(11-api-integrations)/01-minio.md>): MinIO(S3 互換ストレージ)クライアント
+- [rdetoolkit.artifact.report](<./(11-api-integrations)/02-artifact-report.md>): `artifact` コマンドのレポート生成とソースコード検査
+
+## 関連するリファレンス
+
+- [CLI リファレンス](<./02-cli.mdx>)
+- [設定ファイル仕様](<./03-config.mdx>)
+- [エラーカタログ](<./04-error-catalog.mdx>)
+- [RunReport / Events スキーマ](<./05-run-report-schema.mdx>)

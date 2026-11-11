@@ -1,0 +1,24 @@
+---
+title: rdetoolkit パッケージ
+slug: rdetoolkit
+---
+
+`rdetoolkit` パッケージのトップレベルから import できる名前と、それぞれを説明しているページの一覧です。トップレベルの名前は初回アクセス時に定義元モジュールから読み込まれます。
+
+| 名前 | 定義元 | 説明しているページ |
+| --- | --- | --- |
+| `node`, `flow` | `rdetoolkit.core.node`, `rdetoolkit.core.flow` | [rdetoolkit.core](<./02-core.md>) |
+| `as_node` | `rdetoolkit.nodes` | [rdetoolkit.nodes](<./04-nodes.mdx>) |
+| `Result`, `Success`, `Failure`, `try_result` | `rdetoolkit.result` | [rdetoolkit.result](<./11-result.md>) |
+| `DirectoryOps`, `ManagedDirectory`, `detect_encoding`, `resize_image_aspect_ratio` | Rust 拡張 `rdetoolkit._core` | [rdetoolkit.core](<./02-core.md>) |
+| `get_agent_guide` | `rdetoolkit._agent` の `get_guide` | なし(`rdetoolkit agent-guide` コマンドと同じ内容を文字列で返します) |
+| `__version__` | `rdetoolkit/__init__.py` | なし |
+
+トップレベルからは次のモジュールも属性として参照できます。`rdetoolkit.invoice`、`rdetoolkit.invoice_schema`、`rdetoolkit.metadata`、`rdetoolkit.rde2types` は、それぞれ `rdetoolkit.models` 配下の同名モジュールを指します。
+
+- `errors`, `exceptions`, `img2thumb`, `invoicefile`, `rde2util`, `rdelogger`, `workflows`, `storage`, `traceback`, `config`
+- `invoice`, `invoice_schema`, `metadata`, `rde2types`, `models`
+
+:::note[import * では読み込まれない名前]
+`node` と `flow` は `from rdetoolkit import node, flow` で import できますが、`rdetoolkit.__all__` には含まれていません。`from rdetoolkit import *` では読み込まれないので、名前を明示して import してください。
+:::

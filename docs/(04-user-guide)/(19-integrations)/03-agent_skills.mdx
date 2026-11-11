@@ -1,0 +1,129 @@
+---
+title: AIコーディングアシスタント向け Agent Skills
+slug: usage/agent_skills
+sidebar:
+  label: AIアシスタント向け Agent Skills
+---
+
+## 概要
+
+このページでは、Claude Code や GitHub Copilot などの AI コーディングアシスタントに rdetoolkit の使い方を伝えるための資料と、その渡し方を説明します。rdetoolkit が用意している資料は次の3つです。
+
+| 資料 | 置き場所 | 取り出し方 |
+|------|----------|------------|
+| Agent Guide | パッケージ内の `rdetoolkit/_agent/` | `rdetoolkit agent-guide` コマンド、`rdetoolkit.get_agent_guide()` |
+| Agent Skills | パッケージ内の `rdetoolkit/.agents/`（ソースリポジトリでは `src/rdetoolkit/.agents/`） | ファイルをプロジェクトにコピーする |
+| このドキュメントサイト | Web | `llms.txt` / `llms-full.txt`、各ページの Markdown |
+
+rdetoolkit は MCP サーバーを提供していません。このドキュメントサイトも MCP サーバーを公開していません。
+
+## Agent Guide
+
+pip でインストールした環境で、コマンドか Python から取り出せるガイドです。要約版（`AGENTS.md`）と詳細版（`guide.md`）があります。
+
+```bash
+# 要約版
+python -m rdetoolkit agent-guide
+
+# 詳細版
+python -m rdetoolkit agent-guide --detailed
+```
+
+```python
+import rdetoolkit
+
+guide = rdetoolkit.get_agent_guide()                 # 要約版
+detailed = rdetoolkit.get_agent_guide(detailed=True)  # 詳細版
+```
+
+どちらも Markdown の文字列を返します。AI アシスタントへの指示やプロジェクトの `AGENTS.md` / `CLAUDE.md` に貼り付けて使います。
+
+```bash title="プロジェクトのエージェント向け指示ファイルに追記する例"
+python -m rdetoolkit agent-guide >> AGENTS.md
+```
+
+:::note[v2 の内容が入るのは 2.0.0rc1 の次のリリースから]
+develop/v2 では、両方のガイドが v2 の入口（`@flow` / `@node`）、予約型、組み込みノード、ProcessingTemplate、テスト、移行の内容に更新されています（CHANGELOG_v2 の Unreleased）。2.0.0rc1 の要約版は v1 の API が中心です。
+:::
+
+## Agent Skills
+
+`.agents/` は、AI アシスタントがスキルとして読み込む形式（`SKILL.md` と `references/`）の資料です。処理モードの選び方、CLI の実行順序、設定ファイルの仕様、よくある間違いなど、開発中に参照する情報をまとめています。
+
+:::warning[Agent Skills の内容は v1 の API です]
+`.agents/` の `SKILL.md` と `references/` は、v2 向けにまだ更新されていません。`@flow` / `@node` には触れておらず、`workflows.run()` と `(srcpaths, resource_paths)` のコールバック、`Meta` クラス、`RdeDatasetPaths` を前提にしています。v2 の `@flow` で処理を書く場合は、Agent Guide を併用するか、AI アシスタントへの指示で v2 を使うことを明示してください。
+:::
+
+### 構成
+
+```
+rdetoolkit/.agents/
+├── SKILL.md                              # エントリポイント
+└── references/
+    ├── building-structured-processing.md # 構造化処理の実装パターン
+    ├── preferred-apis.md                 # rdetoolkit.fileops と csv2graph の API
+    ├── cli-workflow.md                   # CLI の実行順序とバリデーション
+    ├── config.md                         # rdeconfig.yaml / pyproject.toml の仕様
+    └── modes.md                          # 5つの処理モード
+```
+
+`SKILL.md` の YAML frontmatter には、スキルを有効にする条件（rdetoolkit の import、`workflows.run()` の呼び出し、`rdetoolkit validate` / `rdetoolkit init` の実行など）が書かれています。
+
+### 自分のプロジェクトに導入する
+
+`.agents/` はパッケージに同梱されているので、インストール先からコピーできます。
+
+```bash
+# インストール先の .agents/ を確認する
+python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')"
+
+# プロジェクトに配置する
+mkdir -p .agents/skills/rdetoolkit-skill
+cp -r "$(python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')")"/* .agents/skills/rdetoolkit-skill/
+```
+
+ソースリポジトリを clone している場合は、`src/rdetoolkit/.agents/` からコピーしても同じです。
+
+AI アシスタントは、それぞれ専用のディレクトリからスキルを読み込みます。使うアシスタントに合わせて、シンボリックリンク（またはコピー）を作ります。
+
+```bash
+# Claude Code 用
+mkdir -p .claude/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .claude/skills/rdetoolkit-skill
+
+# GitHub Copilot 用
+mkdir -p .github/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .github/skills/rdetoolkit-skill
+
+# Gemini CLI 用
+mkdir -p .gemini/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .gemini/skills/rdetoolkit-skill
+
+# OpenCode 用
+mkdir -p .opencode/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .opencode/skills/rdetoolkit-skill
+
+# Devin 用
+mkdir -p .devin/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .devin/skills/rdetoolkit-skill
+```
+
+使わないアシスタントのディレクトリは作らなくて構いません。実体は `.agents/skills/rdetoolkit-skill/` の1か所だけにしておくと、更新したときにすべてのアシスタントに反映されます。
+
+プロジェクト固有のルールを足したい場合は、`SKILL.md` を直接編集するか、プロジェクトの `CLAUDE.md` / `AGENTS.md` に書いてください。
+
+## ドキュメントサイトを AI に読ませる
+
+このドキュメントサイトは、AI ツール向けに次のファイルを公開しています。
+
+- `https://nims-mdpf.github.io/rdetoolkit/llms.txt`: ページの一覧
+- `https://nims-mdpf.github.io/rdetoolkit/llms-full.txt`: 全ページの本文
+- 各ページの URL の末尾に `.md` を付けた URL: そのページの Markdown
+
+AI アシスタントに URL を渡すと、v2 のマニュアルを参照させられます。
+
+## 次のステップ
+
+- [CLIについて](/usage/cli)で `agent-guide` コマンドを確認する
+- [最初の構造化処理を作る](/tutorials/first-flow)で v2 の書き方を確認する
+- [移行ガイド](/migration)で v1 のコードを v2 に書き換える方法を確認する

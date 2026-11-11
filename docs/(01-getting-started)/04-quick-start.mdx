@@ -1,324 +1,246 @@
 ---
-title: RDEToolKitクイックスタート
+title: クイックスタート
 slug: quick-start
-sidebar:
-  label: クイックスタート
 ---
 
-## 目的
+このページでは、`rdetoolkit init` で作ったプロジェクトに 10 行ほどの `@flow` 関数を書き、CSV を読んで正規化した列を加えた構造化データを出力します。最後に、出力されたファイルと実行記録(RunReport)を確認します。
 
-このチュートリアルでは、RDEToolKitを使用して最初の構造化処理を実行し、基本的なワークフローを体験します。所要時間は約15分です。
+## 1. RDEToolKit をインストールする
 
-完了時には、以下のことができるようになります：
-
-- RDEプロジェクトの基本構造を理解する
-- カスタム構造化処理関数を作成する
-- 構造化処理を実行し、結果を確認する
-
-## 1. プロジェクトを作成する
-
-### 目的
-
-RDE構造化処理用のプロジェクトディレクトリを作成し、必要なファイル構造を準備します。
-
-### 実行するコード
-
-<CodeGroup>
-
-```bash title="Unix/macOS"
-# プロジェクトディレクトリを作成
-mkdir my-rde-project
-cd my-rde-project
-```
-
-```cmd title="Windows"
-# プロジェクトディレクトリを作成
-mkdir my-rde-project
-cd my-rde-project
-```
-
-</CodeGroup>
-
-## 2. 依存関係を定義する
-
-### 目的
-プロジェクトで使用するPythonパッケージを定義します。
-
-### rdetoolkitをインストールする
-
-<CodeGroup>
-
-```bash title="Unix/macOS"
-python3 -m venv .venv
-source .venv/bin/activate
-pip install "rdetoolkit>=1.4.0"
-```
-
-```cmd title="Windows"
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install "rdetoolkit>=1.4.0"
-```
-
-</CodeGroup>
-
-### 期待される結果
-
-`pip list`コマンドで`rdetoolkit`がインストールされていることを確認できます。
+仮想環境を作り、v2 をインストールします。詳しくは[インストール](/installation)を参照してください。
 
 ```bash
-$ pip list
-Package                   Version
-------------------------- -----------------
-rdetoolkit                1.4.0
+mkdir my-rde-project
+cd my-rde-project
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --pre rdetoolkit
 ```
 
-## 3. プロジェクト構造を作成する
+## 2. プロジェクトを作る
 
-### 目的
+`rdetoolkit init` で、構造化処理に必要なディレクトリとファイルを作ります。
 
-プロジェクトの基本的なディレクトリ構造を作成します。
-
-### 実行するコード
 ```bash
 rdetoolkit init
 ```
 
-### 期待される結果
-
-```bash
+```text title="出力"
 Ready to develop a structured program for RDE.
-Created: /Users/user1/my-rde-project/my-rde-project/container/requirements.txt
-Created: /Users/user1/my-rde-project/my-rde-project/container/Dockerfile
-Created: /Users/user1/my-rde-project/my-rde-project/container/data/invoice/invoice.json
-Created: /Users/user1/my-rde-project/my-rde-project/container/data/tasksupport/invoice.schema.json
-Created: /Users/user1/my-rde-project/my-rde-project/container/data/tasksupport/metadata-def.json
-Created: /Users/user1/my-rde-project/my-rde-project/templates/tasksupport/invoice.schema.json
-Created: /Users/user1/my-rde-project/my-rde-project/templates/tasksupport/metadata-def.json
-Created: /Users/user1/my-rde-project/my-rde-project/input/invoice/invoice.json
+Created: /home/user/my-rde-project/container/requirements.txt
+Created: /home/user/my-rde-project/container/Dockerfile
+Created: /home/user/my-rde-project/container/data/invoice/invoice.json
+Created: /home/user/my-rde-project/container/data/tasksupport/invoice.schema.json
+Created: /home/user/my-rde-project/container/data/tasksupport/metadata-def.json
+Created: /home/user/my-rde-project/templates/tasksupport/invoice.schema.json
+Created: /home/user/my-rde-project/templates/tasksupport/metadata-def.json
+Created: /home/user/my-rde-project/input/invoice/invoice.json
 
-Check the folder: /Users/user1/my-rde-project/my-rde-project
+Check the folder: /home/user/my-rde-project
+Done!
 ```
 
-## 3. カスタム構造化処理を作成する
+構造化処理の本体は `container/` の中に作られます。
 
-### 目的
-
-データ処理のロジックを含むカスタム関数を作成します。
-
-### 作成するファイル
-
-`container/modules/process.py`を以下のように作成します。
-
-```python title="container/modules/process.py"
-from pathlib import Path
-import json
-import os
-
-from rdetoolkit.models.rde2types import RdeInputDirPaths, RdeOutputResourcePath
-
-def display_message(message):
-    """メッセージを表示する補助関数"""
-    print(f"[INFO] {message}")
-
-def create_sample_metadata(srcpaths: RdeInputDirPaths):
-    """サンプルメタデータを作成する"""
-    metadata = {
-        "title": "Sample Dataset",
-        "description": "RDEToolKit tutorial sample",
-        "created_at": "2024-01-01",
-        "status": "processed"
-    }
-
-    # メタデータファイルを保存
-    metadata_path = Path(srcpaths.tasksupport) / "sample_metadata.json"
-    metadata_path.parent.mkdir(parents=True, exist_ok=True)
-    with metadata_path.open('w', encoding='utf-8') as f:
-        json.dump(metadata, f, ensure_ascii=False, indent=2)
-
-    display_message(f"メタデータを保存しました: {metadata_path}")
-
-def dataset(srcpaths: RdeInputDirPaths, resource_paths: RdeOutputResourcePath):
-    """
-    メインの構造化処理関数
-
-    Args:
-        srcpaths: 入力ファイルのパス情報
-        resource_paths: 出力リソースのパス情報
-    """
-    display_message("構造化処理を開始します")
-
-    # 入力パス情報を表示
-    display_message(f"入力データディレクトリ: {srcpaths.inputdata}")
-    display_message(f"構造化データ出力ディレクトリ: {resource_paths.struct}")
-    display_message(f"メタデータ出力ディレクトリ: {resource_paths.meta}")
-
-    # サンプルメタデータを作成
-    create_sample_metadata(srcpaths)
-
-    # 入力ファイルの一覧を表示
-    if os.path.exists(srcpaths.inputdata):
-        files = os.listdir(srcpaths.inputdata)
-        display_message(f"入力ファイル数: {len(files)}")
-        for file in files:
-            display_message(f"  - {file}")
-
-    display_message("構造化処理が完了しました")
+```text
+container
+├── Dockerfile
+├── data
+│   ├── inputdata
+│   ├── invoice
+│   │   └── invoice.json
+│   └── tasksupport
+│       ├── invoice.schema.json
+│       └── metadata-def.json
+├── main.py
+├── modules
+└── requirements.txt
 ```
 
-## 4. メインスクリプトを作成する
+## 3. main.py を書き換える
 
-### 目的
+`rdetoolkit init` は v2 でも v1 形式の `main.py` を生成します。
 
-RDEToolKitのワークフローを起動するエントリーポイントを作成します。
+```python title="生成された container/main.py"
+# The following script is a template for the source code.
 
-### 作成するファイル
-
-`container/main.py` を以下のように書き換えます。
-
-
-
-```python title="main.py"
 import rdetoolkit
 
-from modules import process
+rdetoolkit.workflows.run()
+```
 
-def main():
-    """メイン実行関数"""
-    print("=== RDEToolKit チュートリアル ===")
+この内容を、次の `@flow` 関数に書き換えます。
 
-    # RDE構造化処理を実行
-    result = rdetoolkit.workflows.run(custom_dataset_function=process.dataset)
+```python title="container/main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
 
-    # 結果を表示
-    print("\n=== 処理結果 ===")
-    print(f"実行ステータス: {result}")
 
-    return result
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        df["intensity_norm"] = df["intensity"] / df["intensity"].max()
+        save_csv(df, out, f"{src.stem}_normalized.csv")
+
 
 if __name__ == "__main__":
-    main()
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
 ```
 
-## 5. サンプルデータを準備する
+このコードでは次のことをしています。
 
-### 目的
+- `paths: InputPaths` と `out: OutputContext` は予約型です。Runner は引数の名前ではなく型注釈を見て、入力パスと出力先を渡します。
+- `paths.rawfiles` は、このデータタイルで処理する入力ファイルのタプルです。
+- `read_csv_with_header` と `save_csv` は `rdetoolkit.nodes` の組込ノードです。`save_csv` は `out` の構造化データ用ディレクトリ(`data/structured/`)に CSV を保存します。
+- `for` や f-string は通常の Python と同じように動きます。
+- `workflows.run(flow=pipeline)` は Runner で flow を実行し、`RunReport` を返します。失敗したときにプロセスの終了コードを 1 にするため、`report.status` を確認しています。
 
-構造化処理をテストするためのサンプルデータ(`data/inputdata/sample_data.txt`)を作成します。
+:::tip[開発版の場合]
+develop/v2 の開発版(CHANGELOG_v2.md の Unreleased)では、最後の 3 行を `workflows.run(flow=pipeline, exit_on_failure=True)` の 1 行にできます。失敗なら終了コード 1、一部のタイルだけ失敗なら 2 で終了します。2.0.0rc1 にはこの引数がありません。
+:::
 
-### 作成するファイル
+## 4. 入力データを置く
 
-```text title="container/data/inputdata/sample_data.txt"
-Sample Research Data
-====================
+`container/data/inputdata/sample.csv` を作ります。
 
-This is a sample data file for RDEToolKit tutorial.
-Created: 2024-01-01
-Type: Text Data
-Status: Ready for processing
+```text title="container/data/inputdata/sample.csv"
+angle,intensity
+10.0,120
+10.5,480
+11.0,240
 ```
 
-## 6. 構造化処理を実行する
+## 5. 実行する
 
-### 目的
-作成したプロジェクトでRDE構造化処理を実行し、動作を確認します。
-
-### 実行するコード
-
-dataディレクトリと同じディレクトリに移動しmain.pyを実行します。
-
-```bash title="terminal"
-# 構造化処理を実行
-cd container
-python main.py
-```
-
-### 期待される結果
-
-以下のような出力が表示されます：
-
-```
-=== RDEToolKit チュートリアル ===
-[INFO] 構造化処理を開始します
-[INFO] 入力データディレクトリ: data/inputdata
-[INFO] 構造化データ出力ディレクトリ: data/structured
-[INFO] メタデータ出力ディレクトリ: data/meta
-[INFO] メタデータを保存しました: data/tasksupport/sample_metadata.json
-[INFO] 入力ファイル数: 1
-[INFO]   - sample_data.txt
-[INFO] 構造化処理が完了しました
-
-=== 処理結果 ===
-実行ステータス: {
-  "statuses": [
-    {
-      "run_id": "0000",
-      "title": "toy dataset",
-      "status": "success",
-      "mode": "invoice",
-      "error_code": null,
-      "error_message": null,
-      "target": "data/inputdata",
-      "stacktrace": null
-    }
-  ]
-}
-```
-
-## 7. 結果を確認する
-
-dataディレクトリを確認してください。
+`container/` に移動して `main.py` を実行します。成功した場合、画面には何も表示されません。
 
 ```bash
+cd container
+python main.py
+echo $?
+```
+
+```text title="出力"
+0
+```
+
+コマンドラインから flow を指定して実行することもできます。この場合は RunReport の JSON が表示され、終了コードは成功で `0`、失敗で `1`、一部失敗で `2`、使い方の誤りで `3` になります。
+
+```bash
+python -m rdetoolkit run --flow main:pipeline
+```
+
+`--flow` には `<モジュール名>:<関数名>` を指定します。2.0.0rc1 の `rdetoolkit` コマンドはカレントディレクトリの `main.py` を読み込めないため、`python -m rdetoolkit` の形で実行してください。開発版では `rdetoolkit run --flow main:pipeline` でも実行できます。
+
+## 6. 結果を確認する
+
+`data/structured/` に、正規化した列を加えた CSV が出力されます。
+
+```text title="container/data/structured/sample_normalized.csv"
+angle,intensity,intensity_norm
+10.0,120,0.25
+10.5,480,1.0
+11.0,240,0.5
+```
+
+`data/` の中は次のようになります。入力ファイルは、既定の設定で `nonshared_raw/` にコピーされます。
+
+```text
 data
 ├── attachment
 ├── inputdata
-│   └── sample_data.txt
+│   └── sample.csv
 ├── invoice
-│   └── invoice.json
+│   └── invoice.json
 ├── invoice_patch
 ├── logs
-│   └── rdesys_20260106_092845.log
+│   ├── events_<run_id>.jsonl
+│   ├── iterations
+│   │   └── iteration_0.json
+│   └── run_report_<run_id>.json
 ├── main_image
 ├── meta
 ├── nonshared_raw
-│   └── sample_data.txt
+│   └── sample.csv
 ├── other_image
 ├── raw
 ├── structured
+│   └── sample_normalized.csv
 ├── tasksupport
-│   ├── invoice.schema.json
-│   ├── metadata-def.json
-│   └── sample_metadata.json
+│   ├── invoice.schema.json
+│   └── metadata-def.json
 ├── temp
 └── thumbnail
 ```
 
-## おめでとうございます！
+`data/logs/run_report_<run_id>.json` が実行記録です。データタイルごとに、どのノードをどの順で呼び、何ミリ秒かかり、成功したかが記録されます。
 
-RDEToolKitを使用した最初の構造化処理が完了しました。
+```json title="run_report の抜粋"
+{
+  "schema_version": "2",
+  "status": "success",
+  "flow_id": "__main__.pipeline",
+  "mode": "invoice",
+  "iterations": [
+    {
+      "index": 0,
+      "datatile_id": "sample",
+      "status": "completed",
+      "node_calls": [
+        {
+          "call_id": "rdetoolkit.nodes.io.read_csv_with_header#1",
+          "node_id": "rdetoolkit.nodes.io.read_csv_with_header",
+          "seq": 1,
+          "status": "completed",
+          "duration_ms": 10.62
+        },
+        {
+          "call_id": "rdetoolkit.nodes.structured.save_csv#2",
+          "node_id": "rdetoolkit.nodes.structured.save_csv",
+          "seq": 2,
+          "status": "completed",
+          "duration_ms": 1.57
+        }
+      ],
+      "error": null
+    }
+  ],
+  "warnings": [],
+  "error": null
+}
+```
 
-### 達成したこと
+要約は `rdetoolkit report show` で、呼び出し順は `rdetoolkit graph` で表示できます。
 
-✅ RDEプロジェクトの基本構造を作成
-✅ カスタム構造化処理関数を実装
-✅ 構造化処理ワークフローを実行
-✅ 処理結果の確認方法を習得
+```bash
+rdetoolkit report show data/logs/run_report_<run_id>.json
+rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+```
 
-### 学んだ重要な概念
+```text title="report show の出力"
+run_id: <run_id>
+status: success
+iterations: 1
+```
 
-- **プロジェクト構造**: `data/inputdata/`, `data/tasksupport/`, `modules/`の役割
-- **カスタム関数**: `RdeInputDirPaths`と`RdeOutputResourcePath`の使用方法
-- **ワークフロー実行**: `rdetoolkit.workflows.run()`の基本的な使い方
+## 失敗したときの動作
+
+入力 CSV に `intensity` 列がない場合、flow の中で `KeyError` が発生し、実行は失敗します。標準エラー出力に `1 iteration(s) failed` と表示され、終了コードは 1 になります。エラーの内容は `data/job.failed` に書き出されます。
+
+```text title="data/job.failed"
+ErrorCode=3001
+ErrorMessage=Node execution failed for call unknown: 'intensity' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
+```
+
+`Remediation:` 以降が対処法です。RunReport の `error` にも同じ内容が記録されます。エラーコードの一覧は[エラーカタログ](/reference/error-catalog)を参照してください。
 
 ## 次のステップ
 
-さらに詳しく学ぶには：
-
-1. [構造化処理の概念](/user-guide/structured-processing) - 処理フローの詳細理解
-2. [設定ファイル](/user-guide/config) - 動作のカスタマイズ方法
-3. [API リファレンス](/api) - 利用可能な全機能の確認
-
-:::tip[次の実践]
-実際の研究データを使用して、より複雑な構造化処理を試してみましょう。データの種類に応じて、適切な処理モードを選択することが重要です。
-:::
+- [最初の構造化処理を作る](/tutorials/first-flow)
+- [予約型と依存性注入](/concepts/reserved-types)
+- [組込ノードで読み書きする](/usage/builtin-nodes)
+- [設定ファイル](/user-guide/config)

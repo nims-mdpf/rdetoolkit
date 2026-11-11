@@ -1,0 +1,190 @@
+---
+title: 設定ファイル仕様
+slug: reference/config
+---
+
+RDEToolKit v2 が読む設定の、ファイルの探索順、全フィールドの型・既定値・許される値、v1 形式から v2 形式への変換規則をまとめます。設定の書き方の手順は [設定ファイル](/user-guide/config) を参照してください。
+
+## 2 つの形式
+
+設定には v2 形式と v1 形式があります。どちらのファイルも名前は同じ `rdeconfig.yaml` などなので、**置き場所で形式が決まります**。
+
+| | v2 形式 | v1 形式 |
+| --- | --- | --- |
+| モデル | `rdetoolkit.types.RdeConfig` | `rdetoolkit.models.config.Config` |
+| 置き場所 | プロジェクト直下(実行ディレクトリ)の `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]` | `data/tasksupport/` の `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` の `[tool.rdetoolkit]` |
+| 未知のキー | 拒否(E1002) | トップレベルの未知のキーは `custom` へ移され、`UserWarning` が出る |
+| 反復エラーの既定 | `execution.on_iteration_error: continue` | `multidata_tile.ignore_errors: false`(`fail_fast` に変換) |
+
+Runner は v1 形式の設定を読み込むと `RdeConfig` に変換して使います。モデルの API は [rdetoolkit.types](<./(06-api-core)/03-types.md>) と [rdetoolkit.models.config](<./(09-api-models)/01-config.md>) にあります。
+
+`rdetoolkit gen-config` が書く `rdeconfig.yaml` は v1 形式です。`data/tasksupport/` に置いてください。
+
+## 探索順
+
+### flow 入口
+
+`run(flow=...)` と `rdetoolkit run --flow` は、カレントディレクトリをプロジェクトのルートとして次の順に探し、最初に見つかったものだけを使います。複数のファイルを併合することはありません。
+
+1. `<ルート>/rdeconfig.yaml`(v2 形式)
+2. `<ルート>/pyproject.toml` の `[tool.rdetoolkit]`(v2 形式)。ファイルがあってもこの表がなければ飛ばします
+3. `<データルート>/tasksupport/` の `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` の順(v1 形式。v1 のローダー `rdetoolkit.config.parse_config_file` で読み、`RdeConfig` に変換)
+4. どれもなければ `RdeConfig()` の既定値
+
+データルートは、ルート自体の名前が `data` ならルート、`<ルート>/data` があればそれ、ルートの直下に `inputdata/`、`invoice/`、`tasksupport/` のどれかがあればルート、どれでもなければ `<ルート>/data` です。
+
+ルート直下の `rdeconfig.yml`(拡張子 `.yml`)は探しません。
+
+### v1 入口
+
+`run(custom_dataset_function=...)` で `config` を省略すると、v1 のローダー `rdetoolkit.config.load_config` で `<データルート>/tasksupport/` を探します。順序は YAML(`rdeconfig.yaml`、`rdeconfig.yml`)、次に `pyproject.toml` で、どれもなければカレントディレクトリの `pyproject.toml` を読みます。読んだ `Config` は v1 形式として `RdeConfig` に変換されます。v1 入口はルート直下の v2 形式の設定を読みません。
+
+### 明示した設定と上書き
+
+`run()` の `config` 引数と CLI の `--config` は次のように扱われます。
+
+- マッピング(dict)と `--config` の YAML は、探索で見つかった設定に再帰的にマージされます。マッピングの値が優先します。
+- 設定オブジェクト(`Config` または `RdeConfig`)は、設定ファイルを読まずにそのまま設定の全体として使われます。
+
+`rdetoolkit.runner.load_run_config(root, overrides=...)` は、flow 入口と同じ探索とマージをして、実行に使われる `RdeConfig` を返します。
+
+:::note[2.0.0rc1 との違い]
+次の挙動は develop/v2 の未リリース分(CHANGELOG_v2.md の Unreleased)の変更で、PyPI の 2.0.0rc1 にはありません。
+
+- `load_run_config()` の追加と、`RdeConfig` オブジェクトを渡したときに設定ファイルを併合せずそのまま使う挙動(#600)
+- `system.extended_mode: null` を「モード未設定」として扱い、invoice の既定値を使う挙動(#600)
+- `[tool.rdetoolkit]` を持たない `pyproject.toml` がルートにあっても、`tasksupport/` の設定を隠さない挙動(#565)
+- `RunReport.config_digest` がキーの順序に依存しない計算方法
+:::
+
+## v2 形式(RdeConfig)
+
+`RdeConfig` とその子モデルはすべて未知のキーを拒否します(`extra="forbid"`)。綴りの誤りや v1 にしかないキーは E1002 `ConfigLoadFailed` になります。
+
+```yaml title="rdeconfig.yaml(プロジェクト直下、v2 形式)"
+system:
+  extended_mode: MultiDataTile
+  save_thumbnail_image: true
+execution:
+  on_iteration_error: fail_fast
+custom:
+  sample_rate: 100
+```
+
+### system
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `extended_mode` | str | `"invoice"` | データ登録モード。意味を持つのは `MultiDataTile` と `rdeformat` だけで、それ以外の文字列は invoice として扱われます。SmartTable と ExcelInvoice は設定ではなく入力ファイルから判定されます |
+| `save_raw` | bool | `false` | 入力ファイルを `raw/` に保存します |
+| `save_nonshared_raw` | bool | `true` | 入力ファイルを `nonshared_raw/` に保存します |
+| `save_thumbnail_image` | bool | `false` | 代表画像からサムネイル画像を作ります |
+| `magic_variable` | bool | `false` | invoice のデータ名に書いた `${filename}` をファイル名で置き換えます |
+| `save_invoice_to_structured` | bool | `false` | 処理後の `invoice.json` を `structured/` にも保存します |
+| `feature_description` | bool | `true` | メタデータ定義で `_feature` を付けた項目を invoice の説明欄へ転記します |
+
+v2 形式の `extended_mode` は値を検証しません。`multidatatile` のように大文字小文字を誤っても E1002 にはならず、invoice モードとして扱われます。v1 形式の `Config` は `MultiDataTile` と `rdeformat` 以外の値を拒否します。
+
+設定したモードと入力ファイルから判定したモードが違うときは、入力ファイルの判定が優先し、警告 W1001 `ModeOverriddenByFileDetection` が出ます。W1001 が出るのは `extended_mode` を明示したときだけです。
+
+### execution
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `on_iteration_error` | `continue` \| `fail_fast` | `"continue"` | タイルが失敗したとき残りのタイルを続けるか(`continue`)、そこで止めるか(`fail_fast`) |
+| `type_check` | str | `"off"` | ノードの引数と戻り値を型注釈と照合するか。`off` は照合しません。`warn` は不一致で `UserWarning` を出します。それ以外の値(`strict`)は不一致で E3002 `NodeTypeMismatch` を送出します |
+
+### provenance
+
+ノード呼び出しの記録(コールログ)に関する設定です。キー名は `provenance` ですが、記録されるのは呼び出しの順序、所要時間、成否、入出力の型の要約で、値の由来(lineage)は記録しません。
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `repr_head` | `on` \| `off` | `"on"` | 入出力の型の要約に、値の `repr()` の先頭を含めるか |
+| `repr_head_len` | int | `80` | `repr()` の先頭として残す文字数 |
+
+### smarttable
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `save_table_file` | bool | `false` | 元の SmartTable ファイルを `raw/` / `nonshared_raw/` に保存します。有効にすると元ファイルが `divided/0001` に登録され、データ行は `divided/0002` 以降になります |
+
+### custom
+
+`custom` は任意のキーと値を置けるマッピングです(既定値は空)。flow には予約型 `RdeConfig` の `config.custom` として渡されます。
+
+## v1 形式(Config)
+
+`data/tasksupport/` に置く設定です。トップレベルの `Config` は未知のキーを受け付けます(`extra="allow"`)。
+
+### system
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `extended_mode` | str \| null | `null` | `rdeformat` か `MultiDataTile`。それ以外の値は検証エラーです。`null` はモード未設定(invoice) |
+| `save_raw` | bool | `false` | v2 形式と同じ |
+| `save_nonshared_raw` | bool | `true` | v2 形式と同じ |
+| `save_thumbnail_image` | bool | `false` | v2 形式と同じ |
+| `magic_variable` | bool | `false` | v2 形式と同じ |
+| `save_invoice_to_structured` | bool | `false` | v2 形式と同じ |
+| `feature_description` | bool | `true` | v2 形式と同じ |
+
+### multidata_tile
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `ignore_errors` | bool | `false` | `true` でタイルの失敗を無視して続けます |
+
+### smarttable
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `save_table_file` | bool | `false` | v2 形式と同じ |
+
+### traceback
+
+失敗時に標準エラー出力へ出すトレースバックの整形設定です。使われるのは v1 入口 `run(custom_dataset_function=...)` だけです。
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `enabled` | bool | `false` | 整形したトレースバックを有効にします |
+| `format` | str | `"duplex"` | `compact`、`python`、`duplex` のいずれか |
+| `include_context` | bool | `false` | ソースコードの前後を含めます |
+| `include_locals` | bool | `false` | ローカル変数を含めます |
+| `include_env` | bool | `false` | 環境情報を含めます |
+| `max_locals_size` | int | `512` | ローカル変数の表現の上限(UTF-8 のバイト数)。1 以上 |
+| `sensitive_patterns` | list[str] | `[]` | マスクする機密情報のパターンを追加します |
+
+`TracebackSettings` の docstring には `include_context` の既定値が `True` と書かれていますが、実際の既定値は `false` です。
+
+## v1 形式から v2 形式への変換
+
+Runner が v1 形式の設定を `RdeConfig` に変換するときの規則です。
+
+| v1 のキー | v2 のキー | 変換 |
+| --- | --- | --- |
+| `system.extended_mode` | `system.extended_mode` | 値をそのまま移します。`null` のときはキーを省き、モード未設定として扱います |
+| `system.save_raw` ほか `system.*` の 6 キー | `system.*` の同名キー | 値をそのまま移します |
+| `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` は `continue`、`false` は `fail_fast` |
+| (`multidata_tile.ignore_errors` なし) | `execution.on_iteration_error` | `fail_fast` |
+| `smarttable.save_table_file` | `smarttable.save_table_file` | 値をそのまま移します |
+| `traceback.*` | なし | Runner の設定には含めず、警告も出しません。v1 入口のトレースバック整形にだけ使われます |
+| `custom` | `custom` | 値をそのまま移します |
+| その他のトップレベルのキー | `custom.<キー>` | `custom` に移し、`UserWarning`(`Legacy configuration key ... is preserved under custom.`)を出します |
+
+`execution.type_check`、`provenance.*` に対応する v1 のキーはありません。v1 形式から変換した設定ではいつも既定値になります。
+
+## on_iteration_error の実際の既定値
+
+`execution.on_iteration_error` の既定値は `continue` ですが、v1 形式の設定を読んだときは変換が `fail_fast` から始まります(`src/rdetoolkit/config/normalize.py` の `_convert_v1`)。そのため、実際の既定値は設定の置き場所で変わります。
+
+| 設定 | 実際の値 |
+| --- | --- |
+| 設定ファイルなし | `continue` |
+| プロジェクト直下の v2 形式 `rdeconfig.yaml`(`execution` の指定なし) | `continue` |
+| `data/tasksupport/rdeconfig.yaml`(`multidata_tile.ignore_errors` の指定なし) | `fail_fast` |
+| `data/tasksupport/rdeconfig.yaml` で `multidata_tile.ignore_errors: true` | `continue` |
+
+v1 形式の設定は `data/tasksupport/` に置くものなので、既存の構造化処理を flow 入口で実行すると、多くの場合 `fail_fast` で動きます。flow 入口で残りのタイルを続けたい場合は、プロジェクト直下の v2 形式の設定に `execution.on_iteration_error: continue` を書くか、`--config` で上書きしてください。
+
+`continue` で一部のタイルだけが失敗すると、RunReport の `status` は `partial` になります。flow 入口ではすべてのタイルが失敗すると `failed` です。v1 入口は v1 の契約を保ち、`continue` で全タイルが失敗しても `partial` として扱います。

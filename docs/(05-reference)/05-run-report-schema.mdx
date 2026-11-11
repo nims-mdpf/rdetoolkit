@@ -1,0 +1,186 @@
+---
+title: RunReport / Events スキーマ
+slug: reference/run-report
+---
+
+Runner が実行ごとに書き出す RunReport(`schema_version` `"2"`)とイベントログ(`schema_version` `"1"`)の、フィールドとイベント名の一覧です。何がどこに記録されるかの考え方は [実行記録: コールログ・RunReport・Events](/concepts/run-records)、確認と再現の手順は [実行結果を確認・再現する](/usage/run-reports) を参照してください。
+
+## 出力されるファイル
+
+Runner は実行ごとに次のファイルを `data/logs/` に書きます。`run(flow=...)` と `run(custom_dataset_function=...)` はどちらも同じ Runner を通るので、どちらの入口でも書かれます。
+
+| ファイル | 内容 |
+| --- | --- |
+| `run_report_<run_id>.json` | 実行全体の RunReport。実行の終了時に書かれます |
+| `events_<run_id>.jsonl` | 実行中のイベントを 1 行 1 件で追記したログ |
+| `iterations/iteration_<index>.json` | タイルごとの詳細。タイルが終わるたびに書かれます |
+
+`run_report_*` と `events_*` は実行をまたいで残ります。`iterations/` はタイルの反復を始める前に空にされます。
+
+`run(flow=...)` は RunReport を Python のオブジェクト(`rdetoolkit.report.run_report.RunReport`)として返し、`rdetoolkit run --flow` は同じ内容の JSON を標準出力に出します。API は [rdetoolkit.report](<./(06-api-core)/09-report.mdx>) にあります。
+
+## RunReport
+
+```json title="run_report_<run_id>.json の例(値は説明用)"
+{
+  "schema_version": "2",
+  "run_id": "…",
+  "status": "partial",
+  "flow_id": "main:pipeline",
+  "mode": "multidatatile",
+  "started_at": "…",
+  "duration_ms": 1234.5,
+  "config_digest": "sha256:…",
+  "iterations": [
+    {
+      "index": 0,
+      "datatile_id": "0",
+      "status": "completed",
+      "node_calls": [
+        {"call_id": "…", "node_id": "…", "seq": 1, "status": "completed", "duration_ms": 3.2}
+      ],
+      "error": null,
+      "title": "…",
+      "target": "…",
+      "stacktrace": null
+    }
+  ],
+  "warnings": [
+    {"code": 3001, "message": "1 iteration(s) failed", "failed_count": 1}
+  ],
+  "error": null
+}
+```
+
+### トップレベル
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `schema_version` | str | `"2"` |
+| `run_id` | str | 実行の ID。ファイル名にも使われます |
+| `status` | str | `success`、`partial`、`failed` のいずれか |
+| `flow_id` | str | 実行した flow(または v1 コールバック)の ID |
+| `mode` | str | 判定されたデータ登録モード。小文字の `invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat` のいずれか |
+| `started_at` | str | 開始時刻(ISO 8601) |
+| `duration_ms` | float | 実行時間(ミリ秒) |
+| `config_digest` | str | 実効設定のダイジェスト。`sha256:` に続く 64 桁の 16 進数 |
+| `iterations` | list | タイルごとの要約。下の「iterations の要素」を参照 |
+| `warnings` | list | 警告の要約 |
+| `error` | object \| null | `status` が `failed` のときの終了原因のエラー。それ以外は `null` |
+
+`status` は次の規則で決まります。
+
+- 失敗したタイルがなければ `success`。
+- `on_iteration_error` が `fail_fast` のとき、タイルが 1 つでも失敗すると `failed`(それまでのタイルが成功していても)。
+- `continue` のとき、一部のタイルだけが失敗すると `partial`。flow 入口ですべてのタイルが失敗すると `failed`。v1 入口は v1 の契約を保ち、すべてのタイルが失敗しても `partial`。
+
+`config_digest` は、実効設定を JSON にして、全階層のキーを並べ替え、区切りを詰めた UTF-8 の文字列の SHA-256 です。`rdetoolkit repro export` はこの値で設定を照合します。
+
+失敗したタイルがあると、`warnings` に `code` 3001、`message`、`failed_count` を持つ要素が 1 つ入ります。
+
+### iterations の要素
+
+`iterations` の各要素は dict です。Python から読むときは `report.iterations[0]["status"]` のようにキーで参照します(属性では参照できません)。
+
+| キー | 型 | 説明 |
+| --- | --- | --- |
+| `index` | int | タイルの番号(0 始まり) |
+| `datatile_id` | str | データタイルの ID。なければ `index` の文字列 |
+| `status` | str | `completed` か `failed` |
+| `node_calls` | list | このタイルで記録された `@node` 呼び出しの要約 |
+| `error` | object \| null | タイルが失敗したときのエラー |
+| `title` | str | v1 形式のステータスに使うタイトル |
+| `target` | str \| null | v1 形式のステータスに使う入力の対象 |
+| `stacktrace` | str \| null | 失敗したときのトレースバック |
+
+`node_calls` の各要素は `call_id`、`node_id`、`seq`(実行全体での呼び出し順)、`status`(`completed` か `failed`)、`duration_ms` を持ちます。記録されるのは `@node` で登録した関数の呼び出しだけです。flow の中のふつうの関数呼び出しは記録されません。
+
+### エラーオブジェクト
+
+トップレベルの `error` とタイルの `error` は、次のキーを持つオブジェクトです。
+
+| キー | 型 | 説明 |
+| --- | --- | --- |
+| `code` | int | エラーコード。[エラーカタログ](<./04-error-catalog.mdx>) の番号、または `StructuredError` や `@flow(error_code=...)` で指定したコード |
+| `name` | str | エラー名(`NodeExecutionFailed` など) |
+| `message` | str | メッセージ。カタログの対処法が `Remediation:` に続けて付きます |
+| `remediation` | str | 対処法 |
+| `call_id` | str | 失敗した `@node` 呼び出しの ID。特定できなければ `unknown` |
+
+flow の中で送出された例外が `StructuredError` なら、その `ecode` と `emsg` が `code` と `message` に入ります。`RdeError` なら、そのコードが使われます。`@flow(error_code=..., error_message=...)` を指定した flow では、それ以外の例外はその指定に従います。どれにも当たらない例外は 3001 `NodeExecutionFailed` になり、`message` に元の例外の文字列が入ります。
+
+### タイルごとの詳細ファイル
+
+`iterations/iteration_<index>.json` には、`iteration_index`、`status`、`call_records`、`outputs`、`error` が入ります。`call_records` の各要素は、`node_calls` の項目に加えて `parent_flow`、`iteration_index`、`started_at`、`inputs`(引数ごとの型の要約)、`outputs`(戻り値の型の要約)、`error` を持ちます。型の要約は `type_name` と `repr_head` を持ち、`repr_head` の有無と長さは設定の `provenance.repr_head` / `provenance.repr_head_len` で決まります([設定ファイル仕様](<./03-config.mdx>))。
+
+## 終了コード
+
+`RunReport.exit_code` は `status` から決まる終了コードです。JSON には含まれません。
+
+| `status` | `exit_code` |
+| --- | --- |
+| `success` | 0 |
+| `failed` | 1 |
+| `partial` | 2 |
+| それ以外 | 1 |
+
+`rdetoolkit run` は同じ対応で終了コードを返します([CLI リファレンス](<./02-cli.mdx>))。
+
+:::note[2.0.0rc1 との違い]
+`RunReport.exit_code` と `run(flow=..., exit_on_failure=True)` は develop/v2 の未リリース分(#572)で追加され、PyPI の 2.0.0rc1 にはありません。また、未リリース分では `config_digest` の計算がキーの順序に依存しない方法に変わりました。2.0.0rc1 が書いた run report の `config_digest` は新しい計算と一致しないため、新しい版の `repro export` はそれを拒否します。
+:::
+
+## v1 形式のステータスへの変換
+
+`RunReport.to_legacy_statuses()` は、`iterations` を v1 入口が返す JSON(`{"statuses": [...]}`)の形に変換します。タイルごとに次の要素を作ります。
+
+| v1 のキー | 値 |
+| --- | --- |
+| `run_id` | `index` を 4 桁にゼロ埋めした文字列(`"0000"`、`"0001"` …)。実行全体の `run_id` ではありません |
+| `status` | `completed` なら `success`、それ以外は `failed` |
+| `mode` | `excelinvoice` は `Excelinvoice`、`multidatatile` は `MultiDataTile`、`smarttable` は `SmartTableInvoice`。ほかは `mode` のまま |
+| `title` | 成功したタイルは `title`(なければ `datatile_id`)。失敗したタイルは `Structured Process Failed: <モード名>` |
+| `error_code` | タイルの `error.code`。タイルに `error` がなければトップレベルの `error.code` |
+| `error_message` | 同様に `error.message`。失敗したタイルでは先頭に `Error: ` が付きます |
+| `stacktrace` | `stacktrace` |
+| `target` | `target` |
+
+## イベントログ
+
+`events_<run_id>.jsonl` の 1 行目は、実行のメタ情報を持つヘッダー行です。
+
+```json title="ヘッダー行"
+{"schema_version": "1", "type": "run.meta", "run_id": "…", "timestamp": 1730000000.0}
+```
+
+2 行目以降が 1 行 1 件のイベントです。どのイベントも次のフィールドを持ちます。
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `schema_version` | str | `"1"` |
+| `run_id` | str | 実行の ID |
+| `name` | str | イベント名 |
+| `timestamp` | float | Unix 時刻(秒) |
+| `node_id` | str \| null | `node.*` イベントのノード ID。それ以外は `null` |
+| `payload` | object | イベントごとの内容 |
+
+### イベント名
+
+| `name` | `payload` |
+| --- | --- |
+| `run.started` | なし |
+| `run.completed` | `status`(実行の最終状態) |
+| `iteration.started` | `iteration_index` |
+| `iteration.completed` | `iteration_index`。Runner の反復処理が書くものは `status` も持ちます |
+| `node.started` | `call_id` |
+| `node.completed` | `call_id`、`duration_ms` |
+| `node.failed` | `call_id`、`error_type`(例外のクラス名)、`error_msg`(例外の文字列) |
+| `warning` | `code`、`message` |
+
+`warning` イベントの `code` は警告コードの数字です(W1001 なら `1001`)。
+
+### サイズの上限
+
+イベントログは 1 実行あたり 64 MiB が上限です。`node.*` イベントの書き込みでこれを超えると、警告 W1002 `EventsLogTruncated` を 1 回だけ記録し、標準エラー出力にも 1 行出します。以降のその実行の `node.*` イベントは書かれません。`run.*`、`iteration.*`、`warning` のイベントは上限を超えても書き続けます。
+
+イベントログは追記型で、1 行ごとにフラッシュされます。実行が中断されても、それまでに書かれた行は完全な JSON として残ります。RunReport はイベントログから作られるのではなく、Runner 内部の記録から作られます。
