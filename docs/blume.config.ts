@@ -1,5 +1,4 @@
 import { defineConfig } from "blume";
-import { script } from "blume/analytics";
 
 export default defineConfig({
   title: "RDEToolKit Documentation",
@@ -32,13 +31,4 @@ export default defineConfig({
   navigation: {
     sidebar: { display: "group" },
   },
-  analytics: [
-    script({ src: "/dify/chatbot-config.js" }),
-    script({ src: "/dify/chatbot-size.js" }),
-    script({
-      src: "https://dify.escidoc.jp/embed.min.js",
-      strategy: "defer",
-      attributes: { id: "miUabi3XxqUrpE7E" },
-    }),
-  ],
 });
