@@ -1,4 +1,6 @@
-# AIコーディングアシスタント向け Agent Skills
+---
+title: AIコーディングアシスタント向け Agent Skills
+---
 
 ## Agent Skillsとは
 

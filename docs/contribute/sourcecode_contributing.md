@@ -1,4 +1,6 @@
-# Contributing to RDEToolKit
+---
+title: Contributing to RDEToolKit
+---
 
 ## 機能バグレポートと機能拡張のリクエスト
 

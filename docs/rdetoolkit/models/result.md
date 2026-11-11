@@ -1,4 +1,6 @@
-# Result Models API
+---
+title: Result Models API
+---
 
 ## Purpose
 

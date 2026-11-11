@@ -1,4 +1,6 @@
-# Report Generator API
+---
+title: Report Generator API
+---
 
 ## Purpose
 

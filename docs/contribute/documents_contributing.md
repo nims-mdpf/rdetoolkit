@@ -1,4 +1,6 @@
-# Contributing to RDEToolKit
+---
+title: Contributing to RDEToolKit
+---
 
 ## ドキュメントのコントリビュート
 

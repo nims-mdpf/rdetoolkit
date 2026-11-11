@@ -1,4 +1,6 @@
-# Excel Invoice Generator API
+---
+title: Excel Invoice Generator API
+---
 
 ## Purpose
 

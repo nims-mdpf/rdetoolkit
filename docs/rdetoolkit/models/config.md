@@ -1,4 +1,6 @@
-# Config Models API
+---
+title: Config Models API
+---
 
 ## Purpose
 

@@ -1,4 +1,6 @@
-# Config Generator Command
+---
+title: Config Generator Command
+---
 
 ## Purpose
 

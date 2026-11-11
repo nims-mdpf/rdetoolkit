@@ -1,4 +1,6 @@
-# Magic Variable機能とは
+---
+title: Magic Variable機能とは
+---
 
 ## 目的
 
@@ -111,6 +113,6 @@ Magic Variable機能の主要な特徴：
 
 Magic Variable機能をさらに活用するために、以下のドキュメントを参照してください：
 
-- [設定ファイル](config.ja.md)で詳細な設定方法を学ぶ
-- [構造化処理の概念](../structured_process/structured.ja.md)で処理フローを理解する
-- [メタデータ定義ファイル](../metadata_definition_file.ja.md)でメタデータ設計を確認する
+- [設定ファイル](config.ja.mdx)で詳細な設定方法を学ぶ
+- [構造化処理の概念](../structured_process/structured.ja.mdx)で処理フローを理解する
+- [メタデータ定義ファイル](../metadata_definition_file.ja.mdx)でメタデータ設計を確認する

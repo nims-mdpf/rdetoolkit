@@ -1,4 +1,6 @@
-# Variable Processing Processor
+---
+title: Variable Processing Processor
+---
 
 The `rdetoolkit.processing.processors.variables` module provides a processor for applying magic variables to invoice files. This processor enables dynamic variable substitution in invoice files using data from raw files.
 

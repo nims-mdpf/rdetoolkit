@@ -1,4 +1,6 @@
-# Compressed Controller API
+---
+title: Compressed Controller API
+---
 
 ## Purpose
 

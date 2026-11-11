@@ -1,4 +1,6 @@
-# Type Checking in RDE Toolkit
+---
+title: Type Checking in RDE Toolkit
+---
 
 ## Overview
 The RDE toolkit uses Python's type system with mypy for static type checking.

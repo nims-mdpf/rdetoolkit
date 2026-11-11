@@ -1,4 +1,6 @@
-# What Is MultiDataTile Mode?
+---
+title: What Is MultiDataTile Mode?
+---
 
 ## Purpose
 

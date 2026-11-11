@@ -1,4 +1,6 @@
-# RDE2Types API
+---
+title: RDE2Types API
+---
 
 ## Purpose
 

@@ -1,4 +1,6 @@
-# Invoice Models API
+---
+title: Invoice Models API
+---
 
 ## Purpose
 

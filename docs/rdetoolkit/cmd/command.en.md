@@ -1,4 +1,6 @@
-# Base Commands API
+---
+title: Base Commands API
+---
 
 ## Purpose
 

@@ -1,4 +1,6 @@
-# Description Processor
+---
+title: Description Processor
+---
 
 The `rdetoolkit.processing.processors.descriptions` module provides processing functionality for updating descriptions with feature information. This module contains processors specifically designed to enhance invoice descriptions with extracted features while maintaining robust error handling.
 

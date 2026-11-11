@@ -1,4 +1,6 @@
-# MultiDataTileモードとは
+---
+title: MultiDataTileモードとは
+---
 
 ## 目的
 

@@ -1,4 +1,6 @@
-# Agent Skills for AI Coding Assistants
+---
+title: Agent Skills for AI Coding Assistants
+---
 
 ## What are Agent Skills?
 

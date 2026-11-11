@@ -1,4 +1,6 @@
-# オブジェクトストレージ（MinIO）の利用方法
+---
+title: オブジェクトストレージ（MinIO）の利用方法
+---
 
 ## 概要
 
@@ -368,4 +370,4 @@ MinIOStorageクラスを使用すると、MinIOサーバーとの連携が非常
 
 - [APIリファレンス](../rdetoolkit/storage/minio.md)で詳細な機能を確認する
 - [MinIO Python SDKの公式ドキュメント](https://min.io/docs/minio/linux/developers/python/API.html)を参照する
-- [構造化処理](../user-guide/structured-processing.ja.md)でのオブジェクトストレージ活用方法を学ぶ
+- [構造化処理](../user-guide/structured-processing.ja.mdx)でのオブジェクトストレージ活用方法を学ぶ

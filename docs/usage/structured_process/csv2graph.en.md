@@ -1,10 +1,12 @@
-# csv2graph User Manual
+---
+title: csv2graph User Manual
+---
 
 ## Overview
 
 `csv2graph` is a Python module that automatically generates static graph images (PNG) and interactive HTML graphs (Plotly) from CSV files or Pandas DataFrames. It supports visualization of experimental data such as battery cycle data, X-ray Diffraction (XRD), and X-ray Photoelectron Spectroscopy (XPS).
 
-See the [csv2graph sample gallery](./csv2graph_samples.en.md) for end-to-end examples.
+See the [csv2graph sample gallery](./csv2graph_samples.en.mdx) for end-to-end examples.
 
 ## Key Features
 

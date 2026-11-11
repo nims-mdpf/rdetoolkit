@@ -1,4 +1,6 @@
-# What Is Invoice Mode
+---
+title: What Is Invoice Mode
+---
 
 ## Purpose
 

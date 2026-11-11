@@ -1,4 +1,6 @@
-# Config API
+---
+title: Config API
+---
 
 ## Purpose
 

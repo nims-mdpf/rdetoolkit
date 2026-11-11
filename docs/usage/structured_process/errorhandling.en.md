@@ -1,4 +1,6 @@
-# Error Handling Methods
+---
+title: Error Handling Methods
+---
 
 ## Purpose
 
@@ -285,7 +287,7 @@ grep -i "warning" data/logs/rdesys_*.log
 
 To learn more about error handling, refer to the following documents:
 
-- Understand processing phases where errors occur in [Structuring Processing Concepts](structured.en.md)
-- Learn how to handle configuration-related errors in [Configuration Files](../config/config.en.md)
-- Check data validation error handling in [Validation](../validation.en.md)
+- Understand processing phases where errors occur in [Structuring Processing Concepts](structured.en.mdx)
+- Learn how to handle configuration-related errors in [Configuration Files](../config/config.en.mdx)
+- Check data validation error handling in [Validation](../validation.en.mdx)
 - Learn about LLM/AI-friendly stacktrace formatting in [Traceback System](traceback.en.md)

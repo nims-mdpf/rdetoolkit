@@ -1,4 +1,6 @@
-# Traceback API
+---
+title: Traceback API
+---
 
 ## Purpose
 

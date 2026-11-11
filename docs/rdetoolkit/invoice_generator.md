@@ -1,4 +1,6 @@
-# Invoice Generator Module
+---
+title: Invoice Generator Module
+---
 
 ## Purpose
 

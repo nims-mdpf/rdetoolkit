@@ -1,4 +1,6 @@
-# gen-config コマンド
+---
+title: gen-config コマンド
+---
 
 ## 目的
 

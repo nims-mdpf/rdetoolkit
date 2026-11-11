@@ -1,4 +1,6 @@
-# Archive Module
+---
+title: Archive Module
+---
 
 The `rdetoolkit.cmd.archive` module provides functionality for creating project archives with automated security scanning and report generation. This module is designed to package Python projects into compressed archives while analyzing code for potential security vulnerabilities and external dependencies.
 

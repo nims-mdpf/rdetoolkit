@@ -1,4 +1,6 @@
-# MinIO Integration API
+---
+title: MinIO Integration API
+---
 
 ## Purpose
 

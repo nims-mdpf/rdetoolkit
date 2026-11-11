@@ -1,4 +1,6 @@
-# API Documentation
+---
+title: API Documentation
+---
 
 ## Purpose
 
@@ -18,7 +20,7 @@ This section provides comprehensive API documentation for RDEToolKit modules. Th
 - [exceptions](./exceptions.md): Module for exception handling.
 - [errors](./errors.md): Module for error handling and exception management.
 - [traceback](./traceback/index.md): Module for LLM/AI-friendly stacktrace formatting.
-- [core](./core.md): Core functionality module.
+- [core](./core.mdx): Core functionality module.
 
 ## Data Models
 

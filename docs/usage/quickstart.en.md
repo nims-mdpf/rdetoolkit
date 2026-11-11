@@ -1,4 +1,6 @@
-# Experience RDEToolKit
+---
+title: Experience RDEToolKit
+---
 
 ## Purpose
 
@@ -177,6 +179,6 @@ Your first RDE structured processing project is complete. In this tutorial you l
 
 Now that you have experienced the basic flow, continue with the following topics:
 
-- Understand how to implement structured processing with real data in [Development Guide](../usage/structured_process/development_guide.en.md)
-- Explore the available [Configuration Options](../user-guide/config.en.md)
-- Review advanced commands in the [CLI Reference](cli.en.md)
+- Understand how to implement structured processing with real data in [Development Guide](structured_process/development_guide.en.mdx)
+- Explore the available [Configuration Options](../user-guide/config.en.mdx)
+- Review advanced commands in the [CLI Reference](cli.en.mdx)

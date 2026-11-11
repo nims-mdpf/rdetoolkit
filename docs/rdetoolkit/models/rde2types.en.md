@@ -1,4 +1,6 @@
-# Type Definitions API
+---
+title: Type Definitions API
+---
 
 ## Purpose
 

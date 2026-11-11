@@ -1,4 +1,6 @@
-# Formatter API
+---
+title: Formatter API
+---
 
 ## Purpose
 

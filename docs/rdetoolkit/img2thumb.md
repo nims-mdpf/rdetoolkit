@@ -1,4 +1,6 @@
-# Img2Thumb API
+---
+title: Img2Thumb API
+---
 
 ## Purpose
 

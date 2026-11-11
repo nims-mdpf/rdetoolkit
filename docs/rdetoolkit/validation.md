@@ -1,4 +1,6 @@
-# Validation API
+---
+title: Validation API
+---
 
 ## Purpose
 

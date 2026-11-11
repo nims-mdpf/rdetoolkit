@@ -1,4 +1,6 @@
-# MinIO Storage API
+---
+title: MinIO Storage API
+---
 
 ## Purpose
 

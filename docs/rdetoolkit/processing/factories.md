@@ -1,4 +1,6 @@
-# Pipeline Factory
+---
+title: Pipeline Factory
+---
 
 The `rdetoolkit.processing.factories` module provides factory classes and builders for creating predefined processing pipelines. It implements the Factory and Builder design patterns to automate pipeline construction for different processing modes.
 

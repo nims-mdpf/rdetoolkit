@@ -1,4 +1,6 @@
-# Validation Processors
+---
+title: Validation Processors
+---
 
 The `rdetoolkit.processing.processors.validation` module provides validation processors that ensure data integrity and compliance with schemas. These processors validate invoice files and metadata against predefined schemas and validation rules.
 

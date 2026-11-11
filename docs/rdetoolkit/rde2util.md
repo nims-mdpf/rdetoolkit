@@ -1,4 +1,6 @@
-# RDE2Util API
+---
+title: RDE2Util API
+---
 
 ## Purpose
 

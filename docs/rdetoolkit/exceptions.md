@@ -1,4 +1,6 @@
-# Exceptions API
+---
+title: Exceptions API
+---
 
 ## Purpose
 

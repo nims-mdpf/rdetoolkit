@@ -1,4 +1,6 @@
-# Command API
+---
+title: Command API
+---
 
 ## Purpose
 

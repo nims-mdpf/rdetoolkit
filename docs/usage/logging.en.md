@@ -1,4 +1,6 @@
-# Logging with `get_logger`
+---
+title: Logging with get_logger
+---
 
 ## About This Guide
 

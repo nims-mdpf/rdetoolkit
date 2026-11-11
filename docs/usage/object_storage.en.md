@@ -1,4 +1,6 @@
-# Using Object Storage (MinIO) with RDEToolKit
+---
+title: Using Object Storage (MinIO) with RDEToolKit
+---
 
 ## Overview
 
@@ -368,4 +370,4 @@ Using the MinIOStorage class makes integration with MinIO servers very easy. Mai
 
 - Check detailed features in [API Reference](../rdetoolkit/storage/minio.md)
 - Refer to [MinIO Python SDK Official Documentation](https://min.io/docs/minio/linux/developers/python/API.html)
-- Learn how to use object storage in [Structuring Processing](../user-guide/structured-processing.en.md)
+- Learn how to use object storage in [Structuring Processing](../user-guide/structured-processing.en.mdx)

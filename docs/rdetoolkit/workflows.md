@@ -1,4 +1,6 @@
-# Workflows API
+---
+title: Workflows API
+---
 
 ## Purpose
 

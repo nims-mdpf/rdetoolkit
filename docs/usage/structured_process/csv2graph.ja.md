@@ -1,10 +1,12 @@
-# csv2graph ユーザーマニュアル
+---
+title: csv2graph ユーザーマニュアル
+---
 
 ## 概要
 
 `csv2graph`は、CSVファイルやPandas DataFrameから静的なグラフ画像（PNG）やインタラクティブなHTMLグラフ（Plotly）を自動生成するPythonモジュールです。バッテリーサイクルデータ、X線回折（XRD）、X線光電子分光（XPS）などの実験データの可視化に対応しています。
 
-詳細な実行例は[csv2graphサンプル集](./csv2graph_samples.ja.md)を参照してください。
+詳細な実行例は[csv2graphサンプル集](./csv2graph_samples.ja.mdx)を参照してください。
 
 ## 主な機能
 

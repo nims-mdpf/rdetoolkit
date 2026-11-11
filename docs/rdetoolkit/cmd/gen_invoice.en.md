@@ -1,4 +1,6 @@
-# Invoice Generator API
+---
+title: Invoice Generator API
+---
 
 ## Purpose
 

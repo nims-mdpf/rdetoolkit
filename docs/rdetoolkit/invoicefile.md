@@ -1,4 +1,6 @@
-# InvoiceFile API
+---
+title: InvoiceFile API
+---
 
 ## Purpose
 

@@ -1,4 +1,6 @@
-# Invoice Processors
+---
+title: Invoice Processors
+---
 
 The invoice processors handle invoice initialization for different processing modes including standard, Excel-based, and SmartTable-based invoice creation.
 

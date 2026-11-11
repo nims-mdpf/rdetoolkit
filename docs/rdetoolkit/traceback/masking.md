@@ -1,4 +1,6 @@
-# Masking API
+---
+title: Masking API
+---
 
 ## Purpose
 

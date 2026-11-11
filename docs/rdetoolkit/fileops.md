@@ -1,4 +1,6 @@
-# FileOps API
+---
+title: FileOps API
+---
 
 ## Purpose
 

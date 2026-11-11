@@ -1,4 +1,6 @@
-# RDEFormatモードとは
+---
+title: RDEFormatモードとは
+---
 
 ## 目的
 

@@ -1,4 +1,6 @@
-# Metadata Models API
+---
+title: Metadata Models API
+---
 
 ## Purpose
 

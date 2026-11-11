@@ -1,4 +1,6 @@
-# LLM/AI-Friendly Traceback System
+---
+title: LLM/AI-Friendly Traceback System
+---
 
 RDEToolkit includes a structured stacktrace formatting system designed for efficient analysis by LLMs and AI agents. This feature enables automated error analysis, fix suggestions, bug report generation, and other automation scenarios.
 
@@ -245,6 +247,6 @@ echo $TRACE_FORMAT
 
 ## Related Documentation
 
-- [Configuration Details](../config/config.en.md)
+- [Configuration Details](../config/config.en.mdx)
 - [Error Handling](./errorhandling.en.md)
 - [API Reference](../../rdetoolkit/traceback/index.md)

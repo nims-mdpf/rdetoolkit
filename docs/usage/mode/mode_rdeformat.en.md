@@ -1,4 +1,6 @@
-# What is RDEFormat Mode?
+---
+title: What is RDEFormat Mode?
+---
 
 ## Purpose
 

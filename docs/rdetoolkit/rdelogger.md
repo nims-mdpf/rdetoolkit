@@ -1,4 +1,6 @@
-# RdeLogger API
+---
+title: RdeLogger API
+---
 
 ## Purpose
 

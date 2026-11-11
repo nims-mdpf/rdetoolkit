@@ -1,4 +1,6 @@
-# Validate Command
+---
+title: Validate Command
+---
 
 ## Purpose
 

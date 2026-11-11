@@ -1,4 +1,6 @@
-# Configuration Models API
+---
+title: Configuration Models API
+---
 
 ## Purpose
 

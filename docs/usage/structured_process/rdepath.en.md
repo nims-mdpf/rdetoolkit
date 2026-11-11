@@ -1,4 +1,6 @@
-# Directory Path Retrieval Methods
+---
+title: Directory Path Retrieval Methods
+---
 
 ## Purpose
 
@@ -123,6 +125,6 @@ def verify_outputs(paths: RdeDatasetPaths) -> None:
 
 ## Related Information
 
-- [Structuring Processing Concepts](structured.en.md)
-- [Directory Structure Specification](directory.en.md)
+- [Structuring Processing Concepts](structured.en.mdx)
+- [Directory Structure Specification](directory.en.mdx)
 - [Error Handling](errorhandling.en.md)

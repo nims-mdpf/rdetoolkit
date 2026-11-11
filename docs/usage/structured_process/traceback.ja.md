@@ -1,4 +1,6 @@
-# LLM/AI向けトレースバック機能
+---
+title: LLM/AI向けトレースバック機能
+---
 
 RDEToolkitには、LLMやAIエージェントが効率的に解析できる構造化されたスタックトレース形式を生成する機能が搭載されています。この機能により、エラーの自動分析、修正提案、バグレポート生成などの自動化が可能になります。
 
@@ -245,6 +247,6 @@ echo $TRACE_FORMAT
 
 ## 関連ドキュメント
 
-- [設定詳細](../config/config.ja.md)
+- [設定詳細](../config/config.ja.mdx)
 - [エラーハンドリング](./errorhandling.ja.md)
 - [API仕様](../../rdetoolkit/traceback/index.md)

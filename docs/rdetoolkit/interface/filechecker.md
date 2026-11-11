@@ -1,4 +1,6 @@
-# FileChecker Interface API
+---
+title: FileChecker Interface API
+---
 
 ## Purpose
 

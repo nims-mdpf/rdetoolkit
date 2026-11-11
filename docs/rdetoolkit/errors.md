@@ -1,4 +1,6 @@
-# Errors API
+---
+title: Errors API
+---
 
 ## Purpose
 

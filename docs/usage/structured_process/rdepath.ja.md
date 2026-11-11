@@ -1,4 +1,6 @@
-# ディレクトリパスを取得する方法
+---
+title: ディレクトリパスを取得する方法
+---
 
 ## 目的
 
@@ -123,6 +125,6 @@ def verify_outputs(paths: RdeDatasetPaths) -> None:
 
 ## 関連情報
 
-- [構造化処理の概念](structured.ja.md)
-- [ディレクトリ構造仕様](directory.ja.md)
+- [構造化処理の概念](structured.ja.mdx)
+- [ディレクトリ構造仕様](directory.ja.mdx)
 - [エラーハンドリング](errorhandling.ja.md)

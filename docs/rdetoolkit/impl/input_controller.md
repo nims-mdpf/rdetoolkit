@@ -1,4 +1,6 @@
-# Input Controller API
+---
+title: Input Controller API
+---
 
 ## Purpose
 

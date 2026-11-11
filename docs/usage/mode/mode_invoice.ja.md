@@ -1,4 +1,6 @@
-# Invoiceモードとは
+---
+title: Invoiceモードとは
+---
 
 ## 目的
 

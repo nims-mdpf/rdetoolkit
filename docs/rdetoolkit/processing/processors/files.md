@@ -1,4 +1,6 @@
-# File Processors
+---
+title: File Processors
+---
 
 The file processors handle file operations including copying raw files to designated directories with support for different processing modes.
 

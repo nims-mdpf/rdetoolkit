@@ -1,5 +1,6 @@
-
-# What Is the Magic Variable Feature?
+---
+title: What Is the Magic Variable Feature?
+---
 
 ## Purpose
 
@@ -112,6 +113,6 @@ Key benefits of the Magic Variable feature:
 
 To make the most of the Magic Variable feature, refer to the following documents:
 
-- Learn detailed configuration in the [Configuration File](config.en.md) documentation.
-- Understand the processing flow in the [Structuring Processing Concept](../structured_process/structured.en.md) guide.
-- Review metadata design in the [Metadata Definition File](../metadata_definition_file.en.md) documentation.
+- Learn detailed configuration in the [Configuration File](config.en.mdx) documentation.
+- Understand the processing flow in the [Structuring Processing Concept](../structured_process/structured.en.mdx) guide.
+- Review metadata design in the [Metadata Definition File](../metadata_definition_file.en.mdx) documentation.

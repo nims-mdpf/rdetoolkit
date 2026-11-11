@@ -1,4 +1,6 @@
-# ModeProc API
+---
+title: ModeProc API
+---
 
 ## Purpose
 

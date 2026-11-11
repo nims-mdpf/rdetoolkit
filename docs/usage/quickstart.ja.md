@@ -1,4 +1,6 @@
-# RDEToolKitを体験する
+---
+title: RDEToolKitを体験する
+---
 
 ## 目的
 
@@ -175,6 +177,6 @@ sample_project/container
 
 基本的な構造化処理を体験したので、次は以下のトピックを学習してください：
 
-- [実際のデータを用いた構造化処理の実装方法](../usage/structured_process/development_guide.ja.md)を理解する
-- [設定オプション](../user-guide/config.ja.md)を探索する
-- [CLIリファレンス](cli.ja.md)で高度なコマンドを確認する
+- [実際のデータを用いた構造化処理の実装方法](structured_process/development_guide.ja.mdx)を理解する
+- [設定オプション](../user-guide/config.ja.mdx)を探索する
+- [CLIリファレンス](cli.ja.mdx)で高度なコマンドを確認する
