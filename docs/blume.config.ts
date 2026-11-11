@@ -1,6 +1,10 @@
 import { defineConfig } from "blume";
 
 export default defineConfig({
+  versions: {
+    current: { label: "v2", badge: "Latest" },
+    archived: [{ id: "v1", label: "v1" }],
+  },
   title: "RDEToolKit Documentation",
   logo: "/logo.png",
   content: {
