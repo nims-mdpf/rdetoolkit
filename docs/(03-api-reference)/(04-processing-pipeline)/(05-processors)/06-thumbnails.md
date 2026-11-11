@@ -564,7 +564,7 @@ project/
 
 ## See Also
 
-- [Processing Context](/rdetoolkit/processing/context) - For understanding processing context structure
-- [Pipeline Documentation](/rdetoolkit/processing/pipeline) - For processor pipeline integration
-- [Image Processing](/rdetoolkit/img2thumb) - For core image processing utilities
-- [Configuration Guide](/rdetoolkit/config) - For system configuration options
+- [Processing Context](<../02-context.md>) - For understanding processing context structure
+- [Pipeline Documentation](<../04-pipeline.md>) - For processor pipeline integration
+- [Image Processing](<../../(03-core-modules)/09-img2thumb.md>) - For core image processing utilities
+- [Configuration Guide](<../../(03-core-modules)/01-config.md>) - For system configuration options

@@ -20,31 +20,31 @@ The processors module contains specialized processing components:
 
 ### File Processing
 
-- **[FileCopier](/rdetoolkit/processing/processors/files#filecopier)**: Standard file copying for raw files
-- **[RDEFormatFileCopier](/rdetoolkit/processing/processors/files#rdeformatfilecopier)**: Specialized copying for RDEFormat mode
-- **[SmartTableFileCopier](/rdetoolkit/processing/processors/files#smarttablefilecopier)**: Specialized copying for SmartTable mode
+- **[FileCopier](<04-files.md#filecopier>)**: Standard file copying for raw files
+- **[RDEFormatFileCopier](<04-files.md#rdeformatfilecopier>)**: Specialized copying for RDEFormat mode
+- **[SmartTableFileCopier](<04-files.md#smarttablefilecopier>)**: Specialized copying for SmartTable mode
 
 ### Invoice Processing
 
-- **[StandardInvoiceInitializer](/rdetoolkit/processing/processors/invoice#standardinvoiceinitializer)**: Standard invoice initialization
-- **[ExcelInvoiceInitializer](/rdetoolkit/processing/processors/invoice#excelinvoiceinitializer)**: Excel-based invoice initialization
-- **[SmartTableInvoiceInitializer](/rdetoolkit/processing/processors/invoice#smarttableinvoiceinitializer)**: SmartTable-based invoice initialization
-- **[InvoiceInitializerFactory](/rdetoolkit/processing/processors/invoice#invoiceinitializerfactory)**: Factory for creating appropriate initializers
+- **[StandardInvoiceInitializer](<05-invoice.md#standardinvoiceinitializer>)**: Standard invoice initialization
+- **[ExcelInvoiceInitializer](<05-invoice.md#excelinvoiceinitializer>)**: Excel-based invoice initialization
+- **[SmartTableInvoiceInitializer](<05-invoice.md#smarttableinvoiceinitializer>)**: SmartTable-based invoice initialization
+- **[InvoiceInitializerFactory](<05-invoice.md#invoiceinitializerfactory>)**: Factory for creating appropriate initializers
 
 ### Data Processing
 
-- **[DatasetRunner](/rdetoolkit/processing/processors/datasets#datasetrunner)**: Executes custom dataset processing functions
-- **[VariableApplier](/rdetoolkit/processing/processors/variables#variableapplier)**: Applies magic variable replacement
+- **[DatasetRunner](<02-datasets.md#datasetrunner>)**: Executes custom dataset processing functions
+- **[VariableApplier](<08-variables.md#variableapplier>)**: Applies magic variable replacement
 
 ### Content Processing
 
-- **[DescriptionUpdater](/rdetoolkit/processing/processors/descriptions#descriptionupdater)**: Updates descriptions with feature information
-- **[ThumbnailGenerator](/rdetoolkit/processing/processors/thumbnails#thumbnailgenerator)**: Generates thumbnail images
+- **[DescriptionUpdater](<03-descriptions.md#descriptionupdater>)**: Updates descriptions with feature information
+- **[ThumbnailGenerator](<06-thumbnails.md#thumbnailgenerator>)**: Generates thumbnail images
 
 ### Validation
 
-- **[InvoiceValidator](/rdetoolkit/processing/processors/validation#invoicevalidator)**: Validates invoice files against schema
-- **[MetadataValidator](/rdetoolkit/processing/processors/validation#metadatavalidator)**: Validates metadata files against schema
+- **[InvoiceValidator](<07-validation.md#invoicevalidator>)**: Validates invoice files against schema
+- **[MetadataValidator](<07-validation.md#metadatavalidator>)**: Validates metadata files against schema
 
 ## Common Patterns
 
@@ -314,8 +314,8 @@ def test_processor_integration():
 
 ## See Also
 
-- [File Processors](/rdetoolkit/processing/processors/files) - File copying and management
-- [Invoice Processors](/rdetoolkit/processing/processors/invoice) - Invoice initialization and handling
-- [Dataset Processors](/rdetoolkit/processing/processors/datasets) - Custom dataset processing
-- [Validation Processors](/rdetoolkit/processing/processors/validation) - Data validation
-- [Other Processors](/rdetoolkit/processing/processors/variables) - Variable application and content updates
+- [File Processors](<04-files.md>) - File copying and management
+- [Invoice Processors](<05-invoice.md>) - Invoice initialization and handling
+- [Dataset Processors](<02-datasets.md>) - Custom dataset processing
+- [Validation Processors](<07-validation.md>) - Data validation
+- [Other Processors](<08-variables.md>) - Variable application and content updates

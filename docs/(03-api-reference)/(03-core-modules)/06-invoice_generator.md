@@ -165,6 +165,6 @@ if __name__ == "__main__":
 
 ## See Also
 
-- [GenerateInvoiceCommand](/rdetoolkit/cmd/gen_invoice) - CLIコマンドクラス
-- [InvoiceValidator](/rdetoolkit/validation) - バリデーション
-- [Invoice Models](/rdetoolkit/models/invoice) - Invoiceデータモデル
+- [GenerateInvoiceCommand](<../(09-commands)/05-gen_invoice.md>) - CLIコマンドクラス
+- [InvoiceValidator](<11-validation.md>) - バリデーション
+- [Invoice Models](<../(06-data-models)/02-invoice.md>) - Invoiceデータモデル

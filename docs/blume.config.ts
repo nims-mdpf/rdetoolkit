@@ -31,4 +31,10 @@ export default defineConfig({
   navigation: {
     sidebar: { display: "group" },
   },
+  redirects: [
+    { from: "/README_ja", to: "/" },
+    { from: "/usage/config/config", to: "/user-guide/config" },
+    { from: "/usage/structured_process/structured", to: "/user-guide/structured-processing" },
+    { from: "/usage/structured_process/development_guide", to: "/user-guide/structured-processing" },
+  ],
 });

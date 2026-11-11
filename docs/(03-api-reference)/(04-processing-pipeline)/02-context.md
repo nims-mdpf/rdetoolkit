@@ -395,6 +395,6 @@ if not context.metadata_def_path.exists():
 
 ## See Also
 
-- [Pipeline Architecture](/rdetoolkit/processing/pipeline) - Core pipeline and processor classes
-- [Processors](/rdetoolkit/processing/processors) - Individual processor implementations
-- [Models](/rdetoolkit/models/rde2types) - Data type definitions
+- [Pipeline Architecture](<04-pipeline.md>) - Core pipeline and processor classes
+- [Processors](<./(05-processors)/01-processors.md>) - Individual processor implementations
+- [Models](<../(06-data-models)/05-rde2types.md>) - Data type definitions

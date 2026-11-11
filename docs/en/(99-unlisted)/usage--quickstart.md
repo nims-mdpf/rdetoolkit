@@ -182,6 +182,6 @@ Your first RDE structured processing project is complete. In this tutorial you l
 
 Now that you have experienced the basic flow, continue with the following topics:
 
-- Understand how to implement structured processing with real data in [Development Guide](/usage/structured_process/development_guide)
+- Understand how to implement structured processing with real data in [Development Guide](/user-guide/structured-processing)
 - Explore the available [Configuration Options](/user-guide/config)
 - Review advanced commands in the [CLI Reference](/usage/cli)

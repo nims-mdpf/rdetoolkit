@@ -58,6 +58,9 @@ jobs:
         working-directory: docs
         run: npx blume validate --strict
 
+      - name: Check every internal link in the built site resolves
+        run: python3 tools/docs/check_dist_links.py docs/dist
+
       - name: Deploy to the gh-pages branch
         if: github.event_name != 'pull_request'
         working-directory: docs/dist

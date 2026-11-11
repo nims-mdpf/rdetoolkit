@@ -454,7 +454,7 @@ scanner_ext = get_scanner('external', source_dir)
 
 ## See Also
 
-- [Artifact Report Module](/rdetoolkit/artifact/report) - For custom report generation
-- [Models Module](/rdetoolkit/models/report) - For report data structures
-- [Compressed Controller](/rdetoolkit/impl/compressed_controller) - For archive creation
-- [Configuration Guide](/rdetoolkit/config) - For project configuration options
+- [Artifact Report Module](<../(11-artifacts)/01-report.md>) - For custom report generation
+- [Models Module](<../(06-data-models)/07-report.md>) - For report data structures
+- [Compressed Controller](<../(07-implementation)/01-compressed_controller.md>) - For archive creation
+- [Configuration Guide](<../(03-core-modules)/01-config.md>) - For project configuration options

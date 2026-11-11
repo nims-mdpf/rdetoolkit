@@ -1,0 +1,6 @@
+/* Blume renders content images as blocks; keep README-style status badges on one line. */
+main p:has(img[src*="img.shields.io"]) img {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  vertical-align: middle;
+}

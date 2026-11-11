@@ -619,7 +619,7 @@ custom_init.process(context)
 
 ## See Also
 
-- [Processing Context](/rdetoolkit/processing/context) - Context management and mode configuration
-- [Pipeline Architecture](/rdetoolkit/processing/pipeline) - Core pipeline classes
-- [File Processors](/rdetoolkit/processing/processors/files) - File copying and management
-- [Validation Processors](/rdetoolkit/processing/processors/validation) - Invoice and metadata validation
+- [Processing Context](<../02-context.md>) - Context management and mode configuration
+- [Pipeline Architecture](<../04-pipeline.md>) - Core pipeline classes
+- [File Processors](<04-files.md>) - File copying and management
+- [Validation Processors](<07-validation.md>) - Invoice and metadata validation

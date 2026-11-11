@@ -28,8 +28,8 @@ This module provides LLM/AI-friendly stacktrace formatting functionality for RDE
 
 ## Modules
 
-- [formatter](/rdetoolkit/traceback/formatter): Core compact trace formatting functionality
-- [masking](/rdetoolkit/traceback/masking): Sensitive information masking and security features
+- [formatter](<02-formatter.md>): Core compact trace formatting functionality
+- [masking](<03-masking.md>): Sensitive information masking and security features
 
 ---
 

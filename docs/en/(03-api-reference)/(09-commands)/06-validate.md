@@ -531,7 +531,7 @@ ls -la data/tasksupport/
 
 ## See Also
 
-- [Validation Module API](/rdetoolkit/validation)
-- [Invoice Schema Documentation](/rdetoolkit/models/invoice_schema)
-- [Metadata Definition Documentation](/rdetoolkit/models/metadata)
-- [Command API](/rdetoolkit/cmd/command)
+- [Validation Module API](<../../../(03-api-reference)/(03-core-modules)/11-validation.md>)
+- [Invoice Schema Documentation](<../(06-data-models)/03-invoice_schema.md>)
+- [Metadata Definition Documentation](<../(06-data-models)/04-metadata.md>)
+- [Command API](<01-command.md>)

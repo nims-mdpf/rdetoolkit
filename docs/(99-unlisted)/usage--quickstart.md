@@ -180,6 +180,6 @@ sample_project/container
 
 基本的な構造化処理を体験したので、次は以下のトピックを学習してください：
 
-- [実際のデータを用いた構造化処理の実装方法](/usage/structured_process/development_guide)を理解する
+- [実際のデータを用いた構造化処理の実装方法](/user-guide/structured-processing)を理解する
 - [設定オプション](/user-guide/config)を探索する
 - [CLIリファレンス](/usage/cli)で高度なコマンドを確認する
