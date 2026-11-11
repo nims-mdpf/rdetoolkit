@@ -1,6 +1,8 @@
 ---
 title: Invoice Generator Module
 slug: rdetoolkit/invoice_generator
+sidebar:
+  label: Invoice生成
 ---
 
 ## Purpose

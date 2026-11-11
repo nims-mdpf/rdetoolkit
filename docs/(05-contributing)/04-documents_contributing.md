@@ -1,6 +1,8 @@
 ---
 title: Contributing to RDEToolKit
 slug: contribute/documents_contributing
+sidebar:
+  label: ドキュメントワークフロー
 ---
 
 ## ドキュメントのコントリビュート

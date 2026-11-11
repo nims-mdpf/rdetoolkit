@@ -307,6 +307,17 @@ def yaml_str(value: str) -> str:
     return yaml.safe_dump(value, allow_unicode=True, default_style=None, width=1000).strip().removesuffix("...").strip()
 
 
+JAPANESE = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+JAPANESE_SHARE = 0.2
+
+
+def is_japanese(text: str) -> bool:
+    """Return whether prose is mostly Japanese, ignoring fenced code."""
+    prose = re.sub(r"```.*?```", "", text, flags=re.S)
+    letters = sum(ch.isalpha() for ch in prose)
+    return letters > 0 and len(JAPANESE.findall(prose)) / letters > JAPANESE_SHARE
+
+
 def with_frontmatter(text: str, page: Page) -> str:
     """Add ``slug`` and ``sidebar`` keys, and a title for pages that had none."""
     match = re.match(r"---\n(.*?)\n---\n", text, re.S)
@@ -317,9 +328,9 @@ def with_frontmatter(text: str, page: Page) -> str:
     if title is None:
         title = label or page.route.rsplit("/", 1)[-1]
         lines.insert(0, f"title: {yaml_str(title)}")
-    if page.locale == "shared" and len(set(page.labels.values())) > 1:
+    if page.locale == "shared" and len(set(page.labels.values())) > 1 and not is_japanese(body):
         # One file serves both locales and a sidebar label cannot vary by locale,
-        # so let the title label it rather than show one locale's nav text in both.
+        # so an English page (the API reference) is labeled by its English title.
         label = None
     if page.route:
         lines.append(f"slug: {yaml_str(page.route)}")

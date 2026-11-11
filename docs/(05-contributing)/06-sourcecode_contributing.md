@@ -1,6 +1,8 @@
 ---
 title: Contributing to RDEToolKit
 slug: contribute/sourcecode_contributing
+sidebar:
+  label: ソースコードワークフロー
 ---
 
 ## 機能バグレポートと機能拡張のリクエスト
