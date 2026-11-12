@@ -11,6 +11,15 @@ slug: tutorials/testing
 前のチュートリアルと同じく、2.0.0rc1 の次のリリースに入る機能を使います。このページに関係するものでは、2.0.0rc1 の `run_flow` には `data_root=` 引数がなく、`RunReport` には `exit_code` がありません。`make_input_paths(files=...)` が `rawfiles` を埋める動作と、範囲外の名前をエラーコード 1003 で拒否する動作も、2.0.0rc1 の後に入った変更です。
 :::
 
+テストは対象の広さで次の 4 段階に分けられます。ほとんどのテストは段階 1 と 2 で書けます。段階 3 は、モードの判定、invoice の検証、`job.failed` まで含めて確かめたいときに使います。
+
+| 段階 | 対象 | 方法 | このページ |
+|---|---|---|---|
+| 1 | ノード | 関数として直接呼ぶ | 手順 2 |
+| 2 | flow | 予約型の値を自分で用意して直接呼ぶ | 手順 3 |
+| 3 | Runner との結合 | `run_flow()` で Runner を通して実行する | 手順 4 |
+| 4 | 出力ツリー | `assert_output_tree()` で出力のディレクトリ構成を比べる | 「pytest フィクスチャの一覧」 |
+
 ## 1. 準備する
 
 pytest は rdetoolkit の依存パッケージに含まれないので、別にインストールします。テストは `container/tests/` に置きます。以降のコマンドはすべて `container/` で実行します。
@@ -164,6 +173,17 @@ tests/test_pipeline.py::test_fixture_dir_tree_has_no_metadata_def
 ```
 
 5 件すべて成功します。警告は、Runner を通す 2 つのテストで出る jsonschema の `DeprecationWarning` です。jsonschema 4.26.0 の環境で確認しました。rdetoolkit に同梱されているスキーマの `$schema` の書き方に対する警告で、テストの結果には影響しません。
+
+CI では pytest に加えて `nodes lint` も実行してください。ノードと flow を実行せずに検査し、型注釈のない引数や不安定なノード id などの違反があれば終了コード 3 を返します。
+
+{/* test: nodes-lint */}
+```bash
+python -m rdetoolkit nodes lint --module main
+```
+
+```text
+0 violations
+```
 
 ## pytest フィクスチャの一覧
 

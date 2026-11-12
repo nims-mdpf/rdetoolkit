@@ -56,6 +56,25 @@ def normalize(df: pd.DataFrame) -> pd.DataFrame:
 
 `@node` は `tags`、`version`(既定 `"0.0.0"`)、`idempotent`(既定 `False`)も受け取ります。これらは `NodeSpec` に入るメタデータで、実行の仕方は変わりません。
 
+登録された `NodeSpec` は `nodes describe` で確認できます。最初の例の `scale` を `mynodes.py` に保存した場合は次のようになります。
+
+```bash
+python -m rdetoolkit nodes describe mynodes.scale --module mynodes
+```
+
+```text
+id: mynodes.scale
+name: scale
+input_schema: {'values': {'type_name': 'list[float]', 'has_default': False, 'default_repr': None}, 'factor': {'type_name': 'float', 'has_default': True, 'default_repr': '2.0'}}
+output_schema: ('list[float]',)
+tags: ()
+version: 0.0.0
+idempotent: False
+source_location: mynodes:scale
+```
+
+`--json` を付けると同じ内容を JSON で出力します。
+
 ### ノードの中からノードを呼ぶ
 
 ノードの中で別のノードを呼ぶと、両方が記録されます。記録の通し番号 `seq` は呼び出しが終わった順に振られるので、内側のノードが先に番号を受け取ります。

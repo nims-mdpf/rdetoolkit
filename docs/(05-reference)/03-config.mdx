@@ -104,6 +104,10 @@ v2 形式の `extended_mode` は値を検証しません。`multidatatile` の�
 | `repr_head` | `on` \| `off` | `"on"` | 入出力の型の要約に、値の `repr()` の先頭を含めるか |
 | `repr_head_len` | int | `80` | `repr()` の先頭として残す文字数 |
 
+:::warning[`on` / `off` は引用符で囲む]
+YAML では引用符のない `on` / `off` は真偽値として読まれます。`repr_head: off` や `type_check: off` と書くと値が `false` になり、設定の読み込みが E1002 `ConfigLoadFailed` で失敗します。`repr_head: "off"` のように引用符で囲んでください。
+:::
+
 ### smarttable
 
 | キー | 型 | 既定値 | 説明 |

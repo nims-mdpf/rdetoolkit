@@ -35,7 +35,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `tasksupport` | `Path` | `metadata-def.json` などの補助ファイルのディレクトリ(`data/tasksupport`) |
 | `rawfiles` | `tuple[Path, ...]` | 現在のデータタイルで処理する入力ファイル |
 | `smarttable_rawfile` | `Path \| None` | SmartTable モードで、現在の行から作られた CSV。それ以外のモードでは `None` |
-| `invoice_org` | `Path \| None` | 実行全体で使う元の送り状。モードによって `data/temp/invoice_org.json` または `data/invoice/invoice.json` |
+| `invoice_org` | `Path \| None` | 実行全体で使う元の送り状。モードによって `data/temp/invoice_org.json` または `data/invoice/invoice.json`。読み取り専用の入力で、処理中に書き込むことはサポートしません |
 | `raw` | `Path \| None` | モードによって設定される補助的なフィールド。入力ファイルには `rawfiles` を使ってください |
 
 処理する入力ファイルは、`inputdata` を検索するのではなく `rawfiles` から取り出してください。`rawfiles` には、データ登録モードに従ってタイルごとに振り分けられたファイルだけが入っています。たとえばマルチデータタイルモードでは、1 つのタイルの `rawfiles` には 1 つのファイルだけが入ります。

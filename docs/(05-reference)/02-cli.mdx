@@ -54,6 +54,8 @@ PyPI の 2.0.0rc1 では、インストールされた `rdetoolkit` コマンド
 | 2 | 一部失敗(`status` が `partial`。一部のタイルだけが失敗) |
 | 3 | 使い方の誤り(rdetoolkit が検出したもの) |
 
+`run` の終了コードは、`data/job.failed` に書かれるエラーコードとは別のものです。たとえば flow の中で `ValueError` が送出されると、終了コードは 1 で、`job.failed` には `ErrorCode=3001` が書かれます。
+
 rdetoolkit が使い方の誤りとして 3 を返すのは、`run` に `TARGET` と `--flow` を両方指定した、またはどちらも指定しなかった場合、`--validate-only` や `--config` を `--flow` なしで指定した場合、`--flow` の形式が `pkg.mod:callable` でない場合、`--flow` の対象を import できない場合、`--config` の YAML を読めない場合です。
 
 :::warning[引数解析のエラーは 2 になる]
@@ -314,6 +316,8 @@ python -m rdetoolkit nodes list [--json] [--plugin] [--module MOD ...]
 | `--plugin` | 無効 | 検出したプラグインが登録したノードだけを表示します |
 | `--module TEXT` | なし | 一覧の前に import するモジュール。複数回指定できます |
 
+組込ノード(`rdetoolkit.nodes`)は、`--module` を付けなくてもいつも一覧に含まれます。
+
 ### nodes describe
 
 ```bash
@@ -373,6 +377,8 @@ python -m rdetoolkit templates list [--json] [--module MOD ...]
 ```bash
 python -m rdetoolkit templates describe <name> [--json] [--module MOD ...]
 ```
+
+骨格の `id`、`name`、`slots`(slot ごとの引数、戻り値の型、docstring)、`hooks`(hook の同じ情報)、`domain_types`(slot の型のうち標準ライブラリと `rdetoolkit.types` 以外のもの)を表示します。
 
 ## formats
 

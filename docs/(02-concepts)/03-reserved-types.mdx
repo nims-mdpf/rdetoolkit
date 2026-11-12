@@ -84,7 +84,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `raw` | `Path \| None` | タイル単位のモードで使う raw 入力のディレクトリ |
 | `rawfiles` | `tuple[Path, ...]` | このタイルの入力ファイル |
 | `smarttable_rawfile` | `Path \| None` | SmartTable モードで、このタイルの行から生成された CSV。それ以外のモードと、元のテーブルを保持するタイルでは `None` |
-| `invoice_org` | `Path \| None` | Runner がこの実行の invoice の元として選んだファイル。全タイルで共通(2.0.0rc1 の次のリリースから) |
+| `invoice_org` | `Path \| None` | Runner がこの実行の invoice の元として選んだファイル。全タイルで共通の読み取り専用の入力で、処理中に書き込むことはサポートしません(2.0.0rc1 の次のリリースから) |
 
 flow に渡されるパスは、v1 と同じく作業ディレクトリからの相対パスです(例: `data/inputdata/sample.csv`)。この挙動と `invoice_org` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。
 
