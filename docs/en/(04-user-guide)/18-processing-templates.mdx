@@ -1,0 +1,246 @@
+---
+title: Using and Creating ProcessingTemplates
+slug: usage/processing-templates
+---
+
+## Overview
+
+This page explains how to write structuring processing on top of a processing skeleton provided by a `ProcessingTemplate`, and how to create and distribute such a skeleton yourself.
+
+With `ProcessingTemplate`, the template author writes the processing flow (the skeleton), and users implement only the predefined holes (slots). The skeleton is written as a `__flow__` method, and the Runner runs it the same way as a regular `@flow`. Slots and hooks are registered as `@node`, so they also appear in the run record (call log).
+
+:::note[rdetoolkit itself ships no templates]
+rdetoolkit itself provides only the `ProcessingTemplate` mechanism and ships no templates for specific instruments or methods. Templates are loaded from modules in your project or from packages that have an `rdetoolkit.plugins` entry point. If no suitable template is available, write your processing with a regular `@flow`.
+:::
+
+## Using a template
+
+### 1. Find a template
+
+`templates list` shows the templates that can be loaded.
+
+```shell
+python -m rdetoolkit templates list
+```
+
+```text
+instrument_template.InstrumentTemplate
+```
+
+This output assumes that the `instrument_template.py` from "Creating a template" below is in the current directory. If no template is found, nothing is shown.
+
+If you omit `--module`, the command looks for skeleton declarations in the `.py` files directly under the current directory and in the `modules/` package, and also loads installed plugins. Specify modules in other locations with `--module` (you can repeat it).
+
+:::note[Differences from 2.0.0rc1]
+Searching the project's modules when `--module` is omitted, and generating `main.py` with `init --processing-template`, arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2). In 2.0.0rc1, you specify skeletons in your project with `--module`, and `init` generates only two files, `processing.py` and `tests/test_processing.py`.
+:::
+
+`templates describe` shows the argument and return types of the slots and hooks.
+
+```shell
+python -m rdetoolkit templates describe InstrumentTemplate
+```
+
+```text
+id: instrument_template.InstrumentTemplate
+name: InstrumentTemplate
+slots: ({'name': 'read', 'parameters': ({'name': 'paths', 'type_name': 'rdetoolkit.types.InputPaths', ...},), 'return_type': 'pandas.DataFrame', 'docstring': 'Turn the input file into a DataFrame.'},)
+hooks: ({'name': 'transform', ...},)
+domain_types: ('pandas.DataFrame',)
+```
+
+Both commands print JSON with `--json`.
+
+### 2. Generate the skeleton
+
+Pass the template's class name or full id to `init --processing-template`.
+
+```shell
+python -m rdetoolkit init --processing-template InstrumentTemplate
+```
+
+```text
+Generated /path/to/project/processing.py
+Generated /path/to/project/tests/test_processing.py
+Generated /path/to/project/main.py
+```
+
+The following three files are created in the current directory.
+
+- `processing.py`: A class that inherits the template. Each slot contains a `TODO` comment and `raise NotImplementedError`. The class name is the template name with its trailing `Template` replaced by `Processing`.
+- `tests/test_processing.py`: A sample pytest test. It takes the fixtures `rde_paths`, `rde_out`, `rde_config`, and `rde_invoice` provided by the rdetoolkit pytest plugin.
+- `main.py`: An entry point that calls `workflows.run(flow=<class>)` and exits the process with `report.exit_code` (not generated in 2.0.0rc1).
+
+If any of the three files already exists, the command stops with exit code 3 without overwriting. To regenerate them, add `--force`.
+
+:::warning[This differs from the regular init]
+With `--processing-template`, the `container/` and `data/` directories are not created. `rdetoolkit init` without `--processing-template` creates the same project template as v1. This is a different option from the v1 `--template` (which specifies a configuration file for the template).
+:::
+
+### 3. Implement the slots
+
+Implement the slots in the generated `processing.py`. The argument names and type annotations must match those declared in the template.
+
+```python title="processing.py"
+"""Generated ProcessingTemplate implementation."""
+
+from __future__ import annotations
+
+from instrument_template import InstrumentTemplate
+from pandas import DataFrame
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.types import InputPaths
+
+
+class InstrumentProcessing(InstrumentTemplate):
+    def read(self, paths: InputPaths) -> DataFrame:
+        return read_csv_with_header(paths.rawfiles[0])
+```
+
+Write a slot as a plain function that passes values through its arguments and return value. Avoid storing values on the instance, as in `self.df`, and reading them from another slot. `nodes lint` reports this with `W1101`.
+
+### 4. Run it
+
+Run it from the CLI by specifying the class. If `main.py` was generated, you can also run `python main.py`.
+
+```shell
+python -m rdetoolkit run --flow processing:InstrumentProcessing
+```
+
+You can pass a class that inherits a template to `run --flow`. The Runner instantiates the class with no arguments and runs `__flow__` as the flow.
+
+In the run record, slots and hooks appear with ids such as `processing.InstrumentProcessing.read`.
+
+```shell
+python -m rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+```
+
+```text
+flowchart TB
+    %% Call Sequence
+    subgraph tile_0["Tile 0: completed"]
+        call_0_0["1. rdetoolkit.nodes.io.read_csv_with_header#1 ..."]
+        call_0_1["2. processing.InstrumentProcessing.read#2 ..."]
+        call_0_2["3. processing.InstrumentProcessing.transform#3 ..."]
+        call_0_3["4. rdetoolkit.nodes.structured.save_csv#4 ..."]
+        call_0_4["5. rdetoolkit.nodes.plot.plot_lines#5 ..."]
+        ...
+    end
+```
+
+## Creating a template
+
+### Writing the skeleton
+
+A class that directly inherits `ProcessingTemplate` is a skeleton.
+
+```python title="instrument_template.py"
+from typing import final
+
+import pandas as pd
+
+from rdetoolkit.nodes import plot_lines, save_csv
+from rdetoolkit.templates import ProcessingTemplate, slot
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+class InstrumentTemplate(ProcessingTemplate):
+    """Skeleton that reads one CSV file and outputs a structured CSV and a graph."""
+
+    @slot
+    def read(self, paths: InputPaths) -> pd.DataFrame:
+        """Turn the input file into a DataFrame."""
+        ...
+
+    def transform(self, df: pd.DataFrame) -> pd.DataFrame:
+        return df
+
+    @final
+    def __flow__(self, paths: InputPaths, out: OutputContext) -> None:
+        df = self.read(paths)
+        df = self.transform(df)
+        save_csv(df, out, "data.csv")
+        plot_lines(df, out, "data.png")
+```
+
+A skeleton has three kinds of methods.
+
+- slot: A method decorated with `@slot`. Users must implement it. Its docstring is shown by `templates describe`.
+- hook: A public method without `@slot` (one whose name does not start with `_`). It has a default implementation, and users override it only when needed.
+- `__flow__`: The processing flow. Reserved types (`InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, `IterationInfo`) are injected by type annotation, the same as in a regular `@flow`. Mark it with `typing.final` to show that users should not override it.
+
+Use domain-specific types (`pd.DataFrame` in the example) for slot inputs and outputs. `templates describe` lists under `domain_types` the slot types that come from neither the standard library nor `rdetoolkit.types`.
+
+User classes are instantiated with `cls()`, so you cannot write an `__init__` that requires arguments. Take parameters from `config.custom` instead.
+
+### Inheritance constraints and errors
+
+User classes are checked when the class is defined (when the module is imported). A violation raises `RdeRegistryError`.
+
+| Code | Name | Condition |
+|--------|------|--------------|
+| E2101 | `TemplateSlotMissing` | A required slot is not implemented |
+| E2102 | `TemplateSlotSignatureMismatch` | A slot's argument names, argument kinds, type annotations, or return type do not match the declaration |
+| E2103 | `TemplateFinalOverride` | The user class defines `__flow__` |
+| E2104 | `TemplateDeepInheritance` | The user class is inherited again (only one level of inheritance from the skeleton is allowed) |
+| E2105 | `TemplateCtorNotDefault` | The class cannot be instantiated without arguments |
+
+You can run the same checks with `nodes lint --module <module>`. If there are violations, it prints them and exits with code 3.
+
+```shell
+python -m rdetoolkit nodes lint --module processing
+```
+
+```text
+TemplateSlotSignatureMismatch (E2102): Template slot signature mismatch: read; expected (self, paths: rdetoolkit.types.InputPaths) -> pandas.DataFrame; actual (self, p: rdetoolkit.types.InputPaths) -> pandas.DataFrame Remediation: ...
+```
+
+To extend a published skeleton, add hooks. If you add a required slot, existing user classes fail to load with E2101, so users must update their implementations too.
+
+### Distributing as a plugin
+
+To distribute a skeleton as a package, declare an entry point in the `rdetoolkit.plugins` group in `pyproject.toml`. Set its value to the module that defines the skeleton.
+
+```toml title="pyproject.toml"
+[project]
+name = "rdetoolkit-demo"
+version = "0.1.0"
+
+[project.entry-points."rdetoolkit.plugins"]
+demo = "rdetoolkit_demo"
+```
+
+Once the package is installed, `templates list` and `init --processing-template` find it without `--module`. A plugin that fails to load is skipped with a warning on standard error.
+
+Besides templates, a plugin can provide nodes and file format declarations. Declare file formats by putting `FORMAT_HANDLERS`, a tuple of `rdetoolkit.plugin.FormatHandler`, in the module, and check them with `formats list`.
+
+```python title="rdetoolkit_demo/__init__.py"
+from rdetoolkit.plugin import FormatHandler
+
+FORMAT_HANDLERS = (
+    FormatHandler(name="Demo CSV", extensions=(".csv",), target="rdetoolkit_demo:DemoTemplate"),
+)
+```
+
+```shell
+python -m rdetoolkit formats list
+```
+
+```text
+Demo CSV (.csv) -> rdetoolkit_demo:DemoTemplate [demo]
+```
+
+`FORMAT_HANDLERS` is only a declaration. The Runner does not call it; only `formats list` uses it for display.
+
+Keep the following in mind when distributing a plugin.
+
+- Plugins cannot hook into the Runner lifecycle. Only the CLI commands `nodes list --plugin`, `templates list`, `templates describe`, `init --processing-template`, and `formats list` load plugins; the Runner does not. Plugin nodes and templates work through the same mechanism as the ones you write in your project and have no special privileges.
+- Prefix node ids with your package name (e.g. `rdetoolkit_demo.count_lines`). Registering the same id as another package causes E2001 (`DuplicateNodeId`) at import time.
+- You can check the nodes registered by plugins with `python -m rdetoolkit nodes list --plugin`. From Python, `rdetoolkit.plugin.discover_plugins()` returns a `DiscoveredPlugin` (`name`, `node_ids`, `template_ids`, `format_handlers`) for each detected plugin.
+- Before distributing, run `python -m rdetoolkit nodes lint --module rdetoolkit_demo` in CI. It catches registration mistakes, such as arguments without type annotations or unstable node ids, before you run anything.
+
+## Next steps
+
+- See [Templates](/concepts/templates) for where templates fit in the design
+- See [About the CLI](/usage/cli) for how to use `templates`, `nodes`, and `run --flow`
+- Learn how to read run records in [Inspecting and Reproducing Run Results](/usage/run-reports)

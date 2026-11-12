@@ -1,0 +1,105 @@
+---
+title: ProcessingTemplate and progressive disclosure
+slug: concepts/templates
+sidebar:
+  label: ProcessingTemplate
+---
+
+v2 divides its usage into 5 levels, so that you can use it without knowing the concepts of a higher level until you need them. ProcessingTemplate is the mechanism behind levels 1 and 4. This page explains what you write at each level and the idea behind ProcessingTemplate.
+
+## The 5 levels
+
+| Level | Who | What you write | Concepts to know |
+|--------|------|----------|----------------|
+| 0 | Existing v1 users | `run(custom_dataset_function=fn)` | Same as v1 |
+| 1 | Researchers whose method has a matching template | A template subclass that implements 2 to 3 slots | Templates, reserved types received as arguments |
+| 2 | Researchers whose method has no matching template | One `@flow` function and type annotations | The 5 reserved types |
+| 3 | People who want to split processing and reuse it | Splitting with `@node` and combining with built-in nodes | Nodes, `nodes list` |
+| 4 | Authors of templates and plugins | Template skeletons, plugins | The ProcessingTemplate foundation, entry_points |
+
+Level 1 assumes that a template package exists for the matching domain. For a method without a template, a level 2 `@flow` is the shortest way to write it. Every level uses the same Runner, the same call log, and the same testing tools.
+
+:::note[Templates available today]
+rdetoolkit itself contains no templates. Running `rdetoolkit templates list` shows nothing. Templates for domains such as XRD are planned as packages separate from the core. For now, you use ProcessingTemplate only when you build a template yourself (level 4).
+:::
+
+## What a template is
+
+A ProcessingTemplate is a pair of "a pre-wired flow and holes (slots) that the user fills in". The template author owns the skeleton of the processing (in what order to read, transform, and save), and the user writes only the slot methods.
+
+The template author writes a skeleton class that inherits directly from `ProcessingTemplate`.
+
+```python title="instrument_template.py"
+from typing import final
+
+from rdetoolkit.templates import ProcessingTemplate, slot
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+class InstrumentTemplate(ProcessingTemplate):
+    @slot
+    def read(self, paths: InputPaths) -> int: ...          # required slot
+
+    def transform(self, n: int) -> int:                     # optional hook (has a default implementation)
+        return n
+
+    @final
+    def __flow__(self, paths: InputPaths, out: OutputContext) -> None:   # skeleton
+        n = self.read(paths)
+        n = self.transform(n)
+        out.write_bytes("struct", "n.txt", str(n).encode())
+```
+
+- A method decorated with `@slot` is a required slot. The user must implement it.
+- A public method without `@slot` is an optional hook. It has a default implementation, and the user overrides it only when needed.
+- `__flow__` is the skeleton. The Runner calls it as the flow.
+
+The user inherits from the skeleton class exactly once and implements the slots.
+
+```python title="modules/my_instrument.py"
+from rdetoolkit.types import InputPaths
+
+from instrument_template import InstrumentTemplate
+
+
+class MyInstrument(InstrumentTemplate):
+    def read(self, paths: InputPaths) -> int:
+        return len(paths.rawfiles)
+```
+
+## Constraints that make inheritance safe
+
+Templates use inheritance, but to avoid the usual problems of inheritance (breaking when the base class changes, state piling up on `self`), they have the following constraints. Constraints 1 to 5 are checked when the class is defined (when the module is imported), and a violation raises an error on the spot. You never find out only at run time through an `AttributeError`.
+
+1. If the user's class defines `__flow__`, the result is E2103 (`TemplateFinalOverride`). The skeleton cannot be overridden.
+2. If the user's class is inherited further, the result is E2104 (`TemplateDeepInheritance`). Inheritance is limited to 2 levels: "`ProcessingTemplate` → skeleton → the user's class".
+3. If a required slot is not implemented, the result is E2101 (`TemplateSlotMissing`).
+4. If a slot's signature differs from its declaration, the result is E2102 (`TemplateSlotSignatureMismatch`). It compares the number, names, and kinds of arguments, their type annotations, and the return type annotation. The error message shows the expected signature and the actual signature.
+5. If the user's class cannot be created without arguments, the result is E2105 (`TemplateCtorNotDefault`). The Runner creates the instance without arguments, as in `MyInstrument()`. Receive parameters from `config.custom`.
+
+There is one more rule: slots do not pass values to each other through `self`. The skeleton passes values explicitly, as in `n = self.read(paths)`, and slots communicate only through arguments and return values. If a slot or hook uses an attribute of `self` that `__init__` does not set, `python -m rdetoolkit nodes lint` reports it as W1101 (`TemplateSelfStateUsage`). This is a warning. `nodes lint` exits with code 3, but a run on the Runner is not stopped.
+
+When you follow this rule, a slot is effectively just a function, and you can test it directly from pytest, as in `MyInstrument().read(paths)`.
+
+## A template is another way to write a flow
+
+A template has no separate execution model. From the Runner's point of view, it is a kind of flow.
+
+- Run it by passing the class as is, with `run(flow=MyInstrument)` or `python -m rdetoolkit run --flow modules.my_instrument:MyInstrument`.
+- The Runner creates an instance of the class and calls `__flow__` as the flow. Reserved types are injected according to the signature of `__flow__`, by the same rules as an ordinary flow.
+- Slots and hooks are registered as nodes when the user's class is defined. The node id is `<module name>.<class name>.<method name>` (for example, `modules.my_instrument.MyInstrument.read`), and it gets the `template` tag. They are recorded in the call log in the same form as ordinary nodes.
+- The RunReport's `flow_id` is `<module name>.<class name>`.
+
+## Finding templates and creating scaffolds
+
+- `rdetoolkit templates list`: lists registered templates
+- `rdetoolkit templates describe <name>`: lists the slots and their types
+- `rdetoolkit init --processing-template <name>`: generates a scaffold with the slots left as TODO, plus a sample test
+
+Using `init` without `--processing-template` works the same as in v1 and generates a v1-style `main.py`. For step-by-step instructions on building and using templates, see [Using ProcessingTemplate](/usage/processing-templates).
+
+## Read next
+
+- [Using ProcessingTemplate](/usage/processing-templates)
+- [`@node` and `@flow`](/concepts/node-and-flow)
+- [Write your first flow](/tutorials/first-flow)

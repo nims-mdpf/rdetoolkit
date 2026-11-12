@@ -1,0 +1,32 @@
+---
+title: rdetoolkit.workflows
+slug: rdetoolkit/workflows
+---
+
+`rdetoolkit.workflows` provides `run()`, the entry point that runs structuring processing. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner. The former returns a `RunReport`. The latter keeps the same JSON string and exit behavior as v1. For the differences between the two entry points, see [The Runner lifecycle](/concepts/runner) and [Migrating from v1 to v2](/migration).
+
+The per-mode functions of v1 (such as `invoice_mode_process`) were removed in v2.
+
+:::note[exit_on_failure is not in 2.0.0rc1]
+`run(flow=..., exit_on_failure=True)` is an argument added in the unreleased part of develop/v2 (#572) and is not in 2.0.0rc1 on PyPI. When it is set, a failed run exits with `SystemExit(1)` and a partially failed run with `SystemExit(2)`.
+:::
+
+:::warning[The configuration file name in the docstring]
+The `run()` docstring names `tasksupport/config.toml` as the configuration file, but the files actually read are `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml`. For the search order, see [Configuration file specification](<../03-config.mdx>).
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.workflows.run.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.workflows.check_files.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.workflows.check_files_result.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.workflows.generate_folder_paths_iterator.md</include>

@@ -1,0 +1,116 @@
+---
+title: rdetoolkit.nodes
+slug: rdetoolkit/nodes
+---
+
+`rdetoolkit.nodes` provides the built-in nodes that you call from a flow. Every node is an ordinary function registered with `@node`, so you can test it by calling it directly outside a flow. For usage, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
+
+| Purpose | Nodes |
+| --- | --- |
+| Reading input | `read_text`, `read_json`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `unzip_inputs` |
+| Saving structured files and the invoice | `save_csv`, `save_json`, `save_text`, `save_invoice` |
+| Custom values in the invoice | `set_custom_fields`, `resolve_custom_key` (`resolve_custom_key` is an ordinary function, not a node) |
+| Metadata | `parse_invoice_meta`, `build_meta`, `save_meta` |
+| Images and raw files | `to_png`, `to_jpeg`, `make_thumbnail`, `save_main_image`, `copy_raw` |
+| Graphs | `plot_lines`, `plot_scatter`, `save_figure` |
+| Migration aid | `as_node` (registers a method of an existing class as a node) |
+
+:::note[Nodes not in 2.0.0rc1]
+`read_json`, `read_excel_fills`, `save_text`, `save_invoice`, `set_custom_fields`, `save_figure`, and the function `resolve_custom_key` were added in the unreleased part of develop/v2 (Unreleased in CHANGELOG_v2.md) and are not in 2.0.0rc1 on PyPI. They are available from the release after 2.0.0rc1.
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_csv_with_header.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel_fills.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.unzip_inputs.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_csv.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.set_custom_fields.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.resolve_custom_key.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.parse_invoice_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.build_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_jpeg.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.make_thumbnail.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_main_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_raw.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_scatter.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.as_node.md</include>

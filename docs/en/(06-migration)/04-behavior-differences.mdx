@@ -1,0 +1,132 @@
+---
+title: Cases Where Results Differ from v1
+slug: migration/differences
+---
+
+This page lists the cases where v2 produces different results from v1. The first half covers what changes when you upgrade to v2 while keeping the v1 entry point `run(custom_dataset_function=...)`. The second half covers what changes when you move to the `@flow` entry point. The baseline for comparison is 1.7.1, the latest release of the v1 series.
+
+## Changes even with the v1 entry point
+
+The v2 Runner validates the inputs and the invoice before calling the callback. So the error codes for invalid inputs, and the outputs left behind on failure, can differ from v1.
+
+| Case | v1 (1.7.1) | v2 |
+|---|---|---|
+| The callback raises `StructuredError(msg, ecode)` | `ecode` and `msg` in `job.failed` | Same |
+| The callback raises a plain exception | `ErrorCode=999`, `Unexpected error in <mode> mode: ...` | `ErrorCode=3001`. The message is the E3001 text from the error catalog and includes the user's exception message |
+| `invoice.schema.json` itself is invalid, and the callback also fails | The callback's error code (validation runs after the callback) | `ErrorCode=4001` (with the schema validation reason). The callback is not called |
+| The invoice violates the schema | A different code per mode. In some modes, the callback has already run and its outputs have been generated | `ErrorCode=4001`. The callback is not called and no tile artifacts are created (`job.failed`, logs, and the run report remain) |
+| Configuration file discovery (`config=None`) | Loaded from `data/tasksupport` | Same. An invalid configuration file gives `ErrorCode=999`, as in v1 |
+| Location of `rdesys_<timestamp>.log` | `data/logs` | Same in the standard layout |
+| SIGTERM during a run | The process just exits, leaving neither `job.failed` nor any record | `ErrorCode=3004` (`RunInterrupted`) in `job.failed`. The `RunReport` is also written, and the artifacts of completed tiles remain. The exit code of the public entry point is 1 |
+| All tiles fail with `multidata_tile.ignore_errors: true` | Only MultiDataTile returns JSON with every tile `failed` and exit code 0. Other modes ignore the flag and stop at the first failure | The v1 entry point matches v1 in every mode. At the flow entry point, all tiles failing gives `failed` and writes `job.failed` |
+
+### Excel invoice with no data rows
+
+An Excel invoice that has only a header and no data rows is detected before any tile runs. The v1 entry point keeps v1's generic error (999). The flow entry point returns the input validation error `EmptyExcelInvoice` (4004) with guidance to add data rows. The handling of existing errors for workbooks with no invoice sheet at all is unchanged.
+
+### Tracebacks when the callback fails
+
+In v1, when the callback fails, `errors.handle_exception` prints a traceback to standard error. The format (`compact` / `python` / `duplex`) is determined by `Config.traceback`, then the `TRACE_*` environment variables if that is absent, then the python format if both are absent.
+
+The v1 entry point in v2 also prints tracebacks with the same formatter, the same settings, and the same precedence, and gives no warning for this setting. There are three differences.
+
+- When the callback raises a plain exception, the outermost exception is a `TileExecutionError` with the E3001 message, not `StructuredError: Unexpected error in <mode> mode: ...`. The user's exception is chained as its cause.
+- Even when `run()` itself is called from inside an `except` block, the exception chain is shown as Python recorded it. In this case, 1.7.1 lost the callback's own implicit chain.
+- For failures outside the callback too (configuration, invoice validation, output validation, and so on), it prints the traceback of the error that `job.failed` reports, in the same format.
+
+The flow entry point (`run(flow=...)`, `rdetoolkit run --flow`) does not print this traceback. Writing `traceback:` in a v2-format `rdeconfig.yaml` placed directly under the project is a configuration error (1002).
+
+### When `rde2util.Meta.assign_vals` receives `None` (#570)
+
+v1 (1.7.1) converts the value `None` as the string `"None"`.
+
+- Items of type `number` / `integer` / `boolean` raise a `StructuredError` (such as `ERROR: failed to cast metaDef value`). If the callback does not catch it, `ErrorCode=1` is written to `job.failed`, and later outputs such as `metadata.json` are not created.
+- Items of type `string` are written with the value `"None"`, and units referenced with `$` are written as `"unit": "None"`.
+
+In v2, that key is not assigned. `metadata.json` is written without that key (or without `unit` for a referenced unit), and the callback's other outputs are created as usual. Values other than `None` that cannot be converted still give `ErrorCode=1`.
+
+This is a bug fix in a Tier 1 API, so it applies to the v1 entry point too. The same bug exists in the 1.7 series, but no 1.7.x release with the fix has been published yet. Rolling back to 1.7.1 brings back the old behavior. If the same fix lands in a future 1.7.x, this difference disappears when comparing with that version.
+
+### Writing to the invoice of the whole run (`invoice_org`) (#603)
+
+v2 does not support a callback or flow writing, during processing, to the invoice of the whole run (`paths.invoice_org`; `data/temp/invoice_org.json` in MultiDataTile, ExcelInvoice, and RDEFormat).
+
+- In v1 (1.7.1), the invoices of later tiles were built from the rewritten file, so values written by an earlier tile carried over to later tiles in tile order.
+- In v2, `paths.invoice_org` is a read-only input. Compute tile-specific values inside that tile's flow and write them to that tile's `invoice.json` with `save_invoice`.
+- With the development version on develop/v2, in MultiDataTile, we confirmed that a value the first tile writes to `invoice_org` appears in the invoices of the second and later tiles, at both the v1 entry point and the flow entry point. However, v2 does not define whether writes to `invoice_org` reach later tiles. Do not rely on this behavior.
+
+## Changes when you move to the flow entry point
+
+From here on, the differences apply when you run with `run(flow=...)` or `rdetoolkit run --flow`. They do not apply to the v1 entry point.
+
+### Return value and exit code
+
+| Item | v1 entry point | Flow entry point |
+|---|---|---|
+| Return value | A JSON string listing each tile's status | `RunReport` (`status` is `success` / `partial` / `failed`) |
+| Process on failure | `SystemExit(1)` | By default it only returns the `RunReport`, and the process ends with 0. With `exit_on_failure=True` (next release), 1 on failure and 2 on partial failure |
+| Exit code of the `rdetoolkit run` CLI | v1 has no `run` command | `0` success / `1` failure / `2` partial failure / `3` usage error |
+
+With `exit_on_failure=True`, the process exits after the RunReport, `job.failed`, and the completed artifacts are finalized. The same value is available as `RunReport.exit_code` (next release). `exit_code` is derived from `status` and is not written to the run report JSON. In a production `main.py`, write the following so that failures are reflected in the process exit code.
+
+{/* test: ga572-main */}
+```python title="main.py(末尾)"
+if __name__ == "__main__":
+    workflows.run(flow=pipeline, exit_on_failure=True)
+```
+
+### Continuing or stopping when a tile fails
+
+`on_iteration_error` is the setting that decides, when a tile fails, whether to continue with the remaining tiles (`continue`) or stop there (`fail_fast`). The v1 entry point keeps the v1 rule (immediate stop). At the flow entry point, **the default value depends on which configuration file it was read from**.
+
+| Where the configuration is read from | Default |
+|---|---|
+| No configuration file, or a dictionary passed to `run(flow=..., config={...})` | `continue` |
+| A v2-format `rdeconfig.yaml` directly under the project | `continue` |
+| `data/tasksupport/rdeconfig.yaml` (v1 format) | `fail_fast`. `continue` only when `multidata_tile.ignore_errors: true` |
+
+Real structuring processes often have `data/tasksupport/rdeconfig.yaml`, so if you move to the flow entry point as is, you get the same immediate stop as v1. This is because the Runner converts v1-format configuration into v2 configuration, and that conversion starts from `fail_fast`.
+
+Each case was checked with a flow in which only the second of three files fails in a MultiDataTile run.
+
+| Configuration | Tiles run | `status` |
+|---|---|---|
+| No configuration file (mode set with a `config=` dictionary) | 3 (success, failure, success) | `partial` |
+| `data/tasksupport/rdeconfig.yaml` | 2 (success, then failure and stop) | `failed` |
+| `multidata_tile.ignore_errors: true` in `data/tasksupport/rdeconfig.yaml` | 3 | `partial` |
+| `rdeconfig.yaml` directly under the project (no `execution` setting) | 3 | `partial` |
+| `execution.on_iteration_error: fail_fast` in `rdeconfig.yaml` directly under the project | 2 | `failed` |
+
+We recommend writing explicitly which behavior you need. The `rdeconfig.yaml` directly under the project uses the v2 format, where you can write `execution.on_iteration_error`. Writing a key that exists only in v1 (such as `multidata_tile.ignore_errors`) is a configuration error (1002) as an unknown key. The only key you can write under `multidata_tile` in the v2 format is `order` (next release).
+
+```yaml title="rdeconfig.yaml (directly under the project)"
+execution:
+  on_iteration_error: fail_fast
+```
+
+### Conversion of custom invoice values (#603)
+
+When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fields` (next release), the results change in the following ways. The v1 functions themselves are unchanged. Usage is in the [v1 → v2 API Mapping](/migration/api-mapping).
+
+| Input | v1 `castval` / `_assign_invoice_val` | v2 `set_custom_fields` |
+|---|---|---|
+| A `string` item with a format such as `uri` / `uuid` / `markdown` | Tries to parse it as a date and fails | Keeps the value as is. Only `date` / `date-time` / `time` are parsed as dates |
+| An unparsable date, or a non-string value for a date format | dateutil's `ValueError` / `TypeError` is raised as is | A `StructuredError` (code 1) with the same type mismatch message as v1. The original exception is chained |
+| `None` | `False` for `boolean`; fails for `integer` / `number` | Stored as `None` for every type. The same goes for NaN, `NaT`, and `pd.NA` (including NumPy's NaN / NaT). NumPy scalars are converted to Python values before type conversion |
+| A key not in the schema | `KeyError` | `StructuredError` (code 1) |
+| An integral float (`3.0`) for `integer` | Fails | Becomes `3` |
+| A `date` / `datetime` object for a date format | Fails with dateutil's `TypeError` | Accepted |
+
+### Other differences
+
+- The flow entry point does not write `data/logs/rdesys_<timestamp>.log`. The run records are kept in `data/logs/run_report_<run_id>.json`, `data/logs/events_<run_id>.jsonl`, and `data/logs/iterations/`. With the development version on develop/v2, we confirmed that a run through the v1 entry point creates `rdesys_*.log` and a run through the flow entry point does not.
+- The paths in the `InputPaths` injected into a flow are relative to the working directory, as in v1. User error messages that include input paths also use the same notation as v1.
+- `@flow(error_code=..., error_message=...)` (next release) wraps exceptions from the flow body in the code and message you specify. A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`. For details, see the [v1 → v2 API Mapping](/migration/api-mapping).
+- MultiDataTile tiles (`data/`, `divided/0001`, …) are assigned in file name order, as in v1's MultiDataTile. If your v1 structuring process built tiles by enumerating `inputdata` itself, as in `for f in inputdata.glob("*")`, the order was the directory enumeration order. If you need the same order, set `multidata_tile.order: filesystem` (the default is `name`; next release, #597). The enumeration order depends on the file system. For how to write the setting, see [MultiDataTile Mode](/usage/mode/mode_multidatatile).
+- What `rdetoolkit graph` outputs is not a DAG before execution but the call order recorded after execution (Call Sequence). Inside a flow, you can use Python syntax such as `if` and `for` as is.
+
+## Next steps
+
+- [Migrating from v1 to v2](/migration): What is kept, what was removed, and how to roll back.
+- [Configuration File Specification](/reference/config): The list of configuration items, including `execution.on_iteration_error`.
+- [Error Catalog](/reference/error-catalog): The meaning of error codes such as 3001, 4001, and 4004, and how to handle them.

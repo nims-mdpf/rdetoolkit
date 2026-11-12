@@ -1,0 +1,725 @@
+---
+title: Command Line Interface
+slug: usage/cli
+sidebar:
+  label: About the CLI
+---
+
+## Overview
+
+This page explains, task by task, what you can do with the `rdetoolkit` command. From the command line you can initialize a project, generate invoice and configuration files, run structuring processing, inspect run results, and create an archive for submission.
+
+To see every option of a command, run `python -m rdetoolkit <command> --help`. The [CLI reference](/reference/cli) also lists the options.
+
+## Prerequisites
+
+- Python 3.10 or later
+- The rdetoolkit package installed
+
+:::tip[Run it as python -m]
+The examples on this page use the `python -m rdetoolkit` form. In 2.0.0rc1, running through the console script, as in `rdetoolkit run --flow main:pipeline`, fails because it cannot import modules in the current directory (`No module named 'main'`, exit code 3). `python -m rdetoolkit run --flow main:pipeline` works. On Windows, use `py` instead of `python`.
+:::
+
+## Command list
+
+| Task | Command |
+|------|----------|
+| Create a project template | `init` |
+| Create an invoice, an Excel invoice, or a configuration file | `gen-invoice`, `make-excelinvoice`, `gen-config` |
+| Validate files | `validate` |
+| Run structuring processing | `run` |
+| Look up nodes, flows, templates, and file formats | `nodes`, `flows`, `templates`, `formats` |
+| Inspect and reproduce run results | `report`, `graph`, `repro` |
+| Migrate v1 code to v2 | `migrate` |
+| Plot a CSV file | `csv2graph` |
+| Create an archive for submission | `artifact` |
+| Show the guide for AI assistants | `agent-guide` |
+| Show the version | `version` |
+
+## Commands that create projects and input files
+
+### init: Create a startup project
+
+Creates a startup project for RDE structuring processing.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit init [PATH options]
+```
+
+```powershell title="Windows"
+py -m rdetoolkit init [PATH options]
+```
+
+</CodeGroup>
+
+The following directories and files are generated.
+
+```shell
+.
+├── container
+│   ├── data
+│   │   ├── inputdata
+│   │   ├── invoice
+│   │   │   └── invoice.json
+│   │   └── tasksupport
+│   │       ├── invoice.schema.json
+│   │       └── metadata-def.json
+│   ├── Dockerfile
+│   ├── main.py
+│   ├── modules
+│   └── requirements.txt
+├── input
+│   ├── inputdata
+│   └── invoice
+│       └── invoice.json
+└── templates
+    └── tasksupport
+        ├── invoice.schema.json
+        └── metadata-def.json
+```
+
+Each file is described below.
+
+- **requirements.txt**: Add the Python packages you want to use in your structuring program. Run `pip install` as needed.
+- **modules**: Put the programs you want to use in structuring processing here.
+- **main.py**: Defines how the structuring program starts.
+- **Dockerfile**: Defines the container that runs the structuring program.
+- **data/inputdata**: Put the data files to be processed here.
+- **data/invoice**: Required for local runs, even as an empty file.
+- **data/tasksupport**: Put the files that support structuring processing here.
+
+:::tip[About overwriting files]
+Files that already exist are not overwritten or regenerated.
+:::
+
+:::warning[The generated main.py uses the v1 style]
+Even in v2, the `main.py` that `init` generates uses the v1 style (it only calls `rdetoolkit.workflows.run()`). To write your processing with `@flow`, edit `main.py` by hand. See the [Quick Start](/quick-start) for the steps.
+:::
+
+With `init --processing-template <name>`, the command generates an implementation skeleton and tests from a registered ProcessingTemplate. In this case it does not create the directory layout above. For details, see [Using and Creating ProcessingTemplates](/usage/processing-templates).
+
+#### Initializing from a template
+
+With `--template <path>`, you can reuse your own starter project. You can pass one of the following:
+
+- A `pyproject.toml` or `rdeconfig.yaml` / `rdeconfig.yml` file itself
+- A directory that contains one of those files (with `--template .`, the `pyproject.toml` in the current directory takes precedence)
+
+Add a `[tool.rdetoolkit.init]` section (pyproject) or an `init` section (rdeconfig) to the configuration file, and list the sources to copy.
+
+```toml
+[tool.rdetoolkit.init]
+entry_point = "templates/main.py"
+modules = "templates/modules"
+tasksupport = "templates/tasksupport"
+inputdata = "templates/inputdata"
+```
+
+What each key means:
+
+- `entry_point`: The file copied as `container/main.py`.
+- `modules`: A file or directory expanded under `container/modules/`.
+- `tasksupport`: A file or directory copied to both `container/data/tasksupport/` and `templates/tasksupport/`.
+- `inputdata`: A directory expanded into `container/data/inputdata/` and `input/inputdata/`.
+
+Relative paths are resolved from the directory that holds the configuration file, so you can share a template repository across environments.
+
+#### Specifying copy sources directly with PATH options
+
+If you do not want to write paths in a configuration file, you can pass the following PATH options without `--template` (you can combine them). The paths you pass are used for initialization and are also appended to an existing `pyproject.toml` / `rdeconfig.yaml(yml)`, overwriting earlier values (if neither exists, a new `pyproject.toml` is created).
+
+| Option        | Role and destination                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `--entry-point`   | Copied as `container/main.py` (files only)                                            |
+| `--modules`       | Copied under `container/modules/` (file or directory)                              |
+| `--tasksupport`   | Copied to both `container/data/tasksupport/` and `templates/tasksupport/` (file or directory) |
+| `--inputdata`     | Copied to `container/data/inputdata/` and `input/inputdata/` (a directory is recommended)              |
+| `--other` (repeatable) | Copies any file or directory under `container/`                                      |
+
+Relative paths are saved relative to the current directory. Paths passed as CLI options take precedence over the configuration file.
+
+##### Example CLI output (with PATH options)
+
+The following example output comes from placing templates under `tpl/` and running with PATH options.
+
+```shell
+python3 -m rdetoolkit init \
+  --entry-point tpl/custom_main.py \
+  --modules tpl/modules \
+  --tasksupport tpl/tasksupport \
+  --inputdata tpl/inputdata \
+  --other tpl/extra.txt --other tpl/extras
+```
+
+Output (paths depend on your environment):
+
+```
+Ready to develop a structured program for RDE.
+Created from template: /private/tmp/rdt-init-check/container/main.py
+Created: /private/tmp/rdt-init-check/container/requirements.txt
+Created: /private/tmp/rdt-init-check/container/Dockerfile
+Populated /private/tmp/rdt-init-check/container/modules from template directory: /private/tmp/rdt-init-check/tpl/modules
+Created: /private/tmp/rdt-init-check/container/data/invoice/invoice.json
+Populated /private/tmp/rdt-init-check/container/data/tasksupport from template directory: /private/tmp/rdt-init-check/tpl/tasksupport
+Populated /private/tmp/rdt-init-check/templates/tasksupport from template directory: /private/tmp/rdt-init-check/tpl/tasksupport
+Populated /private/tmp/rdt-init-check/container/data/inputdata from template directory: /private/tmp/rdt-init-check/tpl/inputdata
+Populated /private/tmp/rdt-init-check/input/inputdata from template directory: /private/tmp/rdt-init-check/tpl/inputdata
+Copied template file /private/tmp/rdt-init-check/tpl/extra.txt into /private/tmp/rdt-init-check/container
+Populated /private/tmp/rdt-init-check/container/extras from template directory: /private/tmp/rdt-init-check/tpl/extras
+Created: /private/tmp/rdt-init-check/input/invoice/invoice.json
+```
+
+After the run, a `[tool.rdetoolkit.init]` section is appended to `pyproject.toml` (or the existing `rdeconfig.yaml`), and the paths you passed are saved as relative paths.
+
+### make-excelinvoice: Generate an Excel invoice
+
+Generates an Excel invoice from `invoice.schema.json`.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+```
+
+```powershell title="Windows"
+py -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+```
+
+</CodeGroup>
+
+#### Options
+
+| Option   | Description                                                                                     | Required |
+| ------------ | ---------------------------------------------------------------------------------------- | ---- |
+| -o(--output) | Output file path. The file name must end with `_excel_invoice.xlsx`.              | ○    |
+| -m           | Mode selection. Selects the registration mode: file mode `file` or folder mode `folder`. | -    |
+
+:::tip[Default output]
+If you omit `-o`, the file is created as `template_excel_invoice.xlsx` in the directory where you run the command.
+:::
+
+### gen-config: Generate an rdeconfig.yaml template
+
+Generates `rdeconfig.yaml` from a bundled template or from your answers to interactive questions.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit gen-config [OUTPUT_DIR] --template <template> [--overwrite] [--lang <ja|en>]
+```
+
+```powershell title="Windows"
+py -m rdetoolkit gen-config [OUTPUT_DIR] --template <template> [--overwrite] [--lang <ja|en>]
+```
+
+</CodeGroup>
+
+The generated `rdeconfig.yaml` uses the v1 format (with `system:` and `traceback:` sections). **Put it in `data/tasksupport/`.** An `rdeconfig.yaml` placed at the project root is read as the v2 format, and because it has a `traceback:` section, the `@flow` entry point fails with configuration error E1002.
+
+```shell
+python -m rdetoolkit gen-config container/data/tasksupport
+```
+
+For configuration file formats and locations, see [Configuration File](/user-guide/config).
+
+The following templates are available.
+
+- `minimal` (default): A minimal setup with only system settings and traceback settings.
+- `full`: A complete template that includes `multidata_tile` settings.
+- `multitile`: A template with `extended_mode: "MultiDataTile"` enabled.
+- `rdeformat`: A template with `extended_mode: "rdeformat"` enabled.
+- `smarttable`: Adds SmartTable settings and sets `save_table_file: false`.
+- `interactive`: Asks about each setting interactively. Use `--lang ja` to switch to Japanese prompts.
+
+#### Options
+
+| Option       | Description                                                                                                  | Required |
+| ---------------- | ----------------------------------------------------------------------------------------------------- | ---- |
+| OUTPUT_DIR       | Directory to write `rdeconfig.yaml` to. If omitted, the file is created in the current directory.                  | -    |
+| --template       | Template name (`minimal`, `full`, `multitile`, `rdeformat`, `smarttable`, `interactive`).           | -    |
+| --overwrite      | Overwrites an existing `rdeconfig.yaml` without asking. Without it, you are asked for confirmation only when the file exists.   | -    |
+| --lang           | Prompt language (`en` or `ja`). Available only with `--template interactive`.               | -    |
+
+:::tip[Interactive mode]
+With `--template interactive`, you are asked interactive questions about system settings, MultiDataTile settings, SmartTable settings, and traceback settings.
+Your answers are written to `rdeconfig.yaml`, so the project starts with a consistent set of initial values you can share.
+:::
+
+### gen-invoice: Generate invoice.json
+
+Generates `invoice.json` from `invoice.schema.json`. It sets default values based on the schema definition and validates the result after generation.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit gen-invoice <invoice.schema.json path> [OPTIONS]
+```
+
+```powershell title="Windows"
+py -m rdetoolkit gen-invoice <invoice.schema.json path> [OPTIONS]
+```
+
+</CodeGroup>
+
+#### Options
+
+| Option | Description | Required |
+| ---------- | ---- | ---- |
+| -o(--output) | Output file path. If omitted, `invoice.json` is created in the current directory | - |
+| --fill-defaults/--no-fill-defaults | Whether to fill in default values (default: enabled) | - |
+| --required-only | Include only required fields | - |
+| --format | Output format (`pretty` or `compact`). Default: `pretty` | - |
+
+#### Examples
+
+```bash title="Basic usage"
+python3 -m rdetoolkit gen-invoice tasksupport/invoice.schema.json
+```
+
+```bash title="Specify the output path"
+python3 -m rdetoolkit gen-invoice tasksupport/invoice.schema.json -o container/data/invoice/invoice.json
+```
+
+```bash title="Required fields only, compact format"
+python3 -m rdetoolkit gen-invoice tasksupport/invoice.schema.json --required-only --format compact
+```
+
+#### Default value priority
+
+1. The schema's `default` field
+2. The first value in the schema's `examples` array
+3. Type-based defaults: string→`""`, number→`0.0`, integer→`0`, boolean→`false`
+
+:::tip[Detailed API documentation]
+For programmatic use, see `rdetoolkit.invoice_generator` in the [API reference](/api).
+:::
+
+## Commands that run structuring processing
+
+### run: Run structuring processing
+
+`run` executes structuring processing with the Runner. There are two ways to specify what to run. Use exactly one of them.
+
+```shell
+# v2: run a @flow function or a class that inherits ProcessingTemplate
+python -m rdetoolkit run --flow processing:pipeline
+
+# v1: run a function that takes (srcpaths, resource_paths)
+python -m rdetoolkit run processing::dataset
+```
+
+| How to specify | Format | Entry point that runs |
+|----------|------|----------------|
+| `--flow` | `module:attribute` (one colon, e.g. `processing:pipeline`, `modules.xrd:XrdProcessing`) | `workflows.run(flow=...)` |
+| Argument `TARGET` | `module-or-file::attribute` (two colons, e.g. `process::main`, `./main.py::dataset`) | `workflows.run(custom_dataset_function=...)` |
+
+The following options are available only with `--flow`.
+
+| Option | Description |
+|------------|------|
+| `--validate-only` | Only loads the configuration, determines the mode, and validates the invoice; the flow is not called. Prints `Validation succeeded` on success |
+| `--config <YAML>` | A YAML file that overrides settings. It is applied key by key on top of the configuration file that was found |
+
+When you run with `--flow`, the RunReport is written to standard output as JSON. The exit codes are the same for both ways of specifying the target.
+
+| Exit code | Meaning |
+|------------|------|
+| 0 | Success |
+| 1 | Failure |
+| 2 | Only some tiles failed |
+| 3 | Usage error (both `TARGET` and `--flow` given, flow not found, and so on) |
+
+However, if `TARGET` is malformed (for example, it has no `::`) or its module or function cannot be found, the command stops during argument checking and exits with code 2.
+
+```shell title="Check only the configuration and input before running"
+python -m rdetoolkit run --flow processing:pipeline --validate-only
+```
+
+For how to read run results, see [Inspecting and Reproducing Run Results](/usage/run-reports). For errors and exit codes, see [Error Handling](/usage/structured_process/errorhandling).
+
+## Commands that look up nodes, flows, and templates
+
+These commands show the nodes, flows, and templates registered in the Python process. Load modules from your project with `--module <module name>` (you can repeat it). `list` and `describe` print JSON with `--json`.
+
+### nodes: List, describe, and lint nodes
+
+```shell
+# list registered node ids (including built-in nodes)
+python -m rdetoolkit nodes list --module processing
+
+# show only nodes from installed plugins
+python -m rdetoolkit nodes list --plugin
+
+# show a node's argument and return types, tags, and where it is defined
+python -m rdetoolkit nodes describe rdetoolkit.nodes.meta.save_meta
+
+# lint node and flow registrations and template inheritance rules
+python -m rdetoolkit nodes lint --module processing
+```
+
+Example output of `nodes describe`:
+
+```text
+id: rdetoolkit.nodes.meta.save_meta
+name: save_meta
+input_schema: {'metadata': {'type_name': 'rdetoolkit.types.Metadata', 'has_default': False, 'default_repr': None}, 'out': {'type_name': 'rdetoolkit.types.OutputContext', 'has_default': False, 'default_repr': None}, 'indent': {'type_name': 'int | None', 'has_default': True, 'default_repr': '4'}}
+output_schema: ('pathlib.Path',)
+tags: ('builtin', 'meta')
+version: 2.0.0
+idempotent: True
+source_location: rdetoolkit.nodes.meta:save_meta
+```
+
+`nodes lint` detects problems such as duplicate node ids (E2001) and template slots that are not implemented or whose signatures do not match (E2101 to E2105). If there are no problems, it prints `0 violations` and exits with code 0. Otherwise it prints the problems and exits with code 3. Adding it to CI catches mistakes that would otherwise fail at import time.
+
+For how to use built-in nodes, see [Built-in Nodes](/usage/builtin-nodes).
+
+### flows: List and describe flows
+
+```shell
+python -m rdetoolkit flows list --module processing
+python -m rdetoolkit flows describe processing.pipeline --module processing
+```
+
+### templates: List and describe ProcessingTemplates
+
+```shell
+python -m rdetoolkit templates list
+python -m rdetoolkit templates describe InstrumentTemplate
+```
+
+rdetoolkit itself ships no templates, so if neither your project nor a plugin provides one, `templates list` shows nothing. For usage, see [Using and Creating ProcessingTemplates](/usage/processing-templates).
+
+### formats: File formats provided by plugins
+
+```shell
+python -m rdetoolkit formats list
+```
+
+Shows the file formats declared by installed plugins in the form `name (extensions) -> target [plugin name]`.
+
+## Commands that inspect and reproduce run results
+
+These commands take `data/logs/run_report_<run_id>.json` as an argument.
+
+```shell
+# show the status, tile count, failed node calls, and errors
+python -m rdetoolkit report show data/logs/run_report_<run_id>.json
+
+# show the order of node calls (json / mermaid / html)
+python -m rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+
+# bundle the input, configuration, and RunReport into a zip
+python -m rdetoolkit repro export data/logs/run_report_<run_id>.json --output repro.zip
+
+# extract the zip into an empty directory
+python -m rdetoolkit repro import repro.zip restored
+```
+
+For example output and caveats, see [Inspecting and Reproducing Run Results](/usage/run-reports).
+
+## Commands that help with migration
+
+### migrate: Check and convert v1 code
+
+```shell
+# list places that use v1 APIs
+python -m rdetoolkit migrate check .
+
+# show the conversion result (preview only by default)
+python -m rdetoolkit migrate apply .
+
+# write the converted files to a separate directory
+python -m rdetoolkit migrate apply . --no-dry-run
+```
+
+Example output of `migrate check`:
+
+```text
+main.py:10: custom_dataset_function keyword
+main.py:5: direct RdeOutputResourcePath reference
+```
+
+`migrate apply` does not modify the original files. With `--no-dry-run`, it writes the converted files to the directory given by `--out` (if omitted, `<directory name>_migrated` next to the original directory). For what the conversion covers and the cases that need manual work, see [Rewriting with migrate check / apply](/migration/migrate-command).
+
+## Other commands
+
+### csv2graph: Plot a CSV file
+
+Creates graph images from a CSV file. For options, see [Plotting CSV Files](/usage/structured_process/csv2graph).
+
+```shell
+python -m rdetoolkit csv2graph data.csv
+```
+
+### agent-guide: Show the AI agent guide
+
+Shows the built-in guide for AI coding assistants (Claude Code, GitHub Copilot, Cursor, and others).
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit agent-guide [--detailed]
+```
+
+```powershell title="Windows"
+py -m rdetoolkit agent-guide [--detailed]
+```
+
+</CodeGroup>
+
+This command writes a Markdown guide on using rdetoolkit to standard output. By default it prints the summary version; with `--detailed` it prints the detailed version. Adding the guide to an AI assistant's context improves the accuracy of the code it generates with rdetoolkit.
+
+#### Using it from Python
+
+```python
+import rdetoolkit
+
+guide = rdetoolkit.get_agent_guide()
+detailed = rdetoolkit.get_agent_guide(detailed=True)
+print(guide)
+```
+
+For details, see [Agent Skills and AI Assistant Integration](/usage/agent_skills).
+
+### validate: Validate RDE files
+
+Validates RDE-related files, using standardized exit codes for CI/CD integration.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit validate <subcommand> [OPTIONS]
+```
+
+```powershell title="Windows"
+py -m rdetoolkit validate <subcommand> [OPTIONS]
+```
+
+</CodeGroup>
+
+#### Available subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `invoice-schema` | Validates the structure of an invoice schema JSON file |
+| `metadata-def` | Validates the structure of a metadata definition JSON file |
+| `invoice` | Validates invoice.json against the schema |
+| `metadata` | Validates metadata.json against metadata-def.json |
+| `all` | Finds and validates every standard RDE file in the project |
+
+#### Exit codes
+
+Every validate subcommand returns standardized exit codes:
+
+| Exit code | Status | Description |
+|-----------|--------|-------------|
+| 0 | Success | All validations passed |
+| 1 | Validation failure | Data or schema errors were found |
+| 2 | Usage error | Invalid arguments or missing files |
+
+#### Examples
+
+```bash title="Validate an invoice schema"
+python3 -m rdetoolkit validate invoice-schema tasksupport/invoice.schema.json
+```
+
+```bash title="Validate every file in the project"
+python3 -m rdetoolkit validate all ./rde-project
+```
+
+```bash title="CI/CD integration example"
+python3 -m rdetoolkit validate all ./rde-project
+if [ $? -ne 0 ]; then
+    echo "Validation failed"
+    exit 1
+fi
+```
+
+:::tip[Detailed documentation]
+For comprehensive validation documentation, including CI/CD integration examples, see [Validation](/usage/validation).
+:::
+
+### artifact: Create an archive for RDE submission
+
+Creates an archive (.zip) for submission to RDE. It compresses the given source directory and excludes files and directories that match the exclude patterns.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit artifact --source-dir <source directory> --output-archive <output archive file> --exclude <exclude pattern>
+```
+
+```powershell title="Windows"
+py -m rdetoolkit artifact --source-dir <source directory> --output-archive <output archive file> --exclude <exclude pattern>
+```
+
+</CodeGroup>
+
+#### Options
+
+| Option           | Description                                                                            | Required |
+| -------------------- | ------------------------------------------------------------------------------- | ---- |
+| -s(--source-dir)     | Source directory to compress and scan                                          | ○    |
+| -o(--output-archive) | Output archive file (e.g. rde_template.zip)                                  | -    |
+| -e(--exclude)        | Directory names to exclude. By default, 'venv' and 'site-packages' are excluded | -    |
+
+#### Execution report
+
+When the archive is created, an execution report like the following is generated:
+
+- Whether a Dockerfile and requirements.txt exist
+- The list of included directories and files
+- Code scan results (detected security risks)
+- External communication check results
+
+Sample execution report:
+
+````markdown
+# Execution Report
+
+**Execution Date:** 2025-04-08 02:58:44
+
+- **Dockerfile:** [Exists]: 🐳　container/Dockerfile
+- **Requirements:** [Exists]: 🐍 container/requirements.txt
+
+## Included Directories
+
+- container/requirements.txt
+- container/Dockerfile
+- container/vuln.py
+- container/external.py
+
+## Code Scan Results
+
+### container/vuln.py
+
+**Description**: Usage of eval() poses the risk of arbitrary code execution.
+
+```python
+def insecure():
+    value = eval("1+2")
+    print(value)
+```
+
+## External Communication Check Results
+
+### **container/external.py**
+
+```python
+1:
+2: import requests
+3: def fetch():
+4:     response = requests.get("https://example.com")
+5:     return response.text
+```
+````
+
+:::tip[Option details]
+- If you omit `--output-archive`, the archive is created with a default file name.
+- You can repeat the `--exclude` option (e.g. `--exclude venv --exclude .git`).
+:::
+
+### version: Show the version
+
+Shows the rdetoolkit version.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit version
+```
+
+```powershell title="Windows"
+py -m rdetoolkit version
+```
+
+</CodeGroup>
+
+## Shell completion
+
+Shell completion is available for commands and options. Press the Tab key to show candidate command and option names.
+
+### Supported shells
+
+- Bash
+- Zsh
+- Fish
+- PowerShell
+
+### Installation
+
+Use the `--install-completion` option to install completion for the shell you are using:
+
+```bash
+python -m rdetoolkit --install-completion
+```
+
+Restart the shell afterward to enable completion.
+
+```bash
+# restart the shell
+exec $SHELL
+```
+
+### Manual installation
+
+To review the completion script before installing it by hand, use the `--show-completion` option:
+
+```bash
+python -m rdetoolkit --show-completion
+```
+
+Add the printed script to your shell's configuration file.
+
+#### Bash
+
+```bash
+python -m rdetoolkit --show-completion >> ~/.bashrc
+source ~/.bashrc
+```
+
+#### Zsh
+
+```bash
+python -m rdetoolkit --show-completion >> ~/.zshrc
+source ~/.zshrc
+```
+
+### Examples
+
+After installing completion, press the Tab key to show candidates.
+
+```bash
+# complete command names
+python -m rdetoolkit <Tab>
+# → shows init, version, gen-config, and others
+
+# complete option names
+python -m rdetoolkit gen-config --<Tab>
+# → shows --template, --overwrite, --lang, and others
+
+# complete option values
+python -m rdetoolkit gen-config --template <Tab>
+# → shows minimal, full, multitile, rdeformat, smarttable, interactive
+```
+
+### Uninstallation
+
+To remove completion, delete the corresponding line from your shell's configuration file.
+
+For Bash, delete a line like the following from `~/.bashrc`; for Zsh, from `~/.zshrc`:
+
+```bash
+eval "$(_RDETOOLKIT_COMPLETE=bash_source python -m rdetoolkit)"
+```
+
+Restart the shell afterward.
+
+## Next steps
+
+- Understand the [concepts of structuring processing](/user-guide/structured-processing)
+- Learn how to create a [configuration file](/user-guide/config)
+- Explore the features in detail in the [API reference](/api)

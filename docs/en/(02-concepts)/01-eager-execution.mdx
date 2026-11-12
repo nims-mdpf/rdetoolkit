@@ -1,0 +1,114 @@
+---
+title: Eager execution and "the graph is observed"
+slug: concepts/eager-execution
+sidebar:
+  label: Eager execution
+---
+
+A v2 `@flow` runs on the spot as the Python you wrote. The flow of processing (which nodes were called, in what order) is not built from the code in advance. It is recorded during the run. This page explains why this design was chosen, the tools for checking before a run, and the features v2 does not provide.
+
+## `@flow` runs as ordinary Python
+
+The following flow reads a CSV file for each input file, normalizes it depending on the configuration, and saves the result.
+
+```python title="main.py"
+import pandas as pd
+
+from rdetoolkit import flow, node
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext, RdeConfig
+
+
+@node
+def normalize(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    result = df.copy()
+    result[column] = result[column] / result[column].abs().max()
+    return result
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, config: RdeConfig) -> None:
+    for path in paths.rawfiles:                        # an ordinary for statement
+        df = read_csv_with_header(path)
+        if config.custom.get("normalize", True):       # an ordinary if statement
+            df = normalize(df, column=df.columns[1])   # literal arguments are passed as is
+        save_csv(df, out, f"{path.stem}.csv")          # f-strings work as is
+```
+
+`if`, `for`, f-strings, literal arguments, and default arguments are all evaluated by Python's rules. There is no preprocessing stage such as Trace (proxy execution), Build, or Compile. When the Runner calls `pipeline`, it runs from the first line as an ordinary function.
+
+## Why the graph is not built in advance
+
+The early v2 design considered tracing the `@flow` function with proxy execution (Trace) to build a static DAG, and then running that DAG. This approach did not fit well with the code that researchers, the target users, naturally write. Branches such as `if result == 3:`, f-strings, literal arguments, `for` loops, and passing values through lists and dictionaries were turned into a wrong DAG without raising any error.
+
+Fixing one pattern left another, and a complete list of "ways you must not write code" could not be made into a specification. So v2 dropped the Trace approach and switched to eager execution. There are precedents in the same direction: TensorFlow moved to eager execution from 1.x to 2.x, and Prefect dropped static DAGs from 1.x to 2.x.
+
+## The graph is "observed", not "written"
+
+In v2, users write ordinary Python. Each time a function decorated with `@node` is called, that call is added as one entry to the run record (call log). The account of the run is built from this record after the fact.
+
+```mermaid
+sequenceDiagram
+    participant R as Runner (per tile)
+    participant C as CallLogRecorder
+    participant F as @flow function
+    participant N as @node function
+    R->>R: Resolve reserved-type arguments from type annotations
+    R->>C: Start recording
+    R->>F: Call the flow
+    F->>N: Ordinary function call
+    N->>C: Record one call
+    N-->>F: Return value
+    F-->>R: The flow returns
+    R->>R: Write the call log to the RunReport and event log
+```
+
+What is recorded is which node was called, in what order, how many milliseconds it took, whether it succeeded or failed, and the types of its arguments and return value. Values themselves are not tracked. Data flow, such as whether one node's return value became another node's argument, is not recorded.
+
+So even for the same flow, the contents of the record change from run to run. Below are the call records (`call_id`) for the first tile when the example above is run with `python -m rdetoolkit run --flow main:pipeline`. If you set `normalize` in `config.custom` to `false`, the call to `normalize` does not appear in the record.
+
+```text
+normalize: true
+  rdetoolkit.nodes.io.read_csv_with_header#1
+  main.normalize#2
+  rdetoolkit.nodes.structured.save_csv#3
+
+normalize: false
+  rdetoolkit.nodes.io.read_csv_with_header#1
+  rdetoolkit.nodes.structured.save_csv#2
+```
+
+`rdetoolkit graph <run_report.json>` displays this record as a "Call Sequence" (the order of calls). The output is not a data-flow DAG. For details on the record, see [Run records](/concepts/run-records).
+
+## Tools for checking before a run
+
+Because static building was dropped, you cannot "verify all the wiring without running". Instead, the following tools are available, and each one checks a defined scope.
+
+| Tool | Command | What it checks |
+|------|----------|------------------|
+| Registration check | `python -m rdetoolkit nodes lint --module <module>` | Duplicate node ids (E2001), missing type annotations, unstable node ids (E2005), duplicate reserved-type annotations (E2006), hidden state in templates (W1101) |
+| Template check | Automatic when the template class is defined (at import time) | Unimplemented slots, signature mismatches, and so on (E2101 to E2105) |
+| Input validation | `python -m rdetoolkit run --flow <module>:<function> --validate-only` | Loading the configuration, deciding the mode, and pre-validating the invoice. The flow is not called |
+| Post-run check | `rdetoolkit graph <run_report.json>` | Which nodes were called, in what order, in the previous run |
+
+`nodes lint` exits with code 3 when there are violations, and prints `0 violations` when there are none. `--validate-only` writes a RunReport but does not write `job.failed`.
+
+The `plan` command from the early v2 design (a command that outputs a plan of the whole processing before the run) does not exist. v2 treats "what happened" as the primary information, not "what will happen".
+
+## What v2 does not provide
+
+v2 is not a workflow engine. RDE structuring processing usually runs a conversion of seconds to minutes per tile, once per data registration, on one machine. Workflow engine features are excessive for this scale, so v2 does not provide the following:
+
+- Scheduling and distributed execution
+- Parallel execution of nodes
+- Resuming from the middle of a run
+- Caching or memoization
+- A persistent state store
+
+Tiles are processed one at a time, in order. If performance needs to scale, the only direction under consideration is parallelism per tile (tile parallelism). This is not implemented yet. If you want to resume from the middle, run it again. Trace, Compile, prebuilt DAGs, and value tracking will not be reintroduced, as a matter of design policy.
+
+## Read next
+
+- [`@node` and `@flow`](/concepts/node-and-flow)
+- [Runner lifecycle](/concepts/runner)
+- [Run records](/concepts/run-records)

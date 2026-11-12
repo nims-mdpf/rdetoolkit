@@ -1,0 +1,68 @@
+---
+title: Case studies
+slug: migration/cases
+---
+
+This is a record of rewriting eight public v1 structuring processing templates with v2 `@flow` / `@node`. Each page walks from an inventory of the v1 processing, through the v2 design and the replacement map, to a comparison against the v1 output. When you migrate your own template, start with the case whose structure is closest to yours.
+
+## Cases
+
+"Verified scope" is the range of inputs for which the v2 output was compared against the v1 output and found to match. Formats and modes outside that range are listed in the "Verification" section of each page.
+
+| Template | Verified scope | Main lessons |
+|---|---|---|
+| [RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration) | All modes: invoice / MultiDataTile / ExcelInvoice. Matches on the samples bundled with the template | Implicit rules of a template with no analysis (the representative image, the invoice snapshot, image conversion) |
+| [RDE_ELN](/migration/cases/eln) | Matches on the bundled ELN workbook | Putting input preprocessing before `run()` (#573); behavior that consumes the input |
+| [RDE_XRD](/migration/cases/xrd) | Matches on the bundled test data (except the random ids in the plotly HTML) | Passing state along, the implicit mapping in `Meta`, casting invoice values |
+| [RDE_SAXS](/migration/cases/saxs) | Matches on the test data of the public RDE_XRD repository (except the HTML ids and the log timestamps) | Separating heavy computation, reproducing the plotly HTML, `rc_context` |
+| [RDE_SEM](/migration/cases/sem) | ZEISS / Thermo Fisher TIFF only. The two JEOL formats and SmartTable were not compared | Dispatching by format, how the Runner's raw copy is handled |
+| [RDE_VSM](/migration/cases/vsm) | MPMS format only. LakeShore / TAMAKAWA were not compared | Replacing a factory with branches, porting the conditions under which the invoice is "not written" |
+| [RDE_XPS](/migration/cases/xps) | VAMAS format only. The ULVAC-PHI format was neither ported nor compared | Rewriting a line-by-line parser, explicitly stopping paths that cannot be verified |
+| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | Matches for SmartTable (TED). For the Em family, everything matches except one item derived from `st_ctime` | Aligning dependency library versions, `out.path_for` versus writes by the library itself, `config.custom` at the v1 entry point (#586, fixed after the record) |
+
+All the v1 templates are in public repositories under [nims-mdpf](https://github.com/nims-mdpf). RDE_SEM and RDE_VSM do not publish measurement data, so the input came from another, non-public template. RDE_SAXS used the test data of the public RDE_XRD repository.
+
+## How each page is organized
+
+Every page has the same eight sections.
+
+1. About this template. The target data, the supported modes, the v1 structure, and what this case teaches.
+2. Inventory of the v1 processing. A table of what the v1 code outputs and under which conditions.
+3. Design in v2. The shape of the flow, and the split between built-in nodes and custom nodes.
+4. Replacement map. How the v1 code maps to the v2 code, with before / after excerpts.
+5. Rewrite steps. The order in which the work actually went.
+6. Pitfalls. Where differences from v1 tend to appear, and how they were handled.
+7. Verification. The comparison criteria, the inputs used, the result for each case, the accepted differences, and what could not be verified.
+8. Applying this to other templates.
+
+The code is excerpted from the rewrites. Calls that start with `nodes.` refer to the module of custom nodes written for the rewrite, which is not the same as the built-in nodes in `rdetoolkit.nodes`. The "Imports used in the excerpts" part of each page shows where each name was imported from.
+
+## The recorded versions and later fixes
+
+:::note[Required rdetoolkit version]
+None of the case code runs on 2.0.0rc1 (the version that `pip install --pre rdetoolkit` installs). Built-in nodes such as `build_meta`, `read_json`, `save_invoice`, `save_text`, and `save_figure`, as well as `@flow(error_code=...)` and `workflows.run(..., exit_on_failure=True)`, are not in 2.0.0rc1. They arrive in the next release (the "Unreleased" section of CHANGELOG_v2.md). The fixes #586, #589, #590, and #603 below are in the same release. The top of each page lists the APIs that the page's code uses.
+:::
+
+The comparisons used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the records were made, the following four issues, which the cases had listed as "limitations of this version", were fixed. The body of each page has been rewritten to match the fixed behavior, but comparisons whose results the fixes could change were not rerun. Each such place carries a note.
+
+- [#589](https://github.com/nims-mdpf/rdetoolkit/issues/589). At the time of the record, `@flow(error_code=..., error_message=...)` also overwrote the code and message of a `StructuredError` raised in the body. Now a `StructuredError` keeps its own code and message, and `error_code` / `error_message` apply only to other exceptions. This is the same handling as v1's `catch_exception_with_message`.
+- [#590](https://github.com/nims-mdpf/rdetoolkit/issues/590). Some built-in nodes lacked options, so a few places could not be made byte-identical to v1. They now work as follows.
+  - `save_meta` writes with a 4-space indent by default (the same as v1's `Meta.writefile`), and `indent=` changes it.
+  - `save_figure` and `plot_lines` accept `bbox_inches` / `pad_inches`. With `bbox_inches=None`, they write the whole figure, like v1's `fig.savefig(path)`.
+  - `@flow(error_message=)` can embed `{error}` (the exception text) and `{error_type}` (the exception class name).
+  - The `originalName` mapping in `build_meta` and its precedence are now documented. `match=` selects the mapping rule ([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598)).
+- [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586). In the recorded development build, `srcpaths.config.custom` was lost at the v1 entry point. Now, as in v1.7.1, the `custom:` section of the config file is passed as `srcpaths.config.custom`. The flow's `config.custom` is unchanged.
+- [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603). At the time of the record, there was no public API to cast invoice custom values with the schema. Now there is a built-in node `set_custom_fields` and a function `resolve_custom_key` ([Read and write with built-in nodes](/usage/builtin-nodes)). No way to write to the run-wide invoice (`invoice_org`) was added. That usage is documented as unsupported in [Cases where results differ from v1](/migration/differences). The cases still show their own cast functions as recorded.
+
+The following issues were open at the time of the record and are still open. The pages refer to them as they are.
+
+- [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573). There is no hook to rework the input before the mode is detected.
+- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599). Options still missing from the built-in I/O nodes (`indent` for `save_json`, the output destination of `to_png`, quoting for `save_csv`, and others).
+
+## Notes on reading the cases
+
+- "Matches" means a match under the criteria in the "Verification" section of each page. Images are compared by name, not by pixel. metadata.json was compared as JSON in some cases and byte for byte in others.
+- v1's implicit behavior (including behavior that looks like a bug) determines the shape of the output, so it is reproduced in v2 without being fixed. Each page collects these as "reproducing the original template's behavior".
+- The ErrorCode on failure is handled differently depending on whether v1 had an error decorator. A bare exception raised in a body without a decorator becomes 3001, not v1's 999. The migration guide treats this as an intentional difference ([Cases where results differ from v1](/migration/differences)).
+
+For the overall migration flow, see [Migrating from v1 to v2](/migration). For name mappings, see the [v1 → v2 API mapping](/migration/api-mapping).

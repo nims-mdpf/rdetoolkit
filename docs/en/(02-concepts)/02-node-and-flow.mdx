@@ -1,0 +1,196 @@
+---
+title: "@node and @flow"
+slug: concepts/node-and-flow
+---
+
+`@node` turns a function into "a node that gets recorded", and `@flow` turns a function into "an entry point of processing that the Runner calls". Neither decorator changes the function's body or how you call it. This page explains what each one does and does not do.
+
+## What `@node` does
+
+`@node` has only these 3 jobs:
+
+1. Registration: when the decorator is evaluated (that is, when the module is imported), it registers the function's metadata (`NodeSpec`) in the node registry. You can see registered nodes with `rdetoolkit nodes list` and `rdetoolkit nodes describe`.
+2. Recording: only when the node is called during a Runner run, it adds one entry for the call to the call log.
+3. Type checking: only when the setting `execution.type_check` is `warn` or `strict`, it checks arguments and return values against the type annotations (the default is `off`). For details, see "Runtime type checking" in [Reserved types and dependency injection](/concepts/reserved-types).
+
+When called outside the Runner, `@node` just calls the original function. It neither records nor type-checks.
+
+```python
+from rdetoolkit import node
+
+
+@node
+def scale(values: list[float], factor: float = 2.0) -> list[float]:
+    return [value * factor for value in values]
+
+
+assert scale([1.0, 2.0]) == [2.0, 4.0]   # can be called as an ordinary function
+```
+
+### A node is just a function
+
+You can test a node by calling it directly from pytest. You do not need to set up a Runner or input files.
+
+Helper functions without `@node` also work normally inside a flow. However, they do not appear in the call log. Apply `@node` only to the processing you want recorded or want to reuse.
+
+Built-in nodes (`rdetoolkit.nodes`) are also ordinary functions made with the same `@node`, and get no special treatment. They are recorded in the call log with ids in the same format as other nodes, such as `rdetoolkit.nodes.io.read_csv_with_header`.
+
+### Node id
+
+The node id is the value given with `@node(id="...")`, or, if none is given, `<module name>.<function qualname>`.
+
+```python
+import pandas as pd
+
+from rdetoolkit import node
+
+
+@node(id="xrd.normalize")
+def normalize(df: pd.DataFrame) -> pd.DataFrame:
+    ...
+```
+
+- Registering two nodes with the same id raises E2001 (`DuplicateNodeId`) at import time.
+- A function defined inside another function has `<locals>` in its qualname, so its id is not stable. `python -m rdetoolkit nodes lint` reports it as E2005 (`UnstableNodeId`).
+- The default id includes the module name. When run with `python main.py`, the module name is `__main__`, so the id is `__main__.normalize`. With `python -m rdetoolkit run --flow main:pipeline`, it is `main.normalize`. To get the same id regardless of the entry point, specify `id=`.
+
+`@node` also accepts `tags`, `version` (default `"0.0.0"`), and `idempotent` (default `False`). These are metadata stored in the `NodeSpec`, and they do not change how the node runs.
+
+You can see a registered `NodeSpec` with `nodes describe`. If you save `scale` from the first example in `mynodes.py`, it looks like this:
+
+```bash
+python -m rdetoolkit nodes describe mynodes.scale --module mynodes
+```
+
+```text
+id: mynodes.scale
+name: scale
+input_schema: {'values': {'type_name': 'list[float]', 'has_default': False, 'default_repr': None}, 'factor': {'type_name': 'float', 'has_default': True, 'default_repr': '2.0'}}
+output_schema: ('list[float]',)
+tags: ()
+version: 0.0.0
+idempotent: False
+source_location: mynodes:scale
+```
+
+With `--json`, the same content is output as JSON.
+
+### Calling a node from inside a node
+
+When a node calls another node, both are recorded. The record's sequence number `seq` is assigned in the order calls finish, so the inner node gets its number first.
+
+```python
+from rdetoolkit import node
+
+
+@node
+def outer(x: int) -> int:
+    return inner(x) + 1      # inner gets seq 1, outer gets seq 2
+
+
+@node
+def inner(x: int) -> int:
+    return x * 2
+```
+
+## What `@flow` does
+
+`@flow` registers the function in the flow registry. You can see registered flows with `rdetoolkit flows list`.
+
+Calling a flow directly is an ordinary function call. Arguments are passed by Python's rules, and missing ones raise a plain `TypeError`. Reserved types are not injected (no DI).
+
+```python
+from rdetoolkit import flow
+
+
+@flow(id="docs.label_even")
+def label_even(values: list[int], prefix: str = "sample") -> list[str]:
+    return [f"{prefix}-{value}" for value in values if value % 2 == 0]
+
+
+assert label_even([1, 2, 3, 4]) == ["sample-2", "sample-4"]
+```
+
+Reserved types are injected only when the Runner calls the flow. When you run with `run(flow=pipeline)` or `python -m rdetoolkit run --flow main:pipeline`, the Runner inspects the flow's signature for each tile and passes values to the arguments whose type annotation is a reserved type. [Reserved types and dependency injection](/concepts/reserved-types) explains the rules.
+
+The flow id is the value given with `@flow(id="...")`, or, if none is given, `<module name>.<function qualname>`. This id becomes the `flow_id` in the RunReport.
+
+### Calling a flow from a flow
+
+Calling another flow inside a flow is an ordinary function call. Reserved types are not injected into the inner flow, so pass the values it needs as arguments.
+
+```python
+import pandas as pd
+
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def save_all(df: pd.DataFrame, out: OutputContext) -> None:
+    save_csv(df, out, "structured.csv")
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    df = read_csv_with_header(paths.rawfiles[0])
+    save_all(df, out)          # pass out explicitly
+```
+
+Nodes called in the inner flow are also recorded in the call log of the same run. The `parent_flow` of those records is the id of the inner flow.
+
+### Error code and message on failure
+
+With `@flow(error_code=..., error_message=...)`, you can wrap an exception raised in the flow body into the error code and message you specify.
+
+:::note[Not included in 2.0.0rc1]
+The `error_code` and `error_message` arguments arrive in the release after 2.0.0rc1 (the Unreleased section of CHANGELOG_v2). In 2.0.0rc1, `@flow` accepts only `id`.
+:::
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.types import InputPaths
+
+
+@flow(error_code=7, error_message="Cannot read sample: {error}")
+def pipeline(paths: InputPaths) -> None:
+    raise ValueError("header row is missing")
+```
+
+When the Runner runs this flow, `data/job.failed` looks like this:
+
+```text title="data/job.failed"
+ErrorCode=7
+ErrorMessage=Cannot read sample: header row is missing
+```
+
+- In the message, you can embed `{error}` for the exception string and `{error_type}` for the exception class name. Any other braces are kept literally.
+- If you specify only `error_code`, the original exception's message is used. If you specify only `error_message`, the code is 3001.
+- If the body raises a `StructuredError`, that exception's own code and message are used, regardless of what you specified.
+- This conversion happens only when the flow runs through the Runner. When you call the flow directly, the original exception is raised as is.
+
+## `as_node` is for migration
+
+`rdetoolkit.as_node` is a function for using a method of v1 class-based processing as a node during the migration period only.
+
+```python
+from rdetoolkit import as_node
+
+
+class LegacyReader:
+    def read(self, name: str) -> str:
+        return name.upper()
+
+
+read_legacy = as_node(LegacyReader(), method="read", id="docs.migration.legacy_reader")
+assert read_legacy("sample.txt") == "SAMPLE.TXT"
+```
+
+`as_node` only uses the same registration and recording mechanism as `@node`. It has no special features. If you omit `id`, it becomes `<module name>.<class name>.<method name>`. Write new processing as functions with `@node`. For migration steps, see the [Migration guide](/migration).
+
+## Read next
+
+- [Reserved types and dependency injection](/concepts/reserved-types)
+- [Built-in nodes](/usage/builtin-nodes)
+- [Writing tests](/tutorials/testing)

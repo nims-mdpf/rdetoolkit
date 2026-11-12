@@ -1,0 +1,32 @@
+---
+title: rdetoolkit.report
+slug: rdetoolkit/report
+---
+
+`rdetoolkit.report` defines `RunReport`, which holds the result of a run, and the types of the events emitted during a run. The JSON fields and event names are listed in [RunReport / Events schema](<../05-run-report-schema.mdx>).
+
+`RunReport`, `Event`, and `EventSink` can also be imported from `rdetoolkit.types`. Each element of `RunReport.iterations` is a dict, so you access it by key, as in `report.iterations[0]["status"]`.
+
+:::note[Differences from 2.0.0rc1]
+`RunReport.exit_code` is a property added in the unreleased part of develop/v2 (#572) and is not in 2.0.0rc1 on PyPI. The unreleased part also changed how `config_digest` is computed, so it no longer depends on key order. The `config_digest` in a run report written by 2.0.0rc1 does not match the new computation.
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.report.run_report.RunReport.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.Event.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.EventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.MemoryEventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.FileEventSink.md</include>

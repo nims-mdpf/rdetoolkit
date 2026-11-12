@@ -1,0 +1,48 @@
+---
+title: rdetoolkit.testing
+slug: rdetoolkit/testing
+---
+
+`rdetoolkit.testing` holds helpers for testing flows and nodes. For the steps, see [Test Your Flow and Nodes](/tutorials/testing).
+
+`rdetoolkit.testing.plugin` is registered as a `pytest11` entry point, so in an environment where rdetoolkit is installed you can use the fixtures `rde_paths`, `rde_out`, `rde_config`, and `rde_invoice` without importing them.
+
+:::note[Differences from 2.0.0rc1]
+Running an existing RDE directory in place with `run_flow(flow, data_root=...)`, and the input path check in `make_input_paths(files=...)` (error 1003), are changes in the unreleased part of develop/v2. They are not in 2.0.0rc1 on PyPI.
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_input_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_output_context.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.run_flow.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.assert_output_tree.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_out.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_invoice.md</include>

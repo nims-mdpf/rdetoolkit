@@ -1,0 +1,213 @@
+---
+title: Supported directory structure
+slug: usage/structured_process/directory
+sidebar:
+  label: Supported directories
+---
+
+This page explains the role and naming rules of the directories under `data/` that structuring processing reads and writes. The directory layout is the same as in v1. In v2, run record files are added under `data/logs/`.
+
+## Input directories
+
+These are the input directories that structuring processing needs to run. When you run locally, create them beforehand.
+
+| Directory name | Kind | Purpose |
+|---|---|---|
+| `inputdata` | Input data | Holds the input data files |
+| `invoice` | Invoice | Holds the invoice (`invoice.json`) |
+| `tasksupport` | Support files | Holds `invoice.schema.json`, `metadata-def.json`, the configuration file, and other files registered when the template was created |
+
+### Example directory before a run
+
+To run structuring processing locally, prepare the directories like this.
+
+```shell
+.
+├── modules
+│   └── custom_modules.py
+├── data
+│   ├── inputdata
+│   │   └── sample_data.ras
+│   ├── invoice
+│   │   └── invoice.json
+│   └── tasksupport
+│       ├── invoice.schema.json
+│       └── metadata-def.json
+├── main.py # entry point of the structuring processing
+└── requirements.txt
+```
+
+If `data/` exists in the directory that contains `main.py`, the Runner uses that `data/`. If any of `inputdata/`, `invoice/`, or `tasksupport/` sits directly at the same level as `main.py`, the Runner uses that level instead of `data/`.
+
+## Output directories
+
+The Runner creates the following directories for each data tile before it calls the flow. From the flow, you refer to them through the `OutputContext` fields of the same name (only `structured` has a different field name, `struct`).
+
+| Directory name | `OutputContext` field | Purpose |
+|---|---|---|
+| `meta` | `out.meta` | Holds the main parameter information file (`metadata.json`) |
+| `main_image` | `out.main_image` | Holds the representative image shown on the RDE data detail screen |
+| `other_image` | `out.other_image` | Holds images shown only in the RDE file list |
+| `thumbnail` | `out.thumbnail` | Holds the image shown in the RDE data list |
+| `attachment` | `out.attachment` | Holds attachments |
+| `nonshared_raw` | `out.nonshared_raw` | Holds raw data that is not shared |
+| `raw` | `out.raw` | Holds raw data that is shared |
+| `structured` | `out.struct` | Holds files created by structuring processing |
+| `invoice` | `out.invoice` | Holds that tile's `invoice.json` |
+| `logs` | `out.logs` | Holds logs. Not registered in the dataset |
+| `temp` | None | Holds temporary files. Not registered in the dataset |
+| `invoice_patch` | None | For invoice diff files. Not registered in the dataset |
+
+`temp/` and `invoice_patch/` are created as in v1, but `OutputContext` has no matching fields for them. When you need temporary files inside a flow, use Python's standard `tempfile.TemporaryDirectory()`.
+
+:::warning
+`attachment/` is created, but RDEToolKit never puts files there automatically.
+:::
+
+## Run record files
+
+The v2 Runner writes the following files to `data/logs/` with either entry point (`run(flow=...)` or `run(custom_dataset_function=...)`).
+
+| File | Contents |
+|---|---|
+| `run_report_<run_id>.json` | The RunReport for the run. Success or failure of each tile, the order and duration of node calls, and errors |
+| `events_<run_id>.jsonl` | A log of events during the run, one event per line. Capped at 64 MiB per run |
+| `iterations/iteration_<n>.json` | The result of each tile |
+
+`iterations/` is emptied when the tile loop starts. `run_report_*`, `events_*`, and `job.failed` remain across runs. The v1 entry point (`run(custom_dataset_function=...)`) also writes `rdesys_<timestamp>.log`. `run(flow=...)` does not write `rdesys_*.log`.
+
+When a run fails, the error code and message are written to `data/job.failed`. For how to read a RunReport, see [Inspecting and reproducing run results](/usage/run-reports). For the format specification, see [RunReport / Events schema](/reference/run-report).
+
+### Example directory after a run
+
+This is an example of the directory after running invoice mode processing with `run(flow=...)` (empty directories are omitted).
+
+```shell
+.
+├── modules
+│   └── custom_modules.py
+├── data
+│   ├── inputdata
+│   │   └── sample_data.ras
+│   ├── invoice
+│   │   └── invoice.json
+│   ├── logs
+│   │   ├── events_<run_id>.jsonl
+│   │   ├── iterations
+│   │   │   └── iteration_0.json
+│   │   └── run_report_<run_id>.json
+│   ├── main_image
+│   │   └── image.png
+│   ├── meta
+│   │   └── metadata.json
+│   ├── raw
+│   │   └── sample_data.ras
+│   ├── structured
+│   │   └── sample.csv
+│   ├── tasksupport
+│   │   ├── invoice.schema.json
+│   │   └── metadata-def.json
+│   └── thumbnail
+│       └── image.png
+├── main.py
+└── requirements.txt
+```
+
+## The divided directory
+
+### Overview
+
+In modes that create several data tiles in one registration, such as ExcelInvoice mode and MultiDataTile mode, the output of the second and later tiles goes under `data/divided/`. The Runner creates the directories for each tile, so the flow does not need to create them. The `OutputContext` passed to the flow points to that tile's directories.
+
+### Naming rules
+
+- The first tile (tile number 0) is output directly under `data/`.
+- The second and later tiles are output under `data/divided/NNNN/`. `NNNN` is the tile number zero-padded to 4 digits (for example, `0001/` or `0029/`).
+- Under `data/divided/NNNN/`, the same 12 directories as the output directories are created.
+- The input-side `inputdata/` and `invoice/`, and `tasksupport/`, are not created under `divided/`.
+
+### Example structure
+
+```shell
+data/
+├── divided/
+│   ├── 0001/
+│   │   ├── attachment/
+│   │   ├── invoice/
+│   │   ├── invoice_patch/
+│   │   ├── logs/
+│   │   ├── main_image/
+│   │   ├── meta/
+│   │   ├── nonshared_raw/
+│   │   ├── other_image/
+│   │   ├── raw/
+│   │   ├── structured/
+│   │   ├── temp/
+│   │   └── thumbnail/
+│   └── 0002/
+│       └── ...
+├── inputdata/
+├── invoice/
+├── tasksupport/
+├── structured/
+├── meta/
+├── main_image/
+├── other_image/
+├── thumbnail/
+├── nonshared_raw/
+├── raw/
+└── ...
+```
+
+To find the current tile number from a flow, take `IterationInfo` as an argument.
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.types import IterationInfo, OutputContext
+
+
+@flow
+def pipeline(out: OutputContext, iteration: IterationInfo) -> None:
+    print(iteration.index, iteration.total, out.struct)
+```
+
+## Creating directories with DirectoryOps
+
+Outside a flow, for example to prepare test data, you can use `rdetoolkit.core.DirectoryOps` to create RDE-format directories.
+
+```python title="Using DirectoryOps"
+from rdetoolkit.core import DirectoryOps
+
+# 1. Use the data directory as the base
+dir_ops = DirectoryOps("data")
+
+# 2. Create the structured directory
+p = dir_ops.structured.path
+print(p)  # data/structured
+
+# 3. Create a directory with a tile number
+p = dir_ops.structured(2).path
+print(p)  # data/divided/0002/structured
+
+# 4. Create all directories under data at once and get their paths
+p = dir_ops.all()
+print(p)  # ['data/invoice', 'data/invoice_patch', 'data/attachment', ...]
+
+# 5. Create all directories with a tile number at once and get their paths
+p = dir_ops.all(1)
+print(p)  # ['data/invoice', ..., 'data/divided/0001/structured', ...]
+
+# 6. Get the list of files in a directory
+p = dir_ops.structured.list()
+print(p)  # ['data/structured/structured_item_1.csv', ...]
+
+# 7. Get the list of files in a directory with a tile number
+p = dir_ops.structured(2).list()
+print(p)  # ['data/divided/0002/structured/structured_item_1.csv', ...]
+```
+
+## Next steps
+
+- [Directory path access](/usage/structured_process/rdepath): get input and output paths from a flow
+- [Data registration modes](/usage/mode/mode): learn which modes use `divided/`
+- [What is structuring processing](/user-guide/structured-processing): learn the processing flow in which these directories are used

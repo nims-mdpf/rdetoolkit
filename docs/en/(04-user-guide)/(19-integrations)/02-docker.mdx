@@ -1,0 +1,313 @@
+---
+title: Using RDEToolKit with Docker
+slug: usage/docker
+sidebar:
+  label: Using Docker
+---
+
+## Overview
+
+This page explains how to run structuring processing built with RDEToolKit on Docker. Docker keeps your environment consistent and simplifies deployment.
+
+## Prerequisites
+
+- Docker Desktop or Docker Engine installed
+- Basic knowledge of Docker commands
+- An understanding of the basic structure of an RDEToolKit project
+
+## Directory structure
+
+Recommended directory structure for a structuring processing project:
+
+```shell
+(structuring project directory)
+├── container
+│   ├── data/
+│   ├── modules/
+│   ├── Dockerfile
+│   ├── main.py
+│   └── requirements.txt
+├── inputdata
+│   ├── input1
+│   └── input2
+├── README.md
+└── template
+    ├── batch.yaml
+    ├── catalog.schema.json
+    ├── invoice.schema.json
+    ├── jobs.template.yaml
+    ├── metadata-def.json
+    └── tasksupport
+```
+
+## Creating the Dockerfile
+
+Create `container/Dockerfile`. Here is a basic example:
+
+```dockerfile title="container/Dockerfile"
+FROM python:3.11.9
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install -r requirements.txt
+
+COPY main.py /app
+COPY modules/ /app/modules/
+```
+
+:::tip[Customization]
+Change the Docker image and the instructions freely to fit each project's requirements.
+:::
+
+Write the rdetoolkit version in `requirements.txt`. Without a version, the latest v1 release is installed.
+
+```text title="container/requirements.txt"
+rdetoolkit==2.0.0rc1
+```
+
+## Creating main.py
+
+So that the container's exit code shows whether processing succeeded, reflect the RunReport `status` in the exit code in `main.py`. By default, `workflows.run(flow=...)` does not raise an exception on failure and does not change the exit code.
+
+```python title="container/main.py"
+from rdetoolkit import workflows
+
+from modules.processing import pipeline
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status == "failed":
+        raise SystemExit(1)
+    if report.status == "partial":
+        raise SystemExit(2)
+```
+
+`pipeline` is the `@flow` function written in `container/modules/processing.py`. The exit code is 0 on success, 1 on failure, and 2 when only some tiles failed. In every case, `data/job.failed` (on failure) and `data/logs/run_report_<run_id>.json` are written before the process exits.
+
+:::note[exit_on_failure arrives in the release after 2.0.0rc1]
+On develop/v2, you can write the check above as a single line, `workflows.run(flow=pipeline, exit_on_failure=True)` (it exits with 1 on failure and 2 on partial failure). It is listed under Unreleased in CHANGELOG_v2 and is not in 2.0.0rc1.
+:::
+
+A `main.py` that uses the v1-style `workflows.run(custom_dataset_function=...)` behaves as in v1: on failure it writes `job.failed` and then exits with `SystemExit(1)`.
+
+:::note[Reference]
+You can find base images in the [Docker Hub Container Image Library](https://hub.docker.com/).
+:::
+
+## Building the image
+
+### Basic build
+
+Go to the directory that contains the `Dockerfile` and run docker build:
+
+```bash title="Build the image"
+# Basic command
+docker build -t image_name:tag path
+
+# Example
+docker build -t sample_tif:v1 .
+```
+
+### Options
+
+- `-t` option: Specifies the image name and tag. Any image name works, but it should be unique.
+- Path: The path of the directory that contains the `Dockerfile`. Use `.` for the current directory.
+
+### Building behind a proxy
+
+When building behind a proxy, add the following options:
+
+```bash title="Build behind a proxy"
+docker build -t sample_tif:v1 \
+  --build-arg http_proxy=http://proxy.example.com:8080 \
+  --build-arg https_proxy=http://proxy.example.com:8080 \
+  .
+```
+
+## Fixing pip errors
+
+If pip fails with an SSL certificate error:
+
+### Creating pip.conf
+
+Create a `pip.conf` file in the same directory as the Dockerfile:
+
+```ini title="pip.conf"
+[install]
+trusted-host =
+    pypi.python.org
+    files.pythonhosted.org
+    pypi.org
+```
+
+### Updating the Dockerfile
+
+Update the Dockerfile to use pip.conf:
+
+```dockerfile title="Updated Dockerfile"
+FROM python:3.11
+
+WORKDIR /app
+
+COPY requirements.txt .
+COPY pip.conf /etc/pip.conf
+
+RUN pip install -r requirements.txt
+
+COPY main.py /app
+COPY modules/ /app/modules/
+```
+
+## Running the Docker container
+
+### Basic usage
+
+To run the image you built, use the `docker run` command:
+
+```bash title="Run the container"
+# Basic command
+docker run [options] image_name [command]
+
+# Example
+docker run -it -v ${HOME}/sample_tif/container/data:/app2/data --name "sample_tifv1" sample_tif:v1 "/bin/bash"
+```
+
+### Option details
+
+| Option | Description |
+|-----------|------|
+| `-it` | Runs the container in interactive mode, giving you a terminal and command-line interface |
+| `-v host_path:container_path` | Mounts a directory between the host and the container |
+| `--name "container_name"` | Gives the container a name |
+| `image_name:tag` | The name and version of the Docker image to run |
+| `"/bin/bash"` | The command to run in the container |
+
+### Mounting data volumes
+
+To test structuring processing, mount the directory with the input files:
+
+```bash title="Data mount example"
+docker run -it \
+  -v ${HOME}/sample_tif/container/data:/app2/data \
+  -v ${HOME}/sample_tif/inputdata:/app2/inputdata \
+  --name "sample_tifv1" \
+  sample_tif:v1 \
+  "/bin/bash"
+```
+
+## Running the program in the container
+
+Once the container starts, run the program you developed:
+
+```bash title="Run the program"
+# Move to the working directory
+cd /app2
+
+# Run the structuring program
+python3 /app/main.py
+
+# Check the exit code (0 success / 1 failure / 2 partial failure)
+echo $?
+```
+
+`/app2` contains `data/`, so the Runner uses it as the data directory. Check the result in `/app2/data/logs/run_report_<run_id>.json` (see [Inspecting and Reproducing Run Results](/usage/run-reports)).
+
+:::tip[Terminal prompt change]
+Once the container runs, the terminal prompt changes to something like `root@(container ID):`.
+:::
+
+## Managing containers
+
+### Exiting a container
+
+```bash title="Exit the container"
+exit
+```
+
+### Restarting a container
+
+```bash title="Restart a stopped container"
+docker start sample_tifv1
+docker exec -it sample_tifv1 /bin/bash
+```
+
+### Removing a container
+
+```bash title="Remove the container"
+docker rm sample_tifv1
+```
+
+## Best practices
+
+### Multi-stage builds
+
+In production, you can use a multi-stage build to reduce the image size:
+
+```dockerfile title="Multi-stage Dockerfile"
+# Build stage
+FROM python:3.11 as builder
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --user -r requirements.txt
+
+# Runtime stage
+FROM python:3.11-slim
+WORKDIR /app
+COPY --from=builder /root/.local /root/.local
+COPY main.py /app
+COPY modules/ /app/modules/
+ENV PATH=/root/.local/bin:$PATH
+```
+
+### .dockerignore file
+
+Exclude unneeded files from the build context:
+
+```text title=".dockerignore"
+.git
+.gitignore
+README.md
+Dockerfile
+.dockerignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+pip-log.txt
+pip-delete-this-directory.txt
+.tox
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.venv
+```
+
+## Troubleshooting
+
+### Common problems and solutions
+
+1. **Port conflict errors**
+   - Avoid ports that are already in use
+   - Check running containers with `docker ps`
+
+2. **Volume mount errors**
+   - Check that the paths are correct
+   - Check the permission settings
+
+3. **Out-of-memory errors**
+   - Check Docker's memory limit
+   - Stop containers you do not need
+
+## Next steps
+
+- Understand the [concepts of structuring processing](/user-guide/structured-processing)
+- Learn about settings for Docker environments in [Configuration File](/user-guide/config)
+- See how to create an archive with the artifact command in [Command Line Interface](/usage/cli)

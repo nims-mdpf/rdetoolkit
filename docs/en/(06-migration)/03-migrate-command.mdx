@@ -1,0 +1,183 @@
+---
+title: Rewriting with migrate check / apply
+slug: migration/migrate-command
+sidebar:
+  label: migrate command
+---
+
+`rdetoolkit migrate` is a command that finds the places in a v1 structuring process's source that need migration, and generates a draft that converts the callback into a `@flow` function. This page explains how to use its two subcommands and what they do not convert.
+
+- `migrate check`: Lists the places that need migration. It is read-only.
+- `migrate apply`: Converts the callback into a `@flow` function. It runs as a dry run by default and only shows the result of the conversion.
+
+Neither rewrites the input files. The output on this page comes from running the commands with the development version on the develop/v2 branch (absolute paths are shortened).
+
+## The v1 code used in the examples
+
+Call the following v1-style file `legacy.py`. It holds a handler class, a callback that calls it, and the v1 entry point in one file.
+
+{/* test: legacy-source */}
+```python title="legacy.py"
+import rdetoolkit.workflows as legacy_workflows
+
+
+class TextHandler:
+    def process(self, srcpaths, resource_paths):
+        source = next(srcpaths.inputdata.glob("*.txt"))
+        destination = resource_paths.struct / "structured.txt"
+        destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def custom_dataset_function(srcpaths, resource_paths):
+    TextHandler().process(srcpaths, resource_paths)
+
+
+if __name__ == "__main__":
+    legacy_workflows.run(custom_dataset_function=custom_dataset_function)
+```
+
+## Find migration points with migrate check
+
+{/* test: migrate-check */}
+```bash
+rdetoolkit migrate check legacy.py
+```
+
+```text
+legacy.py:4: possible old handler class TextHandler
+legacy.py:16: custom_dataset_function keyword
+```
+
+It reports three kinds of findings.
+
+- `custom_dataset_function keyword`: a call that passes `custom_dataset_function=`.
+- `possible old handler class <name>`: a class with a method of the form `(self, input, resource_paths)`. v1 has no common base class for handlers, so this is inferred from the shape.
+- `direct RdeOutputResourcePath reference`: a place that refers to `RdeOutputResourcePath` by name.
+
+Without an argument, it checks the current directory; given a directory, it checks every `.py` file under it. The exit code is 0 even when it finds something.
+
+## Generate a draft with migrate apply
+
+In the default dry run, it only shows the result of the conversion and creates no files.
+
+{/* test: migrate-apply-dry-run */}
+```bash
+rdetoolkit migrate apply legacy.py
+```
+
+```text
+legacy.py:16: removed legacy entry legacy_workflows.run(custom_dataset_function=custom_dataset_function). Run the converted flow using rdetoolkit run --flow <module>:pipeline.
+--- legacy.py -> legacy_migrated/legacy.py (dry-run) ---
+# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
+# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
+from rdetoolkit import flow
+from rdetoolkit.types import InputPaths, OutputContext
+import rdetoolkit.workflows as legacy_workflows
+
+
+class TextHandler:
+    def process(self, srcpaths, resource_paths):
+        source = next(srcpaths.inputdata.glob("*.txt"))
+        destination = resource_paths.struct / "structured.txt"
+        destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext):
+    TextHandler().process(paths, out)
+
+
+pass
+```
+
+The conversion does the following.
+
+- The callback is renamed to `pipeline` and decorated with `@flow`. The first argument becomes `paths: InputPaths`, and the second becomes `out: OutputContext`.
+- Attributes inside the callback such as `srcpaths.inputdata` and `resource_paths.struct` are rewritten to `paths.` / `out.`. `resource_paths.rawfiles` and `resource_paths.smarttable_rawfile` move to `paths.`.
+- The call to the v1 entry point inside `if __name__ == "__main__":` is removed.
+- Places it cannot decide mechanically are left at the top of the file as `# TODO(rdetoolkit-migrate): ...`. In the example above, `srcpaths` and `resource_paths` are passed unchanged to `TextHandler().process`, so the TODOs ask you to check the code that receives them.
+
+:::note[Differences from 2.0.0rc1]
+The output above comes from the version that ships in the release after 2.0.0rc1. If you convert the same file with `migrate apply` in 2.0.0rc1, the converted code is rebuilt from the syntax tree, so comments, blank lines, and string quotes are not kept as in the original. In this example, the `TODO(rdetoolkit-migrate)` lines and the message saying the entry point was removed do not appear either.
+:::
+
+`srcpaths.inputdata` and `resource_paths.struct` inside `TextHandler.process` also exist under the same names on `InputPaths` and `OutputContext`, so this example works as is.
+
+## Write the result and run it
+
+After checking the content, write it out with `--no-dry-run`. Specify the destination with `--out`. If you omit it, `<file name>_migrated/` is created for a file input, or `<directory name>_migrated/` for a directory input, next to the input.
+
+{/* test: migrate-apply-write */}
+```bash
+rdetoolkit migrate apply legacy.py --no-dry-run --out converted
+```
+
+```text
+legacy.py:16: removed legacy entry legacy_workflows.run(custom_dataset_function=custom_dataset_function). Run the converted flow using rdetoolkit run --flow <module>:pipeline.
+Converted 1 of 1 file(s) to converted
+```
+
+`converted/legacy.py` is created, and the original `legacy.py` is unchanged. If the destination already exists, it writes nothing and stops with exit code 3. When the input is a directory, the destination must be outside the input directory.
+
+The converted file has no entry point, so run it from the CLI by naming the flow. Putting `converted/legacy.py` in a `container/` created by `rdetoolkit init`, placing one `.txt` file in `data/inputdata/`, and running the following created `data/structured/structured.txt`.
+
+{/* test: run-converted */}
+```bash
+python -m rdetoolkit run --flow legacy:pipeline
+```
+
+To run it with `python main.py`, add an entry point at the end of the file.
+
+{/* test: converted-entry */}
+```python
+if __name__ == "__main__":
+    workflows.run(flow=pipeline)
+```
+
+You also need `from rdetoolkit import workflows` in this case. The leftover `import rdetoolkit.workflows as legacy_workflows` and the trailing `pass` from the conversion are not needed, so delete them.
+
+## What is not converted
+
+`migrate apply` converts **only callback functions defined in the same file as the v1 entry point**. In the following cases, it changes neither the callback nor the entry point, and reports that manual migration is needed.
+
+A layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`, is also outside the scope of the conversion.
+
+{/* test: cross-module-main */}
+```python title="container/main.py"
+import rdetoolkit
+from modules import datasets_process
+
+rdetoolkit.workflows.run(custom_dataset_function=datasets_process.dataset)
+```
+
+{/* test: migrate-apply-cross-module */}
+```bash
+rdetoolkit migrate apply container
+```
+
+```text
+container/main.py:4: manual migration required for datasets_process.dataset; source and entry call left unchanged. Convert the callback to a flow and update this entry together.
+--- container/main.py -> container_migrated/main.py (dry-run) ---
+Unchanged; see any manual-migration diagnostic above.
+--- container/modules/datasets_process.py -> container_migrated/modules/datasets_process.py (dry-run) ---
+Unchanged; see any manual-migration diagnostic above.
+```
+
+In this case, rewrite `dataset` in `modules/datasets_process.py` as a `@flow` function and change the entry point in `main.py` to `workflows.run(flow=...)` together. For how to rewrite, see the [v1 → v2 API Mapping](/migration/api-mapping).
+
+Even inside a converted callback, attributes that have no v2 counterpart are not rewritten and are left as TODOs. For example, converting a callback that uses `resource_paths.temp` and `srcpaths.config` adds the following two lines at the top.
+
+```text
+# TODO(rdetoolkit-migrate): line 9: resource_paths.temp has no InputPaths/OutputContext equivalent and was left unconverted; migrate it manually.
+# TODO(rdetoolkit-migrate): line 10: srcpaths.config has no InputPaths equivalent and was left unconverted; migrate it manually.
+```
+
+Replace `resource_paths.temp` with `tempfile.TemporaryDirectory()`, and `srcpaths.config` with the flow argument `config: RdeConfig`. TODOs are also added to files with dynamic calls that use `globals()`, `locals()`, or `getattr()`, and to files that cannot be parsed because of syntax errors.
+
+Even when there are no TODOs, write tests for the generated code and compare the contents of the output directories with the v1 output before adopting it. How to write the tests is in [Test Your Flow and Nodes](/tutorials/testing).
+
+## Next steps
+
+- [v1 → v2 API Mapping](/migration/api-mapping): The mapping table to use when rewriting the TODO places.
+- [Cases Where Results Differ from v1](/migration/differences): Check the cases where the output or error codes differ from v1 after conversion.
+- [Replacement Case Studies](/migration/cases): Records of rewriting real templates by hand.

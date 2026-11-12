@@ -1,0 +1,140 @@
+---
+title: What Are Data Registration Modes
+slug: usage/mode/mode
+sidebar:
+  label: Overview
+---
+
+## Purpose
+
+RDEToolKit has five data registration modes: Invoice, ExcelInvoice, SmartTableInvoice, MultiDataTile, and RDEFormat. This page explains how the mode is decided, how many times and with what input each mode calls your `@flow` function, and which mode to choose.
+
+The Runner decides the mode and drives the processing. You write the `@flow` function the same way in every mode, and the Runner calls it once per tile (data tile).
+
+## Comparing the modes
+
+| Mode | Use | Number of tiles | How to enable |
+| --- | --- | --- | --- |
+| Invoice | Register one item at a time from the invoice (the registration screen on the web) | 1 | Default. No setting needed |
+| ExcelInvoice | Register many items at once with an Excel invoice | Number of data rows in the Excel file | Put a `*_excel_invoice.xlsx` in `inputdata` |
+| SmartTableInvoice | Read metadata from a table file and register many items at once | Number of data rows in the table | Put a `smarttable_*.xlsx` / `.csv` / `.tsv` in `inputdata` |
+| MultiDataTile | Register many files at once with the same invoice content | Number of files in `inputdata` | `system.extended_mode: MultiDataTile` |
+| RDEFormat | Register data that is already in RDE format as is | Number of `NNNN/` folders in the zip (1 if there are none) | `system.extended_mode: rdeformat` |
+
+## How the mode is decided
+
+The Runner checks for the mode in the following order. The order is the same as in v1.
+
+1. If `inputdata` has a `.xlsx` / `.csv` / `.tsv` whose name starts with `smarttable_`, the mode is SmartTableInvoice.
+2. If `inputdata` has a `.xlsx` / `.xls` whose name ends with `_excel_invoice`, the mode is ExcelInvoice.
+3. If the setting `system.extended_mode` is `MultiDataTile`, the mode is MultiDataTile. If it is `rdeformat`, the mode is RDEFormat.
+4. If none of these apply, the mode is Invoice.
+
+```mermaid
+flowchart TD
+    A[Check inputdata] --> B{smarttable_* exists}
+    B -->|Yes| ST[SmartTableInvoice]
+    B -->|No| C{*_excel_invoice.xlsx exists}
+    C -->|Yes| EX[ExcelInvoice]
+    C -->|No| D{system.extended_mode}
+    D -->|MultiDataTile| MD[MultiDataTile]
+    D -->|rdeformat| RF[RDEFormat]
+    D -->|Not set| IV[Invoice]
+```
+
+Detection by file takes priority over the setting. If you set `extended_mode` explicitly but the Runner finds a SmartTable file or an ExcelInvoice file and replaces the mode, the Runner writes the warning `W1001 ModeOverriddenByFileDetection` to standard error and to the event log.
+
+```text
+ModeOverriddenByFileDetection: Configured mode was overridden by input file detection: excelinvoice
+```
+
+If you do not write `extended_mode`, or if you write `extended_mode: null`, W1001 is not emitted even when a file decides the mode.
+
+:::note[W1001 in 2.0.0rc1]
+In 2.0.0rc1, W1001 is emitted when a SmartTable file or an ExcelInvoice file is present, even if you did not write `extended_mode`. The detected mode is the same. Only the extra warning appears. The fix that limits the warning to an explicit setting is in the release after 2.0.0rc1.
+:::
+
+:::warning[extended_mode values are case-sensitive]
+`extended_mode` accepts only two values, `MultiDataTile` and `rdeformat`. If the spelling differs by even one character, you do not get MultiDataTile or RDEFormat.
+
+- In `data/tasksupport/rdeconfig.yaml` (the v1-style settings), a value such as `multidatatile` stops the run with a settings load error (1002).
+- In `rdeconfig.yaml` at the project root (the v2-style settings), a value such as `multidatatile` is not an error. The run proceeds in Invoice mode.
+
+To check that the run used the mode you intended, look at `RunReport.mode` (one of `invoice`, `excelinvoice`, `multidatatile`, `smarttable`, or `rdeformat`).
+:::
+
+For where to put the settings file and how to write it, see [Configuration File](/user-guide/config).
+
+## Modes as seen from the flow
+
+You can write a `@flow` function without thinking about the mode. The Runner calls the `@flow` function once per tile. It passes that tile's input files in `InputPaths.rawfiles` and that tile's output location in `OutputContext`. To know which tile you are on or which mode is running, declare an argument of type `IterationInfo`.
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    print(f"{info.mode}: tile {info.index + 1} / {info.total}")
+    for src in paths.rawfiles:
+        out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+`IterationInfo.index` starts at 0. The output location follows these rules.
+
+- The first tile (`index` is 0) writes to `structured/`, `meta/`, `raw/`, and so on directly under `data/`.
+- The second and later tiles (`index` is 1 or more) write under `data/divided/0001/`, `data/divided/0002/`, and so on.
+
+`out.struct`, `out.meta`, and the other `OutputContext` attributes point to the tile directory that the Runner chose with these rules. You do not need to build paths inside the `@flow` function.
+
+## How each mode splits tiles
+
+| Mode | Unit of a tile | Files in `rawfiles` |
+| --- | --- | --- |
+| Invoice | One tile for the whole run | All files in `inputdata` |
+| ExcelInvoice | One Excel row = one tile | The files for that row (extracted from the zip) |
+| SmartTableInvoice | One table row = one tile | The files named in that row's `inputdataN` columns |
+| MultiDataTile | One file in `inputdata` = one tile | That one file |
+| RDEFormat | One `NNNN/` folder in the zip = one tile | The files in that folder |
+
+Each mode's page covers the details.
+
+## What stays the same with the v1 entry point
+
+When you run a v1-style callback with `workflows.run(custom_dataset_function=...)`, the mode detection order, the tile split, and the output directory layout are the same as described above. The v2 Runner keeps this behavior aligned with v1 through tests that compare against contract snapshots taken from v1.7.1 runs. The callback receives `(srcpaths, resource_paths)` as before, and the tile's input is in `resource_paths.rawfiles`.
+
+The difference is in how a failure in a middle tile is handled. The flow entry point and the v1 entry point have different defaults. For details, see [MultiDataTile Mode](/usage/mode/mode_multidatatile) and [Error Handling](/usage/structured_process/errorhandling).
+
+## FAQ and choosing a mode
+
+### Q1: I am new to RDEToolKit. Which mode should I choose?
+
+Start with Invoice mode. It needs no settings, and you can try it with a single data item. The way you write the `@flow` function is the same in the other modes, so if you switch to another mode later, you can keep the processing code as is.
+
+### Q2: I want to register many sets of experimental data at once
+
+Choose by the nature of the data.
+
+- If the sample information, data owner, or experimental conditions differ for each data item and you want to adjust each item in detail, choose ExcelInvoice mode.
+- If only some invoice fields change for each data item, or if you want to register several files in one data tile, choose SmartTableInvoice mode.
+- If you measured the same sample with several methods or conditions and want to register the data with the same invoice content, choose MultiDataTile mode.
+
+### Q3: My data is already in the RDE registration format, and I want to register it as is
+
+Use RDEFormat mode. You can register an RDE-format directory layout packed into a zip. It suits integration with another system and creating mock datasets.
+
+## Next steps
+
+- [Invoice Mode](/usage/mode/mode_invoice)
+- [ExcelInvoice Mode](/usage/mode/mode_excelinvoice)
+- [SmartTableInvoice Mode](/usage/mode/mode_smarttableinvoice)
+- [MultiDataTile Mode](/usage/mode/mode_multidatatile)
+- [RDEFormat Mode](/usage/mode/mode_rdeformat)
+- [Runner Lifecycle and Data Registration Modes](/concepts/runner)

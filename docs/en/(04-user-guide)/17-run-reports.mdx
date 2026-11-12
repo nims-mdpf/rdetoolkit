@@ -1,0 +1,213 @@
+---
+title: Inspecting and Reproducing Run Results
+slug: usage/run-reports
+---
+
+## Overview
+
+This page explains how to check, after running structuring processing, the outcome (success, partial failure, or failure), where it failed, and the order in which nodes were called. It also explains how to export a bundle for running again with the same input.
+
+On every run, the Runner writes the following files to `data/logs/`. This is the same for `run(flow=...)` and for the v1-style `run(custom_dataset_function=...)`.
+
+| File | Contents |
+|----------|------|
+| `run_report_<run_id>.json` | The result of the whole run (RunReport). This page focuses on this file |
+| `events_<run_id>.jsonl` | A log of events during the run, one per line |
+| `iterations/iteration_<n>.json` | Details of the node calls for each tile (including the types and the leading part of the values of inputs and outputs) |
+
+`job.failed`, `run_report_*`, and `events_*` are kept across runs. `iterations/` is emptied when the tile iteration starts. Only the v1-style entry point writes `rdesys_<timestamp>.log`; the `@flow` entry point does not.
+
+## Reading run_report
+
+Here is an example `run_report_<run_id>.json` from a failed run (long values are omitted).
+
+```json title="data/logs/run_report_<run_id>.json"
+{
+  "schema_version": "2",
+  "run_id": "6415dec481844752aaeca864d21a223c",
+  "status": "failed",
+  "flow_id": "failing.pipeline",
+  "mode": "invoice",
+  "started_at": "2026-11-11T16:19:55",
+  "duration_ms": 4.016876220703125,
+  "config_digest": "sha256:...",
+  "iterations": [
+    {
+      "index": 0,
+      "datatile_id": "data",
+      "status": "failed",
+      "node_calls": [
+        {
+          "call_id": "failing.parse#1",
+          "node_id": "failing.parse",
+          "seq": 1,
+          "status": "failed",
+          "duration_ms": 0.022750115022063255
+        }
+      ],
+      "error": { "code": 3001, "name": "NodeExecutionFailed", "...": "..." },
+      "title": "toy dataset",
+      "target": "data/inputdata/data.csv",
+      "stacktrace": "Traceback (most recent call last): ..."
+    }
+  ],
+  "warnings": [],
+  "error": {
+    "code": 3001,
+    "name": "NodeExecutionFailed",
+    "message": "Node execution failed for call failing.parse#1: unexpected header in data.csv Remediation: ...",
+    "remediation": "Inspect the chained original exception (__cause__) and the call-log entry for the failing call; ...",
+    "call_id": "failing.parse#1"
+  }
+}
+```
+
+The main fields are:
+
+- `status`: One of `success`, `partial` (only some tiles failed), or `failed`.
+- `iterations`: The result for each tile. Each entry has `status`, `node_calls` (the record of nodes called for that tile), and, on failure, `error` and `stacktrace`.
+- `error`: The error that made the run fail. It has the error catalog `code` and `name`, `message`, `remediation` (how to fix it), and `call_id` of the node call that failed. The same `code` and `message` are also written to `job.failed`.
+- `warnings`: Warnings raised during the run (W codes).
+- `config_digest`: A digest of the configuration actually used. `repro export` uses it to confirm that the configuration it exports matches the one used at run time.
+
+An entry is added to `node_calls` when a call finishes. So when a node calls another node, the inner node is listed before the outer one. Only calls to functions decorated with `@node` are recorded.
+
+For the definition of each field, see the [RunReport reference](/reference/run-report). For the list of error codes, see the [Error Catalog](/reference/error-catalog).
+
+## Showing the key points with report show
+
+`report show` shows only the status, the number of tiles, the failed node call, and the error message.
+
+```shell
+python -m rdetoolkit report show data/logs/run_report_<run_id>.json
+```
+
+```text
+run_id: 6415dec481844752aaeca864d21a223c
+status: failed
+iterations: 1
+failed call_id: failing.parse#1
+error: Node execution failed for call failing.parse#1: unexpected header in data.csv Remediation: ...
+```
+
+If the file cannot be read or cannot be parsed as a RunReport, the command exits with code 3.
+
+## Showing the node call order with graph
+
+`graph` shows the recorded order of node calls (Call Sequence). This is a record made after the run, not a graph of data dependencies.
+
+```shell
+python -m rdetoolkit graph data/logs/run_report_<run_id>.json --format mermaid
+```
+
+```text
+flowchart TB
+    %% Call Sequence
+    subgraph tile_0["Tile 0: completed"]
+        call_0_0["1. rdetoolkit.nodes.meta.build_meta#1 (rdetoolkit.nodes.meta.build_meta) - completed, 2.2032910492271185 ms"]
+        call_0_1["2. rdetoolkit.nodes.meta.save_meta#2 (rdetoolkit.nodes.meta.save_meta) - completed, 0.4111670423299074 ms"]
+        call_0_2["3. processing.plot_csv#3 (processing.plot_csv) - completed, 696.7657920904458 ms"]
+        call_0_0 -->|seq| call_0_1
+        call_0_1 -->|seq| call_0_2
+    end
+```
+
+`--format` accepts the following values.
+
+- `json` (default): Prints the call records for each tile as JSON.
+- `mermaid`: Prints a Mermaid `flowchart`. Paste it into Markdown and it renders as a diagram.
+- `html`: Prints HTML that lists the calls of each tile as a numbered list.
+
+The output goes to standard output, so redirect it to save it to a file.
+
+```shell
+python -m rdetoolkit graph data/logs/run_report_<run_id>.json --format html > call_sequence.html
+```
+
+## Using the result in main.py
+
+`workflows.run(flow=...)` returns a RunReport. Each element of `iterations` is a dictionary, so read values by key.
+
+```python title="main.py"
+from rdetoolkit import workflows
+
+from processing import pipeline
+
+report = workflows.run(flow=pipeline)
+
+for iteration in report.iterations:
+    print(iteration["index"], iteration["status"])
+
+if report.status != "success":
+    if report.error is not None:
+        print(report.error["message"])
+    raise SystemExit(1)
+```
+
+By default, `workflows.run(flow=...)` does not raise an exception on failure and does not change the exit code. When you run with `python -m rdetoolkit run --flow`, the exit codes are as follows.
+
+| Exit code | Meaning |
+|------------|------|
+| 0 | Success |
+| 1 | Failure |
+| 2 | Only some tiles failed (`partial`) |
+| 3 | Usage error (wrong arguments, flow not found, and so on) |
+
+:::note[exit_on_failure and exit_code arrive in the release after 2.0.0rc1]
+On develop/v2, writing `workflows.run(flow=pipeline, exit_on_failure=True)` ends the process with exit code 1 on failure and 2 on partial failure (it exits after it finishes writing the RunReport and `job.failed`). You can also get the same value from `report.exit_code` (0 for success, 1 for failure, 2 for partial failure). Both are listed under Unreleased in CHANGELOG_v2 and are not in 2.0.0rc1.
+:::
+
+## Reproducing a run with repro
+
+`repro export` bundles the RunReport, the run's inputs (`data/inputdata`, `data/invoice`, `data/tasksupport`), and the configuration used at run time into a single zip.
+
+```shell
+python -m rdetoolkit repro export data/logs/run_report_<run_id>.json --output repro.zip
+```
+
+The zip contains the following files.
+
+```text
+data/inputdata/...
+data/invoice/...
+data/tasksupport/...
+data/logs/run_report_<run_id>.json
+rdeconfig.yaml
+repro_manifest.json
+```
+
+`rdeconfig.yaml` is the configuration used at run time, written out in the v2 format. Before writing it, the command checks that the digest computed from the configuration matches `config_digest` in the RunReport. If it does not match, the command exits with code 3 without creating the zip. If you ran with settings overridden, for example with `run --config`, pass the same override YAML with `--config`.
+
+```shell
+python -m rdetoolkit repro export data/logs/run_report_<run_id>.json --output repro.zip --config overrides.yaml
+```
+
+`repro import` extracts the zip into an empty directory. If you give a directory that is not empty, the command exits with code 3.
+
+```shell
+python -m rdetoolkit repro import repro.zip restored
+```
+
+The zip does not contain your processing code (`main.py` or the modules that define the flow). Put the code in the extracted directory and run again there.
+
+```shell
+cd restored
+python -m rdetoolkit run --flow processing:pipeline
+```
+
+:::warning[The invoice is exported in its post-run state]
+`repro export` puts `data/invoice` into the zip as it is at export time. In invoice mode, `invoice/invoice.json` is rewritten during the run (for example, by [automatic transcription into the description field](/usage/structured_process/feature_description)). So if you run the extracted bundle as is, the same lines are added to the description field a second time. To reproduce the run with the original invoice, replace it with the pre-run `invoice.json` before running.
+:::
+
+:::note[Differences from 2.0.0rc1]
+The following points are listed under Unreleased in CHANGELOG_v2 and behave differently from 2.0.0rc1.
+
+- `config_digest` is now computed in a way that does not depend on key order. Because of this change, `repro export` rejects a RunReport written by 2.0.0rc1 even when the configuration is the same (exit code 3). Run again with the new version before exporting.
+- The `--config` option of `repro export` and the digest check were added in the new version. In 2.0.0rc1, `repro export` puts the `rdeconfig.yaml` at the project root into the zip as is, if one exists.
+:::
+
+## Next steps
+
+- See [Run Records](/concepts/run-records) for what is recorded and what is not
+- See [Error Handling](/usage/structured_process/errorhandling) for error codes and how `on_iteration_error` works
+- See [About the CLI](/usage/cli) for the other commands

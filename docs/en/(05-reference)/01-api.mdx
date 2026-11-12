@@ -1,0 +1,100 @@
+---
+title: API reference
+slug: api
+---
+
+This reference lists the public API of RDEToolKit v2 by module. Each module page has a short introduction followed by the specification of its functions and classes, generated from the docstrings in the source code. The generated part is in English, as the docstrings are.
+
+## How to read a page
+
+Each function or class has a heading, its signature, and the body of its docstring. Google-style sections in a docstring are converted into the following tables.
+
+- `Parameters`: argument name, type, description, and default. An argument whose default column says *required* cannot be omitted.
+- `Returns` / `Yields`: the type and description of the return value.
+- `Raises`: the exceptions raised and when.
+- `Attributes`: the attributes of the class.
+
+Under a class, its public methods and attributes follow as headings one level deeper. Members whose names start with a single `_` are not listed.
+
+## Where to start
+
+New structuring processing written for v2 mainly uses `@flow` / `@node` from the [v2 core API](<./(06-api-core)/02-core.md>), the [reserved types](<./(06-api-core)/03-types.md>), and the [built-in nodes](<./(06-api-core)/04-nodes.mdx>). The modules carried over from v1 are for existing structuring processing written for the v1 entry point `run(custom_dataset_function=...)`, and for calling v1 components from inside a flow.
+
+The correspondence between the v1 and v2 APIs is summarized in [v1 → v2 API Mapping](/migration/api-mapping).
+
+## Modules removed in v2
+
+The following modules and functions were removed in 2.0.0rc1, so this reference does not include them. To read the v1 API pages, select v1 in the version switcher.
+
+- `rdetoolkit.modeproc`
+- The whole `rdetoolkit.processing` package (`Pipeline`, `ProcessingContext`, and every `Processor`)
+- The per-mode functions of `rdetoolkit.workflows` (`invoice_mode_process`, `excel_invoice_mode_process`, `multifile_mode_process`, `rdeformat_mode_process`, `smarttable_invoice_mode_process`)
+
+`rdetoolkit.impl` and `rdetoolkit.interfaces` remain as internal parts of the Runner, but they are no longer public API. This reference does not cover them.
+
+## Module list
+
+### v2 core API
+
+- [rdetoolkit package](<./(06-api-core)/01-rdetoolkit.mdx>): names you can import from the top level, and where they are defined
+- [rdetoolkit.core](<./(06-api-core)/02-core.md>): the `@node` / `@flow` decorators and the Rust extension functions
+- [rdetoolkit.types](<./(06-api-core)/03-types.md>): reserved types (`InputPaths`, `OutputContext`, and others) and `RdeConfig`
+- [rdetoolkit.nodes](<./(06-api-core)/04-nodes.mdx>): built-in nodes (reading, saving, metadata, images, graphs) and `as_node`
+- [rdetoolkit.workflows](<./(06-api-core)/05-workflows.mdx>): the entry point `run()` and functions that classify input files
+- [rdetoolkit.runner](<./(06-api-core)/06-runner.mdx>): loading the configuration (`load_run_config`) and determining the mode
+- [rdetoolkit.templates](<./(06-api-core)/07-templates.md>): `ProcessingTemplate` and `@slot`
+- [rdetoolkit.testing](<./(06-api-core)/08-testing.mdx>): helpers and pytest fixtures for testing flows and nodes
+- [rdetoolkit.report](<./(06-api-core)/09-report.mdx>): `RunReport` and run events (`Event`, `EventSink`)
+- [rdetoolkit.plugin](<./(06-api-core)/10-plugin.md>): discovery of `rdetoolkit.plugins` entry points
+- [rdetoolkit.result](<./(06-api-core)/11-result.md>): the `Result` type, which returns success or failure without exceptions
+
+### Errors and tracebacks
+
+- [rdetoolkit.errors](<./(07-api-errors)/01-errors.md>): the error catalog, the v2 exception hierarchy, and the v1 error handling functions
+- [rdetoolkit.exceptions](<./(07-api-errors)/02-exceptions.md>): `StructuredError` and the per-mode exceptions
+- [rdetoolkit.traceback](<./(07-api-errors)/03-traceback.md>): settings for formatting tracebacks for LLMs and AI
+- [rdetoolkit.traceback.formatter](<./(07-api-errors)/04-formatter.md>): `CompactTraceFormatter`
+- [rdetoolkit.traceback.masking](<./(07-api-errors)/05-masking.md>): `SecretsSanitizer`
+
+### Modules carried over from v1
+
+- [rdetoolkit.config](<./(08-api-v1-modules)/01-config.md>): loading v1 configuration files
+- [rdetoolkit.invoicefile](<./(08-api-v1-modules)/02-invoicefile.md>): reading and writing invoice.json and Excel invoices
+- [rdetoolkit.invoice_generator](<./(08-api-v1-modules)/03-invoice_generator.md>): generating invoice.json from invoice.schema.json
+- [rdetoolkit.rde2util](<./(08-api-v1-modules)/04-rde2util.md>): utilities such as writing metadata (`Meta`) and type conversion
+- [rdetoolkit.rdelogger](<./(08-api-v1-modules)/05-rdelogger.md>): getting loggers and logging decorators
+- [rdetoolkit.img2thumb](<./(08-api-v1-modules)/06-img2thumb.md>): creating thumbnail images from representative images
+- [rdetoolkit.graph (csv2graph)](<./(08-api-v1-modules)/07-csv2graph.md>): `csv2graph` and `plot_from_dataframe`, which draw graphs from CSV
+- [rdetoolkit.validation](<./(08-api-v1-modules)/08-validation.md>): validating the invoice and metadata
+- [rdetoolkit.fileops](<./(08-api-v1-modules)/09-fileops.md>): reading and writing JSON with character encoding detection
+
+### Data models
+
+- [rdetoolkit.models.config](<./(09-api-models)/01-config.md>): the v1 configuration model `Config`
+- [rdetoolkit.models.invoice](<./(09-api-models)/02-invoice.md>): models for generating Excel invoice templates
+- [rdetoolkit.models.invoice_schema](<./(09-api-models)/03-invoice_schema.md>): models of invoice.schema.json
+- [rdetoolkit.models.metadata](<./(09-api-models)/04-metadata.md>): models of metadata.json
+- [rdetoolkit.models.rde2types](<./(09-api-models)/05-rde2types.md>): v1 path types (`RdeInputDirPaths`, `RdeOutputResourcePath`, and others)
+- [rdetoolkit.models.result](<./(09-api-models)/06-result.md>): models of the execution status returned by the v1 entry point
+- [rdetoolkit.models.reports](<./(09-api-models)/07-report.md>): models of the report items of `rdetoolkit artifact`
+
+### Command implementations
+
+- [rdetoolkit.cmd.command](<./(10-api-commands)/01-command.md>): implementation of the `init` and `version` commands
+- [rdetoolkit.cmd.archive](<./(10-api-commands)/02-archive.md>): implementation of the `artifact` command
+- [rdetoolkit.cmd.gen_config](<./(10-api-commands)/03-gen_config.md>): implementation of the `gen-config` command
+- [rdetoolkit.cmd.gen_excelinvoice](<./(10-api-commands)/04-gen_excelinvoice.md>): implementation of the `make-excelinvoice` command
+- [rdetoolkit.cmd.gen_invoice](<./(10-api-commands)/05-gen_invoice.md>): implementation of the `gen-invoice` command
+- [rdetoolkit.cmd.validate](<./(10-api-commands)/06-validate.md>): implementation of the `validate` subcommands
+
+### Storage and artifacts
+
+- [rdetoolkit.storage.minio](<./(11-api-integrations)/01-minio.md>): client for MinIO (S3-compatible storage)
+- [rdetoolkit.artifact.report](<./(11-api-integrations)/02-artifact-report.md>): report generation and source code inspection for the `artifact` command
+
+## Related references
+
+- [CLI reference](<./02-cli.mdx>)
+- [Configuration file specification](<./03-config.mdx>)
+- [Error catalog](<./04-error-catalog.mdx>)
+- [RunReport / Events schema](<./05-run-report-schema.mdx>)

@@ -1,0 +1,146 @@
+---
+title: Key changes from v1
+slug: whats-new
+---
+
+In v2, the way you write structuring processing changed from "a callback function and Processors" to "a `@flow` function that runs as is", and every entry point now goes through a single Runner. v1's `run(custom_dataset_function=...)` keeps its v1 contract, so existing structuring processing runs without changes.
+
+## How you write processing
+
+In v1, you wrote a callback function that received the input and output paths, and passed it to `workflows.run()`.
+
+```python title="v1 style"
+import pandas as pd
+from rdetoolkit import workflows
+
+
+def dataset(srcpaths, resource_paths):
+    for src in resource_paths.rawfiles:
+        df = pd.read_csv(src)
+        df.to_csv(resource_paths.struct / f"{src.stem}.csv", index=False)
+
+
+if __name__ == "__main__":
+    workflows.run(custom_dataset_function=dataset)
+```
+
+In v2, you write a function decorated with `@flow` and receive the values you need through type annotations. To read and save data, use the built-in nodes in `rdetoolkit.nodes`.
+
+```python title="v2 style"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        save_csv(df, out, f"{src.stem}.csv")
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+A flow function runs as ordinary Python. There is no step that builds a graph before the run. Calls to functions decorated with `@node` are simply recorded while the flow runs. The Runner reads type annotations and passes values for 5 types: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`.
+
+## One Runner
+
+`run(flow=...)` and `run(custom_dataset_function=...)` run on the same Runner. The v1 entry point keeps the following contract the same as in v1.7.1:
+
+- The callback signature `(srcpaths, resource_paths)`
+- The returned JSON (a list of statuses, one per tile)
+- `SystemExit(1)` on failure, and stopping at the first failure
+- The format of `data/job.failed`
+- The output directory layout (`raw/`, `structured/`, `divided/NNNN/`, and so on)
+- `data/logs/rdesys_<timestamp>.log`
+
+`rdetoolkit.models.rde2types`, `rdetoolkit.rde2util`, `rdetoolkit.invoicefile`, `rdetoolkit.errors`, and `rdetoolkit.exceptions` remain available. Cases where results differ from v1 are collected in [Cases where results differ from v1](/migration/differences).
+
+## Getting the run result
+
+The flow entry point returns a `RunReport`. The same content is written to `data/logs/run_report_<run_id>.json` (with `schema_version` `"2"`), and `report.status` is one of `success`, `partial`, or `failed`. An event log for each run, `data/logs/events_<run_id>.jsonl`, is also written.
+
+The exit codes of the `rdetoolkit run` command are as follows:
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Success |
+| `1` | Failure |
+| `2` | Only some tiles failed |
+| `3` | Usage error, such as a wrong argument or a flow that cannot be resolved |
+
+When you call `run(flow=...)` from Python, by default the process does not exit on failure, and a `RunReport` is returned. The Unreleased section of CHANGELOG_v2.md adds `run(flow=..., exit_on_failure=True)`. With this option, after the report and outputs are finalized, the process exits with code 1 on failure and code 2 on partial failure. 2.0.0rc1 does not have this argument, so in rc1, check `report.status` and raise `SystemExit` yourself.
+
+## Default behavior when a tile fails
+
+The setting `execution.on_iteration_error` decides whether, when one data tile fails, the remaining tiles continue (`continue`) or the run stops there (`fail_fast`).
+
+:::warning[The default depends on where the configuration file is]
+The default for the flow entry point is `continue`. However, when a v1-style configuration file `data/tasksupport/rdeconfig.yaml` is loaded, it starts from `fail_fast`, the same as v1. In that case, it becomes `continue` only when you set `multidata_tile.ignore_errors: true`.
+
+When there is no configuration file, or when a v2-style `rdeconfig.yaml` is placed at the project root, it is `continue`. Existing RDE structuring processing usually keeps its configuration file in `data/tasksupport/`, so in practice it often runs with `fail_fast`. Decide which behavior you need and set it explicitly in the configuration.
+:::
+
+The v1 entry point `run(custom_dataset_function=...)` keeps v1's iteration rules under any configuration.
+
+## Removed modules
+
+The following modules and functions were removed in 2.0.0rc1:
+
+- `rdetoolkit.modeproc`
+- The `rdetoolkit.processing` package (`Pipeline`, `ProcessingContext`, `Processor` and its subclasses)
+- The per-mode functions in `rdetoolkit.workflows` (`invoice_mode_process`, `excel_invoice_mode_process`, `multifile_mode_process`, `rdeformat_mode_process`, `smarttable_invoice_mode_process`)
+- The export of `impl` and `interfaces` from the `rdetoolkit` package (they remain as internal implementation of the Runner)
+
+If your code imports these directly, either go back to calling through `run(custom_dataset_function=...)` or migrate to a flow function. `rdetoolkit.errors.handle_and_exit_on_structured_error` and `rdetoolkit.models.result.WorkflowResultManager` are deprecated APIs kept only for compatibility.
+
+## New CLI commands
+
+The commands from v1, `init`, `gen-invoice`, `make-excelinvoice`, `gen-config`, `validate`, `csv2graph`, `artifact`, and `agent-guide`, work as before. v2 adds the following commands:
+
+| Command | Purpose |
+|---|---|
+| `run --flow <module>:<function name>` | Runs a flow on the Runner. With `--validate-only`, checks only the configuration and mode without calling the flow |
+| `nodes list` / `describe` / `lint` | Lists, describes, and statically checks registered nodes |
+| `flows list` / `describe` | Lists and describes registered flows |
+| `templates list` / `describe` | Lists and describes registered `ProcessingTemplate`s |
+| `formats list` | Lists the file format handlers provided by plugins |
+| `graph <run_report.json>` | Displays the run record as a Call Sequence |
+| `report show <run_report.json>` | Displays the status, tiles, and failed calls of a run |
+| `repro export` / `import` | Archives a run's report, inputs, and configuration, and reconstructs them elsewhere |
+| `migrate check` / `apply` | Finds the places in v1 code that need migration, and shows the result of rewriting them as a flow |
+
+Even in v2, `rdetoolkit init` generates a v1-style `main.py` (one that only calls `rdetoolkit.workflows.run()`). To write a flow, rewrite the generated `main.py` by hand. The steps are in the [Quick Start](/quick-start). For details on each command, see the [CLI reference](/reference/cli).
+
+## Error code scheme
+
+v2 errors have 4-digit integer codes and are managed in a single catalog.
+
+| Range | Category |
+|---|---|
+| 1xxx | Configuration and environment |
+| 2xxx | Registration and declaration of nodes and flows |
+| 3xxx | Runtime errors |
+| 4xxx | Validation (invoice schema, metadata-def, missing outputs, and so on) |
+| 5xxx | Internal RDEToolKit errors |
+
+Every error definition has a remediation, and the remediation is included in the error message, `job.failed`, and the RunReport. Warnings use codes starting with `W`, such as `W1001`. For the list, see the [Error catalog](/reference/error-catalog).
+
+## Release plan
+
+- The currently published version is `2.0.0rc1` (2026-10-19).
+- The version number `2.0.0` cannot be used on PyPI, so it is skipped, and the final release is planned as `2.0.1`.
+- If you run into problems with v2, you can roll back by pinning the latest v1 release, `rdetoolkit==1.7.1`.
+
+This manual describes the latest state of the develop/v2 branch. Changes in the Unreleased section of CHANGELOG_v2.md are not included in 2.0.0rc1. For example, the built-in node `save_text`, the `exit_on_failure` argument of `run(flow=...)`, and the fix that makes the `rdetoolkit` command load modules from the current directory are not in rc1. [Installation](/installation) explains how to install the development version.
+
+## Next steps
+
+- [Migrating from v1 to v2](/migration)
+- [v1 to v2 API mapping](/migration/api-mapping)
+- [Cases where results differ from v1](/migration/differences)
+- [Quick Start](/quick-start)

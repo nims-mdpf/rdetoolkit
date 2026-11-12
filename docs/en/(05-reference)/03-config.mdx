@@ -1,0 +1,205 @@
+---
+title: Configuration file specification
+slug: reference/config
+---
+
+This page covers the configuration that RDEToolKit v2 reads: the file search order, the type, default, and allowed values of every field, and the rules for converting the v1 format to the v2 format. For how to write a configuration, see [Configuration file](/user-guide/config).
+
+## Two formats
+
+A configuration is in either the v2 format or the v1 format. Files in both formats have the same names, such as `rdeconfig.yaml`, so **the location decides the format**.
+
+| | v2 format | v1 format |
+| --- | --- | --- |
+| Model | `rdetoolkit.types.RdeConfig` | `rdetoolkit.models.config.Config` |
+| Location | `rdeconfig.yaml` at the project root (the run directory), `[tool.rdetoolkit]` in `pyproject.toml` | `rdeconfig.yaml`, `rdeconfig.yml`, or `[tool.rdetoolkit]` in `pyproject.toml`, in `data/tasksupport/` |
+| Unknown keys | Rejected (E1002) | Unknown top-level keys are moved to `custom` and a `UserWarning` is issued |
+| Default for iteration errors | `execution.on_iteration_error: continue` | `multidata_tile.ignore_errors: false` (converted to `fail_fast`) |
+
+When the Runner loads a v1-format configuration, it converts it to `RdeConfig` before use. The model APIs are in [rdetoolkit.types](<./(06-api-core)/03-types.md>) and [rdetoolkit.models.config](<./(09-api-models)/01-config.md>).
+
+The `rdeconfig.yaml` that `rdetoolkit gen-config` writes is in the v1 format. Place it in `data/tasksupport/`.
+
+## Search order
+
+### Flow entry point
+
+`run(flow=...)` and `rdetoolkit run --flow` treat the current directory as the project root, search in the following order, and use only the first one found. They never merge several files.
+
+1. `<root>/rdeconfig.yaml` (v2 format)
+2. `[tool.rdetoolkit]` in `<root>/pyproject.toml` (v2 format). Skipped if the file exists but has no such table
+3. `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml` in `<data root>/tasksupport/`, in that order (v1 format; read with the v1 loader `rdetoolkit.config.parse_config_file` and converted to `RdeConfig`)
+4. If none of these exist, the defaults of `RdeConfig()`
+
+The data root is the root itself if the root is named `data`; otherwise `<root>/data` if it exists; otherwise the root if it directly contains any of `inputdata/`, `invoice/`, and `tasksupport/`; and otherwise `<root>/data`.
+
+`rdeconfig.yml` (with the `.yml` extension) directly under the root is not searched.
+
+### v1 entry point
+
+When `config` is omitted, `run(custom_dataset_function=...)` searches `<data root>/tasksupport/` with the v1 loader `rdetoolkit.config.load_config`. It tries YAML (`rdeconfig.yaml`, `rdeconfig.yml`) first, then `pyproject.toml`, and if none exist it reads `pyproject.toml` in the current directory. The `Config` it reads is converted to `RdeConfig` as a v1-format configuration. The v1 entry point does not read a v2-format configuration directly under the root.
+
+### Explicit configuration and overrides
+
+The `config` argument of `run()` and the CLI's `--config` are handled as follows.
+
+- A mapping (dict) and the `--config` YAML are merged recursively into the configuration found by the search. Values from the mapping take precedence.
+- A configuration object (`Config` or `RdeConfig`) is used as is, as the whole configuration, without reading any configuration file.
+
+`rdetoolkit.runner.load_run_config(root, overrides=...)` does the same search and merge as the flow entry point and returns the `RdeConfig` that a run would use.
+
+:::note[Differences from 2.0.0rc1]
+The following behavior comes from changes in the unreleased part of develop/v2 (Unreleased in CHANGELOG_v2.md) and is not in 2.0.0rc1 on PyPI.
+
+- The addition of `load_run_config()`, and using an `RdeConfig` object as is, without merging configuration files, when one is passed (#600)
+- Treating `system.extended_mode: null` as "mode not set" and using the invoice default (#600)
+- A `pyproject.toml` without `[tool.rdetoolkit]` at the root no longer hides the configuration in `tasksupport/` (#565)
+- Computing `RunReport.config_digest` independently of key order
+- The addition of `multidata_tile.order` and of the `multidata_tile` section in the v2 format (#597). Because this section was added to `RdeConfig`, the value of `RunReport.config_digest` changes for every configuration
+:::
+
+## v2 format (RdeConfig)
+
+`RdeConfig` and all its child models reject unknown keys (`extra="forbid"`). Misspelled keys and keys that exist only in v1 cause E1002 `ConfigLoadFailed`.
+
+```yaml title="rdeconfig.yaml (project root, v2 format)"
+system:
+  extended_mode: MultiDataTile
+  save_thumbnail_image: true
+execution:
+  on_iteration_error: fail_fast
+custom:
+  sample_rate: 100
+```
+
+### system
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `extended_mode` | str | `"invoice"` | The data registration mode. Only `MultiDataTile` and `rdeformat` have a meaning; any other string is treated as invoice. SmartTable and ExcelInvoice are determined from the input files, not from the configuration |
+| `save_raw` | bool | `false` | Saves the input files to `raw/` |
+| `save_nonshared_raw` | bool | `true` | Saves the input files to `nonshared_raw/` |
+| `save_thumbnail_image` | bool | `false` | Creates a thumbnail image from the representative image |
+| `magic_variable` | bool | `false` | Replaces `${filename}` in the invoice data name with the file name |
+| `save_invoice_to_structured` | bool | `false` | Also saves the processed `invoice.json` to `structured/` |
+| `feature_description` | bool | `true` | Copies items marked `_feature` in the metadata definition into the invoice description field |
+
+In the v2 format, `extended_mode` is not validated. A wrong case such as `multidatatile` does not cause E1002 and is treated as invoice mode. The v1-format `Config` rejects any value other than `MultiDataTile` and `rdeformat`.
+
+When the configured mode differs from the mode determined from the input files, the input files win and warning W1001 `ModeOverriddenByFileDetection` is issued. W1001 is issued only when `extended_mode` is set explicitly.
+
+### execution
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `on_iteration_error` | `continue` \| `fail_fast` | `"continue"` | When a tile fails, whether to continue with the remaining tiles (`continue`) or stop there (`fail_fast`) |
+| `type_check` | str | `"off"` | Whether to check node arguments and return values against their type annotations. `off` does not check. `warn` issues a `UserWarning` on a mismatch. Any other value (`strict`) raises E3002 `NodeTypeMismatch` on a mismatch |
+
+### provenance
+
+Settings for the record of node calls (the call log). The key is named `provenance`, but what is recorded is the order, duration, and outcome of each call and a summary of its input and output types. The lineage of values is not recorded.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `repr_head` | `on` \| `off` | `"on"` | Whether the type summary of inputs and outputs includes the start of the value's `repr()` |
+| `repr_head_len` | int | `80` | The number of characters to keep from the start of `repr()` |
+
+:::warning[Quote `on` / `off`]
+In YAML, unquoted `on` / `off` are read as booleans. Writing `repr_head: off` or `type_check: off` sets the value to `false`, and loading the configuration fails with E1002 `ConfigLoadFailed`. Quote the value, as in `repr_head: "off"`.
+:::
+
+### smarttable
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `save_table_file` | bool | `false` | Saves the original SmartTable file to `raw/` / `nonshared_raw/`. When enabled, the original file is registered in `divided/0001`, and the data rows start at `divided/0002` |
+
+### multidata_tile
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `order` | `name` \| `filesystem` | `"name"` | The order in which MultiDataTile assigns tiles. `name` is the string order of the input file paths (the same as v1 MultiDataTile). `filesystem` is the order in which `Path.glob("*")` lists `inputdata/`. That order depends on the file system and is not guaranteed to be the same across machines |
+
+In the v2 format, `multidata_tile` accepts only `order`. Set how tile failures are handled with `execution.on_iteration_error`.
+
+### custom
+
+`custom` is a mapping that can hold any keys and values (empty by default). It is passed to the flow as `config.custom` of the reserved type `RdeConfig`.
+
+## v1 format (Config)
+
+This is the configuration placed in `data/tasksupport/`. The top-level `Config` accepts unknown keys (`extra="allow"`).
+
+### system
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `extended_mode` | str \| null | `null` | `rdeformat` or `MultiDataTile`. Any other value is a validation error. `null` means the mode is not set (invoice) |
+| `save_raw` | bool | `false` | Same as the v2 format |
+| `save_nonshared_raw` | bool | `true` | Same as the v2 format |
+| `save_thumbnail_image` | bool | `false` | Same as the v2 format |
+| `magic_variable` | bool | `false` | Same as the v2 format |
+| `save_invoice_to_structured` | bool | `false` | Same as the v2 format |
+| `feature_description` | bool | `true` | Same as the v2 format |
+
+### multidata_tile
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ignore_errors` | bool | `false` | When `true`, tile failures are ignored and processing continues |
+| `order` | `name` \| `filesystem` | `"name"` | Same as the v2 format |
+
+### smarttable
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `save_table_file` | bool | `false` | Same as the v2 format |
+
+### traceback
+
+Settings for formatting the traceback written to standard error on failure. Only the v1 entry point `run(custom_dataset_function=...)` uses them.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | bool | `false` | Enables the formatted traceback |
+| `format` | str | `"duplex"` | One of `compact`, `python`, and `duplex` |
+| `include_context` | bool | `false` | Includes the surrounding source code |
+| `include_locals` | bool | `false` | Includes local variables |
+| `include_env` | bool | `false` | Includes environment information |
+| `max_locals_size` | int | `512` | The size limit for the representation of local variables (in UTF-8 bytes). 1 or more |
+| `sensitive_patterns` | list[str] | `[]` | Adds patterns of sensitive information to mask |
+
+The `TracebackSettings` docstring says the default of `include_context` is `True`, but the actual default is `false`.
+
+## Converting the v1 format to the v2 format
+
+These are the rules the Runner follows when it converts a v1-format configuration to `RdeConfig`.
+
+| v1 key | v2 key | Conversion |
+| --- | --- | --- |
+| `system.extended_mode` | `system.extended_mode` | The value is copied as is. When it is `null`, the key is omitted and the mode is treated as not set |
+| `system.save_raw` and the other `system.*` keys (6 in total) | The `system.*` key of the same name | The value is copied as is |
+| `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` becomes `continue`, `false` becomes `fail_fast` |
+| (no `multidata_tile.ignore_errors`) | `execution.on_iteration_error` | `fail_fast` |
+| `multidata_tile.order` | `multidata_tile.order` | The value is copied as is |
+| `smarttable.save_table_file` | `smarttable.save_table_file` | The value is copied as is |
+| `traceback.*` | None | Not included in the Runner configuration, and no warning is issued. Used only for traceback formatting by the v1 entry point |
+| `custom` | `custom` | The value is copied as is |
+| Any other top-level key | `custom.<key>` | Moved to `custom`, with a `UserWarning` (`Legacy configuration key ... is preserved under custom.`) |
+
+`execution.type_check` and `provenance.*` have no v1 counterpart. A configuration converted from the v1 format always uses their defaults.
+
+## The actual default of on_iteration_error
+
+The default of `execution.on_iteration_error` is `continue`, but when a v1-format configuration is read, the conversion starts from `fail_fast` (`_convert_v1` in `src/rdetoolkit/config/normalize.py`). So the actual default depends on where the configuration is.
+
+| Configuration | Actual value |
+| --- | --- |
+| No configuration file | `continue` |
+| v2-format `rdeconfig.yaml` at the project root (no `execution` set) | `continue` |
+| `data/tasksupport/rdeconfig.yaml` (no `multidata_tile.ignore_errors` set) | `fail_fast` |
+| `multidata_tile.ignore_errors: true` in `data/tasksupport/rdeconfig.yaml` | `continue` |
+
+A v1-format configuration belongs in `data/tasksupport/`, so existing structuring processing run through the flow entry point usually runs with `fail_fast`. To continue with the remaining tiles through the flow entry point, write `execution.on_iteration_error: continue` in a v2-format configuration at the project root, or override it with `--config`.
+
+With `continue`, if only some tiles fail, the RunReport `status` is `partial`. Through the flow entry point, if every tile fails, it is `failed`. The v1 entry point keeps the v1 contract and treats the run as `partial` even when every tile fails with `continue`.

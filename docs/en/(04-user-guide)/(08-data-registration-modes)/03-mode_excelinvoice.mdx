@@ -1,0 +1,194 @@
+---
+title: What Is ExcelInvoice Mode
+slug: usage/mode/mode_excelinvoice
+sidebar:
+  label: ExcelInvoice Mode
+---
+
+## Purpose
+
+ExcelInvoice mode registers many data items at once, using several invoices written in an Excel file. Think of it as Invoice mode registrations bundled together, one per Excel row. The Runner treats one Excel row as one tile and calls the `@flow` function for each row.
+
+## Features
+
+- You write several invoices in one Excel file and register the data in one go.
+- You can change the sample information and experimental conditions for each row.
+- If you have `invoice.schema.json`, a command creates the Excel template for you.
+
+## When to use it
+
+- When you run many experiments of the same kind and the sample information or conditions differ for each data item
+
+## How to enable it
+
+Put an Excel file whose name ends with `_excel_invoice` (`*_excel_invoice.xlsx`) in `inputdata`, and the mode becomes ExcelInvoice. No change to the settings file is needed. ExcelInvoice mode takes priority even if you set `extended_mode` explicitly, and in that case the warning W1001 is emitted.
+
+## Excel file format
+
+ExcelInvoice mode assumes that `invoice.schema.json` exists. The following command creates an ExcelInvoice template file.
+
+<CodeGroup>
+
+```shell title="Unix/macOS"
+python3 -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+
+# Example
+python3 -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json
+```
+
+```powershell title="Windows"
+py -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path> -m <file or folder>
+
+# Example
+py -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json
+```
+
+</CodeGroup>
+
+If you omit `-o`, the command creates `template_excel_invoice.xlsx` in the current directory. `-m` is `file` (the default) or `folder`. It decides whether each row maps to one file or to one folder. For the difference, see [File Mode and Folder Mode](/usage/config/file_folder_mode).
+
+The command creates an Excel file like the one below. Write data from row 5. Each row is registered as one data tile. In each row, write the invoice content you want to register for that data tile.
+
+![excelinvoice_format](../../../img/excelinvoice_format.png)
+
+:::warning
+If the UUID of the data registrant (NIMS user UUID), or the sample UUID when you refer to an existing sample, is wrong, registration can fail.
+:::
+
+### Finding your user UUID on RDE
+
+Log in to [https://rde.nims.go.jp/rde/datasets](https://rde.nims.go.jp/rde/datasets) and click your user name at the top right of the screen. When your user information appears, the string after `users/` in the URL is your UUID.
+
+![UserUUID](../../../img/rde_user_uuid.png)
+
+### Finding a sample UUID on RDE
+
+You can find the UUID on the sample information page.
+
+![SampleUUID](../../../img/rde_sample_uuid.png)
+
+## Preparing the input files
+
+Along with the Excel file, prepare a zip file that holds the data files. In file mode, put files in the zip whose names match the file names you wrote in column A of the Excel file.
+
+> The files are an example.
+
+```bash
+files.zip
+├── sample1.data
+├── sample2.data
+└── sample3.data
+```
+
+You can also run with only the Excel file and no zip. In that case, each tile's `rawfiles` is empty.
+
+## Writing the flow
+
+Each tile's `paths.rawfiles` contains only the files for that row. In file mode, that is one file per row. In folder mode, it is all the files in that row's folder. The `@flow` function works when written the same way as in Invoice mode.
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    # info.index is the position of the Excel data row (starting at 0)
+    for src in paths.rawfiles:
+        out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+The Runner writes each row's invoice to the tile's `invoice/invoice.json`. The flow does not need to read the invoice values.
+
+### Directory structure
+
+Put the Excel file and the zip file in `inputdata`.
+
+```bash
+data/
+├── inputdata/
+│   ├── files.zip
+│   └── experiment_excel_invoice.xlsx
+├── invoice/
+└── tasksupport/
+```
+
+After the run, it looks like this. The data from the first Excel row goes directly under `data/`. The second and later rows go to `divided/0001/`, `divided/0002/`, and so on.
+
+```bash
+data/
+├── inputdata/
+│   ├── files.zip
+│   └── experiment_excel_invoice.xlsx
+├── invoice/
+│   └── invoice.json      # invoice for row 1
+├── structured/
+├── meta/
+├── nonshared_raw/
+│   └── sample1.data
+├── divided/
+│   ├── 0001/
+│   │   ├── invoice/
+│   │   │   └── invoice.json  # invoice for row 2
+│   │   ├── structured/
+│   │   ├── meta/
+│   │   └── nonshared_raw/
+│   │       └── sample2.data
+│   └── 0002/
+│       └── ...           # row 3
+├── logs/
+├── tasksupport/
+└── temp/                 # where the zip is extracted
+```
+
+## Common errors
+
+### An Excel file with no data rows
+
+An Excel file that has only the header and no data rows is detected before any tile runs. With the flow entry point, the run fails with `ErrorCode=4004` (`EmptyExcelInvoice`), and `job.failed` tells you to add a data row and rerun.
+
+```text title="data/job.failed"
+ErrorCode=4004
+ErrorMessage=The Excel invoice has no data rows. Remediation: Add at least one data row to the Excel invoice, then rerun.
+```
+
+With the v1 entry point (`run(custom_dataset_function=...)`), you get the same generic error as in v1, `ErrorCode=999`.
+
+:::note[Behavior coming in the release after 2.0.0rc1]
+Detection with `EmptyExcelInvoice` (4004) was added on develop/v2 and is not in 2.0.0rc1.
+:::
+
+### The UUID is not specified correctly
+
+If the data registrant UUID or the sample UUID is wrong, registration fails. Check the UUIDs on RDE.
+
+### The invoice content does not match the schema
+
+The invoice built from each row is validated against `invoice.schema.json`. If validation fails, for example because a required field is missing, you get `ErrorCode=4001` (`InvoiceSchemaInvalid`), and `job.failed` names the field that failed.
+
+### The Excel file is not recognized as an ExcelInvoice
+
+An Excel file is not recognized as an ExcelInvoice file if its name is like the following.
+
+- The name does not end with `_excel_invoice` (the check uses the part without the extension)
+- There is an extra string at the end (`_excel_invoice(1).xlsx`, `_excel_invoice copy.xlsx`, and so on)
+
+### The zip content does not match the Excel file
+
+You get an error if a file named in column A of the Excel file is not in the zip, or if the number of folders taken from the zip does not match the number of Excel rows. System files such as macOS `.DS_Store` and `__MACOSX` are removed after extraction, but do not put unneeded files in the zip.
+
+## What stays the same with the v1 entry point
+
+With a v1-style callback, how the file is recognized, how rows map to tiles, and the output directories are the same. What changes is the error code for an Excel file with no data rows (999 with the v1 entry point, 4004 with the flow entry point from the release after 2.0.0rc1).
+
+## Next steps
+
+- Check the zip layout in [File Mode and Folder Mode](/usage/config/file_folder_mode)
+- [SmartTableInvoice Mode](/usage/mode/mode_smarttableinvoice)
+- [Error Handling](/usage/structured_process/errorhandling)

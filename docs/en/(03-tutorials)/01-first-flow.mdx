@@ -1,0 +1,395 @@
+---
+title: Build Your First Structuring Process
+slug: tutorials/first-flow
+---
+
+In this tutorial, you use `@flow` to build a structuring process that takes one CSV and writes structured data, metadata, and a graph. At the end, you break the input on purpose and check what is left behind when the run fails.
+
+It takes about 20 minutes. The output on this page comes from running the commands with the development version on the develop/v2 branch (`rdetoolkit version` shows `2.0.0rc1`). Run IDs, timestamps, and durations change on every run.
+
+:::warning[Does not work with 2.0.0rc1 from PyPI]
+This tutorial uses features that ship in the release after 2.0.0rc1. The 2.0.0rc1 published on PyPI does not have the following:
+
+- The built-in node `build_meta`, and the `x=` / `y=` arguments of `plot_lines` (in 2.0.0rc1, `plot_lines` plots every column against the index)
+- The `exit_on_failure=` argument of `workflows.run`
+- The `error_code=` / `error_message=` arguments of `@flow`
+
+To try it, you need the development version on the develop/v2 branch. See [Installation](/installation) for how to install it. Note that `pip install rdetoolkit` installs 1.7.1 from the v1 series.
+:::
+
+## 1. Create a project
+
+Run `rdetoolkit init` in a working directory.
+
+{/* test: init */}
+```bash
+mkdir my-first-flow
+cd my-first-flow
+rdetoolkit init
+```
+
+It creates the following files.
+
+```text
+my-first-flow/
+├── container/
+│   ├── Dockerfile
+│   ├── main.py
+│   ├── modules/
+│   ├── requirements.txt
+│   └── data/
+│       ├── inputdata/
+│       ├── invoice/
+│       │   └── invoice.json
+│       └── tasksupport/
+│           ├── invoice.schema.json
+│           └── metadata-def.json
+├── input/
+│   ├── inputdata/
+│   └── invoice/
+│       └── invoice.json
+└── templates/
+    └── tasksupport/
+        ├── invoice.schema.json
+        └── metadata-def.json
+```
+
+From here on, you work inside `container/`. `container/data/` is the input and output directory of the structuring process (the data root).
+
+:::warning[The main.py that init writes uses the v1 form]
+The `container/main.py` that the current `rdetoolkit init` generates is three lines that only call the v1 entry point `rdetoolkit.workflows.run()`. It does not yet generate a `main.py` that uses v2's `@flow`. In this tutorial, you replace the whole `main.py` in step 3.
+:::
+
+## 2. Prepare the input data and the metadata definition
+
+As sample measurement data, put a CSV with two columns, time and temperature, at `data/inputdata/sample.csv`.
+
+{/* test: sample-csv */}
+```csv title="container/data/inputdata/sample.csv"
+time_s,temperature_K
+0,300.0
+10,305.2
+20,311.8
+30,318.1
+40,322.5
+```
+
+Next, declare the metadata items that the structuring process outputs in `data/tasksupport/metadata-def.json`. The file that `init` creates is an empty `{}`, so overwrite it with the following content. It has two items: the number of data points (an integer) and the maximum temperature (a number, in K).
+
+{/* test: metadata-def */}
+```json title="container/data/tasksupport/metadata-def.json"
+{
+    "data_points": {
+        "name": {"ja": "データ点数", "en": "Data points"},
+        "schema": {"type": "integer"},
+        "order": 1
+    },
+    "max_temperature": {
+        "name": {"ja": "最高温度", "en": "Maximum temperature"},
+        "schema": {"type": "number"},
+        "unit": "K",
+        "order": 2
+    }
+}
+```
+
+For details on writing metadata-def.json, see [Metadata Definition File](/usage/metadata_definition_file).
+
+## 3. Write main.py with `@flow`
+
+Replace `container/main.py` with the following content.
+
+{/* test: main-basic */}
+```python title="container/main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import build_meta, plot_lines, read_csv_with_header, save_csv, save_meta
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    source = paths.rawfiles[0]
+    df = read_csv_with_header(source)
+    save_csv(df, out, source.name)
+
+    metadata = build_meta(
+        {"data_points": len(df), "max_temperature": df["temperature_K"].max()},
+        paths.tasksupport / "metadata-def.json",
+    )
+    save_meta(metadata, out)
+
+    plot_lines(df, out, "temperature.png", x="time_s", y="temperature_K")
+
+
+if __name__ == "__main__":
+    workflows.run(flow=pipeline, exit_on_failure=True)
+```
+
+There are four points to note in this code.
+
+- `pipeline` is an ordinary Python function. Even with `@flow`, it runs line by line from top to bottom. You can write `if` and `for` as usual.
+- The Runner passes the arguments `paths` and `out` based on their type annotations, `InputPaths` and `OutputContext`. `paths.rawfiles` holds the input files of this data tile, and `out` is the set of output directories. [Reserved Types and Dependency Injection](/concepts/reserved-types) explains this in detail.
+- `read_csv_with_header` through `plot_lines` are built-in nodes from `rdetoolkit.nodes`. They read the CSV, save it to `structured/`, build the metadata according to metadata-def.json, save it to `meta/metadata.json`, and save a line graph to `main_image/`.
+- `workflows.run(flow=pipeline, exit_on_failure=True)` is the entry point of the run. With `exit_on_failure=True`, the process ends with exit code 1 on failure and 2 on partial failure. Without it, `run` only returns the resulting `RunReport`, and the process ends with 0.
+
+## 4. Run it
+
+Run `main.py` in `container/`.
+
+{/* test: run-main */}
+```bash
+cd container
+python main.py
+echo $?
+```
+
+```text
+0
+```
+
+On success, nothing is printed and the exit code is 0. The following files appear under `data/` (not counting the ones you put there as input).
+
+```text
+data/
+├── structured/sample.csv
+├── meta/metadata.json
+├── main_image/temperature.png
+├── nonshared_raw/sample.csv
+└── logs/
+    ├── run_report_<run_id>.json
+    ├── events_<run_id>.jsonl
+    └── iterations/iteration_0.json
+```
+
+`structured/sample.csv` is a CSV with the same content as the input, and `main_image/temperature.png` is a line graph of the temperature. `nonshared_raw/sample.csv` was written by the Runner, not by the flow. The setting `system.save_nonshared_raw` defaults to `true`, so the input file is copied here. Besides `structured/` and `main_image/`, empty directories such as `raw/` and `thumbnail/` are also created.
+
+`meta/metadata.json` holds values that follow the types and units in metadata-def.json.
+
+```json title="data/meta/metadata.json"
+{
+    "constant": {
+        "data_points": {
+            "value": 5
+        },
+        "max_temperature": {
+            "value": 322.5,
+            "unit": "K"
+        }
+    },
+    "variable": []
+}
+```
+
+## 5. Read the run record
+
+`data/logs/run_report_<run_id>.json` is the RunReport that summarizes the result of this run. This run produced the following content (`node_calls` shows only the first 2 of 5 entries).
+
+```json title="data/logs/run_report_8629e3f42b964f6bac93263e463464cc.json"
+{
+  "schema_version": "2",
+  "run_id": "8629e3f42b964f6bac93263e463464cc",
+  "status": "success",
+  "flow_id": "__main__.pipeline",
+  "mode": "invoice",
+  "started_at": "2026-11-11T16:13:41",
+  "duration_ms": 755.2640438079834,
+  "config_digest": "sha256:9acd49edeca18630bc698d4f75c381c566ff3f054bf8972d995cefc879a124cb",
+  "iterations": [
+    {
+      "index": 0,
+      "datatile_id": "sample",
+      "status": "completed",
+      "node_calls": [
+        {
+          "call_id": "rdetoolkit.nodes.io.read_csv_with_header#1",
+          "node_id": "rdetoolkit.nodes.io.read_csv_with_header",
+          "seq": 1,
+          "status": "completed",
+          "duration_ms": 20.31033392995596
+        },
+        {
+          "call_id": "rdetoolkit.nodes.structured.save_csv#2",
+          "node_id": "rdetoolkit.nodes.structured.save_csv",
+          "seq": 2,
+          "status": "completed",
+          "duration_ms": 2.813749946653843
+        }
+      ],
+      "error": null,
+      "title": "toy dataset",
+      "target": "data/inputdata",
+      "stacktrace": null
+    }
+  ],
+  "warnings": [],
+  "error": null
+}
+```
+
+`status` is the result of the whole run. `iterations` holds the result of each data tile; in invoice mode there is one tile. `node_calls` records the `@node` functions called inside the flow, in call order. The record covers when each node ran, which node it was, in what order, how long it took, and whether it succeeded. It does not record how values were passed (which output became which input).
+
+You can see the same content from the CLI.
+
+{/* test: report-show */}
+```bash
+rdetoolkit report show data/logs/run_report_8629e3f42b964f6bac93263e463464cc.json
+```
+
+```text
+run_id: 8629e3f42b964f6bac93263e463464cc
+status: success
+iterations: 1
+```
+
+`rdetoolkit graph` prints the recorded call order (Call Sequence) in formats such as Mermaid.
+
+{/* test: graph-mermaid */}
+```bash
+rdetoolkit graph data/logs/run_report_8629e3f42b964f6bac93263e463464cc.json --format mermaid
+```
+
+```text
+flowchart TB
+    %% Call Sequence
+    subgraph tile_0["Tile 0: completed"]
+        call_0_0["1. rdetoolkit.nodes.io.read_csv_with_header#1 (rdetoolkit.nodes.io.read_csv_with_header) - completed, 20.31033392995596 ms"]
+        call_0_1["2. rdetoolkit.nodes.structured.save_csv#2 (rdetoolkit.nodes.structured.save_csv) - completed, 2.813749946653843 ms"]
+        call_0_2["3. rdetoolkit.nodes.meta.build_meta#3 (rdetoolkit.nodes.meta.build_meta) - completed, 3.0159999150782824 ms"]
+        call_0_3["4. rdetoolkit.nodes.meta.save_meta#4 (rdetoolkit.nodes.meta.save_meta) - completed, 0.2932501956820488 ms"]
+        call_0_4["5. rdetoolkit.nodes.plot.plot_lines#5 (rdetoolkit.nodes.plot.plot_lines) - completed, 246.35312496684492 ms"]
+        call_0_0 -->|seq| call_0_1
+        call_0_1 -->|seq| call_0_2
+        call_0_2 -->|seq| call_0_3
+        call_0_3 -->|seq| call_0_4
+    end
+```
+
+The arrows show the call order (`seq`), not the flow of data. The input and output types of each node and the head of each value (`repr_head`) are kept in `data/logs/iterations/iteration_0.json`. [Run Records](/concepts/run-records) gives the full picture of the records.
+
+:::tip[Run from the CLI]
+Instead of `python main.py`, you can run `python -m rdetoolkit run --flow main:pipeline` in `container/` to run the same process. In 2.0.0rc1, the form `rdetoolkit run --flow main:pipeline` fails because it cannot import `main`, so use the `python -m` form. In this case, the RunReport JSON is printed to standard output, and the exit code is 0 for success, 1 for failure, 2 for partial failure, and 3 for a usage error.
+:::
+
+## 6. Validate the schemas and data
+
+Go back to the project root (`my-first-flow/`) and run `rdetoolkit validate all` to validate invoice.schema.json, metadata-def.json, and invoice.json together.
+
+{/* test: validate-all */}
+```bash
+cd ..
+rdetoolkit validate all
+echo $?
+```
+
+```text
+✓ VALID: /path/to/my-first-flow/container/data/tasksupport/invoice.schema.json
+
+✓ VALID: /path/to/my-first-flow/container/data/tasksupport/metadata-def.json
+
+✓ VALID: /path/to/my-first-flow/templates/tasksupport/invoice.schema.json
+
+✓ VALID: /path/to/my-first-flow/templates/tasksupport/metadata-def.json
+
+✓ VALID: /path/to/my-first-flow/input/invoice/invoice.json
+
+0
+```
+
+In the actual output, `/path/to` is replaced by the absolute path of your working directory. If any file fails validation, the exit code is 1. For the individual commands (such as `validate invoice-schema`), see [Validation](/usage/validation).
+
+## 7. Make it fail on purpose
+
+Let's see what is left behind when a run fails. Go back to `container/`, change the CSV column name `temperature_K` to `temp`, and run it.
+
+{/* test: break-input */}
+```bash
+cd container
+printf 'time_s,temp\n0,300.0\n10,305.2\n' > data/inputdata/sample.csv
+python main.py
+echo $?
+```
+
+```text
+1 iteration(s) failed
+1
+```
+
+The exit code is 1. The details of the failure are written to `data/job.failed`.
+
+```text title="data/job.failed"
+ErrorCode=3001
+ErrorMessage=Node execution failed for call unknown: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
+```
+
+`3001` is the error code for an exception raised in the flow body. The message contains the original exception (`KeyError: 'temperature_K'`), and the steps to fix it follow `Remediation:`. Every error comes with remediation steps. The full list is in the [Error Catalog](/reference/error-catalog). The message says `call unknown` because the exception was raised by `df["temperature_K"]` in the flow body, not inside a node.
+
+The same information is also in the RunReport's `error`.
+
+```json title="error in run_report_<run_id>.json"
+{
+  "code": 3001,
+  "name": "NodeExecutionFailed",
+  "message": "Node execution failed for call unknown: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.",
+  "remediation": "Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.",
+  "call_id": "unknown"
+}
+```
+
+## 8. Choose the error code and message
+
+You can choose the error code and message written to `job.failed` with the `error_code` and `error_message` arguments of `@flow`. They correspond to v1's `@catch_exception_with_message(error_code=..., error_message=...)`. Change the decorator in `main.py` as follows.
+
+{/* test: main-error-code */}
+```python title="container/main.py(変更箇所)"
+@flow(error_code=50, error_message="入力 CSV を処理できません ({error_type}: {error})")
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+```
+
+`{error_type}` is replaced by the exception's class name, and `{error}` by the exception's message. (The example message is Japanese for "Cannot process the input CSV".) With the CSV still broken, run it again.
+
+{/* test: rerun-broken */}
+```bash
+python main.py
+cat data/job.failed
+```
+
+```text
+1 iteration(s) failed
+ErrorCode=50
+ErrorMessage=入力 CSV を処理できません (KeyError: 'temperature_K')
+```
+
+This replacement happens only when the Runner runs the flow. If a test calls `pipeline(...)` directly, the original `KeyError` is raised as is. If the flow raises a `StructuredError`, the code and message of the `StructuredError` itself take precedence over `error_code`.
+
+## 9. Restore the input and run again
+
+Restore the CSV to its original content and run it; the exit code goes back to 0.
+
+{/* test: restore-input */}
+```bash
+cat > data/inputdata/sample.csv <<'EOF'
+time_s,temperature_K
+0,300.0
+10,305.2
+20,311.8
+30,318.1
+40,322.5
+EOF
+python main.py
+echo $?
+```
+
+```text
+0
+```
+
+:::note[job.failed is not removed automatically]
+A successful run does not delete the `data/job.failed` written by an earlier failure. The `run_report_*` and `events_*` files in `data/logs/` also accumulate with each run. When you run repeatedly on your machine, judge the result by the `status` of the latest `run_report_<run_id>.json`, or delete `data/job.failed` before each run.
+:::
+
+## Next steps
+
+- [Test Your Flow and Nodes](/tutorials/testing): Add pytest tests to the `pipeline` from this tutorial.
+- [`@node` and `@flow`](/concepts/node-and-flow): How to split processing into your own nodes, and how node IDs are determined.
+- [Runner Lifecycle and Data Registration Modes](/concepts/runner): How the flow is called in modes such as MultiDataTile, which handle multiple files.
+- [Built-in Nodes](/usage/builtin-nodes): The list of nodes in `rdetoolkit.nodes`.

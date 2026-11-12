@@ -1,0 +1,208 @@
+---
+title: Test Your Flow and Nodes
+slug: tutorials/testing
+---
+
+In this tutorial, you add pytest tests to the `pipeline` you wrote in [Build Your First Structuring Process](/tutorials/first-flow). You write tests at three levels in order: a single node, a direct call of the flow, and a run through the Runner. Along the way, the page shows what each level can check.
+
+You start from `my-first-flow/container/` after finishing the previous tutorial. `main.py` is the version you changed to `@flow(error_code=50, ...)` in step 8, and `data/inputdata/sample.csv` is the original 5-row CSV. The output on this page comes from running pytest with the development version on develop/v2 (`rdetoolkit version` shows `2.0.0rc1`).
+
+:::warning[Does not work with 2.0.0rc1 from PyPI]
+Like the previous tutorial, this page uses features that ship in the release after 2.0.0rc1. Of the ones this page relies on, `run_flow` in 2.0.0rc1 has no `data_root=` argument, and `RunReport` has no `exit_code`. Two behaviors of `make_input_paths(files=...)` also changed after 2.0.0rc1: it fills `rawfiles`, and it rejects out-of-range names with error code 1003.
+:::
+
+Tests fall into the following four levels by how much they cover. You can write most tests at levels 1 and 2. Use level 3 when you want to check mode detection, invoice validation, and `job.failed` as well.
+
+| Level | Target | Method | On this page |
+|---|---|---|---|
+| 1 | Node | Call it directly as a function | Step 2 |
+| 2 | Flow | Prepare the reserved-type values yourself and call it directly | Step 3 |
+| 3 | Integration with the Runner | Run it through the Runner with `run_flow()` | Step 4 |
+| 4 | Output tree | Compare the output directory layout with `assert_output_tree()` | "pytest fixtures" |
+
+## 1. Get ready
+
+pytest is not a dependency of rdetoolkit, so install it separately. Put the tests in `container/tests/`. Run every command from here on in `container/`.
+
+{/* test: install-pytest */}
+```bash
+pip install pytest
+mkdir tests
+```
+
+Installing rdetoolkit also registers its pytest plugin. Without writing a `conftest.py`, you can use the fixtures `rde_paths`, `rde_out`, `rde_config`, and `rde_invoice` described below.
+
+## 2. Call a node directly
+
+A function decorated with `@node` can be called as an ordinary function outside the Runner too. The same goes for built-in nodes. Create `tests/test_pipeline.py` and write a test that calls `read_csv_with_header` directly. All the imports this page uses go at the top here.
+
+{/* test: test-node */}
+```python title="container/tests/test_pipeline.py"
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from rdetoolkit.errors import RdeConfigError
+from rdetoolkit.nodes import read_csv_with_header
+from rdetoolkit.testing import make_input_paths, run_flow
+
+from main import pipeline
+
+PROJECT_DATA = Path(__file__).resolve().parent.parent / "data"
+SAMPLE_CSV = "time_s,temperature_K\n0,300.0\n10,305.2\n20,311.8\n"
+
+
+def test_read_csv_with_header(tmp_path):
+    source = tmp_path / "sample.csv"
+    source.write_text(SAMPLE_CSV, encoding="utf-8")
+
+    df = read_csv_with_header(source)
+
+    assert list(df.columns) == ["time_s", "temperature_K"]
+    assert len(df) == 3
+```
+
+`from main import pipeline` can load `main.py` because `workflows.run(...)` in `main.py` sits inside `if __name__ == "__main__":`, so importing the module does not run it.
+
+## 3. Call the flow directly
+
+Calling a function decorated with `@flow` directly is also an ordinary function call. The Runner does not run, and reserved types are not injected. So you prepare `InputPaths` and `OutputContext` yourself and pass them in.
+
+`rdetoolkit.testing.make_input_paths(tmp_path, files=[...])` creates `inputdata/`, `invoice/`, and `tasksupport/` under `tmp_path`, and creates an empty file in `inputdata/` for each name listed in `files`. The returned `rawfiles` holds the paths of those files in the order you gave them. For the output side, use the fixture `rde_out`, which returns an `OutputContext` with every output directory already created.
+
+{/* test: test-flow-direct */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_pipeline_called_directly(tmp_path, rde_out):
+    paths = make_input_paths(tmp_path, files=["sample.csv"])
+    paths.rawfiles[0].write_text(SAMPLE_CSV, encoding="utf-8")
+    shutil.copy(PROJECT_DATA / "tasksupport" / "metadata-def.json", paths.tasksupport)
+
+    pipeline(paths, rde_out)
+
+    metadata = json.loads((rde_out.meta / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["constant"]["data_points"] == {"value": 3}
+    assert metadata["constant"]["max_temperature"] == {"value": 311.8, "unit": "K"}
+    assert (rde_out.struct / "sample.csv").exists()
+    assert (rde_out.main_image / "temperature.png").exists()
+```
+
+A direct call also skips the replacement set by `@flow(error_code=50, ...)`. If an exception is raised inside the flow, the original exception reaches pytest as is.
+
+`files` accepts only file names inside `inputdata/`. Absolute paths, directory names, and names that point outside `inputdata/` are rejected with an `RdeConfigError` with error code 1003 before any file is created.
+
+{/* test: test-1003 */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_make_input_paths_rejects_escaping_name(tmp_path):
+    with pytest.raises(RdeConfigError) as excinfo:
+        make_input_paths(tmp_path, files=["../outside.csv"])
+
+    assert excinfo.value.code == 1003
+```
+
+## 4. Run through the Runner
+
+To check reserved-type injection, data tile iteration, and RunReport creation as well, use `rdetoolkit.testing.run_flow`. `run_flow(flow, data_root=...)` runs an RDE directory that has `inputdata/`, `invoice/`, and `tasksupport/` through the same path as `workflows.run(flow=...)`. The outputs and `job.failed` stay in that directory, so you can inspect them after the run.
+
+Here, you copy only the three input directories from the project's `data/` into `tmp_path` and run there. This keeps the test outputs out of the project's `data/`.
+
+{/* test: test-run-flow-data-root */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_pipeline_through_runner(tmp_path):
+    data_root = tmp_path / "data"
+    for name in ("inputdata", "invoice", "tasksupport"):
+        shutil.copytree(PROJECT_DATA / name, data_root / name)
+
+    report = run_flow(pipeline, data_root=data_root)
+
+    assert report.status == "success"
+    assert report.exit_code == 0
+    assert [call["node_id"] for call in report.iterations[0]["node_calls"]] == [
+        "rdetoolkit.nodes.io.read_csv_with_header",
+        "rdetoolkit.nodes.structured.save_csv",
+        "rdetoolkit.nodes.meta.build_meta",
+        "rdetoolkit.nodes.meta.save_meta",
+        "rdetoolkit.nodes.plot.plot_lines",
+    ]
+    assert (data_root / "meta" / "metadata.json").exists()
+    assert not (data_root / "job.failed").exists()
+```
+
+`run_flow` returns a `RunReport`. Each element of `report.iterations` and `report.error` are dictionaries, so read them by key, as in `report.iterations[0]["node_calls"]`. `report.exit_code` is derived from `status`: 0 for success, 1 for failure, 2 for partial failure.
+
+`run_flow` can also take a directory that holds only input files: `run_flow(flow, fixture_dir)`. In this form, it builds an RDE tree in a temporary directory, copies the contents of `fixture_dir` into `inputdata/`, adds a placeholder invoice.json and an empty invoice.schema.json, and runs. The temporary directory is deleted after the run.
+
+This placeholder tree has no metadata-def.json. `pipeline` reads metadata-def.json, so running it with `fixture_dir` fails. The next test checks that behavior.
+
+{/* test: test-run-flow-fixture */}
+```python title="container/tests/test_pipeline.py(続き)"
+def test_fixture_dir_tree_has_no_metadata_def(tmp_path):
+    fixture_dir = tmp_path / "fixture"
+    fixture_dir.mkdir()
+    (fixture_dir / "sample.csv").write_text(SAMPLE_CSV, encoding="utf-8")
+
+    report = run_flow(pipeline, fixture_dir)
+
+    assert report.status == "failed"
+    assert report.error["code"] == 50
+    assert "metadata-def.json" in report.error["message"]
+```
+
+Because the run goes through the Runner, the error code is 50, as `@flow(error_code=50, ...)` specifies. Use `data_root=` for flows that use metadata-def.json or a real invoice.json, and `fixture_dir` for flows that need nothing but the input files.
+
+## 5. Run the tests
+
+Run pytest in `container/`. Running it as `python -m pytest` puts the current directory on the import search path, so `from main import pipeline` resolves.
+
+{/* test: run-pytest */}
+```bash
+python -m pytest -q tests
+```
+
+```text
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_pipeline.py::test_pipeline_through_runner
+tests/test_pipeline.py::test_pipeline_through_runner
+tests/test_pipeline.py::test_fixture_dir_tree_has_no_metadata_def
+  .../site-packages/jsonschema/validators.py:1326: DeprecationWarning: The metaschema specified by $schema was not found. Using the latest draft to validate, but this will raise an error in the future.
+    cls = validator_for(schema)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 3 warnings in 0.98s
+```
+
+All 5 tests pass. The warnings are jsonschema `DeprecationWarning`s raised in the two tests that go through the Runner. This was checked with jsonschema 4.26.0. The warning concerns how `$schema` is written in the schemas bundled with rdetoolkit and does not affect the test results.
+
+In CI, run `nodes lint` in addition to pytest. It checks nodes and flows without running them, and returns exit code 3 if it finds violations such as arguments without type annotations or unstable node ids.
+
+{/* test: nodes-lint */}
+```bash
+python -m rdetoolkit nodes lint --module main
+```
+
+```text
+0 violations
+```
+
+## pytest fixtures
+
+The rdetoolkit pytest plugin provides the following four fixtures. Each is created fresh for every test.
+
+| Fixture | Type | Contents |
+|---|---|---|
+| `rde_paths` | `InputPaths` | A minimal input tree created under `tmp_path`. `rawfiles` is empty |
+| `rde_out` | `OutputContext` | Every output directory, created under `tmp_path / "out"` |
+| `rde_config` | `RdeConfig` | The v2 configuration with default values (`RdeConfig()`) |
+| `rde_invoice` | `InvoiceData` | A minimal invoice that has only `basic.dataName` |
+
+For tests that need input files, use `make_input_paths(tmp_path, files=[...])` as in step 3 instead of `rde_paths`. To change the invoice contents, build one with `rdetoolkit.testing.make_invoice({...})`. A key that is not a section name such as `basic` goes into `custom`.
+
+`rdetoolkit.testing.assert_output_tree(out, golden_dir)` compares the set of directories under an `OutputContext` with `golden_dir`. It compares only whether directories exist; it does not compare whether files exist or what they contain. `rde_out` creates the 10 kinds of output directories from the start, so `golden_dir` also needs those 10 directories.
+
+## Next steps
+
+- [`@node` and `@flow`](/concepts/node-and-flow): How to split processing into your own nodes and test each node.
+- [Reserved Types and Dependency Injection](/concepts/reserved-types): The five types the Runner passes to a flow, and the injection rules.
+- [RunReport / Events Schema](/reference/run-report): The list of fields in `report.iterations` and `report.error`.
+- [API Reference](/api): The arguments and return values of the `rdetoolkit.testing` functions.

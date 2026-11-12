@@ -1,0 +1,108 @@
+---
+title: Migrating from v1 to v2
+slug: migration
+---
+
+This page explains what still works and what no longer works when you run a v1 structuring process on v2, and how to proceed with the migration. The content reflects what is settled as of 2.0.0rc1.
+
+v2 removes the v1 execution path (the iteration loop and the per-mode processing), and every entry point goes through a single Runner. Even so, the v1 entry point `workflows.run(custom_dataset_function=...)` remains, and its **contract** (entry point, artifacts, and how it exits) is kept. The contract is protected by tests that compare against a frozen contract snapshot taken from the v1 execution path, which had absorbed the v1.7.1 contract.
+
+## Deciding how to migrate
+
+The first decision is whether to keep using the v1 entry point or to rewrite with `@flow`.
+
+- **Keep the v1 entry point.** If you do not import anything listed under "Removed" below directly, your code runs on v2 without changing `main.py` or the callback. The returned JSON, `SystemExit(1)` on failure, immediate stop (fail-fast), the format of `job.failed`, and the output directory layout are the same as in v1. However, a few cases produce different results from v1. Check [Cases Where Results Differ from v1](/migration/differences).
+- **Rewrite with `@flow`.** You gain the RunReport, per-node run records, inspection with `rdetoolkit graph` / `report`, and testing with `rdetoolkit.testing`. The mapping from v1 APIs is in the [v1 → v2 API Mapping](/migration/api-mapping). You can generate a draft of the rewrite with `rdetoolkit migrate apply`.
+
+You can also move to v2 with the v1 entry point first, confirm that it works, and then move to `@flow` step by step.
+
+## Kept
+
+- **Entry point**: the signature of `rdetoolkit.workflows.run(custom_dataset_function=...)`. The callback still receives `(srcpaths, resource_paths)`.
+- **The v1 contract**: the returned JSON (the list of each tile's status), `SystemExit(1)` on failure, the default fail-fast, the format of `data/job.failed`, the output directory layout (`raw/`, `structured/`, `divided/NNNN/`, and so on), and `data/logs/rdesys_<timestamp>.log`.
+- **Tier 1 APIs**: `rdetoolkit.models.rde2types`, `rdetoolkit.rde2util`, `rdetoolkit.invoicefile`, `rdetoolkit.errors`, `rdetoolkit.exceptions`, `workflows.check_files` / `check_files_result`, and `workflows.generate_folder_paths_iterator`.
+- **Existing CLI commands**: `rdetoolkit init` / `gen-invoice` / `make-excelinvoice` / `artifact`, and others.
+
+## Removed (2.0.0rc1)
+
+- The `rdetoolkit.modeproc` module.
+- The `rdetoolkit.processing` package (`Pipeline`, `ProcessingContext`, `Processor`, and all its subclasses).
+- The per-mode functions of `rdetoolkit.workflows`: `invoice_mode_process`, `excel_invoice_mode_process`, `multifile_mode_process`, `rdeformat_mode_process`, and `smarttable_invoice_mode_process`.
+- The public exports of `impl` and `interfaces` from the `rdetoolkit` package. Both modules remain as internal implementation of the Runner, but they are not public APIs.
+
+Code that imports these directly should either go back to calling through `run(custom_dataset_function=...)` or move to a flow function.
+
+## Deprecated
+
+The following two have no callers and remain only for compatibility. Do not use them in new code.
+
+- `rdetoolkit.errors.handle_and_exit_on_structured_error`
+- `rdetoolkit.models.result.WorkflowResultManager`
+
+The `smarttable_rowfile=` argument of `RdeOutputResourcePath` is also, as in v1.7, a deprecated alias for `smarttable_rawfile`.
+
+## Behavior changes
+
+### Changes introduced in v1.7 (unchanged in v2)
+
+If you upgrade from v1.6 or earlier, the following changes also affect you.
+
+- The row CSVs of SmartTable mode (`fsmarttable_*.csv`) are not included in `rawfiles` (#503). If you need the row CSV, use `smarttable_rawfile` (the old name `smarttable_rowfile` was renamed because it was a typo).
+- When `smarttable.save_table_file: true`, the original SmartTable file is registered first as `divided/0001`, and the data rows shift to `divided/0002` and later (#503).
+- Using the `meta/<key>` columns of SmartTable requires `tasksupport/metadata-def.json`. Without it, the columns are not ignored; the run fails with a `StructuredError` (#496).
+
+### Changes introduced in 2.0.0rc1
+
+- A per-run event log, `data/logs/events_<run_id>.jsonl`, is written by default. The file is capped at 64 MiB per run. When it exceeds the cap, the warning W1002 (`EventsLogTruncated`) is recorded once, and only the later per-node events are omitted (run-level and tile-level events and warnings are kept). `data/logs/**` is outside the scope of the v1 artifact contract.
+- `data/logs/iterations/` is emptied when tile iteration starts. `job.failed`, `run_report_*`, and `events_*` persist across runs as before.
+
+Cases where the results themselves differ from v1 are collected in [Cases Where Results Differ from v1](/migration/differences).
+
+## How to migrate
+
+When you rewrite with `@flow`, do not throw away your existing handler classes all at once. Combine mechanical conversion with small manual changes.
+
+1. **Inspect.** `rdetoolkit migrate check` lists the calls with `custom_dataset_function` and the locations of v1 handler classes. It is a read-only command.
+2. **Generate a draft.** `rdetoolkit migrate apply` generates a draft that converts the callback into a `@flow` function. It runs as a dry run by default and does not rewrite the input files. See [Rewriting with `migrate check / apply`](/migration/migrate-command) for the steps.
+3. **Bridge handlers with an intermediate form.** For the migration period only, you can turn methods of existing handler classes into ordinary nodes with `as_node`.
+4. **Choose the final form.** For routine processing that has a matching domain template, fill in the template's slots. For processing without a template, write one `@flow` function and use the built-in nodes from `rdetoolkit.nodes` for saving.
+
+`as_node` builds a node from an instance and a method name.
+
+{/* test: as-node-bridge */}
+```python
+from rdetoolkit import as_node
+
+
+class LegacyReader:
+    def read(self, name: str) -> str:
+        return name.upper()
+
+
+read_legacy = as_node(LegacyReader(), method="read", id="docs.migration.legacy_reader")
+result = read_legacy("sample.txt")
+assert result == "SAMPLE.TXT"
+```
+
+At this stage, you can keep the class, but pass values between nodes as explicit arguments and do not add hidden state such as `self.df`. `as_node` is a migration aid, not an entry point for newly written processing.
+
+:::note[About domain templates]
+To use a template, check its slots with `rdetoolkit templates describe <name>` and generate a skeleton with `rdetoolkit init --processing-template <name>`. However, rdetoolkit itself ships with no templates. In an environment without a package that provides templates, `rdetoolkit templates list` prints nothing. In that case, write a `@flow` function.
+:::
+
+Records of actually rewriting the published v1 templates are in [Replacement Case Studies](/migration/cases).
+
+## Rollback
+
+If you run into problems with v2, pin the latest v1 release, `1.7.1` (for example, `rdetoolkit==1.7.1` in `requirements.txt`). The development version that contains the old path is not on PyPI; you can install it only from source at the git tag `v2.0.0a1`. It is meant for isolating problems. The `__version__` of this tag shows `2.0.0`.
+
+## Schedule
+
+Releases go out in the order `2.0.0rc1` → GA `2.0.1`. The version number `2.0.0` is skipped and will not be published as a release.
+
+## Next steps
+
+- [v1 → v2 API Mapping](/migration/api-mapping): Look up how to write each v1 API in v2.
+- [Rewriting with `migrate check / apply`](/migration/migrate-command): How to use the conversion command, and what it does not convert.
+- [Cases Where Results Differ from v1](/migration/differences): The list of cases where error codes or outputs differ from v1.
+- [Build Your First Structuring Process](/tutorials/first-flow): Walk through writing a structuring process with `@flow` from the beginning.

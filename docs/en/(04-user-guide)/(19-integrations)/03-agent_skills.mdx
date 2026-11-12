@@ -1,0 +1,129 @@
+---
+title: Agent Skills for AI Coding Assistants
+slug: usage/agent_skills
+sidebar:
+  label: Agent Skills for AI Assistants
+---
+
+## Overview
+
+This page describes the material that tells AI coding assistants such as Claude Code and GitHub Copilot how to use rdetoolkit, and how to hand it to them. rdetoolkit provides the following three resources.
+
+| Resource | Location | How to get it |
+|------|----------|------------|
+| Agent Guide | `rdetoolkit/_agent/` inside the package | The `rdetoolkit agent-guide` command, `rdetoolkit.get_agent_guide()` |
+| Agent Skills | `rdetoolkit/.agents/` inside the package (`src/rdetoolkit/.agents/` in the source repository) | Copy the files into your project |
+| This documentation site | Web | `llms.txt` / `llms-full.txt`, the Markdown of each page |
+
+rdetoolkit does not provide an MCP server. This documentation site does not expose an MCP server either.
+
+## Agent Guide
+
+A guide you can retrieve with a command or from Python in an environment where rdetoolkit is installed with pip. It comes in a summary version (`AGENTS.md`) and a detailed version (`guide.md`).
+
+```bash
+# summary version
+python -m rdetoolkit agent-guide
+
+# detailed version
+python -m rdetoolkit agent-guide --detailed
+```
+
+```python
+import rdetoolkit
+
+guide = rdetoolkit.get_agent_guide()                 # summary version
+detailed = rdetoolkit.get_agent_guide(detailed=True)  # detailed version
+```
+
+Both return a Markdown string. Paste it into your instructions to the AI assistant or into your project's `AGENTS.md` / `CLAUDE.md`.
+
+```bash title="Example: append to the project's agent instruction file"
+python -m rdetoolkit agent-guide >> AGENTS.md
+```
+
+:::note[v2 content arrives in the release after 2.0.0rc1]
+On develop/v2, both guides have been updated to cover the v2 entry points (`@flow` / `@node`), reserved types, built-in nodes, ProcessingTemplate, testing, and migration (Unreleased in CHANGELOG_v2). The 2.0.0rc1 summary version focuses on the v1 API.
+:::
+
+## Agent Skills
+
+`.agents/` is material in the format that AI assistants load as a skill (`SKILL.md` and `references/`). It collects information you refer to during development, such as how to choose a processing mode, the order in which to run CLI commands, the configuration file specification, and common mistakes.
+
+:::warning[Agent Skills cover the v1 API]
+The `SKILL.md` and `references/` in `.agents/` have not yet been updated for v2. They do not mention `@flow` / `@node`, and they assume `workflows.run()` with a `(srcpaths, resource_paths)` callback, the `Meta` class, and `RdeDatasetPaths`. If you write processing with v2 `@flow`, also use the Agent Guide, or state explicitly in your instructions to the AI assistant that it should use v2.
+:::
+
+### Structure
+
+```
+rdetoolkit/.agents/
+├── SKILL.md                              # entry point
+└── references/
+    ├── building-structured-processing.md # implementation patterns for structuring processing
+    ├── preferred-apis.md                 # rdetoolkit.fileops and csv2graph APIs
+    ├── cli-workflow.md                   # CLI execution order and validation
+    ├── config.md                         # rdeconfig.yaml / pyproject.toml specification
+    └── modes.md                          # the five processing modes
+```
+
+The YAML frontmatter of `SKILL.md` lists the conditions that activate the skill (importing rdetoolkit, calling `workflows.run()`, running `rdetoolkit validate` / `rdetoolkit init`, and so on).
+
+### Adding it to your project
+
+`.agents/` ships with the package, so you can copy it from the install location.
+
+```bash
+# check the installed .agents/
+python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')"
+
+# place it in your project
+mkdir -p .agents/skills/rdetoolkit-skill
+cp -r "$(python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')")"/* .agents/skills/rdetoolkit-skill/
+```
+
+If you have cloned the source repository, copying from `src/rdetoolkit/.agents/` works the same way.
+
+Each AI assistant loads skills from its own directory. Create a symbolic link (or a copy) for the assistant you use.
+
+```bash
+# for Claude Code
+mkdir -p .claude/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .claude/skills/rdetoolkit-skill
+
+# for GitHub Copilot
+mkdir -p .github/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .github/skills/rdetoolkit-skill
+
+# for Gemini CLI
+mkdir -p .gemini/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .gemini/skills/rdetoolkit-skill
+
+# for OpenCode
+mkdir -p .opencode/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .opencode/skills/rdetoolkit-skill
+
+# for Devin
+mkdir -p .devin/skills
+ln -s ../../.agents/skills/rdetoolkit-skill .devin/skills/rdetoolkit-skill
+```
+
+You do not need to create directories for assistants you do not use. If you keep the actual files only in `.agents/skills/rdetoolkit-skill/`, an update reaches every assistant.
+
+To add project-specific rules, edit `SKILL.md` directly or write them in your project's `CLAUDE.md` / `AGENTS.md`.
+
+## Letting AI read this documentation site
+
+This documentation site publishes the following files for AI tools.
+
+- `https://nims-mdpf.github.io/rdetoolkit/llms.txt`: The list of pages
+- `https://nims-mdpf.github.io/rdetoolkit/llms-full.txt`: The text of every page
+- Each page's URL with `.md` appended: That page's Markdown
+
+Give these URLs to your AI assistant so it can refer to the v2 manual.
+
+## Next steps
+
+- See the `agent-guide` command in [About the CLI](/usage/cli)
+- See how to write v2 code in [Build Your First Structuring Process](/tutorials/first-flow)
+- See how to rewrite v1 code for v2 in the [Migration Guide](/migration)

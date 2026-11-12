@@ -1,0 +1,94 @@
+---
+title: What is RDEToolKit v2
+slug: overview
+---
+
+RDEToolKit v2 is a library that lets researchers who are not software developers run RDE structuring processing by writing plain Python functions. You write only how to read the data and what to save. RDEToolKit handles mode detection, path conventions, validation, the invoice, and writing `job.failed`.
+
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        if "intensity" in df.columns:
+            df["intensity_norm"] = df["intensity"] / df["intensity"].max()
+        save_csv(df, out, f"{src.stem}.csv")
+
+
+if __name__ == "__main__":
+    report = workflows.run(flow=pipeline)
+    if report.status != "success":
+        raise SystemExit(1)
+```
+
+This function runs as plain Python. `if`, `for`, f-strings, literal arguments, and default arguments mean the same thing they mean in ordinary Python.
+
+## The four parts of v2
+
+### Runner
+
+The Runner is the framework that carries out every fixed RDE step. The flow function you write is called as one step inside it.
+
+```mermaid
+graph LR
+    A[Load configuration] --> B[Detect mode]
+    B --> C[Pre-validation]
+    C --> D[Run flow for each data tile]
+    D --> E[Post-validation]
+    E --> F[Write RunReport and job.failed]
+```
+
+`run(flow=...)` and v1's `run(custom_dataset_function=...)` both go through the same Runner. When you call a flow directly, it behaves as an ordinary function call. Values are injected into its arguments only when the Runner runs it.
+
+### Built-in nodes
+
+Reading files, saving CSV and JSON, creating metadata, converting images, and drawing graphs are provided as built-in nodes in `rdetoolkit.nodes`. Run `rdetoolkit nodes list` to see them. Every output is saved through a built-in node, so the run record shows what was saved.
+
+### Run record (call log)
+
+Every call to a function decorated with `@node` is recorded: which node was called, in what order, how long it took, and whether it succeeded. After the run, the record is written to `data/logs/run_report_<run_id>.json`, and `rdetoolkit graph` can display it as a Call Sequence. What is recorded is the call history. It does not record provenance, that is, which node passed a value to which node.
+
+### ProcessingTemplate
+
+With `ProcessingTemplate`, a domain package owns the skeleton of the processing for a measurement method, and you implement only the designated holes (`@slot`). A template is a pre-wired flow inside, so the Runner, the run record, and the testing tools work the same as for a flow.
+
+:::note[Template availability]
+RDEToolKit itself ships no templates. `rdetoolkit templates list` shows nothing until you install a package that provides templates. For a measurement method without a template, writing a single `@flow` function is the shortest path.
+:::
+
+## What v2 does not do
+
+RDEToolKit v2 is not a workflow engine. It does not provide these features:
+
+- Scheduling or distributed execution
+- Parallel execution of nodes
+- Resuming from the middle of a run
+- Caching results
+
+RDE structuring processing is mostly a conversion that finishes in seconds to minutes on one machine for each data registration. A run that stops partway is rerun from the start. If parallelism is added in the future for performance, it will be limited to parallelism per data tile.
+
+## Use it step by step
+
+You do not need to know the concepts of a higher level until you need them.
+
+| Level | Who | What you write | Concepts to know |
+|---|---|---|---|
+| 0 | Existing v1 users | `run(custom_dataset_function=fn)` | Same as v1 |
+| 1 | Researchers whose measurement method has a template | A template subclass and 2 to 3 slots | Templates, reserved types |
+| 2 | Researchers writing processing that has no template | One `@flow` function and type annotations | The 5 reserved types |
+| 3 | Users who want to split processing into parts | Splitting with `@node` and combining built-in nodes | `@node`, `nodes list` |
+| 4 | Developers building extensions | Developing templates or plugins | `ProcessingTemplate`, entry points |
+
+Reserved types are the 5 types (`InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, `IterationInfo`) for which the Runner passes a value when you annotate a flow argument with them. [Reserved types and dependency injection](/concepts/reserved-types) explains them in detail.
+
+## Where to start reading
+
+- If you are writing structuring processing for the first time, go through [Installation](/installation) and the [Quick Start](/quick-start), then continue to [Build your first structuring processing](/tutorials/first-flow).
+- If you use structuring processing written for v1, read [Key changes from v1](/whats-new) and [Migrating from v1 to v2](/migration). v1 code runs on v2 without changes.
+- If you want the background of the design, read [Eager execution and "the graph is observed"](/concepts/eager-execution) and [`@node` and `@flow`](/concepts/node-and-flow).
+- For how to use individual features, see the [User Guide](/user-guide).

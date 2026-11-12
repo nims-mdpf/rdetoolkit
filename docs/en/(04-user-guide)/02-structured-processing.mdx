@@ -1,0 +1,1442 @@
+---
+title: What is structuring processing
+slug: user-guide/structured-processing
+sidebar:
+  label: What is structuring processing
+---
+
+This page explains the idea of "structuring processing," the core of RDEToolKit, and how to build it with v2's `@flow`. The first half covers the purpose of structuring processing and its overall flow. The second half uses an XRD RAS file as an example and walks through building structuring processing from scratch and submitting it to RDE.
+
+## Challenges and background
+
+### Challenges in research data management
+
+In research, managing and sharing data has faced the following challenges.
+
+- Data formats differ between researchers and between research fields
+- Metadata items and how they are written are not consistent
+- Data conversion procedures depend on individuals
+- Processing steps are not well recorded or shared, so results are hard to reproduce
+- There is no mechanism to check the consistency and validity of data
+
+### Why RDE (Research Data Express) is needed
+
+To solve these challenges, RDE was developed as a platform for managing and sharing research data in a standardized format. However, converting a wide variety of existing data into the RDE format is complex and time-consuming. RDEToolKit is a library for writing this conversion processing (structuring processing) in Python.
+
+## Key concepts
+
+### What structuring processing is
+
+**Structuring processing** is the series of steps that converts research data into RDE's standard format, attaches metadata, and makes the data ready to share.
+
+```mermaid
+graph TD
+    A[Raw data] --> B[Structuring processing]
+    B --> C[Data in RDE standard format]
+    C --> D[Data sharing and publication]
+
+    B --> B1[Data conversion]
+    B --> B2[Metadata attachment]
+    B --> B3[Quality validation]
+    B --> B4[File organization]
+```
+
+### How the work is split between the Runner and the flow
+
+In v2, the `Runner` handles RDE's fixed procedure, and you write only the data-specific processing in a function decorated with `@flow`. When `python main.py` calls `workflows.run(flow=...)`, the Runner proceeds in this order.
+
+1. It loads the configuration file.
+2. It decides the data registration mode from the input files and the settings.
+3. It validates `invoice.json` against `invoice.schema.json`. If there is a violation, the flow is not called.
+4. For each data tile, it repeats the following steps.
+   1. It creates the output directories and, according to the settings, copies the input files to `raw/` or `nonshared_raw/`.
+   2. It calls the flow once. Calls to `@node` inside the flow are kept in the run record (call log).
+   3. For tiles whose flow succeeded, it creates thumbnail images, replaces magic variables, copies values into the description field, and so on, according to the settings.
+5. It validates each tile's `invoice.json` and `metadata.json`.
+6. It writes the run result to `data/logs/run_report_<run_id>.json`. If the run failed, it also writes `data/job.failed`.
+
+```mermaid
+flowchart TD
+    A[Load settings] --> B[Decide mode]
+    B --> C[Pre-validate invoice.json]
+    C --> D[Loop over tiles]
+    D --> D1[Create directories, copy raw]
+    D1 --> D2[Run the flow]
+    D2 --> D3[Thumbnail, magic variables, description]
+    D3 --> D
+    D --> E[Post-validate outputs]
+    E --> F[Write RunReport and job.failed]
+```
+
+A flow runs from top to bottom as an ordinary Python function. You can use `if`, `for`, and f-strings just as in ordinary Python. Each stage of the Runner is explained in detail in [Runner lifecycle](/concepts/runner).
+
+### The basic form of a flow
+
+A flow is a function that declares the values it wants to receive with type annotations. The Runner looks at the type annotations and passes arguments such as the per-tile input paths (`InputPaths`) and output destinations (`OutputContext`).
+
+```python title="modules/process.py"
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    df = read_csv_with_header(paths.rawfiles[0])
+    save_csv(df, out, "data.csv")
+```
+
+There are five types you can receive through type annotations: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. You can name the arguments as you like, but `paths`, `out`, `config`, `invoice`, and `iteration` are recommended. For details, see [Reserved types and dependency injection](/concepts/reserved-types).
+
+### Data registration modes
+
+RDEToolKit has five data registration modes for different shapes of input. The mode is decided by checking for a SmartTable file, then an ExcelInvoice file, then the setting.
+
+| Mode | Activation condition | Use |
+|---|---|---|
+| invoice | Default | Create one data tile per registration |
+| ExcelInvoice | The input contains `*_excel_invoice.xlsx` (or `.xls`) | Register several data tiles with an Excel invoice |
+| SmartTableInvoice | The input contains `smarttable_*.xlsx`, `.csv`, or `.tsv` | Register a data tile for each row of a table |
+| MultiDataTile | `extended_mode: MultiDataTile` in the settings | Register several files, one tile per file |
+| RDEFormat | `extended_mode: rdeformat` in the settings | Register data already organized in the RDE format |
+
+In every mode, the flow is called once per data tile. For details on each mode, see [Data registration modes](/usage/mode/mode).
+
+## Directory structure
+
+Structuring processing assumes a fixed directory layout.
+
+```shell
+data/
+├── inputdata/      # Input data (placed by the researcher)
+├── invoice/        # Invoice (invoice.json)
+├── tasksupport/    # Schema files and configuration file
+├── raw/            # Copy of raw data that is shared
+├── nonshared_raw/  # Copy of raw data that is not shared
+├── structured/     # Structured data
+├── meta/           # metadata.json
+├── main_image/     # Representative image
+├── other_image/    # Other images
+├── thumbnail/      # Thumbnail image
+├── logs/           # Run records and logs
+└── temp/           # Temporary files
+```
+
+For the naming rules and the structure of `divided/`, see [Supported directories](/usage/structured_process/directory).
+
+## Benefits and effects
+
+### Benefits for researchers
+
+- Register data with a unified data format and metadata
+- Keep processing steps as code and run them again
+- Automate routine work and spend less time on it
+- Check the reliability of data with validation features
+
+### Benefits for organizations
+
+- Manage data with a unified mechanism
+- Search with structured metadata
+- Share standardized data efficiently
+- Preserve data long-term in a sustainable format
+
+## Implementing structuring processing with real data
+
+From here on, we build structuring processing that processes RAS files output by Rigaku's X-ray diffractometer (XRD) and registers them in RDE.
+
+### Acknowledgments for the data
+
+The sample data and related technical information used on this page are provided by the "NIMS Materials Data Conversion Tools (M-DaC)" project of the National Institute for Materials Science (NIMS). The M-DaC project is the result of technology development, carried out in cooperation with measuring instrument manufacturers, aimed at collecting experimental data efficiently and adding value to it.
+
+Acknowledgments:
+
+- Data provided by: National Institute for Materials Science (NIMS)
+- Project: NIMS Materials Data Conversion Tools (M-DaC) for XRD
+- Joint development: Rigaku Corporation
+- License: MIT License
+- Citation: H. Nagao, S. Matsunami, M. Suzuki, and H. Yoshikawa: "NIMS Materials Data Conversion Tools (M-DaC) ver 1.1"
+
+Using the results of this project makes practical learning possible, based on data formats used in real research settings. We are deeply grateful to NIMS and to all the researchers and engineers involved.
+
+### About RAS files
+
+#### Characteristics of the data format
+
+RAS files (Rigaku) are a standard data format output by Rigaku X-ray diffractometers such as SmartLab. They have the following characteristics:
+
+- ASCII format: a text-based, human-readable file format
+- Structured metadata: measurement conditions, instrument settings, sample information, and more are recorded systematically
+- Three-column data: measurement data consisting of three columns, angle, intensity, and attenuation correction factor
+- Delimiter: lines starting with an asterisk (*) indicate metadata and comments
+
+#### File structure
+
+```plaintext
+*RAS_DATA_START
+*FILE_DATETIME 2023-01-15 10:30:00
+*SAMPLE_NAME Al2O3_sample
+*TARGET_NAME Cu
+*TUBE_VOLTAGE 40.0
+*TUBE_CURRENT 30.0
+*SCAN_MODE continuous
+*SCAN_SPEED 2.0
+*SCAN_STEP 0.02
+*START_ANGLE 10.0
+*STOP_ANGLE 90.0
+*RAS_HEADER_START
+... (detailed metadata)
+*RAS_HEADER_END
+*RAS_INT_START
+10.0000 1200.0000 1.0000
+10.0200 1205.0000 1.0000
+10.0400 1198.0000 1.0000
+... (measurement data)
+*RAS_INT_END
+*RAS_DATA_END
+```
+
+## Building structuring processing with RDEToolKit
+
+### Development flow
+
+The steps shown here are one example. Adjust them as needed.
+
+```mermaid
+flowchart TD
+    A[Choose the metadata to extract] --> B[Prepare the environment]
+    B --> C[Prepare the template files]
+    C --> D[Write the flow]
+    D --> E[Check that it works]
+```
+
+### Files to define in advance
+
+To register data in RDE, you need the following two files.
+
+- `invoice.schema.json`: defines the input form for information recorded for every experiment, such as sample information (synthesis conditions and so on) and measurement conditions.
+- `metadata-def.json`: defines the metadata extracted automatically from the files the measuring instrument outputs.
+
+You can create these files with a tool provided by NIMS. The same tool can also create the `invoice.json` used to develop structuring processing locally.
+
+- [nims-mdpf/RDE_datasettemplate-schemafile-make-tool - GitHub](https://github.com/nims-mdpf/RDE_datasettemplate-schemafile-make-tool)
+
+For the format of each file, see [Schema files](/usage/metadata_definition_file).
+
+### Preparing the predefined files
+
+#### Selecting the metadata to extract (metadata-def.json)
+
+Decide in advance which metadata to extract from the input data. The number of metadata items defined in advance differs by user and by project.
+
+Here, we extract the following metadata from the viewpoints of measurement conditions, sample information, and time and traceability.
+
+**A. Measurement conditions**
+
+```plaintext
+*MEAS_COND_XG_VOLTAGE "40"           # Tube voltage (kV)
+*MEAS_COND_XG_CURRENT "30"           # Tube current (mA)
+*HW_XG_TARGET_NAME "Cu"              # X-ray source (Cu)
+*HW_XG_WAVE_LENGTH_ALPHA1 "1.540593" # Wavelength α1 (Å)
+*HW_XG_WAVE_LENGTH_ALPHA2 "1.544414" # Wavelength α2 (Å)
+*MEAS_SCAN_START "25.0000"           # Scan start angle
+*MEAS_SCAN_STOP "60.0000"            # Scan stop angle
+*MEAS_SCAN_STEP "0.0100"             # Scan step
+*MEAS_SCAN_SPEED "8.0000"            # Scan speed (deg/min)
+*MEAS_SCAN_MODE "CONTINUOUS"         # Scan mode
+```
+
+**B. Sample information**
+
+```plaintext
+*FILE_SAMPLE "Test Sample"           # Sample name
+*FILE_COMMENT "XRD example"          # Comment
+*FILE_MEMO "Rigaku XRD memo"         # Memo
+*FILE_OPERATOR "English"             # Operator
+*FILE_USERGROUP "Academic"           # User group
+```
+
+**C. Time and traceability**
+
+```plaintext
+*MEAS_SCAN_START_TIME "11/21/2017 08:32:31" # Scan start time
+*MEAS_SCAN_END_TIME "11/21/2017 08:37:42"   # Scan end time
+*MEAS_DATA_COUNT "3501"                     # Number of data points
+*FILE_VERSION "1"                           # File version
+```
+
+Based on this information, define them in `metadata-def.json` as follows.
+
+> Only an excerpt is shown because the file is long.
+
+```json
+{
+    "file_sample": {
+        "name": {
+            "ja": "試料名",
+            "en": "Sample Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_comment": {
+        "name": {
+            "ja": "ファイルコメント",
+            "en": "File Comment"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    ...
+}
+```
+
+<details>
+<summary>Click to view the full `metadata-def.json`</summary>
+
+```json
+{
+    "file_sample": {
+        "name": {
+            "ja": "試料名",
+            "en": "Sample Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_comment": {
+        "name": {
+            "ja": "ファイルコメント",
+            "en": "File Comment"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_memo": {
+        "name": {
+            "ja": "ファイルメモ",
+            "en": "File Memo"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_operator": {
+        "name": {
+            "ja": "操作者",
+            "en": "Operator"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_usergroup": {
+        "name": {
+            "ja": "ユーザーグループ",
+            "en": "User Group"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_version": {
+        "name": {
+            "ja": "ファイルバージョン",
+            "en": "File Version"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_xg_target_name": {
+        "name": {
+            "ja": "X線ターゲット名",
+            "en": "X-ray Target Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_xg_target_atomic_number": {
+        "name": {
+            "ja": "ターゲット原子番号",
+            "en": "Target Atomic Number"
+        },
+        "schema": {
+            "type": "integer"
+        }
+    },
+    "hw_xg_wave_length_alpha1": {
+        "name": {
+            "ja": "波長α1",
+            "en": "Wavelength Alpha1"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_xg_wave_length_alpha2": {
+        "name": {
+            "ja": "波長α2",
+            "en": "Wavelength Alpha2"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_xg_wave_length_beta": {
+        "name": {
+            "ja": "波長β",
+            "en": "Wavelength Beta"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_xg_wave_length_unit": {
+        "name": {
+            "ja": "波長単位",
+            "en": "Wavelength Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_xg_focus": {
+        "name": {
+            "ja": "X線フォーカス",
+            "en": "X-ray Focus"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_xg_focus_type": {
+        "name": {
+            "ja": "フォーカスタイプ",
+            "en": "Focus Type"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_xg_voltage": {
+        "name": {
+            "ja": "管電圧",
+            "en": "Tube Voltage"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_xg_current": {
+        "name": {
+            "ja": "管電流",
+            "en": "Tube Current"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_xg_voltage_unit": {
+        "name": {
+            "ja": "電圧単位",
+            "en": "Voltage Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_xg_current_unit": {
+        "name": {
+            "ja": "電流単位",
+            "en": "Current Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_start": {
+        "name": {
+            "ja": "測定開始角度",
+            "en": "Scan Start Angle"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_scan_stop": {
+        "name": {
+            "ja": "測定終了角度",
+            "en": "Scan Stop Angle"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_scan_step": {
+        "name": {
+            "ja": "測定ステップ",
+            "en": "Scan Step"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_scan_speed": {
+        "name": {
+            "ja": "測定速度",
+            "en": "Scan Speed"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_scan_speed_unit": {
+        "name": {
+            "ja": "測定速度単位",
+            "en": "Scan Speed Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_mode": {
+        "name": {
+            "ja": "測定モード",
+            "en": "Scan Mode"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_unit_x": {
+        "name": {
+            "ja": "X軸単位",
+            "en": "X-axis Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_unit_y": {
+        "name": {
+            "ja": "Y軸単位",
+            "en": "Y-axis Unit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_axis_x": {
+        "name": {
+            "ja": "測定軸X",
+            "en": "Scan Axis X"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_resolution_x": {
+        "name": {
+            "ja": "X軸分解能",
+            "en": "X-axis Resolution"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_data_count": {
+        "name": {
+            "ja": "データ点数",
+            "en": "Data Count"
+        },
+        "schema": {
+            "type": "integer"
+        }
+    },
+    "meas_scan_start_time": {
+        "name": {
+            "ja": "測定開始時刻",
+            "en": "Scan Start Time"
+        },
+        "schema": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "meas_scan_end_time": {
+        "name": {
+            "ja": "測定終了時刻",
+            "en": "Scan End Time"
+        },
+        "schema": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "hw_goniometer_name": {
+        "name": {
+            "ja": "ゴニオメータ名",
+            "en": "Goniometer Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_goniometer_id": {
+        "name": {
+            "ja": "ゴニオメータID",
+            "en": "Goniometer ID"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_counter_select_name": {
+        "name": {
+            "ja": "検出器名",
+            "en": "Detector Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_counter_pixel_size": {
+        "name": {
+            "ja": "検出器ピクセルサイズ",
+            "en": "Detector Pixel Size"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_attachment_name": {
+        "name": {
+            "ja": "アタッチメント名",
+            "en": "Attachment Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_attachment_id": {
+        "name": {
+            "ja": "アタッチメントID",
+            "en": "Attachment ID"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_sample_holder_name": {
+        "name": {
+            "ja": "試料ホルダー名",
+            "en": "Sample Holder Name"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_sample_holder_id": {
+        "name": {
+            "ja": "試料ホルダーID",
+            "en": "Sample Holder ID"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_incident_slit": {
+        "name": {
+            "ja": "入射スリット",
+            "en": "Incident Slit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_divergence_slit": {
+        "name": {
+            "ja": "発散スリット",
+            "en": "Divergence Slit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_receiving_slit": {
+        "name": {
+            "ja": "受光スリット",
+            "en": "Receiving Slit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_soller_slit_incident": {
+        "name": {
+            "ja": "入射側ソーラースリット",
+            "en": "Incident Soller Slit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_soller_slit_receiving": {
+        "name": {
+            "ja": "受光側ソーラースリット",
+            "en": "Receiving Soller Slit"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_monochromator": {
+        "name": {
+            "ja": "モノクロメータ",
+            "en": "Monochromator"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_attenuator": {
+        "name": {
+            "ja": "アッテネータ",
+            "en": "Attenuator"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_pha": {
+        "name": {
+            "ja": "波高分析器",
+            "en": "Pulse Height Analyzer"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_offset_theta_s": {
+        "name": {
+            "ja": "θ試料オフセット",
+            "en": "Theta Sample Offset"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_offset_theta_d": {
+        "name": {
+            "ja": "θ検出器オフセット",
+            "en": "Theta Detector Offset"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_offset_two_theta": {
+        "name": {
+            "ja": "2θオフセット",
+            "en": "Two Theta Offset"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_offset_omega": {
+        "name": {
+            "ja": "ωオフセット",
+            "en": "Omega Offset"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_position_z": {
+        "name": {
+            "ja": "Z位置",
+            "en": "Z Position"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_position_zs": {
+        "name": {
+            "ja": "試料Z位置",
+            "en": "Sample Z Position"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_position_zr": {
+        "name": {
+            "ja": "受光Z位置",
+            "en": "Receiving Z Position"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "meas_cond_axis_position_primary_geometry": {
+        "name": {
+            "ja": "一次光学系幾何",
+            "en": "Primary Geometry"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_incident_primary": {
+        "name": {
+            "ja": "入射光学系",
+            "en": "Incident Primary"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_axis_position_receiving_optics": {
+        "name": {
+            "ja": "受光光学系",
+            "en": "Receiving Optics"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "hw_goniometer_radius_0": {
+        "name": {
+            "ja": "ゴニオ半径0",
+            "en": "Goniometer Radius 0"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_goniometer_radius_1": {
+        "name": {
+            "ja": "ゴニオ半径1",
+            "en": "Goniometer Radius 1"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "hw_goniometer_radius_2": {
+        "name": {
+            "ja": "ゴニオ半径2",
+            "en": "Goniometer Radius 2"
+        },
+        "schema": {
+            "type": "number"
+        }
+    },
+    "disp_line_color": {
+        "name": {
+            "ja": "表示線色",
+            "en": "Display Line Color"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_type": {
+        "name": {
+            "ja": "ファイルタイプ",
+            "en": "File Type"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "file_part_id": {
+        "name": {
+            "ja": "ファイル部品ID",
+            "en": "File Part ID"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_cond_wave_type": {
+        "name": {
+            "ja": "X線波長タイプ",
+            "en": "X-ray Wave Type"
+        },
+        "schema": {
+            "type": "string"
+        }
+    },
+    "meas_scan_unequaly_spaced": {
+        "name": {
+            "ja": "不等間隔スキャン",
+            "en": "Unequally Spaced Scan"
+        },
+        "schema": {
+            "type": "boolean"
+        }
+    }
+}
+```
+
+</details>
+
+#### Customizing the registration form (invoice.schema.json)
+
+You can customize the registration form by changing `invoice.schema.json`. Here, we customize it so that the measurement temperature can be entered by hand when registering data. The following is part of an example `invoice.schema.json`.
+
+If you want to check the customized input form in your local environment, see the following document.
+
+- [template_viewer - nims-mdpf/RDE_datasettemplate-schemafile-make-tool](https://github.com/nims-mdpf/RDE_datasettemplate-schemafile-make-tool/tree/main/template_viewer)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "myproject/XRD/project",
+  "description": "固有情報と試料情報のスキーマ",
+  "type": "object",
+  "required": [
+      "custom",
+      "sample"
+  ],
+  "properties": {
+      "custom": {
+        "type": "object",
+        "label": {
+          "ja": "固有情報",
+          "en": "Specific Information"
+        },
+        "required": [],
+        "properties": {
+          "measurement_temperature": {
+              "type": "number",
+              "label": {
+                "ja": "測定温度",
+                "en": "Measurement Temperature"
+              },
+              "options": {
+                "unit": "C"
+              }
+          }
+        }
+      },
+      "sample": {
+        "type": "object",
+        "label": {
+          "ja": "試料情報",
+          "en": "Sample Information"
+        },
+        "required": [
+          "names"
+        ],
+        "properties": {
+          "generalAttributes": {
+              "type": "array",
+              "items": [
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "3adf9874-7bcb-e5f8-99cb-3d6fd9d7b55e"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "e2d20d02-2e38-2cd3-b1b3-66fdb8a11057"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "efcf34e7-4308-c195-6691-6f4d28ffc9bb"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "7cc57dfb-8b70-4b3a-5315-fbce4cbf73d0"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "1e70d11d-cbdd-bfd1-9301-9612c29b4060"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "5e166ac4-bfcd-457a-84bc-8626abe9188f"
+                      }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                      "termId"
+                  ],
+                  "properties": {
+                      "termId": {
+                        "const": "0d0417a3-3c3b-496a-b0fb-5a26f8a74166"
+                      }
+                  }
+                }
+              ]
+          }
+        }
+      }
+  }
+}
+```
+
+:::note[APIs not available in 2.0.0rc1]
+This example follows the latest code on develop/v2. `build_meta`, keyword arguments of `plot_lines` such as `x=` and `title=`, `@flow(error_code=..., error_message=...)`, and `workflows.run(..., exit_on_failure=True)` are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
+:::
+
+### Preparing the environment
+
+#### Creating a project
+
+If you use uv, create the project as follows.
+
+```bash
+uv init rde-struct-project
+cd rde-struct-project
+uv add --prerelease allow rdetoolkit
+```
+
+If you use pip, create a virtual environment and then install.
+
+```bash
+mkdir rde-struct-project
+cd rde-struct-project
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --pre rdetoolkit
+```
+
+Without `--pre` (`--prerelease allow` in uv), the latest v1 release is installed. For installation details and the supported Python versions, see [Installation](/installation). Installing RDEToolKit also installs libraries used for data processing and visualization, such as `pandas`, `numpy`, and `matplotlib`.
+
+#### Creating a structuring processing skeleton
+
+Create a structuring processing skeleton with `rdetoolkit init`.
+
+```bash
+# pip
+python3 -m rdetoolkit init
+# uv
+uv run python -m rdetoolkit init
+```
+
+The following directories and files are created.
+
+```bash
+rde-struct-project/
+├── container
+│   ├── data
+│   │   ├── inputdata
+│   │   ├── invoice
+│   │   │   └── invoice.json
+│   │   └── tasksupport
+│   │       ├── invoice.schema.json
+│   │       └── metadata-def.json
+│   ├── modules
+│   ├── Dockerfile
+│   ├── main.py
+│   └── requirements.txt
+├── input
+│   ├── inputdata
+│   └── invoice
+│       └── invoice.json
+└── templates
+    └── tasksupport
+        ├── invoice.schema.json
+        └── metadata-def.json
+```
+
+| Directory | Purpose |
+|---|---|
+| `container/` | The structuring processing itself. Locally, you run `main.py` here |
+| `container/data/` | The data that structuring processing reads and writes |
+| `container/modules/` | Modules for the processing you write yourself |
+| `input/` | Where input data goes. Not required for local development |
+| `templates/` | Template files to register in RDE. Not required for local development |
+
+Place the `metadata-def.json` and `invoice.schema.json` you created, and the `invoice.json` created with the tool.
+
+```bash
+cp metadata-def.json invoice.schema.json container/data/tasksupport/
+cp invoice.json container/data/invoice/
+cp metadata-def.json invoice.schema.json templates/tasksupport/
+```
+
+Download the input data [XRD_RIGAKU.ras](https://github.com/nims-mdpf/M-DaC_XRD/blob/master/source/XRD_RIGAKU.ras) and put it in `container/data/inputdata/`.
+
+```bash
+cp XRD_RIGAKU.ras container/data/inputdata/
+```
+
+#### Adding a configuration file
+
+Create `container/data/tasksupport/rdeconfig.yml`, and specify that input files are copied to `raw/` and that a thumbnail is created from the representative image.
+
+```yaml title="container/data/tasksupport/rdeconfig.yml"
+system:
+  save_raw: true
+  save_nonshared_raw: false
+  magic_variable: false
+  save_thumbnail_image: true
+```
+
+For the settings, and the difference between the places you can put the configuration file, see [Configuration file](/user-guide/config).
+
+### Recommended file layout
+
+Put the processing you write yourself in `modules/`, and have `main.py` only call it.
+
+```bash
+container
+├── data
+│   ├── inputdata
+│   │   └── XRD_RIGAKU.ras
+│   ├── invoice
+│   │   └── invoice.json
+│   └── tasksupport
+│       ├── invoice.schema.json
+│       ├── metadata-def.json
+│       └── rdeconfig.yml
+├── Dockerfile
+├── main.py
+├── modules
+│   ├── __init__.py
+│   └── xrd.py
+└── requirements.txt
+```
+
+| File | Description |
+|---|---|
+| `main.py` | The entry point of the structuring processing. Passes the flow in `modules` to `workflows.run()` |
+| `modules/` | The package that holds flows and nodes. Put an empty `__init__.py` in it |
+| `requirements.txt` | The Python packages the structuring processing needs |
+| `data/` | The data that structuring processing reads and writes |
+
+### Rewriting main.py
+
+:::warning[The main.py that init creates is in v1 form]
+The `main.py` that `rdetoolkit init` creates is still in v1 form: it calls `rdetoolkit.workflows.run()` with no arguments. To use a v2 flow, rewrite `main.py` by hand with the following content.
+:::
+
+```python title="container/main.py"
+from rdetoolkit import workflows
+
+from modules.xrd import xrd_pipeline
+
+if __name__ == "__main__":
+    workflows.run(flow=xrd_pipeline, exit_on_failure=True)
+```
+
+With `exit_on_failure=True`, the process ends with exit code 1 on failure, and with exit code 2 when only some tiles fail. Use it in your production `main.py` so that RDE and containers can detect failures. `exit_on_failure` is not in 2.0.0rc1. In 2.0.0rc1, take the return value of `report = workflows.run(flow=xrd_pipeline)`, and if `report.status` is not `"success"`, exit with `raise SystemExit(1)`.
+
+### Writing the flow
+
+Write a flow that processes the RAS file in `container/modules/xrd.py`. Most structuring processing consists of the following four steps.
+
+| Step | What it does | What it uses |
+|---|---|---|
+| Read the input data | Read the RAS file and split it into measurement data and metadata | `read_text` and the custom node `parse_ras` |
+| Save metadata | Write `metadata.json` according to `metadata-def.json` | `build_meta`, `save_meta` |
+| Create structured files | Save the measurement data as CSV | `save_csv` |
+| Create a graph | Create the XRD pattern image shown in RDE | `plot_lines` |
+
+`read_text` and `save_csv` are built-in nodes that RDEToolKit provides in `rdetoolkit.nodes`. For the list of built-in nodes, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
+
+#### Step1: Read the input data
+
+Define, with `@node`, a function that splits the text of the RAS file into a metadata dictionary and a measurement data DataFrame. A function decorated with `@node` is an ordinary Python function, except that its calls are kept in the run record. You can call it directly from pytest to test it.
+
+```python title="container/modules/xrd.py"
+import re
+
+import pandas as pd
+
+from rdetoolkit import flow, node
+from rdetoolkit.nodes import read_text
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@node
+def parse_ras(text: str) -> tuple[dict[str, str], pd.DataFrame]:
+    """Split RAS text into metadata and measurement data."""
+    metadata: dict[str, str] = {}
+    rows: list[list[float]] = []
+    in_data = False
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("*"):
+            if line == "*RAS_INT_START":
+                in_data = True
+            elif line == "*RAS_INT_END":
+                break
+            elif not in_data:
+                parts = line[1:].split(" ", 1)
+                if len(parts) == 2 and parts[1].strip():
+                    key = re.sub(r"[^a-zA-Z0-9]+", "_", parts[0].lower()).strip("_")
+                    metadata[key] = parts[1].strip().strip('"')
+        elif in_data:
+            parts = line.split()
+            if len(parts) == 3:
+                angle, intensity, factor = (float(p) for p in parts)
+                rows.append([angle, intensity * factor])
+    return metadata, pd.DataFrame(rows, columns=["two_theta", "intensity"])
+
+
+@flow
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata, df = parse_ras(read_text(paths.rawfiles[0]))
+```
+
+Take the input file from `paths.rawfiles`. `rawfiles` contains only the files to process for the current data tile. In invoice mode there is one input file, so use the first element. `read_text` detects the character encoding before reading the file.
+
+#### Step2: Save metadata
+
+`build_meta` checks the extracted values against the definitions in `metadata-def.json`, and takes out only the keys that are defined, converting their types. `save_meta` writes the result to `meta/metadata.json`.
+
+```python title="container/modules/xrd.py (flow part)"
+from rdetoolkit.nodes import build_meta, read_text, save_meta
+
+
+@flow
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata, df = parse_ras(read_text(paths.rawfiles[0]))
+
+    meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+```
+
+Keys defined with `"type": "number"` in `metadata-def.json` are converted to numbers, and keys defined with `"format": "date-time"` are converted to date-time strings. Keys that are not defined are not written to `metadata.json`.
+
+#### Step3: Create structured files
+
+Save the measurement data to `structured/measurement.csv`.
+
+```python title="container/modules/xrd.py (flow part)"
+from rdetoolkit.nodes import build_meta, read_text, save_csv, save_meta
+
+
+@flow
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata, df = parse_ras(read_text(paths.rawfiles[0]))
+
+    meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+
+    save_csv(df, out, "measurement.csv")
+```
+
+#### Step4: Create a graph
+
+Draw the XRD pattern with `plot_lines` and save it to `main_image/xrd_graph.png`.
+
+```python title="container/modules/xrd.py (flow part)"
+from rdetoolkit.nodes import build_meta, plot_lines, read_text, save_csv, save_meta
+
+
+@flow
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata, df = parse_ras(read_text(paths.rawfiles[0]))
+
+    meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+
+    save_csv(df, out, "measurement.csv")
+    plot_lines(
+        df, out, "xrd_graph.png",
+        x="two_theta", y="intensity",
+        title="XRD Pattern", xlabel="2Theta (degrees)", ylabel="Intensity",
+        grid=True,
+    )
+```
+
+Because the configuration file sets `save_thumbnail_image: true`, the Runner creates a thumbnail from the image in `main_image/` after the flow finishes.
+
+#### Step5: Decide the error code
+
+When an exception occurs inside a flow, the Runner records that tile as failed and writes the error code and message to `data/job.failed`. If you give `@flow` an `error_code` and an `error_message`, exceptions raised inside the flow are wrapped in the code and message you specified. `{error}` is replaced with the original exception's message.
+
+```python title="container/modules/xrd.py (flow part)"
+@flow(error_code=50, error_message="XRD processing failed: {error}")
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    ...
+```
+
+For example, if a row of measurement data contains a non-numeric value, `job.failed` looks like this.
+
+```text title="container/data/job.failed"
+ErrorCode=50
+ErrorMessage=XRD processing failed: could not convert string to float: 'abc'
+```
+
+If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is. For the error code rules and exit codes, see [Error handling](/usage/structured_process/errorhandling).
+
+The whole `container/modules/xrd.py` so far is as follows.
+
+```python title="container/modules/xrd.py"
+import re
+
+import pandas as pd
+
+from rdetoolkit import flow, node
+from rdetoolkit.nodes import build_meta, plot_lines, read_text, save_csv, save_meta
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@node
+def parse_ras(text: str) -> tuple[dict[str, str], pd.DataFrame]:
+    """Split RAS text into metadata and measurement data."""
+    metadata: dict[str, str] = {}
+    rows: list[list[float]] = []
+    in_data = False
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("*"):
+            if line == "*RAS_INT_START":
+                in_data = True
+            elif line == "*RAS_INT_END":
+                break
+            elif not in_data:
+                parts = line[1:].split(" ", 1)
+                if len(parts) == 2 and parts[1].strip():
+                    key = re.sub(r"[^a-zA-Z0-9]+", "_", parts[0].lower()).strip("_")
+                    metadata[key] = parts[1].strip().strip('"')
+        elif in_data:
+            parts = line.split()
+            if len(parts) == 3:
+                angle, intensity, factor = (float(p) for p in parts)
+                rows.append([angle, intensity * factor])
+    return metadata, pd.DataFrame(rows, columns=["two_theta", "intensity"])
+
+
+@flow(error_code=50, error_message="XRD processing failed: {error}")
+def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata, df = parse_ras(read_text(paths.rawfiles[0]))
+
+    meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+
+    save_csv(df, out, "measurement.csv")
+    plot_lines(
+        df, out, "xrd_graph.png",
+        x="two_theta", y="intensity",
+        title="XRD Pattern", xlabel="2Theta (degrees)", ylabel="Intensity",
+        grid=True,
+    )
+```
+
+#### Step6: Check that it works
+
+Run `main.py` in `container/`.
+
+```bash
+cd container
+python3 main.py
+echo $?
+```
+
+On success, the exit code is 0 and the following files are created (empty directories are omitted).
+
+```bash
+container/data
+├── inputdata
+│   └── XRD_RIGAKU.ras
+├── invoice
+│   └── invoice.json
+├── logs
+│   ├── events_<run_id>.jsonl
+│   ├── iterations
+│   │   └── iteration_0.json
+│   └── run_report_<run_id>.json
+├── main_image
+│   └── xrd_graph.png
+├── meta
+│   └── metadata.json
+├── raw
+│   └── XRD_RIGAKU.ras
+├── structured
+│   └── measurement.csv
+├── tasksupport
+│   ├── invoice.schema.json
+│   ├── metadata-def.json
+│   └── rdeconfig.yml
+└── thumbnail
+    └── xrd_graph.png
+```
+
+Instead of `main.py`, you can also run the flow by specifying it from the CLI. In this case, the resulting RunReport is printed to standard output as JSON.
+
+```bash
+cd container
+python3 -m rdetoolkit run --flow modules.xrd:xrd_pipeline
+```
+
+### When an error occurs
+
+When a run fails, the error code and message are written to `container/data/job.failed`. `container/data/logs/run_report_<run_id>.json` records the success or failure of each tile, the order and duration of each node call, and the error details. You can use this RunReport to find which node failed. For how to read it, see [Inspecting and reproducing run results](/usage/run-reports).
+
+## Submitting structuring processing to RDE
+
+If everything works, submit the structuring processing to RDE. Create a zip file with the following command and submit it to RDE.
+
+```bash
+uv run python -m rdetoolkit artifact -s . -o rde_submit_files.zip
+```
+
+
+## Next steps
+
+- [Testing flows and nodes](/tutorials/testing)
+- [Reading and writing with built-in nodes](/usage/builtin-nodes)
+- [Data registration modes](/usage/mode/mode)
+- [Configuration file](/user-guide/config)
+- [Error handling](/usage/structured_process/errorhandling)
+- [About the CLI](/usage/cli)

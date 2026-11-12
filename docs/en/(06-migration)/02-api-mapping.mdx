@@ -1,0 +1,229 @@
+---
+title: v1 → v2 API Mapping
+slug: migration/api-mapping
+---
+
+This is a mapping table that shows, for each API used in v1 structuring processes, how to write it with v2's `@flow`. If you keep using the v1 entry point `run(custom_dataset_function=...)`, you do not need the rewrites in this table.
+
+The "rc1" column shows whether the API is available in 2.0.0rc1 on PyPI. "Next" means it is on develop/v2 and ships in the release after 2.0.0rc1. This was checked by installing 2.0.0rc1.
+
+## Entry point and callback
+
+| v1 | v2 | rc1 | Notes |
+|---|---|---|---|
+| `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline)` | ○ | Returns a `RunReport`. The process ends with 0 even on failure |
+| (v1 raises `SystemExit(1)` on failure) | `workflows.run(flow=pipeline, exit_on_failure=True)` | Next | After post-processing finishes, exits with 1 on failure and 2 on partial failure |
+| `def dataset(srcpaths, resource_paths)` | `def pipeline(paths: InputPaths, out: OutputContext)` decorated with `@flow` | ○ | Arguments are injected by type annotation. Argument names are free |
+| `def dataset(paths: RdeDatasetPaths)` | Same as above | ○ | |
+| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)` | Next | To get the same code as v1, pass `error_code=1` explicitly. See "Specifying error codes" below |
+| Handler class (`process(self, srcpaths, resource_paths)`) | `as_node(instance, method="...")` during migration, finally a `@flow` function or a `@node` function | ○ | [How to migrate](/migration) |
+| `Pipeline` / `Processor` / `ProcessingContext` in `rdetoolkit.processing` | None | | The whole package was removed. The Runner handles validation, iteration, and artifact creation |
+| Per-mode functions such as `workflows.invoice_mode_process` | None | | Removed. The Runner detects the mode |
+| The returned JSON (a list of `WorkflowExecutionStatus`) | `status`, `iterations`, and `error` of `RunReport` | ○ | `report.to_legacy_statuses()` gives JSON in the same shape as v1 |
+
+The imports are as follows.
+
+{/* test: v2-imports */}
+```python
+from rdetoolkit import flow, node, workflows
+from rdetoolkit.types import InputPaths, InvoiceData, IterationInfo, OutputContext, RdeConfig
+```
+
+Five types can be injected into a flow: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. Injection applies only to the flow's arguments, not to `@node` functions. Pass values to nodes explicitly from the flow. The detailed rules are in [Reserved Types and Dependency Injection](/concepts/reserved-types).
+
+## Input paths: `RdeInputDirPaths` and `rawfiles`
+
+| v1 | v2 | rc1 | Notes |
+|---|---|---|---|
+| `srcpaths.inputdata` | `paths.inputdata` | ○ | |
+| `srcpaths.invoice` | `paths.invoice` | ○ | |
+| `srcpaths.tasksupport` | `paths.tasksupport` | ○ | |
+| `srcpaths.config` | The argument `config: RdeConfig` | ○ | See "Configuration" below |
+| `resource_paths.rawfiles` | `paths.rawfiles` | ○ | The input files of that data tile. They are on `InputPaths`, not `OutputContext` |
+| `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | ○ | The SmartTable row CSV. `None` in other modes |
+| `resource_paths.invoice_org` | `paths.invoice_org` | Next | The original invoice of the whole run. `data/temp/invoice_org.json` in MultiDataTile and similar modes. Read-only; writing to it is not supported (#603) |
+| `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | ○ | There is no dedicated field |
+| `resource_paths.smarttable_row_data` | None | | Not passed to the flow |
+
+The paths in `InputPaths` are relative to the working directory, as in v1.
+
+## Output destinations: `RdeOutputResourcePath` → `OutputContext`
+
+`OutputContext` has the following 10 of v1's output directories, under the same names.
+
+`struct`, `meta`, `main_image`, `other_image`, `thumbnail`, `raw`, `nonshared_raw`, `logs`, `invoice`, `attachment`
+
+The following exist in v1 but not in `OutputContext`.
+
+| v1 | v2 | Notes |
+|---|---|---|
+| `resource_paths.temp` | `tempfile.TemporaryDirectory()` | Put working files in a temporary directory from the standard library. It is deleted when you leave the block |
+| `resource_paths.invoice_patch` | None | |
+| Input-side items such as `resource_paths.rawfiles` | `InputPaths` | See the table above |
+
+Write output files with the built-in nodes from `rdetoolkit.nodes` where possible. For formats the built-in nodes do not handle, get a path with `out.path_for(kind, filename)` and write the file yourself, or write bytes with `out.write_bytes(kind, filename, content)`. Pass one of the 10 names above as a string for `kind`. `filename` must be a file name without directories.
+
+You cannot construct an `OutputContext` directly. In tests, use `rdetoolkit.testing.make_output_context(tmp_path)` or the fixture `rde_out`.
+
+## Reading and writing files
+
+| What you often wrote in v1 | v2 built-in node | rc1 | Notes |
+|---|---|---|---|
+| `pd.read_csv(path)` | `read_csv_with_header(path)` | ○ | Detects the character encoding with the same rules as v1 |
+| `pd.read_excel(path, ...)` | `read_excel(path, sheet_name=, header=, skiprows=, nrows=, usecols=)` | ○ (arguments: Next) | `read_excel` in rc1 has no selection arguments |
+| Reading text | `read_text(path)` | ○ | Detects the character encoding and reads |
+| Reading JSON | `read_json(path)` | Next | |
+| `df.to_csv(resource_paths.struct / name, index=False)` | `save_csv(df, out, name)` | ○ | Defaults to `index=False`. `float_format=` and similar: Next |
+| Writing to `struct/` with `json.dump(obj, ...)` | `save_json(obj, out, name)` | ○ | Changing the destination with `kind=`: Next |
+| Writing a text file | `save_text(text, out, name)` | Next | |
+| Editing and saving invoice.json | `save_invoice(content, out)` | Next | Writes to the tile's `invoice/invoice.json` |
+| Updating `invoice.custom` with `castval` / `_assign_invoice_val` | `set_custom_fields(invoice, updates, schema=...)` | Next | See "Custom invoice values" below |
+| `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | ○ | |
+| `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | ○ | |
+| Converting an image to PNG / JPEG | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | ○ | |
+| `fig.savefig(path)` | `save_figure(fig, out, name)` | Next | Defaults to `bbox_inches="tight"`. See the note below |
+| Drawing and saving a line graph | `plot_lines(df, out, name, x=..., y=...)` | ○ (arguments: Next) | `plot_lines` in rc1 plots every column against the index |
+| Extracting a ZIP | `unzip_inputs(src_zip, dst_dir)` | ○ | The return value (the list of extracted files): Next |
+
+:::warning[If you want the same images as v1]
+`plot_lines` and `save_figure` save images with a tight bounding box (trimmed margins) by default. To get the same image as v1's `fig.savefig(path)`, pass `bbox_inches=None`; to get the same image as `savefig(path, bbox_inches="tight", pad_inches=0)`, pass `pad_inches=0`. Unless you set `label_fontsize`, the font size of the axis labels follows matplotlib's rcParams.
+:::
+
+The list of built-in nodes and their arguments is in [Built-in Nodes](/usage/builtin-nodes).
+
+## Metadata: `rde2util.Meta` → `build_meta` / `save_meta`
+
+| v1 | v2 | rc1 |
+|---|---|---|
+| `Meta(metadef_path)` + `assign_vals(values)` + `writefile(path)` | `save_meta(build_meta(values, metadef_path), out)` | Next |
+| `assign_vals` for repeated values (variable) | `build_meta(values, metadef_path, repeated={key: [...]})` | Next |
+| Validating the invoice's `custom` against metadata-def | `parse_invoice_meta(invoice, metadef_path)` | ○ |
+
+`build_meta` follows metadata-def.json to filter keys, convert types, reorder items into definition order, and attach units (including references by `$Key`). `save_meta` writes `meta/metadata.json` with the same 4-space indentation as v1's `Meta.writefile` (you can change it with `indent=`).
+
+The keys of the values can be either definition keys or `originalName`. As in v1's `Meta.assign_vals`, when both are present the definition key takes precedence, and `originalName` is consulted only when the definition key is absent. When the definition key is present with the value `None`, the item is excluded without consulting `originalName`. You can change this rule with the `match=` argument.
+
+- `match="both"` (default): the precedence rule above.
+- `match="key"`: uses only the definition key and does not match aliases.
+- `match="original_name"`: uses only the declared `originalName`. Definitions whose `originalName` is unspecified or `null` use the definition key.
+
+As the second argument, you can also pass a dictionary of definitions (a Mapping) instead of a file path. You can filter a shared definition in memory and pass it, so no temporary file is needed.
+
+Empty strings are handled differently from v1. `build_meta` strips leading and trailing whitespace from a string before checking whether it is empty, and treats empty values as follows.
+
+| Schema type | Default | `keep_empty_strings=True` |
+|---|---|---|
+| `string` | Excludes the value | Keeps `""` if the format allows it |
+| `number`, `integer`, `boolean` | Excludes the value before type conversion | `StructuredError` (`ecode=1`) |
+
+The same rules apply to repeated values, and row positions are preserved. A non-empty invalid value is a type conversion error under either setting. The rules of v1's `Meta.assign_vals` and `parse_invoice_meta` are unchanged: whitespace-only numbers, integers, and booleans are still type conversion errors.
+
+## Custom invoice values: `castval` → `set_custom_fields`
+
+To update `invoice.custom` the way v1's `castval` / `_assign_invoice_val` did, use `set_custom_fields(invoice, updates, schema=...)` (Next, #603). It returns a new `InvoiceData` without changing the input invoice, and converts each value according to the `type` and `format` in `invoice.schema.json`.
+
+| Schema | Accepted values | Stored value |
+|---|---|---|
+| `integer` | A numeric string (including one with a unit, such as `"12 mm"`), an integral float (`3.0`) | `int` |
+| `number` | A numeric string (a unit is allowed) | `int` if integral, otherwise `float` |
+| `boolean` | The strings `"true"` / `"false"` (case and surrounding whitespace are ignored). A non-string value is evaluated as a Python truth value | `bool` |
+| `string` + `date` / `date-time` / `time` | A string dateutil can parse, a `date` / `datetime` object | A string in the form `2023-07-19` / ISO 8601 / `13:04:05` |
+| `string` (another format, or no format) | Anything | As is |
+| Every type | `None`, NaN, `NaT`, `pd.NA` (including NumPy's NaN / NaT) | `None` |
+
+Empty cells read with `dtype_backend="numpy_nullable"` (`pd.NA`) also become `None`. To keep an old value, remove the empty value from `updates` before passing it. NumPy scalars (such as `np.int64`) are converted as the corresponding Python values, so you can save the result with `save_invoice` as is. Existing keys in `custom` keep their order, and new keys are appended at the end.
+
+A key that is not in the schema, or a value that does not fit the type (including a string other than `"true"` / `"false"` passed to `boolean`), raises a `StructuredError` (code 1). The type mismatch message is the same as in v1. With `cast=False`, values are stored without conversion and the schema is not read (keys not in the schema are accepted too).
+
+Pass a dictionary or the path of `invoice.schema.json` as `schema`. If you omit it, `invoice.schema` is used, but the invoice injected into a flow has a schema only for ExcelInvoice and SmartTable row tiles. In invoice mode and MultiDataTile, pass `schema=paths.tasksupport / "invoice.schema.json"`. Without a schema, a `ValueError` is raised. Save the result to the tile's `invoice.json` with `save_invoice(invoice, out)`.
+
+To fill values from spreadsheet columns, `resolve_custom_key(schema, label)` returns the key of the item whose `label.ja` or `label.en` matches. Labels are compared by exact match after stripping surrounding whitespace. `lang="ja"` / `"en"` limits matching to one language. A label that matches no item, or matches two or more items, raises a `StructuredError` (code 1).
+
+{/* test: ga603-custom-fields */}
+```python
+from rdetoolkit.nodes import resolve_custom_key, set_custom_fields
+from rdetoolkit.types import InvoiceData
+
+schema = {"properties": {"custom": {"properties": {
+    "measured_date": {"type": "string", "format": "date", "label": {"ja": "測定日", "en": "Measured date"}},
+    "cycles": {"type": "integer", "label": {"ja": "サイクル数", "en": "Cycles"}},
+}}}}
+invoice = InvoiceData(raw={"custom": {"measured_date": None, "cycles": None}}, schema=schema)
+row = {"測定日": "2023/07/19", "Cycles": "12"}
+updates = {resolve_custom_key(schema, label): value for label, value in row.items()}
+invoice = set_custom_fields(invoice, updates)
+assert invoice.raw["custom"] == {"measured_date": "2023-07-19", "cycles": 12}
+```
+
+Detailed differences from the v1 functions (items with a format such as `uri`, the handling of `None`, and so on) are in [Cases Where Results Differ from v1](/migration/differences).
+
+## Configuration: `Config` → `RdeConfig`
+
+A flow receives the v2 configuration model `rdetoolkit.types.RdeConfig`. It is a separate model from v1's `rdetoolkit.models.config.Config` and does not accept unknown keys.
+
+| v1 (`Config`) | v2 (`RdeConfig`) | Notes |
+|---|---|---|
+| `srcpaths.config.system.<key>` | `config.system.<key>` | `extended_mode`, `save_raw`, `save_nonshared_raw`, `save_thumbnail_image`, `magic_variable`, `save_invoice_to_structured`, `feature_description` |
+| `multidata_tile.ignore_errors` | `execution.on_iteration_error` (`continue` / `fail_fast`) | For the difference in default values, see [Cases Where Results Differ from v1](/migration/differences) |
+| `multidata_tile.order` | `multidata_tile.order` (`name` / `filesystem`) | Next. The order in which tiles are assigned. Defaults to `name` (#597) |
+| `smarttable.save_table_file` | `smarttable.save_table_file` | |
+| `srcpaths.config.custom` or custom sections of the configuration file | `config.custom` | The contents of the `custom:` section and the custom top-level keys of `data/tasksupport/rdeconfig.yaml` go into `custom` at the same level |
+| `traceback` | None | The flow entry point does not use the traceback setting |
+
+`data/tasksupport/rdeconfig.yaml` is read in its v1 form, and the Runner converts it to `RdeConfig`. In the flow's `config.custom`, the distinction between the `custom:` section and custom top-level keys disappears. The callback of the v1 entry point receives, as in v1, the `custom:` section as `srcpaths.config.custom` and the custom top-level keys as attributes of `srcpaths.config` (#586). The type and default value of each field are in the [Configuration File Specification](/reference/config).
+
+To load the configuration in `main.py`, change part of it, and run, use `rdetoolkit.runner.load_run_config` (Next). It searches for configuration files in the same order as the Runner and returns an `RdeConfig` with `overrides` merged recursively. The following example changes only the mode while keeping the other tasksupport values.
+
+{/* test: load-run-config */}
+```python title="main.py"
+from rdetoolkit import flow, workflows
+from rdetoolkit.runner import load_run_config
+from rdetoolkit.types import RdeConfig
+
+
+@flow
+def pipeline(config: RdeConfig) -> None:
+    print(config.system.extended_mode)
+
+
+config = load_run_config(overrides={"system": {"extended_mode": "MultiDataTile"}})
+report = workflows.run(flow=pipeline, config=config)
+if report.status != "success":
+    raise SystemExit(1)
+```
+
+Pass the project root or the data root as `root` of `load_run_config(root=None, *, overrides=None)` (it defaults to the current directory). The search order is `rdeconfig.yaml` and `pyproject.toml` directly under the project, then `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml` in the data root's `tasksupport/`. If you pass an `RdeConfig` object to `run(flow=..., config=...)`, that whole object is used as the configuration and no configuration file is read. If you pass a dictionary, it is merged on top of the configuration file that was found.
+
+## Specifying error codes
+
+The counterpart of v1's `@catch_exception_with_message(error_code=..., error_message=...)` is `@flow(error_code=..., error_message=...)` (Next).
+
+{/* test: error-code-decorator */}
+```python
+@flow(error_code=50, error_message="入力 CSV を処理できません ({error_type}: {error})")
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    ...
+```
+
+- An exception raised in the flow body is written to `job.failed` and `RunReport.error` with the code and message you specified.
+- If you specify only `error_code`, the message of the original exception is used. If you specify only `error_message`, the code is 3001.
+- In `error_message`, `{error}` is replaced by the exception's message and `{error_type}` by the exception's class name. Other braces are left as they are.
+- A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`.
+- This replacement happens only when the Runner runs the flow. If a test or other code calls the flow directly, the original exception is raised as is. Process-control exceptions such as `KeyboardInterrupt` and `SystemExit` are not converted.
+
+When you rewrite v1's `catch_exception_with_message`, **pass `error_code=1` explicitly** (#596). The v1 decorator turns a plain exception into a `StructuredError` with code 1 and a message prefixed with `Error: `. If you move only `error_message`, the code becomes 3001, and the `ErrorCode` in `job.failed` changes from 1. To get the same `job.failed` as v1, map the arguments as follows.
+
+| Arguments of v1's `catch_exception_with_message` | Arguments of `@flow` |
+|---|---|
+| `error_message="m"` | `error_code=1, error_message="Error: m"` |
+| None | `error_code=1, error_message="Error: {error}"` |
+| `error_code=c, error_message="m"` | `error_code=c, error_message="Error: m"` |
+| `error_code=c` | `error_code=c, error_message="Error: {error}"` |
+
+If you do not need the `Error: ` prefix, `error_code=1, error_message="m"` is enough, or just `error_code=1` when there are no arguments. The code is the same, and the message is `m` or the exception's string, respectively.
+
+## Next steps
+
+- [Rewriting with `migrate check / apply`](/migration/migrate-command): Performs part of the rewrites in this table automatically.
+- [Replacement Case Studies](/migration/cases): Mapping tables for each published template, and the results of comparing with v1 output.
+- [Build Your First Structuring Process](/tutorials/first-flow): Try a process that uses `@flow`, built-in nodes, and `build_meta` from start to finish.

@@ -1,0 +1,395 @@
+---
+title: Reading and writing with built-in nodes
+slug: usage/builtin-nodes
+---
+
+This page explains how to use the built-in nodes provided by `rdetoolkit.nodes` to read input files and save structured data, metadata, images, and graphs. A built-in node is an ordinary function decorated with `@node`, and when you call it from a flow, the call is kept in the run record. The save nodes take an `OutputContext` (`out`) and a file name without a directory, and write to a fixed directory.
+
+:::note[Features not available in 2.0.0rc1]
+This page follows the latest code on develop/v2. The following features are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
+
+- The nodes `read_json`, `read_excel_fills`, `save_text`, `save_invoice`, `set_custom_fields`, `save_figure`, and `build_meta`
+- The function `resolve_custom_key`
+- Keyword arguments of existing nodes: the row and column options of `read_excel`, options such as `float_format` of `save_csv`, `kind` of `save_json`, options such as `x` and `title` of `plot_lines`, `indent` of `save_meta`, and `include_dirs` and the return value of `unzip_inputs`
+
+In 2.0.0rc1, you can use the basic calls with positional arguments only (for example, `save_csv(df, out, "data.csv")`).
+:::
+
+## List
+
+| Category | Nodes | Output destination |
+|---|---|---|
+| Reading | `read_text`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `read_json`, `unzip_inputs` | None (`unzip_inputs` writes to the directory you specify) |
+| Saving | `save_csv`, `save_json`, `save_text`, `save_invoice` | `structured/` (`save_json` and `save_text` can change it with `kind`), `invoice/` |
+| Invoice values | `set_custom_fields` (and the function `resolve_custom_key`) | None (save the result with `save_invoice`) |
+| Metadata | `build_meta`, `parse_invoice_meta`, `save_meta` | `meta/metadata.json` |
+| Images | `to_png`, `to_jpeg`, `make_thumbnail`, `save_main_image`, `copy_raw` | `other_image/`, `thumbnail/`, `main_image/`, `raw/` |
+| Graphs | `plot_lines`, `plot_scatter`, `save_figure` | `main_image/` (`plot_lines` and `save_figure` can change it with `kind`) |
+
+Import every node with `from rdetoolkit.nodes import ...`.
+
+## Reading input files
+
+### Text and CSV
+
+`read_text(path)` returns a text file as a string. `read_csv_with_header(path)` reads a CSV using the first row as column names, and returns a pandas `DataFrame`. Both detect the character encoding before reading, so they can also read Shift_JIS (CP932) files.
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, read_text
+from rdetoolkit.types import InputPaths
+
+
+@flow
+def pipeline(paths: InputPaths) -> None:
+    text = read_text(paths.rawfiles[0])
+    df = read_csv_with_header(paths.rawfiles[0])
+```
+
+### JSON
+
+`read_json(path)` detects the character encoding, reads the JSON, and returns the decoded value.
+
+```python
+from rdetoolkit.nodes import read_json
+
+invoice = read_json(paths.invoice_org)
+```
+
+### Excel
+
+`read_excel(path, *, sheet_name=0, header=0, skiprows=None, nrows=None, usecols=None, **pandas_kwargs)` returns a worksheet as a `DataFrame`. The arguments mean the same as in `pandas.read_excel`.
+
+```python
+from rdetoolkit.nodes import read_excel
+
+df = read_excel(path, sheet_name="data", header=1, usecols="A:D")
+```
+
+To select rows by cell fill color, use `read_excel_fills(path, *, column, sheet_name=0, header=0, skiprows=0, nrows=None)`. If you pass the same `sheet_name`, `header`, `skiprows`, and `nrows` as to `read_excel`, it returns the fill color of the cell in column `column`, one for each row of the `DataFrame`. A color is an ARGB hex string, `"theme:<n>"` for a theme color, or `None` when there is no fill. For `column`, pass a column letter (`"A"`) or a zero-based column number.
+
+```python
+from rdetoolkit.nodes import read_excel, read_excel_fills
+
+df = read_excel(path, sheet_name="data")
+df["fill"] = read_excel_fills(path, column="A", sheet_name="data")
+selected = df[df["fill"] == "FFFFFF00"]
+```
+
+### ZIP
+
+`unzip_inputs(src_zip, dst_dir, *, include_dirs=False)` extracts a ZIP into `dst_dir` and returns the absolute paths of the extracted files in archive order. File names recorded in Shift_JIS are converted to proper Japanese when extracted. A member whose destination would fall outside `dst_dir` is not extracted, and a warning is issued. With `include_dirs=True`, it also returns directory entries, including empty directories.
+
+```python
+import tempfile
+from pathlib import Path
+
+from rdetoolkit.nodes import unzip_inputs
+
+with tempfile.TemporaryDirectory() as tmp:
+    files = unzip_inputs(paths.rawfiles[0], Path(tmp))
+```
+
+## Saving structured data
+
+### CSV
+
+`save_csv(df, out, filename, *, float_format=None, header=True, index=False)` saves a `DataFrame` as a UTF-8 CSV in `structured/`. For `header`, pass whether to write column names, or a list of column names to write. A `DataFrame` with multi-level columns (MultiIndex) raises `ValueError`, because the header would span several rows.
+
+```python
+from rdetoolkit.nodes import save_csv
+
+save_csv(df, out, "measurement.csv")
+save_csv(df, out, "measurement_3f.csv", float_format="%.3f", header=["angle", "intensity"])
+```
+
+### JSON and text
+
+`save_json(content, out, filename, *, kind="struct")` saves a value as JSON with a 2-space indent. Japanese text is written without escaping. `save_text(text, out, filename, *, kind="struct", encoding="utf-8")` saves a string. Both can change the output destination with `kind`. For the values you can pass to `kind`, see the `OutputContext` table in [Directory path access](/usage/structured_process/rdepath).
+
+```python
+from rdetoolkit.nodes import save_json, save_text
+
+save_json({"peak": 28.4}, out, "summary.json")
+save_text("measured by A\n", out, "note.txt", kind="attachment")
+```
+
+### Invoice
+
+`save_invoice(content, out)` saves an `InvoiceData` or an invoice dictionary to that tile's `invoice/invoice.json`. As in v1, it uses a 4-space indent and does not escape Japanese text.
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_json, save_invoice
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    invoice = read_json(paths.invoice_org)
+    invoice["basic"]["description"] = "measured at 300 K"
+    save_invoice(invoice, out)
+```
+
+`save_invoice` writes only the current tile's invoice. It does not rewrite the original invoice for the whole run (`invoice_org`). Treat `paths.invoice_org` as a read-only input. Writing to `invoice_org` to carry values over to later tiles is not supported (#603). Compute tile-specific values inside that tile's flow.
+
+### Setting invoice custom values to match their types
+
+`set_custom_fields(invoice, updates, *, schema=None, cast=True)` converts the invoice's `custom` values to match the `type` and `format` in `invoice.schema.json`, and returns a new `InvoiceData`. It is the node that corresponds to v1's `castval` / `_assign_invoice_val`. It does not modify the input `invoice`.
+
+- `integer` and `number` also turn strings with units, such as `"12 mm"`, into numbers. `integer` also accepts floats with integral values, such as `3.0`.
+- `boolean` turns the strings `"true"` / `"false"` (case-insensitive) into booleans. Any other string is a type mismatch.
+- A `string` whose format is `date` / `date-time` / `time` is parsed with dateutil and written as `2023-07-19` / ISO 8601 / `13:04:05`. `date` / `datetime` objects are also accepted. Any other `string` value is stored as is.
+- `None`, NaN, `NaT`, and `pd.NA` are stored as `None` for every type.
+
+A key that is not in the schema, or a value that does not match its type, raises `StructuredError` (code 1). If you omit `schema`, `invoice.schema` is used, but the `InvoiceData` injected into a flow has a schema only for ExcelInvoice and SmartTable row tiles. In other modes, pass `paths.tasksupport / "invoice.schema.json"`.
+
+`resolve_custom_key(schema, label, *, lang=None)` returns the key of the item whose `label.ja` or `label.en` in the schema matches `label`. Use it to fill values from spreadsheet headings. It is an ordinary function, not a node, so it is not kept in the run record. If no item matches, or two or more items match, it raises `StructuredError` (code 1).
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import resolve_custom_key, save_invoice, set_custom_fields
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    schema = paths.tasksupport / "invoice.schema.json"
+    header = {"測定日": "2023/07/19", "Cycles": "12"}
+    updates = {resolve_custom_key(schema, label): value for label, value in header.items()}
+    save_invoice(set_custom_fields(invoice, updates, schema=schema), out)
+```
+
+The full list of conversion rules and the differences from v1 are in [v1 → v2 API mapping](/migration/api-mapping) and [Cases where results differ from v1](/migration/differences).
+
+## Saving metadata
+
+### build_meta and save_meta
+
+`build_meta(values, metadef_path, *, repeated=None, match="both", keep_empty_strings=False)` applies the definitions in `metadata-def.json` to a dictionary of measured values and returns a `Metadata`. `save_meta(metadata, out, *, indent=4)` writes it to `meta/metadata.json`.
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import build_meta, save_meta
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    values = {"sample_name": "alpha", "temperature": "300"}
+    meta = build_meta(values, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+```
+
+`build_meta` processes values as follows.
+
+- It takes only the keys defined in `metadata-def.json`, in definition order. Keys that are not defined, and keys without a value, are not included.
+- It converts values according to `schema.type` and `schema.format`. For example, `"300"` for a `"number"` item becomes a number.
+- It attaches the unit written in the definition's `unit`, including units that refer to another value with `$<key name>`.
+- If you pass a scalar value for an item with `"variable": 1`, it becomes one row of repeating metadata.
+- A value that does not match its definition raises `StructuredError`.
+
+`save_meta` writes with a 4-space indent, the same as v1's `Meta.writefile`. You can change it with `indent=`. `Metadata.basic` is not written to `metadata.json`.
+
+### Value keys and originalName
+
+For the keys of `values`, you can use either the definition key or the definition's `originalName`. Choose the matching rule with `match`.
+
+| `match` | Rule |
+|---|---|
+| `"both"` (default) | Prefer the definition key, and use `originalName` only when the definition key is not in `values`. If the definition key is present with the value `None`, the item is excluded without falling back to `originalName` |
+| `"key"` | Use only the definition key |
+| `"original_name"` | Use `originalName`. For definitions without `originalName`, use the definition key |
+
+`"both"` is the same rule as v1's `Meta.assign_vals`.
+
+### Repeating metadata
+
+Pass the values of items with `"variable": 1` to `repeated=` as columns. The columns can have different lengths.
+
+```python
+meta = build_meta(
+    {"operator": "Mike"},
+    metadef_path,
+    repeated={"specimen": ["C", "H", "O"], "peak": [120, 58, 190]},
+)
+```
+
+### Handling empty strings
+
+Strings have leading and trailing whitespace removed before they are checked for emptiness. Empty strings and whitespace-only strings are handled by the following rules.
+
+| Schema type | Default | `keep_empty_strings=True` |
+|---|---|---|
+| `string` | Exclude the value | Keep `""` when the format allows it |
+| `number`, `integer`, `boolean` | Exclude before type conversion | `StructuredError` (`ecode=1`) |
+
+### Passing a filtered set of definitions
+
+As the second argument, you can pass a dictionary of definitions instead of the path to `metadata-def.json`. When you want to use only some items from a shared definition, you do not have to create a temporary file.
+
+```python
+from rdetoolkit.nodes import build_meta, read_json
+
+definitions = read_json(paths.tasksupport / "metadata-def.json")
+selected = {key: value for key, value in definitions.items() if key.startswith("meas_")}
+meta = build_meta(values, selected)
+```
+
+### Building Metadata directly
+
+You can also build a `Metadata` (`rdetoolkit.types.Metadata`) yourself and pass it to `save_meta`. `custom` holds constant values, `units` holds the units of constants, and `variable` holds repeated rows. `set(key, value, unit=...)` sets a value and its unit together. In this case, no type conversion based on `metadata-def.json` is performed.
+
+### Creating metadata from the invoice
+
+`parse_invoice_meta(invoice, metadef_path)` applies the same conversion as `build_meta` to the invoice's `custom` values, puts the invoice's `basic` into `Metadata.basic`, and returns the result.
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import parse_invoice_meta, save_meta
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    meta = parse_invoice_meta(invoice, paths.tasksupport / "metadata-def.json")
+    save_meta(meta, out)
+```
+
+## Saving images
+
+| Node | Output destination | What it does |
+|---|---|---|
+| `to_png(source_path, out, filename)` | `other_image/` | Converts an image to PNG |
+| `to_jpeg(source_path, out, filename)` | `other_image/` | Converts an image to an RGB JPEG |
+| `make_thumbnail(source_path, out, filename=None)` | `thumbnail/` | Creates a PNG thumbnail that fits in 640×480 while keeping the aspect ratio. If you omit `filename`, the name is `<stem of the original file name>.png` |
+| `save_main_image(source_path, out, filename)` | `main_image/` | Copies the image file as is |
+| `copy_raw(source_path, out, filename)` | `raw/` | Copies the file as is |
+
+```python
+from rdetoolkit.nodes import make_thumbnail, save_main_image, to_png
+
+save_main_image(image_path, out, "image.png")
+make_thumbnail(image_path, out)
+to_png(tiff_path, out, "sub_image.png")
+```
+
+If you set `save_thumbnail_image: true` in the configuration file, the Runner creates a thumbnail from the image in `main_image/` after the flow. In that case, you do not need to call `make_thumbnail`.
+
+## Saving graphs
+
+### plot_lines
+
+`plot_lines(df, out, filename, ...)` draws the columns of a `DataFrame` as a line chart and saves it. The default output destination is `main_image/`.
+
+```python
+from rdetoolkit.nodes import plot_lines
+
+plot_lines(
+    df, out, "xrd.png",
+    x="two_theta", y="intensity",
+    title="XRD Pattern", xlabel="2Theta (degrees)", ylabel="Intensity",
+    grid=True,
+)
+```
+
+The main keyword arguments are as follows.
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `x` | `None` | The column for the horizontal axis. If omitted, the index is used |
+| `y` | `None` | The column, or list of columns, for the vertical axis. If omitted, every column other than `x` |
+| `pairs` | `None` | Column sets of `(x, y)` or `(x, y, label)` for each series. Cannot be combined with `x` and `y` |
+| `labels` | `None` | The legend name for each series. If omitted, the column names in `y` |
+| `title`, `xlabel`, `ylabel` | `None` | The title and axis labels |
+| `yscale` | `"linear"` | The scale of the vertical axis (such as `"log"`) |
+| `legend` | `True` | Whether to show the legend |
+| `grid` | `False` | Whether to draw grid lines |
+| `label_fontsize` | `None` | The font size of the axis labels. If omitted, follows the matplotlib settings |
+| `figsize` | `None` | The figure size (inches) |
+| `dpi` | `150` | Resolution |
+| `bbox_inches` | `"tight"` | The margin setting passed to `Figure.savefig` |
+| `pad_inches` | `None` | The margin when `bbox_inches="tight"` |
+| `kind` | `"main_image"` | Output destination |
+
+With column sets, you can also overlay series that each have their own x column.
+
+```python
+plot_lines(
+    df, out, "compare.png",
+    pairs=[("x1", "y1", "before"), ("x2", "y2", "after")],
+)
+```
+
+### plot_scatter
+
+`plot_scatter(df, out, filename, x, y)` saves a scatter plot of the `x` and `y` columns to `main_image/`.
+
+### save_figure
+
+If you build a matplotlib figure yourself, save it with `save_figure(fig, out, filename, *, kind="main_image", dpi=150, bbox_inches="tight", pad_inches=None)`. The file name's extension decides the format. `save_figure` does not close the figure, so call `plt.close(fig)` after saving.
+
+```python
+import matplotlib.pyplot as plt
+
+from rdetoolkit import flow
+from rdetoolkit.nodes import read_csv_with_header, save_figure
+from rdetoolkit.types import InputPaths, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    df = read_csv_with_header(paths.rawfiles[0])
+    fig, ax = plt.subplots()
+    ax.plot(df["x"], df["y"])
+    save_figure(fig, out, "graph.png")
+    plt.close(fig)
+```
+
+### Matching the images v1 produced
+
+By default, `plot_lines` and `save_figure` save with trimmed margins (`bbox_inches="tight"`). To match images written by v1 pixel for pixel, choose the settings that match how v1 saved them.
+
+| How v1 saved | v2 setting |
+|---|---|
+| `fig.savefig(path)` | `bbox_inches=None` |
+| `fig.savefig(path, bbox_inches="tight", pad_inches=0)` | `pad_inches=0` |
+
+If you specified `dpi` in v1, pass the same value to `dpi=`. The default is 150.
+
+## Inspecting built-in nodes
+
+`rdetoolkit nodes list` lists the IDs of the registered nodes. `rdetoolkit nodes describe <ID>` shows a node's arguments, return value, tags, and version.
+
+```bash
+rdetoolkit nodes list
+rdetoolkit nodes describe rdetoolkit.nodes.meta.save_meta
+```
+
+```text
+id: rdetoolkit.nodes.meta.save_meta
+name: save_meta
+input_schema: {'metadata': {'type_name': 'rdetoolkit.types.Metadata', 'has_default': False, 'default_repr': None}, 'out': {'type_name': 'rdetoolkit.types.OutputContext', 'has_default': False, 'default_repr': None}, 'indent': {'type_name': 'int | None', 'has_default': True, 'default_repr': '4'}}
+output_schema: ('pathlib.Path',)
+tags: ('builtin', 'meta')
+version: 2.0.0
+idempotent: True
+source_location: rdetoolkit.nodes.meta:save_meta
+```
+
+Add `--json` to output JSON. To also show nodes defined in your own module, specify the module, as in `--module modules.xrd`.
+
+## When the built-in nodes are not enough
+
+For formats or output destinations the built-in nodes do not cover, write a small `@node` that uses `out.write_bytes(kind, filename, content)` or `out.path_for(kind, filename)`. For how to write one, see [Directory path access](/usage/structured_process/rdepath).
+
+The following features are not yet in the built-in nodes and are being considered for addition.
+
+- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599): the character encoding (such as UTF-8 with BOM) and quoting options of `save_csv`, `indent` and `ensure_ascii` for `save_json`, choosing the output destination of `to_png` and `to_jpeg` (currently only `other_image/`), copying files to an arbitrary destination, skipping leading rows in `read_csv_with_header`, and more
+
+## Next steps
+
+- [Directory path access](/usage/structured_process/rdepath)
+- [Schema files](/usage/metadata_definition_file)
+- [What is structuring processing](/user-guide/structured-processing)
+- [API reference](/api)

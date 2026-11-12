@@ -1,0 +1,273 @@
+---
+title: What Is Automatic Transcription to the Data Tile Description?
+slug: usage/structured_process/feature_description
+sidebar:
+  label: Data Tile Description Transcription
+---
+
+## Purpose
+
+This page explains the feature that automatically appends metadata values to the data tile description (`basic.description` in `invoice.json`), and how to configure it. You choose the items to transcribe in `metadata-def.json`.
+
+## Problem and Background
+
+Writing dataset descriptions by hand causes extra work and omissions such as these:
+
+- You have to write a description for each dataset
+- Important metadata does not make it into the description
+- You enter the same information in several places
+- It is hard to grasp dataset overviews in a list
+
+With automatic transcription, the items you mark in `metadata-def.json` are written into the description from the results of the structuring processing.
+
+## Key Concepts
+
+### How Automatic Transcription Works
+
+```mermaid
+flowchart LR
+    A[metadata-def.json] --> B[Items with _feature set to true]
+    C[meta/metadata.json] --> D[Actual values]
+    B --> E[Update the description]
+    D --> E
+    E --> F[basic.description in invoice/invoice.json]
+```
+
+The Runner performs the transcription. It runs at the last stage of the per-tile output processing, after the `@flow` (or a v1-style callback) finishes. The order of output processing is fixed for each mode, and in every mode the description update comes last.
+
+| Mode | Order of output processing |
+|--------|------------------|
+| invoice / SmartTable | Thumbnails → save the structured invoice → magic variables → description |
+| MultiDataTile / ExcelInvoice | Magic variables → thumbnails → save the structured invoice → description |
+| RDE format | Thumbnails → description |
+
+So if your processing writes `meta/metadata.json`, its values are reflected in the description.
+
+### Configurable Items
+
+Each item in `metadata-def.json` uses the following keys.
+
+| Setting | Description | Required |
+|----------|------|------|
+| `"_feature": true` | Marks the item for transcription to the description | ○ |
+| `"ja"` in `"name"` | The name shown in the description | ○ |
+| `"unit"` | The unit added in parentheses after the name | - |
+
+### Display Rules
+
+- Only items with `_feature: true` are transcribed.
+- If the item is in `constant` in `metadata.json`, that value is used. Otherwise, values are collected from each row of `variable`: a single value is written as is, and several values are written as `[A,B,C]`.
+- Items that are not in `metadata.json`, and items whose value is `null`, are not written. An empty string value is written as `name:`.
+- Items are listed in the order they appear in `metadata-def.json`.
+- Each item is one line in the form `name(unit):value`. Without a unit, it is `name:value`.
+- If there is an existing description, the lines are appended after it on a new line.
+
+### Enabling and Disabling
+
+Turn this feature on or off with `system.feature_description` in the configuration file. The default is `true`.
+
+```yaml title="rdeconfig.yaml"
+system:
+  feature_description: false
+```
+
+As in v1, errors raised during transcription are ignored, because the description is supplementary information, not an output. However, an abort of the run (error code 3004) is not ignored.
+
+## Configuration
+
+### 1. Settings in metadata-def.json
+
+Add `"_feature": true` to each item you want to show in the description.
+
+```json title="metadata-def.json"
+{
+    "length": {
+        "name": {
+            "ja": "長さ",
+            "en": "length"
+        },
+        "schema": {
+            "type": "number"
+        },
+        "unit": "nm",
+        "_feature": true
+    },
+    "weight": {
+        "name": {
+            "ja": "重さ",
+            "en": "weight"
+        },
+        "schema": {
+            "type": "number"
+        },
+        "unit": "g",
+        "_feature": true
+    },
+    "height": {
+        "name": {
+            "ja": "高さ",
+            "en": "height"
+        },
+        "schema": {
+            "type": "number"
+        },
+        "unit": "nm"
+    }
+}
+```
+
+### 2. Setting Values in Structuring Processing
+
+Inside `@flow`, write `meta/metadata.json` with the built-in node `save_meta`. `save_meta` saves each value in `custom` of `Metadata` in the RDE `metadata.json` format (`constant` / `variable`).
+
+```python title="main.py"
+from rdetoolkit import flow
+from rdetoolkit.nodes import save_meta
+from rdetoolkit.types import InputPaths, Metadata, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    metadata = Metadata(custom={
+        "length": 100,
+        "weight": 250,
+        "height": 50,  # no _feature, so it does not appear in the description
+    })
+    save_meta(metadata, out)
+```
+
+```shell
+python -m rdetoolkit run --flow main:pipeline
+```
+
+:::note[build_meta arrives in the release after 2.0.0rc1]
+develop/v2 has a built-in node `build_meta` that converts value types according to `metadata-def.json` and then builds `Metadata` (Unreleased in CHANGELOG_v2). It is not in 2.0.0rc1.
+
+```python
+from rdetoolkit.nodes import build_meta
+
+metadata = build_meta(values, paths.tasksupport / "metadata-def.json")
+```
+
+By default, `build_meta` leaves items whose value is `None` and items with an empty string out of `metadata.json`. So these items do not appear in the description either.
+:::
+
+### 3. Checking the Result
+
+If the original description is empty, `basic.description` in `invoice/invoice.json` becomes:
+
+```text
+長さ(nm):100
+重さ(g):250
+```
+
+## Practical Examples
+
+### Multiple Data Types
+
+```json title="metadata-def.json"
+{
+    "experiment_id": {
+        "name": {
+            "ja": "実験ID",
+            "en": "Experiment ID"
+        },
+        "schema": {
+            "type": "string"
+        },
+        "_feature": true
+    },
+    "temperature": {
+        "name": {
+            "ja": "温度",
+            "en": "Temperature"
+        },
+        "schema": {
+            "type": "number"
+        },
+        "unit": "°C",
+        "_feature": true
+    },
+    "is_validated": {
+        "name": {
+            "ja": "検証済み",
+            "en": "Validated"
+        },
+        "schema": {
+            "type": "boolean"
+        },
+        "_feature": true
+    }
+}
+```
+
+### Conditional Metadata Generation
+
+`@flow` runs as ordinary Python, so you can choose values with `if`. Items that get no value do not appear in the description.
+
+```python title="main.py"
+import json
+
+from rdetoolkit import flow
+from rdetoolkit.nodes import save_meta
+from rdetoolkit.types import InputPaths, Metadata, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    data = json.loads(paths.rawfiles[0].read_text(encoding="utf-8"))
+    metadata = Metadata(custom={
+        "experiment_id": data.get("id", "未設定"),
+        "temperature": data.get("temp", 25),
+    })
+    if data.get("validated"):
+        metadata.set("is_validated", True)
+    save_meta(metadata, out)
+```
+
+## Troubleshooting
+
+### Items Do Not Appear in the Description
+
+The script below checks whether the items marked with `_feature` have values.
+
+```python title="check_feature.py"
+import json
+from pathlib import Path
+
+
+def check_feature_settings(metadata_def_path: Path, metadata_path: Path) -> None:
+    schema = json.loads(metadata_def_path.read_text(encoding="utf-8"))
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    constant = metadata.get("constant", {})
+    variable = metadata.get("variable", [])
+
+    for key, definition in schema.items():
+        if not definition.get("_feature"):
+            print(f"{key}: not transcribed")
+        elif key in constant or any(key in row for row in variable):
+            print(f"{key}: transcribed")
+        else:
+            print(f"{key}: no value in metadata.json")
+
+
+check_feature_settings(
+    Path("data/tasksupport/metadata-def.json"),
+    Path("data/meta/metadata.json"),
+)
+```
+
+### Common Problems and Solutions
+
+| Problem | Cause | Solution |
+|------|------|----------|
+| An item is not shown | `_feature: true` is not set | Add it to `metadata-def.json` |
+| An item is not shown | `metadata.json` has no value for it | Save the value with `save_meta` in your processing |
+| Nothing is transcribed | `system.feature_description` is `false` | Set it to `true` in the configuration file, or remove the key |
+| The unit is not shown | `unit` is not set | Add `unit` to `metadata-def.json` |
+
+## Next Steps
+
+- Learn schema design in [Metadata Definition File](/usage/metadata_definition_file)
+- Check the `system` settings in [Configuration File](/user-guide/config)
+- See how values are embedded into the invoice in [Magic Variables](/usage/config/magic_variable)
