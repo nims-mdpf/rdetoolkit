@@ -214,7 +214,7 @@ csv2graph(
 rdetoolkit csv2graph data.csv --y-tick-format eng
 ```
 
-軸の`label`にすでに単位が含まれている場合（例: `Voltage (V)`）は、二重に合成されず指定通りに表示されます。CSVヘッダから軸ラベルや単位がどのように導出されるかについては、後述の「ヘッダ名の自動変換」セクションを参照してください。
+軸ラベルは、CSVヘッダから求めたラベルに単位を付けて作られます。ヘッダ `Voltage (V)` からは `Voltage (V)` が作られ、単位が二重に付くことはありません。`plot_from_dataframe` の `x_label` / `y_label` で軸ラベルを指定した場合は、その文字列がそのまま表示されます。CSVヘッダから軸ラベルや単位がどのように導出されるかについては、後述の「ヘッダ名の自動変換」セクションを参照してください。
 
 ## ヘッダ名の自動変換
 
@@ -504,8 +504,6 @@ csv2graph(
     output_dir="xps_plots",
     invert_x=True,
     xlim=(1200, 0),
-    x_label="Binding Energy (eV)",
-    y_label="Intensity (a.u.)",
     grid=True,
 )
 ```
@@ -689,7 +687,7 @@ html_output_dir/          # csv2graph() ではデフォルトでCSVと同じ場�
 
 ### 出力形式
 
-- **PNG画像**: Matplotlib によるベクター品質の静的画像
+- **PNG画像**: Matplotlib による静的なラスター画像
 - **HTML**: Plotly によるインタラクティブグラフ（要Plotlyインストール）
 
 ### セキュリティ

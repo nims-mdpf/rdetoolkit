@@ -9,7 +9,7 @@ RDE の構造化処理に必要な手続き(設定の読み込み、モードの
 
 `run(flow=...)` と `python -m rdetoolkit run --flow ...` だけでなく、v1 の `run(custom_dataset_function=...)` も同じ Runner を通ります。v1 の入口に固有の規則は [v1 との差分](/migration/differences) を参照してください。
 
-入口は 1 回の実行に 1 つだけです。`run()` に `flow` と `custom_dataset_function` を両方渡すと、Runner は動かず、何も書かずに E1001(`RunArgumentUsageError`、`RdeConfigError`)を送出します。
+入口は 1 回の実行に 1 つだけです。`run()` に `flow` と `custom_dataset_function` を両方渡すと、Runner は動かず、何も書かずに E1001(`RdeConfigError`。`name` は `RunArgumentUsageError`)を送出します。
 
 ## 6 つの段階
 

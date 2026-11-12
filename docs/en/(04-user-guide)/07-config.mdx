@@ -39,7 +39,7 @@ If `rdeconfig.yaml` exists at the project root, `data/tasksupport/rdeconfig.yaml
 
 ## The system section
 
-The `system` section has the same keys in both formats, and the defaults are the same as in v1.
+The `system` section has the same keys in both formats, and the defaults are the same as in v1. The example below copies input files to `raw/` instead of `nonshared_raw/` and creates thumbnails. It does not show the defaults; see the table below the example for those.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -64,7 +64,7 @@ system:
 
 If you set both `save_raw` and `save_nonshared_raw` to `true`, input files are copied to both `raw/` and `nonshared_raw/`. Set only one of them to `true`.
 
-The Runner copies input files before it calls the flow, and creates thumbnails, replaces magic variables, and copies values into the description field after the flow succeeds. You do not need to write these steps in the flow. For details on each feature, see [Magic variables](/usage/config/magic_variable) and [Automatic transcription to the data tile description](/usage/structured_process/feature_description).
+The Runner copies input files before it calls the flow, and creates thumbnails, replaces magic variables, and copies values into the description field after the flow succeeds. You do not need to write these steps in the flow. For details on each feature, see [What is the magic variable feature](/usage/config/magic_variable) and [What is automatic transcription to the data tile description?](/usage/structured_process/feature_description).
 
 ### extended_mode
 
@@ -76,7 +76,7 @@ The Runner copies input files before it calls the flow, and creates thumbnails, 
 
 Values are compared case-sensitively. In the v1 format, any other value (for example, `"multidatatile"`) is an error (1002). In the v2 format, any other value is not an error, and the run proceeds in invoice mode.
 
-If the input contains a SmartTable file (such as `smarttable_*.xlsx`) or an ExcelInvoice file (`*_excel_invoice.xlsx`), detection from the input files takes precedence over `extended_mode`. If you set `extended_mode` explicitly but the input files select a different mode, warning W1001 (`ModeOverriddenByFileDetection`) is issued. `null` is treated the same as not set, and W1001 is not issued. For each mode, see [Data registration modes](/usage/mode/mode).
+If the input contains a SmartTable file (such as `smarttable_*.xlsx`) or an ExcelInvoice file (`*_excel_invoice.xlsx`), detection from the input files takes precedence over `extended_mode`. If you set `extended_mode` explicitly but the input files select a different mode, warning W1001 (`ModeOverriddenByFileDetection`) is issued. `null` is treated the same as not set, and W1001 is not issued. For each mode, see [What are data registration modes](/usage/mode/mode).
 
 ## Continuing when a tile fails
 
@@ -110,7 +110,7 @@ execution:
   on_iteration_error: fail_fast
 ```
 
-The v1 entry point (`run(custom_dataset_function=...)`) follows the same rules as v1 with either format. For how failures are handled and for exit codes, see [Error handling](/usage/structured_process/errorhandling).
+The v1 entry point (`run(custom_dataset_function=...)`) follows the same rules as v1 with either format. For how failures are handled and for exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
 
 ## Tile order
 
@@ -161,7 +161,7 @@ Decides whether the run record (call log) keeps the beginning of the values of n
 |---|---|---|---|
 | `save_table_file` | boolean | `false` | Register the original SmartTable file as a data tile |
 
-You can also write `smarttable.save_table_file` in the v1 format. For how the registration destinations change when it is `true`, see [SmartTableInvoice mode](/usage/mode/mode_smarttableinvoice).
+You can also write `smarttable.save_table_file` in the v1 format. For how the registration destinations change when it is `true`, see [What is SmartTableInvoice mode](/usage/mode/mode_smarttableinvoice).
 
 ```yaml title="rdeconfig.yaml (full v2-format example)"
 system:
@@ -411,6 +411,6 @@ save_raw: true
 ## Next steps
 
 - [Configuration file specification](/reference/config): every field of `RdeConfig`
-- [Runner lifecycle](/concepts/runner): the flow from loading settings to the report
-- [Data registration modes](/usage/mode/mode)
-- [Error handling](/usage/structured_process/errorhandling)
+- [The Runner lifecycle and where data registration modes fit](/concepts/runner): the flow from loading settings to the report
+- [What are data registration modes](/usage/mode/mode)
+- [How to handle errors](/usage/structured_process/errorhandling)

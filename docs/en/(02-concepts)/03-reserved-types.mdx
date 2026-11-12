@@ -88,7 +88,7 @@ The input paths of the current tile.
 
 Paths passed to a flow are relative to the working directory, the same as in v1 (for example, `data/inputdata/sample.csv`). This behavior and `invoice_org` arrive in the release after 2.0.0rc1 (the Unreleased section of CHANGELOG_v2).
 
-What goes into `rawfiles` depends on the mode. For example, in invoice mode it holds all input files, and in MultiDataTile mode it holds one file. In SmartTable mode, it holds only the files that the row references, and not the CSV generated from the row (you receive the row's CSV through `smarttable_rawfile`). For how each mode splits tiles, see [Runner lifecycle](/concepts/runner).
+What goes into `rawfiles` depends on the mode. For example, in invoice mode it holds all input files, and in MultiDataTile mode it holds one file. In SmartTable mode, it holds only the files that the row references, and not the CSV generated from the row (you receive the row's CSV through `smarttable_rawfile`). For how each mode splits tiles, see [The Runner lifecycle and where data registration modes fit](/concepts/runner).
 
 ## `OutputContext`
 
@@ -96,7 +96,7 @@ The output directories of the current tile. It has the following 10 directories 
 
 `struct`, `meta`, `main_image`, `other_image`, `thumbnail`, `attachment`, `nonshared_raw`, `raw`, `invoice`, `logs`
 
-To save structured data, metadata, and images, use the built-in nodes (`save_csv`, `save_meta`, `save_main_image`, and so on). When you save through built-in nodes, the creation of the outputs is left in the call log. For the list, see [Built-in nodes](/usage/builtin-nodes).
+To save structured data, metadata, and images, use the built-in nodes (`save_csv`, `save_meta`, `save_main_image`, and so on). When you save through built-in nodes, the creation of the outputs is left in the call log. For the list, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
 
 Use the following 2 low-level methods only when writing a format that no built-in node supports:
 
@@ -186,6 +186,6 @@ The default is `off` because with eager execution, wiring mistakes often surface
 
 ## Read next
 
-- [Runner lifecycle](/concepts/runner)
-- [Built-in nodes](/usage/builtin-nodes)
+- [The Runner lifecycle and where data registration modes fit](/concepts/runner)
+- [Reading and writing with built-in nodes](/usage/builtin-nodes)
 - [Configuration file](/user-guide/config)

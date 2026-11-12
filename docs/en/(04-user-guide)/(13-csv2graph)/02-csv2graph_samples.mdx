@@ -1,19 +1,19 @@
 ---
-title: csv2graph Sample Gallery
+title: csv2graph sample gallery
 slug: usage/structured_process/csv2graph_samples
 sidebar:
-  label: csv2graph Samples
+  label: csv2graph samples
 ---
 
 This gallery shows the main `csv2graph` options together with real data. If you reproduce the directory layout of a sample, you can run the commands in its section as written.
 
 You can download each sample's CSV directly from this page. Generated images and scripts are also published where useful.
 
-## Sample 1: Basic Overlay Only
+## Sample 1: Basic overlay only
 
 This minimal sample uses XRD data and `--no-individual` to output only the overlay graph. (To force individual images even for a single series, pass `--individual`.)
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents XRD data.
 
@@ -40,7 +40,7 @@ This sample uses the data below. It represents XRD data.
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 ```bash
 sample1/
@@ -79,15 +79,15 @@ if __name__ == "__main__":
   rdetoolkit csv2graph 'sample1/data.csv' --no-individual
   ```
 
-### Option Details
+### Option details
 
 - `no_individual=True`, `--no-individual` : Creates only the overlay image, without individual graphs.
 
-## Sample 2: Log-Scale Y Axis
+## Sample 2: Log-scale Y axis
 
-This sample uses `--logy` to show XRD-style data on a log scale and sets a title.
+This sample uses `--logy` to show diode I–V data on a log scale and sets a title.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents the I–V characteristics of a diode.
 
@@ -109,7 +109,7 @@ Voltage (V),Current (A)
 
 - [data.csv](../../../usage/structured_process/csv2graph_samples/sample2/data.csv)
 
-### Directory Structure
+### Directory structure
 
 ```bash
 sample2/
@@ -146,18 +146,18 @@ rdetoolkit csv2graph sample2/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `no_individual=True`, `--no-individual` : Creates only the overlay image, without individual graphs.
 - `--logy` / `logy=True`: Draws the Y axis on a log scale.
 
 > This gallery has no sample for it, but to draw the X axis on a log scale, use `--logx` / `logx=True`.
 
-## Sample 3: Axis Inversion (X/Y)
+## Sample 3: Axis inversion (X/Y)
 
 This sample uses XRD data to show how to invert axes with `--invert-x` and `--invert-y`.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents XRD data.
 
@@ -184,7 +184,7 @@ This sample uses the data below. It represents XRD data.
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -194,7 +194,7 @@ sample3/
 └── sample_invert.py
 ```
 
-### Inverting the X Axis
+### Inverting the X axis
 
 Use the tabs below to switch between the Python and CLI examples.
 
@@ -221,7 +221,7 @@ rdetoolkit csv2graph 'sample3/data.csv' --invert-x --no-individual
 
 </CodeGroup>
 
-#### Inverting the Y Axis
+#### Inverting the Y axis
 
 <CodeGroup>
 
@@ -245,17 +245,17 @@ rdetoolkit csv2graph 'sample3/data.csv' --invert-y --no-individual
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `invert_x=True`, `--invert-x` : Flips the X axis of the output image left to right.
 - `invert_y=True`, `--invert-y` : Flips the Y axis of the output image upside down.
 - `no_individual=True` : Creates only the overlay image, without individual graphs.
 
-## Sample 4: Overlaying Multiple X/Y Pairs
+## Sample 4: Overlaying multiple X/Y pairs
 
 This sample plots torque data for three joints using several X/Y column pairs, and outputs the overlay and the individual graphs together.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It is a synthetic time series of angle, angular velocity, and torque for three joints (J1–J3), generated from a nearly monotonically increasing angle and a linear model with small noise.
 
@@ -293,7 +293,7 @@ Phase-U:volt(V),Phase-U:curr(A),Phase-U:power(kW),Phase-V:volt(V),Phase-V:curr(A
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -335,18 +335,18 @@ rdetoolkit csv2graph sample4/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `--mode overlay`: Selects the mode that overlays all series on one graph (equivalent to x1y1x2y2).
 - `  --x-col 1 --x-col 4 --x-col 7`: Specifies three columns for the X axis (0-based, so the 2nd, 5th, and 8th columns). They are paired in order with the Y columns below.
 - `--y-cols 0 --y-cols 3 --y-cols 6`: Specifies three columns for the Y axis (the 1st, 4th, and 7th columns). Each pairs with an X column, and they are drawn as three series.
 - `--title "Angle-Dependent Torque"`: Sets the graph title and the base name of the output files to "Angle-Dependent Torque".
 
-## Sample 5: One X Column with Multiple Y Series
+## Sample 5: One X column with multiple Y series
 
 This example uses Raman spectroscopy data, combines one X column with several Y series, and changes the title.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents dummy Raman spectroscopy data. For the horizontal axis `Raman Shift (cm⁻¹)`, it lists the `Intensity (counts)` (spectral intensity) at each measurement position `Pos0` to `Pos10`.
 
@@ -370,7 +370,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -412,18 +412,18 @@ rdetoolkit csv2graph sample5/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `--x-col 0`: The column for the X axis. If you specify only one, it is paired automatically with every Y column that follows.
 - `--y-cols 1 … 5`: The Y series to draw (5 columns), given as 0-based column numbers.
 - `--no-individual`: Outputs only the overlay plot. Suppresses the individual PNG files.
 - `--title`: Custom graph title
 
-## Sample 6: Limiting Legend Entries
+## Sample 6: Limiting legend entries
 
 This sample uses Raman spectroscopy data and `--max-legend-items` to limit the number of legend entries.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents dummy Raman spectroscopy data. For the horizontal axis `Raman Shift (cm⁻¹)`, it lists the `Intensity (counts)` (spectral intensity) at each measurement position `Pos0` to `Pos10`.
 
@@ -447,7 +447,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -489,20 +489,20 @@ rdetoolkit csv2graph sample6/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `--x-col 0` uses column 0 for the X axis. Write it once, and it is paired automatically with every Y column that follows.
 - `--y-cols …` specifies five series, columns 1 to 5.
 - `--no-individual` generates only the overlay PNG and skips the individual PNG files.
 - `--max-legend-items 3` limits the legend to 3 entries (if there are more, the legend is hidden).
 
-## Sample 7: Multi-Channel Charge/Discharge Overlay
+## Sample 7: Multi-channel charge/discharge overlay
 
 This advanced example handles charge/discharge state labels in several columns, colors each series by its direction column, and changes `--output-dir`.
 
 > The sample does not include generated images. Run the code to get the output.
 
-### Data Overview
+### Data overview
 
 This sample uses the data below. It represents dummy charge/discharge data.
 
@@ -552,28 +552,28 @@ rdetoolkit csv2graph sample7/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `--output-dir ./custom_output`
-  - The directory where the generated PNG/HTML files are saved. Without it, they go to the same folder as the input CSV. Here, everything is output to ./output.
+  - The directory where the generated PNG/HTML files are saved. Without it, they go to the same folder as the input CSV. Here, everything is output to ./custom_output.
 - `--title "Charge_Rest_Discharge"`
-  - Sets the graph title and the base name of the output files ("Charge_Rest_Discharge.png and so on).
+  - Sets the graph title and the base name of the output files (`Charge_Rest_Discharge.png` and so on).
 - `--mode overlay`
   - The mode that overlays all series on one graph. It is the same as x1y1x2y2 in the old CLI and pairs multiple X/Y columns one to one.
-- `--x-col 1` `--x-col 7 … 43`
-  - Lists the column numbers for the horizontal axis (0-based). There are 8 series here, and columns 1, 7, 13, …, 43 are used as their X axes. In the CLI, repeat the option once per column.
-- `--y-cols 5 --y-cols 11 … 47`
-  - The column numbers for the vertical axis. Specify 8 of them in the same order as X; columns 5, 11, 17, …, 47 are drawn as the Y series. x_col and y_cols pair by position.
-- `--direction-cols 0`, `--direction-cols 6 … 42`
-  - Specifies the "direction" column for each Y series. Columns 0, 6, 12, …, 42 are assumed to hold state labels such as Charge / Discharge, and line colors and segments change per value. To specify a different direction column for each series, repeat this option as many times as there are Y series.
+- `--x-col 1` `--x-col 7 … 31`
+  - Lists the column numbers for the horizontal axis (0-based). There are 6 series here, and columns 1, 7, 13, …, 31 are used as their X axes. In the CLI, repeat the option once per column.
+- `--y-cols 5 --y-cols 11 … 35`
+  - The column numbers for the vertical axis. Specify 6 of them in the same order as X; columns 5, 11, 17, …, 35 are drawn as the Y series. x_col and y_cols pair by position.
+- `--direction-cols 0`, `--direction-cols 6 … 30`
+  - Specifies the "direction" column for each Y series. Columns 0, 6, 12, …, 30 are assumed to hold state labels such as Charge / Discharge, and line colors and segments change per value. To specify a different direction column for each series, repeat this option as many times as there are Y series.
 - `--max-legend-items 5`
-  - The maximum number of legend entries. With many directions or series, legend entries from the 6th onward are hidden automatically to keep the plot readable.
+  - The maximum number of legend entries. When the legend has more entries than this value, the whole legend is hidden. This keeps the plot readable when there are many directions or series.
 
-## Sample 8: Supplementary Information Next to the Legend
+## Sample 8: Supplementary information next to the legend
 
 An example with Raman spectroscopy data that uses `--legend-info` to add meta information near the legend.
 
-### Data Overview
+### Data overview
 
 This represents dummy Raman spectroscopy data. For the horizontal axis `Raman Shift (cm⁻¹)`, it lists the `Intensity (counts)` (spectral intensity) at each measurement position `Pos0` to `Pos10`.
 
@@ -597,7 +597,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -634,15 +634,15 @@ rdetoolkit csv2graph sample8/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 - `legend_info`: Adds any text near the legend frame (or at the upper right). Use `\n` for line breaks.
 - `no_individual=True`: Generates only the overlay image and skips the individual plots.
 
-## Sample 9: Displaying Grid Lines
+## Sample 9: Displaying grid lines
 
 This sample enables `--grid` on XRD data to make the graph easier to read.
 
-### Data Overview
+### Data overview
 
 Sample: XRD intensity data is used to show the grid line option.
 
@@ -663,7 +663,7 @@ Sample: XRD intensity data is used to show the grid line option.
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -699,16 +699,16 @@ rdetoolkit csv2graph sample9/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `grid=True`, `--grid` : Shows horizontal and vertical grid lines on the plot. This makes peak positions and values easier to read.
 - `no_individual=True` : Generates only the overlay image, without individual graphs.
 
-## Sample 10: Narrowing the Display Range (xlim/ylim)
+## Sample 10: Narrowing the display range (xlim/ylim)
 
 This example sets `--xlim` and `--ylim` on XRD data to zoom in on the area around a peak.
 
-### Data Overview
+### Data overview
 
 Sample: XRD intensity data is used to show how to narrow the display range with `--xlim` / `--ylim`.
 
@@ -729,7 +729,7 @@ Sample: XRD intensity data is used to show how to narrow the display range with 
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 Directory structure before running:
 
@@ -767,7 +767,7 @@ rdetoolkit csv2graph sample10/data.csv \
 
 </CodeGroup>
 
-### Option Details
+### Option details
 
 - `--xlim <min> <max>`, `xlim=(<min>, <max>)` : Sets the display range of the X axis (in the same unit as the CSV X column). The example shows only 2θ from 15° to 30°.
 - `--ylim <min> <max>`, `ylim=(<min>, <max>)` : Sets the display range of the Y axis (in the same unit as the vertical-axis column). The example shows only intensities from 180 to 240 counts.
@@ -775,11 +775,11 @@ rdetoolkit csv2graph sample10/data.csv \
 
 Narrowing the display range lets you zoom in on details near a peak and makes the plot easier to read without the noise.
 
-## Sample 11: Separate Output Directories for the Overlay and Individual Images
+## Sample 11: Separate output directories for the overlay and individual images
 
 An example that uses `--main-image-dir` and `--output-dir` to save the overlay image and the individual images in different folders.
 
-### Data Overview
+### Data overview
 
 Sample: XRD intensity data is used to show how to save the overlay image and the individual images in separate directories.
 
@@ -805,7 +805,7 @@ Sample: XRD intensity data is used to show how to save the overlay image and the
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 ```bash
 $ ls -l sample11/
@@ -839,7 +839,7 @@ rdetoolkit csv2graph sample11/data.csv \
 
 </CodeGroup>
 
-### Result and Output File Structure
+### Result and output file structure
 
 ```bash
 sample11/
@@ -851,18 +851,18 @@ sample11/
 └── switch_output_directory.py
 ```
 
-### Option Details
+### Option details
 
 - `--main-image-dir` : Sets the directory where the overlay image is saved. By default, it is the same as `--output-dir`.
 - `--output-dir` : Sets the directory where the individual plots (one PNG per series) and the HTML output are saved. If omitted, they are created in the same folder as the input CSV.
 
 Splitting the overlay and individual images into separate folders makes it easier to keep the overview figure for reports apart from the detailed figures for analysis.
 
-## Sample 12: Enabling Plotly HTML Output
+## Sample 12: Enabling Plotly HTML output
 
 This sample uses `--html` to generate interactive Plotly HTML.
 
-### Data Overview
+### Data overview
 
 Sample: XRD intensity data is used to show the `--html` option, which enables interactive HTML output with Plotly.
 
@@ -883,7 +883,7 @@ Sample: XRD intensity data is used to show the `--html` option, which enables in
 </Tab>
 </Tabs>
 
-### Directory Structure
+### Directory structure
 
 ```bash
 sample12/
@@ -917,7 +917,7 @@ rdetoolkit csv2graph sample12/data.csv \
 
 </CodeGroup>
 
-### Directory After Running
+### Directory after running
 
 ```bash
 sample12/
@@ -928,7 +928,7 @@ sample12/
     └── data.png # generated
 ```
 
-### Option Details
+### Option details
 
 - `--html` : Outputs an interactive HTML file (`*.html`) built with Plotly. Open the generated HTML in a browser to zoom and see hover details with the mouse.
 - `--no-individual` : Skips the individual plots and generates only the overlay plot. (By default, the HTML is saved to the same location as the CSV. Specify `--html-output-dir` if needed.)
@@ -941,13 +941,13 @@ ImportError: Plotly is required for HTML output but is not installed. Install it
 Aborted!
 ```
 
-## Sample 14: Choosing a Legend Placement Policy (legend_policy)
+## Sample 13: Choosing a legend placement policy (legend_policy)
 
-This sample uses dummy data with 12 series and 3 series to compare how legend placement changes with each `legend_policy` value (`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`). For option details, see the "Legend placement policy" section of [Visualizing CSV as Graphs](/usage/structured_process/csv2graph).
+This sample uses dummy data with 12 series and 3 series to compare how legend placement changes with each `legend_policy` value (`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`). For option details, see the "Legend placement policy" section of [Visualizing CSV as graphs](/usage/structured_process/csv2graph).
 
 With `outside_right` / `outside_bottom`, the plot area is not shrunk to make room for the legend. Instead, the canvas grows to fit the legend. The graph itself keeps its drawing size even with many series.
 
-### Data Overview
+### Data overview
 
 This sample uses `data.csv` with 12 series and `data_few.csv` with 3 series. Both are monotonically increasing dummy series.
 
@@ -961,7 +961,7 @@ x,series_01,series_02,series_03,series_04,series_05,series_06,series_07,series_0
 - [data.csv](../../../usage/structured_process/csv2graph_samples/sample14/data.csv) (12 series)
 - [data_few.csv](../../../usage/structured_process/csv2graph_samples/sample14/data_few.csv) (3 series)
 
-### Preparation: Generating the Dummy Data
+### Preparation: Generating the dummy data
 
 You can download the CSV files from the links above. To generate them yourself, run the script below. (The data and graphs on this page were generated with this script.)
 
@@ -1014,7 +1014,7 @@ python sample14/make_data.py
 
 </CodeGroup>
 
-### Directory Structure
+### Directory structure
 
 ```bash
 sample14/
@@ -1349,7 +1349,7 @@ rdetoolkit csv2graph sample14/data.csv \
 </Tab>
 </Tabs>
 
-### Option Details
+### Option details
 
 - `legend_policy`, `--legend-policy` : The legend placement policy. Choose from `legacy` (default, previous behavior) / `auto` (chosen automatically by the number of entries) / `inside` / `outside_right` / `outside_bottom` / `hide`.
 - `legend_outside_threshold`, `--legend-outside-threshold` : The number of entries at which `auto` switches from inside the plot to outside right (default 8; it switches when the count exceeds this value).
@@ -1357,13 +1357,13 @@ rdetoolkit csv2graph sample14/data.csv \
 - `max_legend_items`, `--max-legend-items` : The maximum number of legend entries. If exceeded, the legend is hidden (this also applies to explicit policies other than `auto`).
 - `x_col="x"`, `--x-col x` : Specifies the X-axis column by name. If `y_cols` is omitted, all remaining columns become Y series.
 
-## Sample 15: Dense Legends with 30+ Series and Automatic Placement
+## Sample 14: Dense legends with 30+ series and automatic placement
 
 This sample uses dummy data with 32 series to check placement control when there are a great many legend entries. With `legend_bottom_threshold` (default 21), `auto` places the legend below the graph automatically at 21 entries or more.
 
 In every case, **the graph itself (the plot area) keeps its size**, and the canvas grows to fit the legend. The legend is never cut off in the saved PNG/SVG.
 
-### Data Overview
+### Data overview
 
 The data is 32 straight-line series. Each series is exactly reproduced by `series_i(x) = i + 0.1 × x` (x = 0 to 10).
 
@@ -1376,7 +1376,7 @@ x,series_01,series_02,...,series_32
 
 - [data.csv](../../../usage/structured_process/csv2graph_samples/sample15/data.csv) (32 series)
 
-### Preparation: Generating the Dummy Data
+### Preparation: Generating the dummy data
 
 The script below generates the same CSV as the published data.
 
@@ -1406,7 +1406,7 @@ python sample15/make_data.py
 
 </CodeGroup>
 
-### Directory Structure
+### Directory structure
 
 ```bash
 sample15/
@@ -1739,9 +1739,9 @@ rdetoolkit csv2graph sample15/data.csv \
 </Tab>
 </Tabs>
 
-### Option Details
+### Option details
 
 - `legend_bottom_threshold`, `--legend-bottom-threshold` : The number of entries at which `auto` switches to placement at the bottom (default 21; it switches when the count is **at or above** this value). To disable it, pass `None` in Python, or `0` or less in the CLI.
 - `legend_outside_threshold`, `--legend-outside-threshold` : The threshold at which `auto` switches to placement outside right (it switches when the count **exceeds** this value). With the default values (8 / 21), the placement is "1 to 8 entries → inside, 9 to 20 entries → outside_right, 21 or more → outside_bottom".
-- `legend_ncol`, `--legend-ncol` : The number of columns for placement at the bottom. The number of rows is the number of entries ÷ the number of columns (32 entries × 8 columns = 4 rows).
+- `legend_ncol`, `--legend-ncol` : The number of columns for placement at the bottom. The number of rows is the number of entries ÷ the number of columns (32 entries ÷ 8 columns = 4 rows).
 - With outside placement, the canvas grows while the plot area keeps its size, so the graph itself is not squashed even with many series.

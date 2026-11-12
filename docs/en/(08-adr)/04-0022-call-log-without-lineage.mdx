@@ -29,5 +29,5 @@ v2.0 does not track value lineage. The run record is limited to a call log that 
 - Lineage tracking will be reconsidered in a separate ADR, as an option that is off by default, only if demand for it is demonstrated. Even then, the default output of `graph` remains the order of calls.
 
 :::note[Mapping to the current code]
-Each call's record holds `call_id`, `node_id`, `seq`, `started_at`, `duration_ms`, `status`, `error`, a summary of the input and output types, and more. The `provenance` section of the configuration can change only two things: whether to record the head of each value's `repr` (`repr_head`), and its length (`repr_head_len`). For what the record contains, see [Run records: call log, RunReport, and Events](/concepts/run-records) and the [RunReport / Events schema](/reference/run-report).
+Each call's record holds `call_id`, `node_id`, `seq`, `started_at`, `duration_ms`, `status`, `error`, a summary of the input and output types, and more. The `provenance` section of the configuration can change only two things: whether to record the head of each value's `repr` (`repr_head`), and its length (`repr_head_len`). For what the record contains, see [Run records: call log, RunReport, and events](/concepts/run-records) and the [RunReport / events schema](/reference/run-report).
 :::

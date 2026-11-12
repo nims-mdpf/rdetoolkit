@@ -11,8 +11,8 @@ v2 removes the v1 execution path (the iteration loop and the per-mode processing
 
 The first decision is whether to keep using the v1 entry point or to rewrite with `@flow`.
 
-- **Keep the v1 entry point.** If you do not import anything listed under "Removed" below directly, your code runs on v2 without changing `main.py` or the callback. The returned JSON, `SystemExit(1)` on failure, immediate stop (fail-fast), the format of `job.failed`, and the output directory layout are the same as in v1. However, a few cases produce different results from v1. Check [Cases Where Results Differ from v1](/migration/differences).
-- **Rewrite with `@flow`.** You gain the RunReport, per-node run records, inspection with `rdetoolkit graph` / `report`, and testing with `rdetoolkit.testing`. The mapping from v1 APIs is in the [v1 → v2 API Mapping](/migration/api-mapping). You can generate a draft of the rewrite with `rdetoolkit migrate apply`.
+- **Keep the v1 entry point.** If you do not import anything listed under "Removed" below directly, your code runs on v2 without changing `main.py` or the callback. The returned JSON, `SystemExit(1)` on failure, immediate stop (fail-fast), the format of `job.failed`, and the output directory layout are the same as in v1. However, a few cases produce different results from v1. Check [Cases where results differ from v1](/migration/differences).
+- **Rewrite with `@flow`.** You gain the RunReport, per-node run records, inspection with `rdetoolkit graph` / `report`, and testing with `rdetoolkit.testing`. The mapping from v1 APIs is in the [v1 → v2 API mapping](/migration/api-mapping). You can generate a draft of the rewrite with `rdetoolkit migrate apply`.
 
 You can also move to v2 with the v1 entry point first, confirm that it works, and then move to `@flow` step by step.
 
@@ -56,7 +56,7 @@ If you upgrade from v1.6 or earlier, the following changes also affect you.
 - A per-run event log, `data/logs/events_<run_id>.jsonl`, is written by default. The file is capped at 64 MiB per run. When it exceeds the cap, the warning W1002 (`EventsLogTruncated`) is recorded once, and only the later per-node events are omitted (run-level and tile-level events and warnings are kept). `data/logs/**` is outside the scope of the v1 artifact contract.
 - `data/logs/iterations/` is emptied when tile iteration starts. `job.failed`, `run_report_*`, and `events_*` persist across runs as before.
 
-Cases where the results themselves differ from v1 are collected in [Cases Where Results Differ from v1](/migration/differences).
+Cases where the results themselves differ from v1 are collected in [Cases where results differ from v1](/migration/differences).
 
 ## How to migrate
 
@@ -90,7 +90,7 @@ At this stage, you can keep the class, but pass values between nodes as explicit
 To use a template, check its slots with `rdetoolkit templates describe <name>` and generate a skeleton with `rdetoolkit init --processing-template <name>`. However, rdetoolkit itself ships with no templates. In an environment without a package that provides templates, `rdetoolkit templates list` prints nothing. In that case, write a `@flow` function.
 :::
 
-Records of actually rewriting the published v1 templates are in [Replacement Case Studies](/migration/cases).
+Records of actually rewriting the published v1 templates are in [Case studies](/migration/cases).
 
 ## Rollback
 
@@ -102,7 +102,7 @@ Releases go out in the order `2.0.0rc1` → GA `2.0.1`. The version number `2.0.
 
 ## Next steps
 
-- [v1 → v2 API Mapping](/migration/api-mapping): Look up how to write each v1 API in v2.
+- [v1 → v2 API mapping](/migration/api-mapping): Look up how to write each v1 API in v2.
 - [Rewriting with `migrate check / apply`](/migration/migrate-command): How to use the conversion command, and what it does not convert.
-- [Cases Where Results Differ from v1](/migration/differences): The list of cases where error codes or outputs differ from v1.
-- [Build Your First Structuring Process](/tutorials/first-flow): Walk through writing a structuring process with `@flow` from the beginning.
+- [Cases where results differ from v1](/migration/differences): The list of cases where error codes or outputs differ from v1.
+- [Build your first structuring process](/tutorials/first-flow): Walk through writing a structuring process with `@flow` from the beginning.

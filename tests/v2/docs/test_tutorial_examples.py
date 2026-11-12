@@ -6,6 +6,7 @@ directory. ``bash`` fences run as written from the session's working directory
 (``pip install`` lines are skipped because the test environment already has
 pytest). Fences titled with a project path are written there, a ``(続き)``
 title appends to the file and a ``(変更箇所)`` title replaces the lines it shows.
+The English twin spells the suffixes `` (continued)`` and `` (changed lines)``.
 
 EP table
 ========
@@ -26,7 +27,7 @@ BV table
 Step                  Boundary                Expected                        Test ID
 ====================  ======================  ==============================  ====================
 documentation fences  every python/bash fence test or no-test marker        TC-DOC-TUT-BV-001
-language twins        ja vs en fences         identical names and code        TC-DOC-TUT-BV-002
+language twins        ja vs en fences         same names, code, replay rule   TC-DOC-TUT-BV-002
 ====================  ======================  ==============================  ====================
 """
 
@@ -62,6 +63,12 @@ _DURATION_RE = re.compile(r"\b\d+(?:\.\d+)? ms\b")
 _PASSED_RE = re.compile(r"^PASSED tests/test_pipeline\.py::(?P<name>\w+)$", re.MULTILINE)
 
 Step = Literal["shell", "write", "append", "replace"]
+_TITLE_SUFFIXES: dict[str, Step] = {
+    "(続き)": "append",
+    " (continued)": "append",
+    "(変更箇所)": "replace",
+    " (changed lines)": "replace",
+}
 
 
 @dataclass(frozen=True)
@@ -81,11 +88,13 @@ def _step(fence: Fence) -> Step:
     if fence.title is None:
         message = f"{fence.path.name}:{fence.line}: test fence {fence.test!r} has no replay rule"
         raise AssertionError(message)
-    if fence.title.endswith("(続き)"):
-        return "append"
-    if fence.title.endswith("(変更箇所)"):
-        return "replace"
-    return "write"
+    return next((step for suffix, step in _TITLE_SUFFIXES.items() if fence.title.endswith(suffix)), "write")
+
+
+def _target(fence: Fence) -> str:
+    """The project path a titled fence writes to, without its replay suffix."""
+    title = fence.title or ""
+    return next((title.removesuffix(suffix) for suffix in _TITLE_SUFFIXES if title.endswith(suffix)), title)
 
 
 def _replay(workdir: Path) -> dict[str, str]:
@@ -100,7 +109,7 @@ def _replay(workdir: Path) -> dict[str, str]:
             cwd = Path(cwd_file.read_text(encoding="utf-8").strip())
             continue
         assert fence.title is not None
-        target = project / fence.title.removesuffix("(続き)").removesuffix("(変更箇所)")
+        target = project / _target(fence)
         if step == "write":
             target.write_text(fence.code, encoding="utf-8")
         elif step == "append":
@@ -208,5 +217,7 @@ def test_language_twins_carry_identical_examples__tc_doc_tut_bv_002(page: str) -
     # Given: the Japanese page and its English twin (skipped until it is written)
     twin = twin_or_skip(page)
     # When: comparing their test fences by marker name
-    # Then: names, languages and code are identical
+    # Then: names, languages and code are identical, and each fence replays the same way
     assert comparable(twin) == comparable(page_path(page))
+    replay = {name: (_step(fence), _target(fence)) for name, fence in examples([page_path(page)]).items()}
+    assert {name: (_step(fence), _target(fence)) for name, fence in examples([twin]).items()} == replay

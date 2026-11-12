@@ -236,7 +236,7 @@ selected = {key: value for key, value in definitions.items() if key.startswith("
 meta = build_meta(values, selected)
 ```
 
-### Building Metadata directly
+### Building metadata directly
 
 You can also build a `Metadata` (`rdetoolkit.types.Metadata`) yourself and pass it to `save_meta`. `custom` holds constant values, `units` holds the units of constants, and `variable` holds repeated rows. `set(key, value, unit=...)` sets a value and its unit together. In this case, no type conversion based on `metadata-def.json` is performed.
 
@@ -381,7 +381,7 @@ Add `--json` to output JSON. To also show nodes defined in your own module, spec
 
 ## When the built-in nodes are not enough
 
-For formats or output destinations the built-in nodes do not cover, write a small `@node` that uses `out.write_bytes(kind, filename, content)` or `out.path_for(kind, filename)`. For how to write one, see [Directory path access](/usage/structured_process/rdepath).
+For formats or output destinations the built-in nodes do not cover, write a small `@node` that uses `out.write_bytes(kind, filename, content)` or `out.path_for(kind, filename)`. For how to write one, see [Accessing directory paths during structuring processing](/usage/structured_process/rdepath).
 
 The following features are not yet in the built-in nodes and are being considered for addition.
 
@@ -389,7 +389,7 @@ The following features are not yet in the built-in nodes and are being considere
 
 ## Next steps
 
-- [Directory path access](/usage/structured_process/rdepath)
+- [Accessing directory paths during structuring processing](/usage/structured_process/rdepath)
 - [Schema files](/usage/metadata_definition_file)
 - [What is structuring processing](/user-guide/structured-processing)
 - [API reference](/api)

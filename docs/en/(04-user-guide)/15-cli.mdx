@@ -1,5 +1,5 @@
 ---
-title: Command Line Interface
+title: Command line interface
 slug: usage/cli
 sidebar:
   label: About the CLI
@@ -95,10 +95,10 @@ Files that already exist are not overwritten or regenerated.
 :::
 
 :::warning[The generated main.py uses the v1 style]
-Even in v2, the `main.py` that `init` generates uses the v1 style (it only calls `rdetoolkit.workflows.run()`). To write your processing with `@flow`, edit `main.py` by hand. See the [Quick Start](/quick-start) for the steps.
+Even in v2, the `main.py` that `init` generates uses the v1 style (it only calls `rdetoolkit.workflows.run()`). To write your processing with `@flow`, edit `main.py` by hand. See the [Quick start](/quick-start) for the steps.
 :::
 
-With `init --processing-template <name>`, the command generates an implementation skeleton and tests from a registered ProcessingTemplate. In this case it does not create the directory layout above. For details, see [Using and Creating ProcessingTemplates](/usage/processing-templates).
+With `init --processing-template <name>`, the command generates an implementation skeleton and tests from a registered ProcessingTemplate. In this case it does not create the directory layout above. For details, see [Using and creating ProcessingTemplates](/usage/processing-templates).
 
 #### Initializing from a template
 
@@ -194,7 +194,7 @@ py -m rdetoolkit make-excelinvoice <invoice.schema.json path> -o <save file path
 | Option   | Description                                                                                     | Required |
 | ------------ | ---------------------------------------------------------------------------------------- | ---- |
 | -o(--output) | Output file path. The file name must end with `_excel_invoice.xlsx`.              | ○    |
-| -m           | Mode selection. Selects the registration mode: file mode `file` or folder mode `folder`. | -    |
+| -m           | Registration mode: file mode `file` or folder mode `folder`. | -    |
 
 :::tip[Default output]
 If you omit `-o`, the file is created as `template_excel_invoice.xlsx` in the directory where you run the command.
@@ -222,7 +222,7 @@ The generated `rdeconfig.yaml` uses the v1 format (with `system:` and `traceback
 python -m rdetoolkit gen-config container/data/tasksupport
 ```
 
-For configuration file formats and locations, see [Configuration File](/user-guide/config).
+For configuration file formats and locations, see [Configuration file](/user-guide/config).
 
 The following templates are available.
 
@@ -331,13 +331,15 @@ When you run with `--flow`, the RunReport is written to standard output as JSON.
 | 2 | Only some tiles failed |
 | 3 | Usage error (both `TARGET` and `--flow` given, flow not found, and so on) |
 
-However, if `TARGET` is malformed (for example, it has no `::`) or its module or function cannot be found, the command stops during argument checking and exits with code 2.
+:::warning[Exit code 2 has two meanings (known issue)]
+If `TARGET` is malformed (for example, it has no `::`) or its module or function cannot be found, the command stops during argument checking and exits with code 2. This is the same value as "Only some tiles failed" in the table above. When you run the `TARGET` form, exit code 2 alone does not tell a partial failure from a wrong argument. Check the message on standard error.
+:::
 
 ```shell title="Check only the configuration and input before running"
 python -m rdetoolkit run --flow processing:pipeline --validate-only
 ```
 
-For how to read run results, see [Inspecting and Reproducing Run Results](/usage/run-reports). For errors and exit codes, see [Error Handling](/usage/structured_process/errorhandling).
+For how to read run results, see [Inspecting and reproducing run results](/usage/run-reports). For errors and exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
 
 ## Commands that look up nodes, flows, and templates
 
@@ -374,7 +376,7 @@ source_location: rdetoolkit.nodes.meta:save_meta
 
 `nodes lint` detects problems such as duplicate node ids (E2001) and template slots that are not implemented or whose signatures do not match (E2101 to E2105). If there are no problems, it prints `0 violations` and exits with code 0. Otherwise it prints the problems and exits with code 3. Adding it to CI catches mistakes that would otherwise fail at import time.
 
-For how to use built-in nodes, see [Built-in Nodes](/usage/builtin-nodes).
+For how to use built-in nodes, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
 
 ### flows: List and describe flows
 
@@ -390,7 +392,7 @@ python -m rdetoolkit templates list
 python -m rdetoolkit templates describe InstrumentTemplate
 ```
 
-rdetoolkit itself ships no templates, so if neither your project nor a plugin provides one, `templates list` shows nothing. For usage, see [Using and Creating ProcessingTemplates](/usage/processing-templates).
+rdetoolkit itself ships no templates, so if neither your project nor a plugin provides one, `templates list` shows nothing. For usage, see [Using and creating ProcessingTemplates](/usage/processing-templates).
 
 ### formats: File formats provided by plugins
 
@@ -418,7 +420,7 @@ python -m rdetoolkit repro export data/logs/run_report_<run_id>.json --output re
 python -m rdetoolkit repro import repro.zip restored
 ```
 
-For example output and caveats, see [Inspecting and Reproducing Run Results](/usage/run-reports).
+For example output and caveats, see [Inspecting and reproducing run results](/usage/run-reports).
 
 ## Commands that help with migration
 
@@ -448,7 +450,7 @@ main.py:5: direct RdeOutputResourcePath reference
 
 ### csv2graph: Plot a CSV file
 
-Creates graph images from a CSV file. For options, see [Plotting CSV Files](/usage/structured_process/csv2graph).
+Creates graph images from a CSV file. For options, see [csv2graph user manual](/usage/structured_process/csv2graph).
 
 ```shell
 python -m rdetoolkit csv2graph data.csv
@@ -482,7 +484,7 @@ detailed = rdetoolkit.get_agent_guide(detailed=True)
 print(guide)
 ```
 
-For details, see [Agent Skills and AI Assistant Integration](/usage/agent_skills).
+For details, see [Agent skills for AI coding assistants](/usage/agent_skills).
 
 ### validate: Validate RDE files
 

@@ -17,7 +17,7 @@ RDEToolKitを使った構造化処理をDocker上で動作させる方法につ�
 
 ## ディレクトリ構造
 
-構造化処理プロジェクトの推奨ディレクトリ構造：
+構造化処理プロジェクトの推奨ディレクトリ構造です。`container/`、`input/`、`templates/` は `rdetoolkit init` が作るディレクトリと同じ名前です。
 
 ```shell
 (構造化プロジェクトディレクトリ)
@@ -27,11 +27,11 @@ RDEToolKitを使った構造化処理をDocker上で動作させる方法につ�
 │   ├── Dockerfile
 │   ├── main.py
 │   └── requirements.txt
-├── inputdata
-│   ├── input1
-│   └── input2
+├── input
+│   ├── inputdata
+│   └── invoice
 ├── README.md
-└── template
+└── templates
     ├── batch.yaml
     ├── catalog.schema.json
     ├── invoice.schema.json
@@ -294,15 +294,11 @@ coverage.xml
 
 ### よくある問題と解決方法
 
-1. **ポート競合エラー**
-   - 既に使用されているポートを避ける
-   - `docker ps`で実行中のコンテナを確認
-
-2. **ボリュームマウントエラー**
+1. **ボリュームマウントエラー**
    - パスが正しいか確認
    - 権限設定を確認
 
-3. **メモリ不足エラー**
+2. **メモリ不足エラー**
    - Dockerのメモリ制限を確認
    - 不要なコンテナを停止
 

@@ -1,3 +1,3 @@
 import { defineMeta } from "blume";
 
-export default defineMeta({ title: "Migration Guide" });
+export default defineMeta({ title: "Migration guide" });

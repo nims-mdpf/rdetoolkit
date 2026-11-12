@@ -1,5 +1,5 @@
 ---
-title: Inspecting and Reproducing Run Results
+title: Inspecting and reproducing run results
 slug: usage/run-reports
 ---
 
@@ -72,7 +72,7 @@ The main fields are:
 
 An entry is added to `node_calls` when a call finishes. So when a node calls another node, the inner node is listed before the outer one. Only calls to functions decorated with `@node` are recorded.
 
-For the definition of each field, see the [RunReport reference](/reference/run-report). For the list of error codes, see the [Error Catalog](/reference/error-catalog).
+For the definition of each field, see [RunReport / events schema](/reference/run-report). For the list of error codes, see the [Error catalog](/reference/error-catalog).
 
 ## Showing the key points with report show
 
@@ -208,6 +208,6 @@ The following points are listed under Unreleased in CHANGELOG_v2 and behave diff
 
 ## Next steps
 
-- See [Run Records](/concepts/run-records) for what is recorded and what is not
-- See [Error Handling](/usage/structured_process/errorhandling) for error codes and how `on_iteration_error` works
-- See [About the CLI](/usage/cli) for the other commands
+- See [Run records: call log, RunReport, and events](/concepts/run-records) for what is recorded and what is not
+- See [How to handle errors](/usage/structured_process/errorhandling) for error codes and how `on_iteration_error` works
+- See [Command line interface](/usage/cli) for the other commands

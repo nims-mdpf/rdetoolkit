@@ -321,7 +321,7 @@ ErrorCode=3001
 ErrorMessage=Node execution failed for call unknown: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-`3001` は flow 本体で例外が起きたことを表すエラーコードです。メッセージには元の例外(`KeyError: 'temperature_K'`)と、`Remediation:` 以降に対処の手順が続きます。どのエラーにも対処の手順が付いています。一覧は [エラーカタログ](/reference/error-catalog) にあります。`call unknown` とあるのは、例外がノードの中ではなく flow 本体の `df["temperature_K"]` で起きたためです。
+`3001` は flow 本体で例外が起きたことを表すエラーコードです。メッセージには元の例外 `KeyError` の内容(`'temperature_K'`)が入り、`Remediation:` 以降に対処の手順が続きます。どのエラーにも対処の手順が付いています。一覧は [エラーカタログ](/reference/error-catalog) にあります。`call unknown` とあるのは、例外がノードの中ではなく flow 本体の `df["temperature_K"]` で起きたためです。
 
 同じ情報は RunReport の `error` にも入ります。
 

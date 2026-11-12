@@ -1,3 +1,3 @@
 import { defineMeta } from "blume";
 
-export default defineMeta({ title: "Data Registration Modes" });
+export default defineMeta({ title: "Data registration modes" });

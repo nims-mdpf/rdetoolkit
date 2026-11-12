@@ -1,5 +1,5 @@
 ---
-title: Cases Where Results Differ from v1
+title: Cases where results differ from v1
 slug: migration/differences
 ---
 
@@ -70,7 +70,7 @@ From here on, the differences apply when you run with `run(flow=...)` or `rdetoo
 With `exit_on_failure=True`, the process exits after the RunReport, `job.failed`, and the completed artifacts are finalized. The same value is available as `RunReport.exit_code` (next release). `exit_code` is derived from `status` and is not written to the run report JSON. In a production `main.py`, write the following so that failures are reflected in the process exit code.
 
 {/* test: ga572-main */}
-```python title="main.py(末尾)"
+```python title="main.py (end)"
 if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
@@ -106,7 +106,7 @@ execution:
 
 ### Conversion of custom invoice values (#603)
 
-When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fields` (next release), the results change in the following ways. The v1 functions themselves are unchanged. Usage is in the [v1 → v2 API Mapping](/migration/api-mapping).
+When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fields` (next release), the results change in the following ways. The v1 functions themselves are unchanged. Usage is in the [v1 → v2 API mapping](/migration/api-mapping).
 
 | Input | v1 `castval` / `_assign_invoice_val` | v2 `set_custom_fields` |
 |---|---|---|
@@ -121,12 +121,12 @@ When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fi
 
 - The flow entry point does not write `data/logs/rdesys_<timestamp>.log`. The run records are kept in `data/logs/run_report_<run_id>.json`, `data/logs/events_<run_id>.jsonl`, and `data/logs/iterations/`. With the development version on develop/v2, we confirmed that a run through the v1 entry point creates `rdesys_*.log` and a run through the flow entry point does not.
 - The paths in the `InputPaths` injected into a flow are relative to the working directory, as in v1. User error messages that include input paths also use the same notation as v1.
-- `@flow(error_code=..., error_message=...)` (next release) wraps exceptions from the flow body in the code and message you specify. A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`. For details, see the [v1 → v2 API Mapping](/migration/api-mapping).
-- MultiDataTile tiles (`data/`, `divided/0001`, …) are assigned in file name order, as in v1's MultiDataTile. If your v1 structuring process built tiles by enumerating `inputdata` itself, as in `for f in inputdata.glob("*")`, the order was the directory enumeration order. If you need the same order, set `multidata_tile.order: filesystem` (the default is `name`; next release, #597). The enumeration order depends on the file system. For how to write the setting, see [MultiDataTile Mode](/usage/mode/mode_multidatatile).
+- `@flow(error_code=..., error_message=...)` (next release) wraps exceptions from the flow body in the code and message you specify. A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`. For details, see the [v1 → v2 API mapping](/migration/api-mapping).
+- MultiDataTile tiles (`data/`, `divided/0001`, …) are assigned in file name order, as in v1's MultiDataTile. If your v1 structuring process built tiles by enumerating `inputdata` itself, as in `for f in inputdata.glob("*")`, the order was the directory enumeration order. If you need the same order, set `multidata_tile.order: filesystem` (the default is `name`; next release, #597). The enumeration order depends on the file system. For how to write the setting, see [What is MultiDataTile mode](/usage/mode/mode_multidatatile).
 - What `rdetoolkit graph` outputs is not a DAG before execution but the call order recorded after execution (Call Sequence). Inside a flow, you can use Python syntax such as `if` and `for` as is.
 
 ## Next steps
 
 - [Migrating from v1 to v2](/migration): What is kept, what was removed, and how to roll back.
-- [Configuration File Specification](/reference/config): The list of configuration items, including `execution.on_iteration_error`.
-- [Error Catalog](/reference/error-catalog): The meaning of error codes such as 3001, 4001, and 4004, and how to handle them.
+- [Configuration file specification](/reference/config): The list of configuration items, including `execution.on_iteration_error`.
+- [Error catalog](/reference/error-catalog): The meaning of error codes such as 3001, 4001, and 4004, and how to handle them.

@@ -1,5 +1,5 @@
 ---
-title: Build Your First Structuring Process
+title: Build your first structuring process
 slug: tutorials/first-flow
 ---
 
@@ -93,7 +93,7 @@ Next, declare the metadata items that the structuring process outputs in `data/t
 }
 ```
 
-For details on writing metadata-def.json, see [Metadata Definition File](/usage/metadata_definition_file).
+For details on writing metadata-def.json, see [Schema files](/usage/metadata_definition_file).
 
 ## 3. Write main.py with `@flow`
 
@@ -128,7 +128,7 @@ if __name__ == "__main__":
 There are four points to note in this code.
 
 - `pipeline` is an ordinary Python function. Even with `@flow`, it runs line by line from top to bottom. You can write `if` and `for` as usual.
-- The Runner passes the arguments `paths` and `out` based on their type annotations, `InputPaths` and `OutputContext`. `paths.rawfiles` holds the input files of this data tile, and `out` is the set of output directories. [Reserved Types and Dependency Injection](/concepts/reserved-types) explains this in detail.
+- The Runner passes the arguments `paths` and `out` based on their type annotations, `InputPaths` and `OutputContext`. `paths.rawfiles` holds the input files of this data tile, and `out` is the set of output directories. [Reserved types and dependency injection](/concepts/reserved-types) explains this in detail.
 - `read_csv_with_header` through `plot_lines` are built-in nodes from `rdetoolkit.nodes`. They read the CSV, save it to `structured/`, build the metadata according to metadata-def.json, save it to `meta/metadata.json`, and save a line graph to `main_image/`.
 - `workflows.run(flow=pipeline, exit_on_failure=True)` is the entry point of the run. With `exit_on_failure=True`, the process ends with exit code 1 on failure and 2 on partial failure. Without it, `run` only returns the resulting `RunReport`, and the process ends with 0.
 
@@ -264,7 +264,7 @@ flowchart TB
     end
 ```
 
-The arrows show the call order (`seq`), not the flow of data. The input and output types of each node and the head of each value (`repr_head`) are kept in `data/logs/iterations/iteration_0.json`. [Run Records](/concepts/run-records) gives the full picture of the records.
+The arrows show the call order (`seq`), not the flow of data. The input and output types of each node and the head of each value (`repr_head`) are kept in `data/logs/iterations/iteration_0.json`. [Run records](/concepts/run-records) gives the full picture of the records.
 
 :::tip[Run from the CLI]
 Instead of `python main.py`, you can run `python -m rdetoolkit run --flow main:pipeline` in `container/` to run the same process. In 2.0.0rc1, the form `rdetoolkit run --flow main:pipeline` fails because it cannot import `main`, so use the `python -m` form. In this case, the RunReport JSON is printed to standard output, and the exit code is 0 for success, 1 for failure, 2 for partial failure, and 3 for a usage error.
@@ -321,7 +321,7 @@ ErrorCode=3001
 ErrorMessage=Node execution failed for call unknown: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-`3001` is the error code for an exception raised in the flow body. The message contains the original exception (`KeyError: 'temperature_K'`), and the steps to fix it follow `Remediation:`. Every error comes with remediation steps. The full list is in the [Error Catalog](/reference/error-catalog). The message says `call unknown` because the exception was raised by `df["temperature_K"]` in the flow body, not inside a node.
+`3001` is the error code for an exception raised in the flow body. The message contains the text of the original `KeyError` (`'temperature_K'`), and the steps to fix it follow `Remediation:`. Every error comes with remediation steps. The full list is in the [Error catalog](/reference/error-catalog). The message says `call unknown` because the exception was raised by `df["temperature_K"]` in the flow body, not inside a node.
 
 The same information is also in the RunReport's `error`.
 
@@ -340,7 +340,7 @@ The same information is also in the RunReport's `error`.
 You can choose the error code and message written to `job.failed` with the `error_code` and `error_message` arguments of `@flow`. They correspond to v1's `@catch_exception_with_message(error_code=..., error_message=...)`. Change the decorator in `main.py` as follows.
 
 {/* test: main-error-code */}
-```python title="container/main.py(変更箇所)"
+```python title="container/main.py (changed lines)"
 @flow(error_code=50, error_message="入力 CSV を処理できません ({error_type}: {error})")
 def pipeline(paths: InputPaths, out: OutputContext) -> None:
 ```
@@ -389,7 +389,7 @@ A successful run does not delete the `data/job.failed` written by an earlier fai
 
 ## Next steps
 
-- [Test Your Flow and Nodes](/tutorials/testing): Add pytest tests to the `pipeline` from this tutorial.
+- [Test your flow and nodes](/tutorials/testing): Add pytest tests to the `pipeline` from this tutorial.
 - [`@node` and `@flow`](/concepts/node-and-flow): How to split processing into your own nodes, and how node IDs are determined.
-- [Runner Lifecycle and Data Registration Modes](/concepts/runner): How the flow is called in modes such as MultiDataTile, which handle multiple files.
-- [Built-in Nodes](/usage/builtin-nodes): The list of nodes in `rdetoolkit.nodes`.
+- [The Runner lifecycle and where data registration modes fit](/concepts/runner): How the flow is called in modes such as MultiDataTile, which handle multiple files.
+- [Reading and writing with built-in nodes](/usage/builtin-nodes): The list of nodes in `rdetoolkit.nodes`.

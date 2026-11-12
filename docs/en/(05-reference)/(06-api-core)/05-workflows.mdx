@@ -3,7 +3,7 @@ title: rdetoolkit.workflows
 slug: rdetoolkit/workflows
 ---
 
-`rdetoolkit.workflows` provides `run()`, the entry point that runs structuring processing. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner. The former returns a `RunReport`. The latter keeps the same JSON string and exit behavior as v1. For the differences between the two entry points, see [The Runner lifecycle](/concepts/runner) and [Migrating from v1 to v2](/migration).
+`rdetoolkit.workflows` provides `run()`, the entry point that runs structuring processing. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner. The former returns a `RunReport`. The latter keeps the same JSON string and exit behavior as v1. For the differences between the two entry points, see [The Runner lifecycle and where data registration modes fit](/concepts/runner) and [Migrating from v1 to v2](/migration).
 
 The per-mode functions of v1 (such as `invoice_mode_process`) were removed in v2.
 

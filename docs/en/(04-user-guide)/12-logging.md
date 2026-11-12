@@ -2,7 +2,7 @@
 title: Logging with get_logger
 slug: usage/logging
 sidebar:
-  label: Log Output
+  label: Log output
 ---
 
 ## About this document
@@ -40,7 +40,7 @@ The event log is a sequence of lines like these.
 {"schema_version": "1", "run_id": "ced394c2...", "name": "node.completed", "timestamp": 1794413701.31, "node_id": "rdetoolkit.nodes.io.read_text", "payload": {"call_id": "rdetoolkit.nodes.io.read_text#1", "duration_ms": 0.58}}
 ```
 
-For the RunReport and event fields, see [RunReport / Events Schema](/reference/run-report). For how to read them, see [Inspecting and Reproducing Run Results](/usage/run-reports).
+For the RunReport and event fields, see [RunReport / events schema](/reference/run-report). For how to read them, see [Inspecting and reproducing run results](/usage/run-reports).
 
 ## How `get_logger` behaves
 
@@ -145,6 +145,6 @@ A. The flow entry point writes the run record to `run_report_*.json` and `events
 
 ## Next steps
 
-- [Inspecting and Reproducing Run Results](/usage/run-reports)
-- [Error Handling](/usage/structured_process/errorhandling)
-- [Supported Directories](/usage/structured_process/directory)
+- [Inspecting and reproducing run results](/usage/run-reports)
+- [How to handle errors](/usage/structured_process/errorhandling)
+- [Supported directory structure](/usage/structured_process/directory)

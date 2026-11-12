@@ -3,7 +3,7 @@ title: CLI reference
 slug: reference/cli
 ---
 
-This page lists every subcommand and option of the `rdetoolkit` command, with defaults and exit codes. It is based on the source in `src/rdetoolkit/cli/` and the `--help` output of each command. For the overall workflow, see [Command Line Interface](/usage/cli).
+This page lists every subcommand and option of the `rdetoolkit` command, with defaults and exit codes. It is based on the source in `src/rdetoolkit/cli/` and the `--help` output of each command. For the overall workflow, see [Command line interface](/usage/cli).
 
 You can run commands as either `rdetoolkit <subcommand>` or `python -m rdetoolkit <subcommand>`.
 
@@ -134,7 +134,7 @@ python -m rdetoolkit run --flow main:pipeline
 ## gen-config
 
 ```bash
-rdetoolkit gen-config [OUTPUT_DIR] [--template NAME] [--overwrite] [--lang en|ja]
+rdetoolkit gen-config [OUTPUT_DIR] [--template TEXT] [--overwrite] [--lang en|ja]
 ```
 
 Writes an `rdeconfig.yaml` skeleton to `OUTPUT_DIR` (the current directory if omitted).
@@ -151,7 +151,7 @@ The output is a v1-format configuration (sections such as `system:` and `traceba
 ## artifact
 
 ```bash
-rdetoolkit artifact --source-dir DIR [--output-archive FILE] [--exclude NAME ...]
+rdetoolkit artifact --source-dir DIRECTORY [--output-archive PATH] [--exclude TEXT ...]
 ```
 
 For submission to RDE, zips the source directory and creates a report that checks for a Dockerfile and requirements.txt, and for external communication and security concerns in the code.
@@ -204,7 +204,7 @@ rdetoolkit csv2graph CSV_PATH [OPTIONS]
 
 Creates graph images from a CSV file.
 
-| Option | Default | Description |
+| Argument / option | Default | Description |
 | --- | --- | --- |
 | `CSV_PATH` | Required | The path of the CSV file |
 | `-o`, `--output-dir PATH` | None | The output directory for graphs |
@@ -462,7 +462,7 @@ Reads one Python file, or every `.py` file under a directory, and shows the plac
 ### migrate apply
 
 ```bash
-rdetoolkit migrate apply [path] [--out DIR] [--no-dry-run]
+rdetoolkit migrate apply [path] [--out PATH] [--no-dry-run]
 ```
 
 Converts v1 callbacks to v2 flows. It does not change the input files.

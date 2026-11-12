@@ -1,18 +1,18 @@
 ---
-title: csv2graph User Manual
+title: csv2graph user manual
 slug: usage/structured_process/csv2graph
 sidebar:
   hidden: true
-  label: Visualizing CSV as Graphs
+  label: Visualizing CSV as graphs
 ---
 
 ## Overview
 
 `csv2graph` is a Python module that automatically generates static graph images (PNG) and interactive HTML graphs (Plotly) from CSV files or pandas DataFrames. It supports visualizing experimental data such as battery cycle data, X-ray diffraction (XRD), and X-ray photoelectron spectroscopy (XPS).
 
-For detailed examples, see the [csv2graph Sample Gallery](/usage/structured_process/csv2graph_samples).
+For detailed examples, see the [csv2graph sample gallery](/usage/structured_process/csv2graph_samples).
 
-## Key Features
+## Key features
 
 - **Multiple CSV formats**: Supports standard CSV, transposed CSV, and CSV without a header
 - **Flexible plot modes**: Overlay plot (overlay) and individual plots (individual)
@@ -22,7 +22,7 @@ For detailed examples, see the [csv2graph Sample Gallery](/usage/structured_proc
 - **Legend control**: Limit the number of legend entries, set the legend position, show extra information
 - **Output formats**: PNG images (default), interactive HTML (optional)
 
-## Using It in Structuring Processing
+## Using it in structuring processing
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -61,7 +61,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 `csv2graph` is not a node, so calling it directly from `@flow` leaves nothing in the run record (call log). To record it, wrap it in a function decorated with `@node`, as in the example above. If you only need to draw one line graph from a DataFrame, you can also use the built-in node `rdetoolkit.nodes.plot_lines`. `plot_lines` takes a DataFrame, an `OutputContext`, and a file name, and saves the image to `main_image`. In 2.0.0rc1, `plot_lines` plots every column against the index. Options for choosing columns, such as `x=` / `y=`, will be added in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2). If you need legend placement policies, coloring by Direction, individual plots, or HTML output, use `csv2graph`.
 
-## Supported CSV Formats
+## Supported CSV formats
 
 ### standard (standard CSV)
 
@@ -94,7 +94,7 @@ A CSV file with no header row. Columns are named automatically, such as `Column_
 3,20,30
 ```
 
-## Plot Modes
+## Plot modes
 
 ### overlay (overlay plot)
 
@@ -107,11 +107,11 @@ Shows all series overlaid on one graph. This is the default mode.
 
 Generates a separate graph for each series. The overlay plot is skipped.
 
-## Direction Feature
+## Direction feature
 
 With the Direction feature, you can visualize state changes such as Charge/Discharge/Rest in different colors.
 
-### Specifying the Direction Column
+### Specifying the direction column
 
 ```python
 csv2graph(
@@ -120,7 +120,7 @@ csv2graph(
 )
 ```
 
-### Direction Filtering
+### Direction filtering
 
 You can show only specific direction values.
 
@@ -132,7 +132,7 @@ csv2graph(
 )
 ```
 
-### Customizing Direction Colors
+### Customizing direction colors
 
 You can set a color for each direction value.
 
@@ -148,15 +148,15 @@ csv2graph(
 )
 ```
 
-## Display Control Options
+## Display control options
 
-### Grid Lines
+### Grid lines
 
 ```python
 csv2graph("data.csv", grid=True)
 ```
 
-### Axis Inversion
+### Axis inversion
 
 You can invert the X axis or the Y axis. This is useful for XPS spectra and similar data.
 
@@ -168,7 +168,7 @@ csv2graph(
 )
 ```
 
-### Axis Ranges
+### Axis ranges
 
 You can set the range of each axis to display.
 
@@ -180,7 +180,7 @@ csv2graph(
 )
 ```
 
-### Log Scale
+### Log scale
 
 You can show the X axis or the Y axis on a log scale.
 
@@ -192,7 +192,7 @@ csv2graph(
 )
 ```
 
-## Tick Label Format
+## Tick label format
 
 When the plotted values span ranges of very different magnitudes, matplotlib's default ticks may show a small offset notation (for example, `x10^-5`) near the top of the axis, which can be misleading. For axes you have not configured explicitly, csv2graph automatically applies a readable tick format (at most 6 major ticks, and an offset notation in the same font size as the tick labels).
 
@@ -214,9 +214,9 @@ csv2graph(
 rdetoolkit csv2graph data.csv --y-tick-format eng
 ```
 
-If the axis `label` already contains a unit (for example, `Voltage (V)`), the unit is not added twice and the label is shown as given. For how axis labels and units are derived from CSV headers, see the "Automatic Header Conversion" section below.
+An axis label is built from the label derived from the CSV header plus its unit. The header `Voltage (V)` gives `Voltage (V)`, so the unit is never added twice. If you set an axis label with `x_label` / `y_label` of `plot_from_dataframe`, that string is shown as given. For how axis labels and units are derived from CSV headers, see the "Automatic Header Conversion" section below.
 
-## Automatic Header Conversion
+## Automatic header conversion
 
 If a CSV header is in snake_case, it is converted to Title Case automatically in axis labels and legends.
 
@@ -230,9 +230,9 @@ If a CSV header is in snake_case, it is converted to Title Case automatically in
 Unit notation is preserved:
 - `battery_voltage (V)` → `Battery Voltage (V)`
 
-## Column Selection
+## Column selection
 
-### Specifying X and Y Columns
+### Specifying X and Y columns
 
 You can specify columns by integer index, by column name, or by a list of either.
 
@@ -247,14 +247,14 @@ csv2graph("data.csv", x_col="time", y_cols=["voltage", "current"])
 csv2graph("data.csv", x_col=0, y_cols=["voltage", 2])
 ```
 
-### Default Behavior
+### Default behavior
 
 - `x_col=None`: The first column is used for the X axis
 - `y_cols=None`: All columns other than the X column are used for the Y axis
 
-## Output Control
+## Output control
 
-### Output Directories
+### Output directories
 
 ```python
 csv2graph(
@@ -268,7 +268,7 @@ csv2graph(
 - `html_output_dir`: Where HTML output is saved. Even if you change `output_dir`, `csv2graph()` saves HTML to the same directory as the CSV by default. Change it with this option (CLI: `--html-output-dir`) if needed.
 - `main_image_dir`: Where the overlay plot (PNG) is saved (only when specified)
 
-### Skipping Individual Plots
+### Skipping individual plots
 
 For a single-series CSV, only the overlay plot is generated by default.
 To suppress individual plots even with several series:
@@ -277,7 +277,7 @@ To suppress individual plots even with several series:
 csv2graph("data.csv", no_individual=True)
 ```
 
-### HTML Output
+### HTML output
 
 Generates interactive Plotly graphs.
 
@@ -289,7 +289,7 @@ By default, the HTML is written to the same location as the CSV. To save it else
 
 **Note**: The Plotly library must be installed.
 
-### Legend Control
+### Legend control
 
 ```python
 csv2graph(
@@ -302,7 +302,7 @@ csv2graph(
 
 If the number of legend entries exceeds `max_legend_items`, the legend is hidden automatically.
 
-#### Legend Placement Policy
+#### Legend placement policy
 
 When several series are overlaid, the legend can overlap the plot area.
 You can control legend placement with `legend_policy`.
@@ -365,9 +365,9 @@ Passing an unsupported value to `legend_policy` raises `ValueError`.
 
 The default of `legend_policy` is `"legacy"`, so existing code behaves the same unless you set it explicitly.
 
-## Python Examples
+## Python examples
 
-### Basic CSV Conversion
+### Basic CSV conversion
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -384,7 +384,7 @@ csv2graph(
 )
 ```
 
-### Column Selection and Individual Plots
+### Column selection and individual plots
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -411,7 +411,7 @@ csv2graph(
 )
 ```
 
-### Using the Direction Feature
+### Using the direction feature
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -431,7 +431,7 @@ csv2graph(
 )
 ```
 
-### Processing a Transposed CSV
+### Processing a transposed CSV
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -452,7 +452,7 @@ csv2graph(
 )
 ```
 
-### Controlling Output Directories
+### Controlling output directories
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -493,7 +493,7 @@ for artifact in artifacts:
     artifact.figure.savefig(f"custom_{artifact.filename}", dpi=300)
 ```
 
-### Visualizing an XPS Spectrum
+### Visualizing an XPS spectrum
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -504,13 +504,11 @@ csv2graph(
     output_dir="xps_plots",
     invert_x=True,
     xlim=(1200, 0),
-    x_label="Binding Energy (eV)",
-    y_label="Intensity (a.u.)",
     grid=True,
 )
 ```
 
-### Limiting Legend Entries
+### Limiting legend entries
 
 ```python
 from rdetoolkit.graph import csv2graph
@@ -524,9 +522,9 @@ csv2graph(
 )
 ```
 
-## CLI Examples
+## CLI examples
 
-### Basic Usage
+### Basic usage
 
 ```bash
 # The simplest run
@@ -536,7 +534,7 @@ python -m rdetoolkit.graph.api.csv2graph data.csv
 python -m rdetoolkit.graph.api.csv2graph experiment.csv --output_dir plots --logy --title "Experiment Summary"
 ```
 
-### Column Selection and Individual Plots
+### Column selection and individual plots
 
 ```bash
 # Generate both the overlay plot and individual plots
@@ -557,7 +555,7 @@ python -m rdetoolkit.graph.api.csv2graph multi_sensor.csv \
     --grid
 ```
 
-### Using the Direction Feature
+### Using the direction feature
 
 ```bash
 # Visualize battery cycle data
@@ -571,7 +569,7 @@ python -m rdetoolkit.graph.api.csv2graph battery_cycles.csv \
 # Customizing Direction colors (supported only in Python scripts)
 ```
 
-### Processing a Transposed CSV
+### Processing a transposed CSV
 
 ```bash
 # Process a transposed CSV
@@ -586,7 +584,7 @@ python -m rdetoolkit.graph.api.csv2graph no_header_data.csv \
     --output_dir plots
 ```
 
-### Controlling Output Directories
+### Controlling output directories
 
 ```bash
 # Save the overlay plot and individual plots in separate directories
@@ -597,7 +595,7 @@ python -m rdetoolkit.graph.api.csv2graph series.csv \
     --grid
 ```
 
-### Visualizing an XPS Spectrum
+### Visualizing an XPS spectrum
 
 ```bash
 # Show an XPS spectrum with the X axis inverted
@@ -608,7 +606,7 @@ python -m rdetoolkit.graph.api.csv2graph xps_spectrum.csv \
     --grid
 ```
 
-### Display Control Options
+### Display control options
 
 ```bash
 # Log scale and grid lines
@@ -630,7 +628,7 @@ python -m rdetoolkit.graph.api.csv2graph data.csv \
     --invert_y
 ```
 
-### Legend Control
+### Legend control
 
 ```bash
 # Limit the number of legend entries
@@ -659,9 +657,9 @@ python -m rdetoolkit.graph.api.csv2graph data.csv \
     --no_individual
 ```
 
-## Output Specification
+## Output specification
 
-### File Naming Rules
+### File naming rules
 
 #### overlay mode
 
@@ -673,7 +671,7 @@ python -m rdetoolkit.graph.api.csv2graph data.csv \
 
 - **Individual plots**: `{title}_{series}.png` or `{name}_{series}.png`
 
-### Directory Structure
+### Directory structure
 
 ```
 output_dir/
@@ -687,9 +685,9 @@ html_output_dir/          # csv2graph() defaults to the same location as the CSV
 └── plot.html             # HTML output (when html=True)
 ```
 
-### Output Formats
+### Output formats
 
-- **PNG images**: Static images in vector quality, rendered by Matplotlib
+- **PNG images**: Static raster images rendered by Matplotlib
 - **HTML**: Interactive graphs with Plotly (requires Plotly to be installed)
 
 ### Security
@@ -698,9 +696,9 @@ html_output_dir/          # csv2graph() defaults to the same location as the CSV
 - File names are sanitized automatically
 - Directories are created automatically as needed
 
-## Error Handling
+## Error handling
 
-### Common Errors
+### Common errors
 
 - **`ColumnNotFoundError`**: The specified column does not exist
 - **`ValueError`**: The X and Y column settings are inconsistent

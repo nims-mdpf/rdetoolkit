@@ -1,15 +1,15 @@
 ---
-title: What Is Automatic Transcription to the Data Tile Description?
+title: What is automatic transcription to the data tile description?
 slug: usage/structured_process/feature_description
 sidebar:
-  label: Data Tile Description Transcription
+  label: Data tile description transcription
 ---
 
 ## Purpose
 
 This page explains the feature that automatically appends metadata values to the data tile description (`basic.description` in `invoice.json`), and how to configure it. You choose the items to transcribe in `metadata-def.json`.
 
-## Problem and Background
+## Problem and background
 
 Writing dataset descriptions by hand causes extra work and omissions such as these:
 
@@ -20,9 +20,9 @@ Writing dataset descriptions by hand causes extra work and omissions such as the
 
 With automatic transcription, the items you mark in `metadata-def.json` are written into the description from the results of the structuring processing.
 
-## Key Concepts
+## Key concepts
 
-### How Automatic Transcription Works
+### How automatic transcription works
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ The Runner performs the transcription. It runs at the last stage of the per-tile
 
 So if your processing writes `meta/metadata.json`, its values are reflected in the description.
 
-### Configurable Items
+### Configurable items
 
 Each item in `metadata-def.json` uses the following keys.
 
@@ -53,7 +53,7 @@ Each item in `metadata-def.json` uses the following keys.
 | `"ja"` in `"name"` | The name shown in the description | ○ |
 | `"unit"` | The unit added in parentheses after the name | - |
 
-### Display Rules
+### Display rules
 
 - Only items with `_feature: true` are transcribed.
 - If the item is in `constant` in `metadata.json`, that value is used. Otherwise, values are collected from each row of `variable`: a single value is written as is, and several values are written as `[A,B,C]`.
@@ -62,7 +62,7 @@ Each item in `metadata-def.json` uses the following keys.
 - Each item is one line in the form `name(unit):value`. Without a unit, it is `name:value`.
 - If there is an existing description, the lines are appended after it on a new line.
 
-### Enabling and Disabling
+### Enabling and disabling
 
 Turn this feature on or off with `system.feature_description` in the configuration file. The default is `true`.
 
@@ -116,7 +116,7 @@ Add `"_feature": true` to each item you want to show in the description.
 }
 ```
 
-### 2. Setting Values in Structuring Processing
+### 2. Setting values in structuring processing
 
 Inside `@flow`, write `meta/metadata.json` with the built-in node `save_meta`. `save_meta` saves each value in `custom` of `Metadata` in the RDE `metadata.json` format (`constant` / `variable`).
 
@@ -152,7 +152,7 @@ metadata = build_meta(values, paths.tasksupport / "metadata-def.json")
 By default, `build_meta` leaves items whose value is `None` and items with an empty string out of `metadata.json`. So these items do not appear in the description either.
 :::
 
-### 3. Checking the Result
+### 3. Checking the result
 
 If the original description is empty, `basic.description` in `invoice/invoice.json` becomes:
 
@@ -161,9 +161,9 @@ If the original description is empty, `basic.description` in `invoice/invoice.js
 重さ(g):250
 ```
 
-## Practical Examples
+## Practical examples
 
-### Multiple Data Types
+### Multiple data types
 
 ```json title="metadata-def.json"
 {
@@ -201,7 +201,7 @@ If the original description is empty, `basic.description` in `invoice/invoice.js
 }
 ```
 
-### Conditional Metadata Generation
+### Conditional metadata generation
 
 `@flow` runs as ordinary Python, so you can choose values with `if`. Items that get no value do not appear in the description.
 
@@ -227,7 +227,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## Troubleshooting
 
-### Items Do Not Appear in the Description
+### Items do not appear in the description
 
 The script below checks whether the items marked with `_feature` have values.
 
@@ -257,7 +257,7 @@ check_feature_settings(
 )
 ```
 
-### Common Problems and Solutions
+### Common problems and solutions
 
 | Problem | Cause | Solution |
 |------|------|----------|
@@ -266,8 +266,8 @@ check_feature_settings(
 | Nothing is transcribed | `system.feature_description` is `false` | Set it to `true` in the configuration file, or remove the key |
 | The unit is not shown | `unit` is not set | Add `unit` to `metadata-def.json` |
 
-## Next Steps
+## Next steps
 
-- Learn schema design in [Metadata Definition File](/usage/metadata_definition_file)
-- Check the `system` settings in [Configuration File](/user-guide/config)
-- See how values are embedded into the invoice in [Magic Variables](/usage/config/magic_variable)
+- Learn schema design in [Schema files](/usage/metadata_definition_file)
+- Check the `system` settings in [Configuration file](/user-guide/config)
+- See how values are embedded into the invoice in [Magic variables](/usage/config/magic_variable)

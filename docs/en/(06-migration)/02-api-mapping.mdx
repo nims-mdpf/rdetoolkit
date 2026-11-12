@@ -1,5 +1,5 @@
 ---
-title: v1 → v2 API Mapping
+title: v1 → v2 API mapping
 slug: migration/api-mapping
 ---
 
@@ -16,7 +16,7 @@ The "rc1" column shows whether the API is available in 2.0.0rc1 on PyPI. "Next" 
 | `def dataset(srcpaths, resource_paths)` | `def pipeline(paths: InputPaths, out: OutputContext)` decorated with `@flow` | ○ | Arguments are injected by type annotation. Argument names are free |
 | `def dataset(paths: RdeDatasetPaths)` | Same as above | ○ | |
 | `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)` | Next | To get the same code as v1, pass `error_code=1` explicitly. See "Specifying error codes" below |
-| Handler class (`process(self, srcpaths, resource_paths)`) | `as_node(instance, method="...")` during migration, finally a `@flow` function or a `@node` function | ○ | [How to migrate](/migration) |
+| Handler class (`process(self, srcpaths, resource_paths)`) | `as_node(instance, method="...")` during migration, finally a `@flow` function or a `@node` function | ○ | [Migrating from v1 to v2](/migration) |
 | `Pipeline` / `Processor` / `ProcessingContext` in `rdetoolkit.processing` | None | | The whole package was removed. The Runner handles validation, iteration, and artifact creation |
 | Per-mode functions such as `workflows.invoice_mode_process` | None | | Removed. The Runner detects the mode |
 | The returned JSON (a list of `WorkflowExecutionStatus`) | `status`, `iterations`, and `error` of `RunReport` | ○ | `report.to_legacy_statuses()` gives JSON in the same shape as v1 |
@@ -29,7 +29,7 @@ from rdetoolkit import flow, node, workflows
 from rdetoolkit.types import InputPaths, InvoiceData, IterationInfo, OutputContext, RdeConfig
 ```
 
-Five types can be injected into a flow: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. Injection applies only to the flow's arguments, not to `@node` functions. Pass values to nodes explicitly from the flow. The detailed rules are in [Reserved Types and Dependency Injection](/concepts/reserved-types).
+Five types can be injected into a flow: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. Injection applies only to the flow's arguments, not to `@node` functions. Pass values to nodes explicitly from the flow. The detailed rules are in [Reserved types and dependency injection](/concepts/reserved-types).
 
 ## Input paths: `RdeInputDirPaths` and `rawfiles`
 
@@ -89,7 +89,7 @@ You cannot construct an `OutputContext` directly. In tests, use `rdetoolkit.test
 `plot_lines` and `save_figure` save images with a tight bounding box (trimmed margins) by default. To get the same image as v1's `fig.savefig(path)`, pass `bbox_inches=None`; to get the same image as `savefig(path, bbox_inches="tight", pad_inches=0)`, pass `pad_inches=0`. Unless you set `label_fontsize`, the font size of the axis labels follows matplotlib's rcParams.
 :::
 
-The list of built-in nodes and their arguments is in [Built-in Nodes](/usage/builtin-nodes).
+The list of built-in nodes and their arguments is in [Reading and writing with built-in nodes](/usage/builtin-nodes).
 
 ## Metadata: `rde2util.Meta` → `build_meta` / `save_meta`
 
@@ -155,7 +155,7 @@ invoice = set_custom_fields(invoice, updates)
 assert invoice.raw["custom"] == {"measured_date": "2023-07-19", "cycles": 12}
 ```
 
-Detailed differences from the v1 functions (items with a format such as `uri`, the handling of `None`, and so on) are in [Cases Where Results Differ from v1](/migration/differences).
+Detailed differences from the v1 functions (items with a format such as `uri`, the handling of `None`, and so on) are in [Cases where results differ from v1](/migration/differences).
 
 ## Configuration: `Config` → `RdeConfig`
 
@@ -164,13 +164,13 @@ A flow receives the v2 configuration model `rdetoolkit.types.RdeConfig`. It is a
 | v1 (`Config`) | v2 (`RdeConfig`) | Notes |
 |---|---|---|
 | `srcpaths.config.system.<key>` | `config.system.<key>` | `extended_mode`, `save_raw`, `save_nonshared_raw`, `save_thumbnail_image`, `magic_variable`, `save_invoice_to_structured`, `feature_description` |
-| `multidata_tile.ignore_errors` | `execution.on_iteration_error` (`continue` / `fail_fast`) | For the difference in default values, see [Cases Where Results Differ from v1](/migration/differences) |
+| `multidata_tile.ignore_errors` | `execution.on_iteration_error` (`continue` / `fail_fast`) | For the difference in default values, see [Cases where results differ from v1](/migration/differences) |
 | `multidata_tile.order` | `multidata_tile.order` (`name` / `filesystem`) | Next. The order in which tiles are assigned. Defaults to `name` (#597) |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `srcpaths.config.custom` or custom sections of the configuration file | `config.custom` | The contents of the `custom:` section and the custom top-level keys of `data/tasksupport/rdeconfig.yaml` go into `custom` at the same level |
 | `traceback` | None | The flow entry point does not use the traceback setting |
 
-`data/tasksupport/rdeconfig.yaml` is read in its v1 form, and the Runner converts it to `RdeConfig`. In the flow's `config.custom`, the distinction between the `custom:` section and custom top-level keys disappears. The callback of the v1 entry point receives, as in v1, the `custom:` section as `srcpaths.config.custom` and the custom top-level keys as attributes of `srcpaths.config` (#586). The type and default value of each field are in the [Configuration File Specification](/reference/config).
+`data/tasksupport/rdeconfig.yaml` is read in its v1 form, and the Runner converts it to `RdeConfig`. In the flow's `config.custom`, the distinction between the `custom:` section and custom top-level keys disappears. The callback of the v1 entry point receives, as in v1, the `custom:` section as `srcpaths.config.custom` and the custom top-level keys as attributes of `srcpaths.config` (#586). The type and default value of each field are in the [Configuration file specification](/reference/config).
 
 To load the configuration in `main.py`, change part of it, and run, use `rdetoolkit.runner.load_run_config` (Next). It searches for configuration files in the same order as the Runner and returns an `RdeConfig` with `overrides` merged recursively. The following example changes only the mode while keeping the other tasksupport values.
 
@@ -225,5 +225,5 @@ If you do not need the `Error: ` prefix, `error_code=1, error_message="m"` is en
 ## Next steps
 
 - [Rewriting with `migrate check / apply`](/migration/migrate-command): Performs part of the rewrites in this table automatically.
-- [Replacement Case Studies](/migration/cases): Mapping tables for each published template, and the results of comparing with v1 output.
-- [Build Your First Structuring Process](/tutorials/first-flow): Try a process that uses `@flow`, built-in nodes, and `build_meta` from start to finish.
+- [Case studies](/migration/cases): Mapping tables for each published template, and the results of comparing with v1 output.
+- [Build your first structuring process](/tutorials/first-flow): Try a process that uses `@flow`, built-in nodes, and `build_meta` from start to finish.

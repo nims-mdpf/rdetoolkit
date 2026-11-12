@@ -1,9 +1,9 @@
 ---
-title: Test Your Flow and Nodes
+title: Test your flow and nodes
 slug: tutorials/testing
 ---
 
-In this tutorial, you add pytest tests to the `pipeline` you wrote in [Build Your First Structuring Process](/tutorials/first-flow). You write tests at three levels in order: a single node, a direct call of the flow, and a run through the Runner. Along the way, the page shows what each level can check.
+In this tutorial, you add pytest tests to the `pipeline` you wrote in [Build your first structuring process](/tutorials/first-flow). You write tests at three levels in order: a single node, a direct call of the flow, and a run through the Runner. Along the way, the page shows what each level can check.
 
 You start from `my-first-flow/container/` after finishing the previous tutorial. `main.py` is the version you changed to `@flow(error_code=50, ...)` in step 8, and `data/inputdata/sample.csv` is the original 5-row CSV. The output on this page comes from running pytest with the development version on develop/v2 (`rdetoolkit version` shows `2.0.0rc1`).
 
@@ -72,7 +72,7 @@ Calling a function decorated with `@flow` directly is also an ordinary function 
 `rdetoolkit.testing.make_input_paths(tmp_path, files=[...])` creates `inputdata/`, `invoice/`, and `tasksupport/` under `tmp_path`, and creates an empty file in `inputdata/` for each name listed in `files`. The returned `rawfiles` holds the paths of those files in the order you gave them. For the output side, use the fixture `rde_out`, which returns an `OutputContext` with every output directory already created.
 
 {/* test: test-flow-direct */}
-```python title="container/tests/test_pipeline.py(続き)"
+```python title="container/tests/test_pipeline.py (continued)"
 def test_pipeline_called_directly(tmp_path, rde_out):
     paths = make_input_paths(tmp_path, files=["sample.csv"])
     paths.rawfiles[0].write_text(SAMPLE_CSV, encoding="utf-8")
@@ -92,7 +92,7 @@ A direct call also skips the replacement set by `@flow(error_code=50, ...)`. If 
 `files` accepts only file names inside `inputdata/`. Absolute paths, directory names, and names that point outside `inputdata/` are rejected with an `RdeConfigError` with error code 1003 before any file is created.
 
 {/* test: test-1003 */}
-```python title="container/tests/test_pipeline.py(続き)"
+```python title="container/tests/test_pipeline.py (continued)"
 def test_make_input_paths_rejects_escaping_name(tmp_path):
     with pytest.raises(RdeConfigError) as excinfo:
         make_input_paths(tmp_path, files=["../outside.csv"])
@@ -107,7 +107,7 @@ To check reserved-type injection, data tile iteration, and RunReport creation as
 Here, you copy only the three input directories from the project's `data/` into `tmp_path` and run there. This keeps the test outputs out of the project's `data/`.
 
 {/* test: test-run-flow-data-root */}
-```python title="container/tests/test_pipeline.py(続き)"
+```python title="container/tests/test_pipeline.py (continued)"
 def test_pipeline_through_runner(tmp_path):
     data_root = tmp_path / "data"
     for name in ("inputdata", "invoice", "tasksupport"):
@@ -135,7 +135,7 @@ def test_pipeline_through_runner(tmp_path):
 This placeholder tree has no metadata-def.json. `pipeline` reads metadata-def.json, so running it with `fixture_dir` fails. The next test checks that behavior.
 
 {/* test: test-run-flow-fixture */}
-```python title="container/tests/test_pipeline.py(続き)"
+```python title="container/tests/test_pipeline.py (continued)"
 def test_fixture_dir_tree_has_no_metadata_def(tmp_path):
     fixture_dir = tmp_path / "fixture"
     fixture_dir.mkdir()
@@ -203,6 +203,6 @@ For tests that need input files, use `make_input_paths(tmp_path, files=[...])` a
 ## Next steps
 
 - [`@node` and `@flow`](/concepts/node-and-flow): How to split processing into your own nodes and test each node.
-- [Reserved Types and Dependency Injection](/concepts/reserved-types): The five types the Runner passes to a flow, and the injection rules.
-- [RunReport / Events Schema](/reference/run-report): The list of fields in `report.iterations` and `report.error`.
+- [Reserved types and dependency injection](/concepts/reserved-types): The five types the Runner passes to a flow, and the injection rules.
+- [RunReport / events schema](/reference/run-report): The list of fields in `report.iterations` and `report.error`.
 - [API Reference](/api): The arguments and return values of the `rdetoolkit.testing` functions.

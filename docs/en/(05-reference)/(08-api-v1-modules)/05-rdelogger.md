@@ -3,7 +3,7 @@ title: rdetoolkit.rdelogger
 slug: rdetoolkit/rdelogger
 ---
 
-`rdetoolkit.rdelogger` provides logger retrieval and logging helpers. On every run, the v1 entry point `run(custom_dataset_function=...)` uses this module to create `data/logs/rdesys_<timestamp>.log`. For where logs are written, see [Logging](/usage/logging).
+`rdetoolkit.rdelogger` provides logger retrieval and logging helpers. On every run, the v1 entry point `run(custom_dataset_function=...)` uses this module to create `data/logs/rdesys_<timestamp>.log`. For where logs are written, see [Logging with get_logger](/usage/logging).
 
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: What Are Data Registration Modes
+title: What are data registration modes
 slug: usage/mode/mode
 sidebar:
   label: Overview
@@ -63,7 +63,7 @@ In 2.0.0rc1, W1001 is emitted when a SmartTable file or an ExcelInvoice file is 
 To check that the run used the mode you intended, look at `RunReport.mode` (one of `invoice`, `excelinvoice`, `multidatatile`, `smarttable`, or `rdeformat`).
 :::
 
-For where to put the settings file and how to write it, see [Configuration File](/user-guide/config).
+For where to put the settings file and how to write it, see [Configuration file](/user-guide/config).
 
 ## Modes as seen from the flow
 
@@ -110,7 +110,7 @@ Each mode's page covers the details.
 
 When you run a v1-style callback with `workflows.run(custom_dataset_function=...)`, the mode detection order, the tile split, and the output directory layout are the same as described above. The v2 Runner keeps this behavior aligned with v1 through tests that compare against contract snapshots taken from v1.7.1 runs. The callback receives `(srcpaths, resource_paths)` as before, and the tile's input is in `resource_paths.rawfiles`.
 
-The difference is in how a failure in a middle tile is handled. The flow entry point and the v1 entry point have different defaults. For details, see [MultiDataTile Mode](/usage/mode/mode_multidatatile) and [Error Handling](/usage/structured_process/errorhandling).
+The difference is in how a failure in a middle tile is handled. The flow entry point and the v1 entry point have different defaults. For details, see [What is MultiDataTile mode](/usage/mode/mode_multidatatile) and [Error handling](/usage/structured_process/errorhandling).
 
 ## FAQ and choosing a mode
 
@@ -132,9 +132,9 @@ Use RDEFormat mode. You can register an RDE-format directory layout packed into 
 
 ## Next steps
 
-- [Invoice Mode](/usage/mode/mode_invoice)
-- [ExcelInvoice Mode](/usage/mode/mode_excelinvoice)
-- [SmartTableInvoice Mode](/usage/mode/mode_smarttableinvoice)
-- [MultiDataTile Mode](/usage/mode/mode_multidatatile)
-- [RDEFormat Mode](/usage/mode/mode_rdeformat)
-- [Runner Lifecycle and Data Registration Modes](/concepts/runner)
+- [What is invoice mode](/usage/mode/mode_invoice)
+- [What is ExcelInvoice mode](/usage/mode/mode_excelinvoice)
+- [What is SmartTableInvoice mode](/usage/mode/mode_smarttableinvoice)
+- [What is MultiDataTile mode](/usage/mode/mode_multidatatile)
+- [What is RDEFormat mode](/usage/mode/mode_rdeformat)
+- [The Runner lifecycle and where data registration modes fit](/concepts/runner)

@@ -138,9 +138,7 @@ You also need `from rdetoolkit import workflows` in this case. The leftover `imp
 
 ## What is not converted
 
-`migrate apply` converts **only callback functions defined in the same file as the v1 entry point**. In the following cases, it changes neither the callback nor the entry point, and reports that manual migration is needed.
-
-A layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`, is also outside the scope of the conversion.
+`migrate apply` converts **only callback functions defined in the same file as the v1 entry point**. When the callback is in a different file from the entry point, it changes neither the callback nor the entry point, and reports that manual migration is needed. This is the layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`.
 
 {/* test: cross-module-main */}
 ```python title="container/main.py"
@@ -163,7 +161,7 @@ Unchanged; see any manual-migration diagnostic above.
 Unchanged; see any manual-migration diagnostic above.
 ```
 
-In this case, rewrite `dataset` in `modules/datasets_process.py` as a `@flow` function and change the entry point in `main.py` to `workflows.run(flow=...)` together. For how to rewrite, see the [v1 → v2 API Mapping](/migration/api-mapping).
+In this case, rewrite `dataset` in `modules/datasets_process.py` as a `@flow` function and change the entry point in `main.py` to `workflows.run(flow=...)` together. For how to rewrite, see the [v1 → v2 API mapping](/migration/api-mapping).
 
 Even inside a converted callback, attributes that have no v2 counterpart are not rewritten and are left as TODOs. For example, converting a callback that uses `resource_paths.temp` and `srcpaths.config` adds the following two lines at the top.
 
@@ -174,10 +172,10 @@ Even inside a converted callback, attributes that have no v2 counterpart are not
 
 Replace `resource_paths.temp` with `tempfile.TemporaryDirectory()`, and `srcpaths.config` with the flow argument `config: RdeConfig`. TODOs are also added to files with dynamic calls that use `globals()`, `locals()`, or `getattr()`, and to files that cannot be parsed because of syntax errors.
 
-Even when there are no TODOs, write tests for the generated code and compare the contents of the output directories with the v1 output before adopting it. How to write the tests is in [Test Your Flow and Nodes](/tutorials/testing).
+Even when there are no TODOs, write tests for the generated code and compare the contents of the output directories with the v1 output before adopting it. How to write the tests is in [Test your flow and nodes](/tutorials/testing).
 
 ## Next steps
 
-- [v1 → v2 API Mapping](/migration/api-mapping): The mapping table to use when rewriting the TODO places.
-- [Cases Where Results Differ from v1](/migration/differences): Check the cases where the output or error codes differ from v1 after conversion.
-- [Replacement Case Studies](/migration/cases): Records of rewriting real templates by hand.
+- [v1 → v2 API mapping](/migration/api-mapping): The mapping table to use when rewriting the TODO places.
+- [Cases where results differ from v1](/migration/differences): Check the cases where the output or error codes differ from v1 after conversion.
+- [Case studies](/migration/cases): Records of rewriting real templates by hand.

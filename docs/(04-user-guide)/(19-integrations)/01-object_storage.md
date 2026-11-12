@@ -16,13 +16,7 @@ MinIOStorageは、オブジェクトストレージサービスであるMinIOと
 
 ## インストール方法
 
-rdetoolkitパッケージの一部として提供されているため、以下のコマンドでインストールできます：
-
-```bash
-pip install rdetoolkit[minio]
-```
-
-v2 のプレリリース版（2.0.0rc1）と一緒に入れる場合は、`--pre` を付けるか版を指定します。`--pre` も版の指定もないと、v1 系の最新版が入ります。
+rdetoolkitパッケージの追加機能 `minio` として提供されています。v2 のプレリリース版（2.0.0rc1）と一緒に入れるには、`--pre` を付けるか版を指定します。`--pre` も版の指定もないと、v1 系の最新版が入ります。
 
 ```bash
 pip install --pre "rdetoolkit[minio]"
@@ -372,4 +366,4 @@ print(f"ファイルを '{download_path}' にダウンロードしました")
 
 - [APIリファレンス](/api)で詳細な機能を確認する
 - [MinIO Python SDKの公式ドキュメント](https://min.io/docs/minio/linux/developers/python/API.html)を参照する
-- [構造化処理](/user-guide/structured-processing)でのオブジェクトストレージ活用方法を学ぶ
+- [構造化処理](/user-guide/structured-processing)で、呼び出しを記録するための `@node` の書き方を確認する

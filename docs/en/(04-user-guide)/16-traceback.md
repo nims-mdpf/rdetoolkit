@@ -1,8 +1,8 @@
 ---
-title: LLM/AI-Friendly Traceback
+title: LLM/AI-friendly traceback
 slug: usage/structured_process/traceback
 sidebar:
-  label: LLM/AI-Friendly Traceback
+  label: LLM/AI-friendly traceback
 ---
 
 RDEToolkit can generate stack traces in a structured format that LLMs and AI agents can analyze efficiently. This makes it possible to automate error analysis, fix suggestions, bug report generation, and similar tasks.
@@ -12,7 +12,7 @@ RDEToolkit can generate stack traces in a structured format that LLMs and AI age
 Only the v1-style entry point `workflows.run(custom_dataset_function=...)` writes this traceback to standard error.
 
 - The v1-style entry point uses the same formatter, settings, and precedence as v1.7.1. It prints the traceback of the error recorded in `job.failed`, not only for failures inside the callback but also for failures outside it, such as loading the configuration, determining the mode, and validating the invoice or outputs.
-- The `@flow` entry points (`workflows.run(flow=...)`, `rdetoolkit run --flow`) do not print this traceback. Check failure details in `iterations[].stacktrace` and `error` of `data/logs/run_report_<run_id>.json` (see [Inspecting and Reproducing Run Results](/usage/run-reports)).
+- The `@flow` entry points (`workflows.run(flow=...)`, `rdetoolkit run --flow`) do not print this traceback. Check failure details in `iterations[].stacktrace` and `error` of `data/logs/run_report_<run_id>.json` (see [Inspecting and reproducing run results](/usage/run-reports)).
 
 How the `traceback:` section of a configuration file is handled depends on the configuration file format.
 
@@ -139,6 +139,7 @@ Error: Invalid input data
 
 ```python
 from rdetoolkit.models.config import Config, TracebackSettings
+from rdetoolkit.errors import handle_exception
 
 # AI agent configuration
 ai_config = Config(
@@ -279,7 +280,7 @@ echo $TRACE_FORMAT
 
 ## Related documentation
 
-- [Configuration details](/user-guide/config)
-- [Error Handling](/usage/structured_process/errorhandling)
-- [Inspecting and Reproducing Run Results](/usage/run-reports)
+- [Configuration file](/user-guide/config)
+- [How to handle errors](/usage/structured_process/errorhandling)
+- [Inspecting and reproducing run results](/usage/run-reports)
 - [API reference](/api)

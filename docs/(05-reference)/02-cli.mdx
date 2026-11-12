@@ -134,7 +134,7 @@ python -m rdetoolkit run --flow main:pipeline
 ## gen-config
 
 ```bash
-rdetoolkit gen-config [OUTPUT_DIR] [--template NAME] [--overwrite] [--lang en|ja]
+rdetoolkit gen-config [OUTPUT_DIR] [--template TEXT] [--overwrite] [--lang en|ja]
 ```
 
 `OUTPUT_DIR`(省略時はカレントディレクトリ)に `rdeconfig.yaml` のひな形を書きます。
@@ -151,7 +151,7 @@ rdetoolkit gen-config [OUTPUT_DIR] [--template NAME] [--overwrite] [--lang en|ja
 ## artifact
 
 ```bash
-rdetoolkit artifact --source-dir DIR [--output-archive FILE] [--exclude NAME ...]
+rdetoolkit artifact --source-dir DIRECTORY [--output-archive PATH] [--exclude TEXT ...]
 ```
 
 RDE に提出するため、ソースディレクトリを zip にまとめ、Dockerfile や requirements.txt の有無、コード中の外部通信やセキュリティ上の注意点を調べたレポートを作ります。
@@ -204,7 +204,7 @@ rdetoolkit csv2graph CSV_PATH [OPTIONS]
 
 CSV ファイルからグラフ画像を作ります。
 
-| オプション | 既定値 | 説明 |
+| 引数・オプション | 既定値 | 説明 |
 | --- | --- | --- |
 | `CSV_PATH` | 必須 | CSV ファイルのパス |
 | `-o`, `--output-dir PATH` | なし | グラフの出力先 |
@@ -462,7 +462,7 @@ rdetoolkit migrate check [path]
 ### migrate apply
 
 ```bash
-rdetoolkit migrate apply [path] [--out DIR] [--no-dry-run]
+rdetoolkit migrate apply [path] [--out PATH] [--no-dry-run]
 ```
 
 v1 のコールバックを v2 の flow に変換します。入力ファイルは変更しません。

@@ -1,8 +1,8 @@
 ---
-title: What Is Invoice Mode
+title: What is invoice mode
 slug: usage/mode/mode_invoice
 sidebar:
-  label: Invoice Mode
+  label: Invoice mode
 ---
 
 ## Purpose
@@ -100,7 +100,7 @@ data
 
 Where the input files are copied depends on the settings. By default, `system.save_nonshared_raw` is `true` and `system.save_raw` is `false`, so the files are copied to `nonshared_raw/`.
 
-Both entry points write the three kinds of files in `logs/` on every run. `events_<run_id>.jsonl` is the event log, `run_report_<run_id>.json` is the RunReport with the run result, and `iterations/` holds the result of each tile. When you run with the v1 entry point (`run(custom_dataset_function=...)`), `rdesys_<timestamp>.log` is created as well. For details, see [Log Output](/usage/logging).
+Both entry points write the three kinds of files in `logs/` on every run. `events_<run_id>.jsonl` is the event log, `run_report_<run_id>.json` is the RunReport with the run result, and `iterations/` holds the result of each tile. When you run with the v1 entry point (`run(custom_dataset_function=...)`), `rdesys_<timestamp>.log` is created as well. For details, see [Logging with get_logger](/usage/logging).
 
 ## What stays the same with the v1 entry point
 
@@ -108,6 +108,6 @@ With a v1-style callback, the Invoice mode detection, the number of tiles (1), a
 
 ## Next steps
 
-- Register many items at once with [ExcelInvoice Mode](/usage/mode/mode_excelinvoice)
-- Check the fields of `InputPaths` and `OutputContext` in [Accessing Directory Paths](/usage/structured_process/rdepath)
-- Check the nodes for saving output in [Reading and Writing with Built-in Nodes](/usage/builtin-nodes)
+- Register many items at once with [ExcelInvoice mode](/usage/mode/mode_excelinvoice)
+- Check the fields of `InputPaths` and `OutputContext` in [Accessing directory paths during structuring processing](/usage/structured_process/rdepath)
+- Check the nodes for saving output in [Reading and writing with built-in nodes](/usage/builtin-nodes)

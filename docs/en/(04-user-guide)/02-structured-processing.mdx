@@ -68,7 +68,7 @@ flowchart TD
     E --> F[Write RunReport and job.failed]
 ```
 
-A flow runs from top to bottom as an ordinary Python function. You can use `if`, `for`, and f-strings just as in ordinary Python. Each stage of the Runner is explained in detail in [Runner lifecycle](/concepts/runner).
+A flow runs from top to bottom as an ordinary Python function. You can use `if`, `for`, and f-strings just as in ordinary Python. Each stage of the Runner is explained in detail in [The Runner lifecycle and where data registration modes fit](/concepts/runner).
 
 ### The basic form of a flow
 
@@ -100,7 +100,7 @@ RDEToolKit has five data registration modes for different shapes of input. The m
 | MultiDataTile | `extended_mode: MultiDataTile` in the settings | Register several files, one tile per file |
 | RDEFormat | `extended_mode: rdeformat` in the settings | Register data already organized in the RDE format |
 
-In every mode, the flow is called once per data tile. For details on each mode, see [Data registration modes](/usage/mode/mode).
+In every mode, the flow is called once per data tile. For details on each mode, see [What are data registration modes](/usage/mode/mode).
 
 ## Directory structure
 
@@ -122,7 +122,7 @@ data/
 └── temp/           # Temporary files
 ```
 
-For the naming rules and the structure of `divided/`, see [Supported directories](/usage/structured_process/directory).
+For the naming rules and the structure of `divided/`, see [Supported directory structure](/usage/structured_process/directory).
 
 ## Benefits and effects
 
@@ -1315,7 +1315,7 @@ ErrorCode=50
 ErrorMessage=XRD processing failed: could not convert string to float: 'abc'
 ```
 
-If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is. For the error code rules and exit codes, see [Error handling](/usage/structured_process/errorhandling).
+If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is. For the error code rules and exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
 
 The whole `container/modules/xrd.py` so far is as follows.
 
@@ -1434,9 +1434,9 @@ uv run python -m rdetoolkit artifact -s . -o rde_submit_files.zip
 
 ## Next steps
 
-- [Testing flows and nodes](/tutorials/testing)
+- [Test your flow and nodes](/tutorials/testing)
 - [Reading and writing with built-in nodes](/usage/builtin-nodes)
-- [Data registration modes](/usage/mode/mode)
+- [What are data registration modes](/usage/mode/mode)
 - [Configuration file](/user-guide/config)
-- [Error handling](/usage/structured_process/errorhandling)
-- [About the CLI](/usage/cli)
+- [How to handle errors](/usage/structured_process/errorhandling)
+- [Command line interface](/usage/cli)

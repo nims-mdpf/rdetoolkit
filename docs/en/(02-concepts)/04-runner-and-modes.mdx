@@ -7,9 +7,9 @@ sidebar:
 
 The Runner handles every procedure that RDE structuring processing needs: loading the configuration, deciding the mode, validation, iterating over tiles, writing `job.failed`, and so on. Your flow is a function called once per tile as one step inside it. This page explains each stage of the Runner and where the data registration mode takes effect.
 
-Not only `run(flow=...)` and `python -m rdetoolkit run --flow ...`, but also v1's `run(custom_dataset_function=...)` goes through the same Runner. For rules specific to the v1 entry point, see [Differences from v1](/migration/differences).
+Not only `run(flow=...)` and `python -m rdetoolkit run --flow ...`, but also v1's `run(custom_dataset_function=...)` goes through the same Runner. For rules specific to the v1 entry point, see [Cases where results differ from v1](/migration/differences).
 
-A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises E1001 (`RunArgumentUsageError`, an `RdeConfigError`).
+A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises E1001 (an `RdeConfigError` whose `name` is `RunArgumentUsageError`).
 
 ## The 6 stages
 
@@ -44,7 +44,7 @@ The mode is checked in the following order, and the first match wins. This order
 | 4 | The setting `system.extended_mode` is `MultiDataTile` | MultiDataTile |
 | 5 | None of the above | invoice |
 
-Detection by files (1 and 2) takes priority over the configuration. If `system.extended_mode` is set explicitly but file detection picks a different mode, the Runner emits W1001 (`ModeOverriddenByFileDetection`) to the event log and standard error. For how to use each mode, see [Data registration modes](/usage/mode/mode).
+Detection by files (1 and 2) takes priority over the configuration. If `system.extended_mode` is set explicitly but file detection picks a different mode, the Runner emits W1001 (`ModeOverriddenByFileDetection`) to the event log and standard error. For how to use each mode, see [What are data registration modes](/usage/mode/mode).
 
 ## Tiles per mode
 
@@ -102,7 +102,7 @@ The order is the same as v1's per-mode processing. When a step in the middle fai
 
 ## Per-tile directories
 
-Output of tile 0 is written directly under `data/` (such as `data/structured/`), and output of tile 1 and later is written under `divided/`, such as `data/divided/0001/structured/`. The directory layout is the same as v1's `RdeOutputResourcePath`. For details, see [Directory structure](/usage/structured_process/directory).
+Output of tile 0 is written directly under `data/` (such as `data/structured/`), and output of tile 1 and later is written under `divided/`, such as `data/divided/0001/structured/`. The directory layout is the same as v1's `RdeOutputResourcePath`. For details, see [Supported directory structure](/usage/structured_process/directory).
 
 As in v1, the Runner also creates `temp/` and `invoice_patch/` for each tile. However, these 2 are not fields of `OutputContext`.
 
@@ -127,6 +127,6 @@ The v1 entry point `run(custom_dataset_function=...)` defaults to fail-fast, the
 
 ## Read next
 
-- [Run records](/concepts/run-records)
-- [Data registration modes](/usage/mode/mode)
-- [Error handling](/usage/structured_process/errorhandling)
+- [Run records: call log, RunReport, and events](/concepts/run-records)
+- [What are data registration modes](/usage/mode/mode)
+- [How to handle errors](/usage/structured_process/errorhandling)

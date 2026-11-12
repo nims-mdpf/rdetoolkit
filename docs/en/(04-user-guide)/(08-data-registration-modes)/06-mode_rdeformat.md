@@ -1,8 +1,8 @@
 ---
-title: What Is RDEFormat Mode
+title: What is RDEFormat mode
 slug: usage/mode/mode_rdeformat
 sidebar:
-  label: RDEFormat Mode
+  label: RDEFormat mode
 ---
 
 ## Purpose
@@ -158,6 +158,6 @@ With a v1-style callback, the sorting rules, the tile split, and the output dire
 
 ## Next steps
 
-- Back to the [Data Registration Modes overview](/usage/mode/mode)
-- [Magic Variables](/usage/config/magic_variable)
-- [Error Handling](/usage/structured_process/errorhandling)
+- Back to [What are data registration modes](/usage/mode/mode)
+- [What is the magic variable feature](/usage/config/magic_variable)
+- [How to handle errors](/usage/structured_process/errorhandling)

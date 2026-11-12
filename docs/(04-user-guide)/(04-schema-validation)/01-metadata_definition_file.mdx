@@ -219,7 +219,6 @@ v2 の Runner と組込ノードは、これらのファイルを次のように
 
 | キーワード  | 値の型  | 説明                                                                         |
 | ----------- | ------- | ---------------------------------------------------------------------------- |
-| format      | string  | 生成する画面部品の種類を明示的に指定する。取り得る値は”textarea”のみとする。 |
 | widget      | string  | 生成する画面部品の種類を明示的に指定する。取り得る値は”textarea”のみとする。 |
 | rows        | integer | widgetの値が”textarea”の場合のrows属性の値を指定する。                       |
 | unit        | string  | 単位の表示内容を指定する。                                                   |
@@ -401,12 +400,12 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | &ensp;&ensp;&ensp;&ensp;/ja     | string     | -            | ○    | メタデータ項目名の日本語表記。                                                                                              |
 | &ensp;&ensp;&ensp;&ensp;/en     | string     | -            | ○    | メタデータ項目名の英語表記。                                                                                                |
 | &ensp;&ensp;/schema             | object     | -            | ○    | JSON Schema (2020-12)のキーワードであるtypeとformatを使用する。これらのキーワードの定義はJSON Schemaに従う。                |
-| &ensp;&ensp;&ensp;&ensp;/type   | string     | -            | ○    | "s メタデータの値の型。取り得る値は"array", "boolean"、"integer"、"number"、"string"。"array"の場合、要素の型は規定しない。 |
-| &ensp;&ensp;&ensp;&ensp;/format | string     | -            | -    | "d メタデータの値のフォーマット。取り得る値は"date-time"、"duration"。                                                      |
+| &ensp;&ensp;&ensp;&ensp;/type   | string     | -            | ○    | メタデータの値の型。取り得る値は"array", "boolean"、"integer"、"number"、"string"。"array"の場合、要素の型は規定しない。 |
+| &ensp;&ensp;&ensp;&ensp;/format | string     | -            | -    | メタデータの値のフォーマット。取り得る値は"date-time"、"duration"。                                                      |
 | &ensp;&ensp;/unit               | string     | -            | -    | メタデータ項目の値に付加する単位。単位が無い場合は省略する。                                                                |
 | &ensp;&ensp;/description        | string     | -            | -    | メタデータ項目の説明。                                                                                                      |
 | &ensp;&ensp;/uri                | string     | uri          | -    | メタデータ項目のキーに紐づくURI/URL。                                                                                       |
-| &ensp;&ensp;/mode               | string     | -            | -    | "S このメタデータ項目が有効である計測モード。計測モードの指定がない場合は省略可。                                           |
+| &ensp;&ensp;/mode               | string     | -            | -    | このメタデータ項目が有効である計測モード。計測モードの指定がない場合は省略可。                                           |
 | &ensp;&ensp;/order              | integer    | -            | -    | メタデータ項目の表示順序。値の昇順に表示する。同値の場合の表示順は不定。                                                    |
 | /\{2番目のキーの名前\}            | object     | -            | -    | 2番目のメタデータ項目のキー名。                                                                                             |
 | &ensp;&ensp;(以下繰り返し)      |            | -            | -    |                                                                                                                             |
@@ -617,7 +616,7 @@ meta = build_meta(
 
 | 項目 (JSONポインタ表現)                                                      | バリュー型       | フォーマット | 必須 | 説明                                                                                                     |
 | ---------------------------------------------------------------------------- | ---------------- | ------------ | ---- | -------------------------------------------------------------------------------------------------------- |
-| (ドキュメントルート)                                                         |                  | object       | -    | ○                                                                                                        |
+| (ドキュメントルート)                                                         | object           | -            | ○    | JSONドキュメントのルート。                                                                               |
 | /$schema                                                                     | string           | uri          | ○    | メタスキーマ(スキーマのスキーマ)のID。固定文字列`https://json-schema.org/draft/2020-12/schema`を指定。   |
 | /$id                                                                         | string           | uri          | ○    | このスキーマのID。ユニークであること。                                                                   |
 | /description                                                                 | string           | -            | -    | このスキーマの説明。                                                                                     |
@@ -638,7 +637,7 @@ meta = build_meta(
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/default                     | 任意             | -            | -    | 初期値を指定する。                                                                                       |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{最初のスキーマキーワード\}  | キーワードに依存 | -            | -    | 項目の値に関する制約を指定するキーワード。                                                               |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のスキーマキーワード\} | キーワードに依存 | -            | -    | 同上                                                                                                     |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;…       -                    | -                | -            |      |                                                                                                          |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;…                            | -                | -            | -    |                                                                                                          |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/label                       | object           | -            | ○    | 画面に表示する項目のラベル。言語別に指定する。                                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja              | string           | -            | ○    | 日本語表示時のラベル。                                                                                   |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en              | string           | -            | ○    | 英語表示時のラベル。                                                                                     |
@@ -650,7 +649,7 @@ meta = build_meta(
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja  | string           | -            | -    | 日本語表示時のプレイスホルダ。                                                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en  | string           | -            | -    | 英語表示時のプレイスホルダ。                                                                             |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{2番目のキーの名前\}                     | object           | -            | ○    | 2番目の項目のキー名。                                                                                    |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;(以下繰り返し)-              | -                | -            |      |                                                                                                          |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;(以下繰り返し)               | -                | -            | -    |                                                                                                          |
 
 ### catalog.schema.jsonで利用可能なスキーマキーワード一覧
 
@@ -676,7 +675,6 @@ meta = build_meta(
 
 | キーワード  | 値の型  | 説明                                                                         |
 | ----------- | ------- | ---------------------------------------------------------------------------- |
-| format      | string  | 生成する画面部品の種類を明示的に指定する。取り得る値は”textarea”のみとする。 |
 | widget      | string  | 生成する画面部品の種類を明示的に指定する。取り得る値は”textarea”のみとする。 |
 | rows        | integer | widgetの値が”textarea”の場合のrows属性の値を指定する。                       |
 | unit        | string  | 単位の表示内容を指定する。                                                   |

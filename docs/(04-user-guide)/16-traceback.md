@@ -139,6 +139,7 @@ Error: Invalid input data
 
 ```python
 from rdetoolkit.models.config import Config, TracebackSettings
+from rdetoolkit.errors import handle_exception
 
 # AIエージェント向け設定
 ai_config = Config(

@@ -1,8 +1,8 @@
 ---
-title: Using Object Storage (MinIO)
+title: Using object storage (MinIO)
 slug: usage/object_storage
 sidebar:
-  label: Object Storage (MinIO)
+  label: Object storage (MinIO)
 ---
 
 ## Overview
@@ -16,13 +16,7 @@ MinIOStorage is a Python interface that makes it easy to work with MinIO, an obj
 
 ## Installation
 
-It is provided as part of the rdetoolkit package, so you can install it with the following command:
-
-```bash
-pip install rdetoolkit[minio]
-```
-
-To install it together with the v2 pre-release (2.0.0rc1), add `--pre` or specify the version. Without `--pre` or a version, the latest v1 release is installed.
+It is provided as the `minio` extra of the rdetoolkit package. To install it together with the v2 pre-release (2.0.0rc1), add `--pre` or specify the version. Without `--pre` or a version, the latest v1 release is installed.
 
 ```bash
 pip install --pre "rdetoolkit[minio]"
@@ -372,4 +366,4 @@ print(f"Downloaded file to '{download_path}'")
 
 - Explore the features in detail in the [API reference](/api)
 - See the [official MinIO Python SDK documentation](https://min.io/docs/minio/linux/developers/python/API.html)
-- Learn how to use object storage in [structuring processing](/user-guide/structured-processing)
+- See [What is structuring processing](/user-guide/structured-processing) for how to write the `@node` that records the calls

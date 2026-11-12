@@ -17,7 +17,7 @@ This page explains how to run structuring processing built with RDEToolKit on Do
 
 ## Directory structure
 
-Recommended directory structure for a structuring processing project:
+This is the recommended directory structure for a structuring processing project. `container/`, `input/`, and `templates/` have the same names as the directories that `rdetoolkit init` creates.
 
 ```shell
 (structuring project directory)
@@ -27,11 +27,11 @@ Recommended directory structure for a structuring processing project:
 │   ├── Dockerfile
 │   ├── main.py
 │   └── requirements.txt
-├── inputdata
-│   ├── input1
-│   └── input2
+├── input
+│   ├── inputdata
+│   └── invoice
 ├── README.md
-└── template
+└── templates
     ├── batch.yaml
     ├── catalog.schema.json
     ├── invoice.schema.json
@@ -212,7 +212,7 @@ python3 /app/main.py
 echo $?
 ```
 
-`/app2` contains `data/`, so the Runner uses it as the data directory. Check the result in `/app2/data/logs/run_report_<run_id>.json` (see [Inspecting and Reproducing Run Results](/usage/run-reports)).
+`/app2` contains `data/`, so the Runner uses it as the data directory. Check the result in `/app2/data/logs/run_report_<run_id>.json` (see [Inspecting and reproducing run results](/usage/run-reports)).
 
 :::tip[Terminal prompt change]
 Once the container runs, the terminal prompt changes to something like `root@(container ID):`.
@@ -294,20 +294,16 @@ coverage.xml
 
 ### Common problems and solutions
 
-1. **Port conflict errors**
-   - Avoid ports that are already in use
-   - Check running containers with `docker ps`
-
-2. **Volume mount errors**
+1. **Volume mount errors**
    - Check that the paths are correct
    - Check the permission settings
 
-3. **Out-of-memory errors**
+2. **Out-of-memory errors**
    - Check Docker's memory limit
    - Stop containers you do not need
 
 ## Next steps
 
 - Understand the [concepts of structuring processing](/user-guide/structured-processing)
-- Learn about settings for Docker environments in [Configuration File](/user-guide/config)
-- See how to create an archive with the artifact command in [Command Line Interface](/usage/cli)
+- Learn about settings for Docker environments in [Configuration file](/user-guide/config)
+- See how to create an archive with the artifact command in [Command line interface](/usage/cli)

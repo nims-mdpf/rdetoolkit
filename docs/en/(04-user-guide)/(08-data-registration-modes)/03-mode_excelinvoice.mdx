@@ -1,8 +1,8 @@
 ---
-title: What Is ExcelInvoice Mode
+title: What is ExcelInvoice mode
 slug: usage/mode/mode_excelinvoice
 sidebar:
-  label: ExcelInvoice Mode
+  label: ExcelInvoice mode
 ---
 
 ## Purpose
@@ -45,7 +45,7 @@ py -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json
 
 </CodeGroup>
 
-If you omit `-o`, the command creates `template_excel_invoice.xlsx` in the current directory. `-m` is `file` (the default) or `folder`. It decides whether each row maps to one file or to one folder. For the difference, see [File Mode and Folder Mode](/usage/config/file_folder_mode).
+If you omit `-o`, the command creates `template_excel_invoice.xlsx` in the current directory. `-m` is `file` (the default) or `folder`. It decides whether each row maps to one file or to one folder. For the difference, see [What are file mode and folder mode](/usage/config/file_folder_mode).
 
 The command creates an Excel file like the one below. Write data from row 5. Each row is registered as one data tile. In each row, write the invoice content you want to register for that data tile.
 
@@ -189,6 +189,6 @@ With a v1-style callback, how the file is recognized, how rows map to tiles, and
 
 ## Next steps
 
-- Check the zip layout in [File Mode and Folder Mode](/usage/config/file_folder_mode)
-- [SmartTableInvoice Mode](/usage/mode/mode_smarttableinvoice)
-- [Error Handling](/usage/structured_process/errorhandling)
+- Check the zip layout in [What are file mode and folder mode](/usage/config/file_folder_mode)
+- [What is SmartTableInvoice mode](/usage/mode/mode_smarttableinvoice)
+- [How to handle errors](/usage/structured_process/errorhandling)

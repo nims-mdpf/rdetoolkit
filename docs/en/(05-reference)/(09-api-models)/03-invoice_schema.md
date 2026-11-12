@@ -3,7 +3,7 @@ title: rdetoolkit.models.invoice_schema
 slug: rdetoolkit/models/invoice_schema
 ---
 
-`rdetoolkit.models.invoice_schema` defines pydantic models for the structure of `invoice.schema.json`. For how to write the file, see [Schema Files](/usage/metadata_definition_file).
+`rdetoolkit.models.invoice_schema` defines pydantic models for the structure of `invoice.schema.json`. For how to write the file, see [Schema files](/usage/metadata_definition_file).
 
 ---
 

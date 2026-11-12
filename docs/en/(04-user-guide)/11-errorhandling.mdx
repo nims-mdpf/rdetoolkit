@@ -1,8 +1,8 @@
 ---
-title: How to Handle Errors
+title: How to handle errors
 slug: usage/structured_process/errorhandling
 sidebar:
-  label: Error Handling
+  label: Error handling
 ---
 
 ## Purpose
@@ -12,7 +12,7 @@ This page explains what RDEToolKit writes when structuring processing fails, how
 ## Prerequisites
 
 - Basic use of `@flow` functions and `workflows.run(flow=...)` ([`@node` and `@flow`](/concepts/node-and-flow))
-- Data registration modes and the idea of tiles ([Data Registration Modes overview](/usage/mode/mode))
+- Data registration modes and the idea of tiles ([What are data registration modes](/usage/mode/mode))
 
 ## What is written on failure
 
@@ -60,7 +60,7 @@ The errors that RDEToolKit itself raises are numbered in a single error catalog.
 | 5xxx | Internal error (a bug in RDEToolKit) | 5001 `InternalInvariantViolation` |
 | W1xxx | Warning (the run does not stop) | W1001 `ModeOverriddenByFileDetection`, W1002 `EventsLogTruncated` |
 
-The messages and remedies for every code are in the [Error Catalog](/reference/error-catalog).
+The messages and remedies for every code are in the [Error catalog](/reference/error-catalog).
 
 Validation errors happen before and after the `@flow` function. If `invoice.schema.json` or the invoice does not match the schema, the run stops with `ErrorCode=4001` before the `@flow` function is called, and no tile artifacts are created. After the flow runs, the files it wrote, such as `metadata.json`, are validated, and a problem gives 4002 or 4003.
 
@@ -168,7 +168,7 @@ ExcelInvoice, SmartTableInvoice, MultiDataTile, and RDEFormat modes process seve
 
 With the flow entry point, the default is `continue`. However, if the v1-style `data/tasksupport/rdeconfig.yaml` is loaded, it starts from `fail_fast` (`continue` only with `multidata_tile.ignore_errors: true`). Most real RDE structuring processing has `data/tasksupport/rdeconfig.yaml`, so in many cases the effective value is `fail_fast`.
 
-You can write `execution.on_iteration_error` in the v2-style `rdeconfig.yaml` at the project root, or in a mapping passed to `run(flow=..., config={...})`. Writing `execution:` in the v1-style `data/tasksupport/rdeconfig.yaml` has no effect. For setting examples and what happens when every tile fails, see [MultiDataTile Mode](/usage/mode/mode_multidatatile).
+You can write `execution.on_iteration_error` in the v2-style `rdeconfig.yaml` at the project root, or in a mapping passed to `run(flow=..., config={...})`. Writing `execution:` in the v1-style `data/tasksupport/rdeconfig.yaml` has no effect. For setting examples and what happens when every tile fails, see [What is MultiDataTile mode](/usage/mode/mode_multidatatile).
 
 ## Run results and exit codes
 
@@ -217,7 +217,7 @@ When you run a v1-style callback with `workflows.run(custom_dataset_function=...
 - With several tiles, an immediate stop is the default. Only MultiDataTile mode with `multidata_tile.ignore_errors: true` skips failed tiles and continues.
 - The code and message of `StructuredError(msg, ecode)` go into `job.failed` as they are.
 - The `rdetoolkit.errors.catch_exception_with_message` decorator still works as before.
-- The traceback written to standard error on failure and the `traceback:` setting are available only with the v1 entry point ([Tracebacks for LLMs and AI](/usage/structured_process/traceback)).
+- The traceback written to standard error on failure and the `traceback:` setting are available only with the v1 entry point ([LLM/AI-friendly traceback](/usage/structured_process/traceback)).
 - `data/logs/rdesys_<timestamp>.log` is written.
 
 The results differ from v1 in the following points.
@@ -225,7 +225,7 @@ The results differ from v1 in the following points.
 - If the callback raises a plain exception, the error code is 3001 instead of 999.
 - If the invoice violates the schema, the callback is not called and the run stops with 4001.
 
-Other differences are collected in [Cases Where Results Differ from v1](/migration/differences).
+Other differences are collected in [Cases where results differ from v1](/migration/differences).
 
 ## Checking the result
 
@@ -239,7 +239,7 @@ ls data/job.failed
 ls -t data/logs/run_report_*.json | head -1 | xargs cat
 ```
 
-For how to read the RunReport and commands such as `report show`, see [Inspecting and Reproducing Run Results](/usage/run-reports).
+For how to read the RunReport and commands such as `report show`, see [Inspecting and reproducing run results](/usage/run-reports).
 
 ## Troubleshooting checklist
 
@@ -251,14 +251,14 @@ For how to read the RunReport and commands such as `report show`, see [Inspectin
 
 ### When an error occurs
 
-- [ ] Look up the error code in `data/job.failed` in the [Error Catalog](/reference/error-catalog) and read the remedy
+- [ ] Look up the error code in `data/job.failed` in the [Error catalog](/reference/error-catalog) and read the remedy
 - [ ] Read `error` in `run_report_<run_id>.json` and the `stacktrace` of the failed tile
 - [ ] In modes with several tiles, check which tile failed in `iterations`
 
 ## Next steps
 
-- [Error Catalog](/reference/error-catalog)
-- Check the `on_iteration_error` setting in [MultiDataTile Mode](/usage/mode/mode_multidatatile)
-- [Log Output](/usage/logging)
-- [Inspecting and Reproducing Run Results](/usage/run-reports)
+- [Error catalog](/reference/error-catalog)
+- Check the `on_iteration_error` setting in [MultiDataTile mode](/usage/mode/mode_multidatatile)
+- [Logging with get_logger](/usage/logging)
+- [Inspecting and reproducing run results](/usage/run-reports)
 - [Validation](/usage/validation)

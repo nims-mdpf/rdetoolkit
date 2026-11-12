@@ -187,10 +187,10 @@ read_legacy = as_node(LegacyReader(), method="read", id="docs.migration.legacy_r
 assert read_legacy("sample.txt") == "SAMPLE.TXT"
 ```
 
-`as_node` only uses the same registration and recording mechanism as `@node`. It has no special features. If you omit `id`, it becomes `<module name>.<class name>.<method name>`. Write new processing as functions with `@node`. For migration steps, see the [Migration guide](/migration).
+`as_node` only uses the same registration and recording mechanism as `@node`. It has no special features. If you omit `id`, it becomes `<module name>.<class name>.<method name>`. Write new processing as functions with `@node`. For migration steps, see [Migrating from v1 to v2](/migration).
 
 ## Read next
 
 - [Reserved types and dependency injection](/concepts/reserved-types)
-- [Built-in nodes](/usage/builtin-nodes)
-- [Writing tests](/tutorials/testing)
+- [Reading and writing with built-in nodes](/usage/builtin-nodes)
+- [Test your flow and nodes](/tutorials/testing)

@@ -219,7 +219,6 @@ Various options related to fields can be specified using the `options` keyword. 
 
 | Keyword     | Value type | Description                                                                    |
 | ----------- | ---------- | ------------------------------------------------------------------------------ |
-| format      | string     | Explicitly specify the type of UI widget to generate. Only “textarea” allowed. |
 | widget      | string     | Explicitly specify the type of UI widget to generate. Only “textarea” allowed. |
 | rows        | integer    | The `rows` attribute value when the widget value is “textarea”.                |
 | unit        | string     | Specifies the unit displayed.                                                  |
@@ -401,12 +400,12 @@ This file declares the names and data types of the metadata that structuring pro
 | &ensp;&ensp;&ensp;&ensp;/ja | string     | -      | ○    | Japanese representation of the metadata item name.                                                                                                    |
 | &ensp;&ensp;&ensp;&ensp;/en | string     | -      | ○    | English representation of the metadata item name.                                                                                                     |
 | &ensp;&ensp;/schema | object     | -      | ○    | Use the JSON Schema (2020-12) keywords `type` and `format`. Definitions of these keywords follow JSON Schema.                                         |
-| &ensp;&ensp;&ensp;&ensp;/type | string     | -      | ○    | "s Type of the metadata value. Possible values are "array", "boolean", "integer", "number", "string". For "array", the element type is not specified. |
-| &ensp;&ensp;&ensp;&ensp;/format | string     | -      | -    | "d Format of the metadata value. Possible values are "date-time", "duration".                                                                         |
+| &ensp;&ensp;&ensp;&ensp;/type | string     | -      | ○    | Type of the metadata value. Possible values are "array", "boolean", "integer", "number", "string". For "array", the element type is not specified. |
+| &ensp;&ensp;&ensp;&ensp;/format | string     | -      | -    | Format of the metadata value. Possible values are "date-time", "duration".                                                                         |
 | &ensp;&ensp;/unit | string     | -      | -    | Unit appended to the metadata value. Omit if there is no unit.                                                                                        |
 | &ensp;&ensp;/description | string     | -      | -    | Description of the metadata item.                                                                                                                     |
 | &ensp;&ensp;/uri | string     | uri    | -    | URI/URL associated with the key of the metadata item.                                                                                                 |
-| &ensp;&ensp;/mode | string     | -      | -    | "S Measurement modes in which this metadata item is valid. If no measurement mode is specified, this may be omitted.                                  |
+| &ensp;&ensp;/mode | string     | -      | -    | Measurement modes in which this metadata item is valid. If no measurement mode is specified, this may be omitted.                                  |
 | &ensp;&ensp;/order | integer    | -      | -    | Display order of the metadata item. Displayed in ascending order; display order is unspecified when values are equal.                                 |
 | /\{name of the second key\} | object     | -      | -    | Key name of the second metadata item.                                                                                                                 |
 | &ensp;&ensp;(repeat below) |            | -      | -    |                                                                                                                                                       |
@@ -616,7 +615,7 @@ Schema file for the data catalog. The schema format conforms to the JSON Schema 
 
 | Field (JSON Pointer representation) | Value type | Format | Req. | Description                                                                                                                                      |
 | ----------------------------------- | ---------- | ------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| (Document root)                     |            | object | -    | ○                                                                                                                                                |
+| (Document root)                     | object     | -      | ○    | Root of the JSON document.                                                                                                                       |
 | /$schema                            | string     | uri    | ○    | ID of the meta-schema (schema of schemas). Specify the fixed string `https://json-schema.org/draft/2020-12/schema`.                              |
 | /$id                                | string     | uri    | ○    | ID of this schema. Must be unique.                                                                                                               |
 | /description                        | string     | -      | -    | Description of this schema.                                                                                                                      |
@@ -637,7 +636,7 @@ Schema file for the data catalog. The schema format conforms to the JSON Schema 
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/default | any        | -      | -    | Specify the initial value.                                                                                                                       |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{first schema keyword\} | depends    | -      | -    | Keywords specifying constraints on the item’s value.                                                                                             |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{second schema keyword\} | depends    | -      | -    | Same as above.                                                                                                                                   |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;…       - | -          | -      |      |                                                                                                                                                  |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;… | -          | -      | -    |                                                                                                                                                  |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/label | object     | -      | ○    | Label for the item displayed on screen. Specify per language.                                                                                    |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja | string     | -      | ○    | Label when displayed in Japanese.                                                                                                                |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en | string     | -      | ○    | Label when displayed in English.                                                                                                                 |
@@ -649,7 +648,7 @@ Schema file for the data catalog. The schema format conforms to the JSON Schema 
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/ja | string     | -      | -    | Placeholder when displayed in Japanese.                                                                                                          |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/en | string     | -      | -    | Placeholder when displayed in English.                                                                                                           |
 | &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;/\{name of the second key\} | object     | -      | ○    | Key name of the second item.                                                                                                                     |
-| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;(repeat below)- | -          | -      |      |                                                                                                                                                  |
+| &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;(repeat below) | -          | -      | -    |                                                                                                                                                  |
 
 ### Schema keywords available in catalog.schema.json
 
@@ -675,7 +674,6 @@ Various options related to items can be specified using the `options` keyword. T
 
 | Keyword     | Value type | Description                                                                    |
 | ----------- | ---------- | ------------------------------------------------------------------------------ |
-| format      | string     | Explicitly specify the type of UI widget to generate. Only “textarea” allowed. |
 | widget      | string     | Explicitly specify the type of UI widget to generate. Only “textarea” allowed. |
 | rows        | integer    | The `rows` attribute value when the widget value is “textarea”.                |
 | unit        | string     | Specifies the unit displayed.                                                  |

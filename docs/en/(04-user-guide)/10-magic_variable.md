@@ -1,8 +1,8 @@
 ---
-title: What Is the Magic Variable Feature
+title: What is the magic variable feature
 slug: usage/config/magic_variable
 sidebar:
-  label: Magic Variables
+  label: Magic variables
 ---
 
 ## Purpose
@@ -19,7 +19,7 @@ Structuring processing used to involve chores like these.
 
 The Magic Variable feature was created to solve this.
 
-## Using Magic Variables
+## Using magic variables
 
 When you register data in RDE, write a variable from the table below in the data name of the invoice (the data tile name in extended modes). Structuring processing then replaces it with a value according to the rules.
 
@@ -125,7 +125,7 @@ ErrorCode=1
 ErrorMessage=Field 'custom.missing' is missing for magic variable 'invoice:custom:missing'
 ```
 
-If the invoice post-processing (saving to `structured/`, Magic Variable, transcription to the description) fails for a reason other than `StructuredError`, such as an invoice file that cannot be read, you get `ErrorCode=3006` (`InvoiceArtifactFailed`). The flow itself has succeeded. For remedies, see the [Error Catalog](/reference/error-catalog).
+If the invoice post-processing (saving to `structured/`, Magic Variable, transcription to the description) fails for a reason other than `StructuredError`, such as an invoice file that cannot be read, you get `ErrorCode=3006` (`InvoiceArtifactFailed`). The flow itself has succeeded. For remedies, see the [Error catalog](/reference/error-catalog).
 
 ## What stays the same with the v1 entry point
 
@@ -133,6 +133,6 @@ With a v1-style callback (`run(custom_dataset_function=...)`) too, the available
 
 ## Next steps
 
-- Check the `system.*` settings in [Configuration File](/user-guide/config)
-- [Automatic Transcription to the Data Tile Description](/usage/structured_process/feature_description)
-- Check the metadata definitions in [Schema Files](/usage/metadata_definition_file)
+- Check the `system.*` settings in [Configuration file](/user-guide/config)
+- [What is automatic transcription to the data tile description?](/usage/structured_process/feature_description)
+- Check the metadata definitions in [Schema files](/usage/metadata_definition_file)
