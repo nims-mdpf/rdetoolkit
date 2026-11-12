@@ -9,13 +9,14 @@ slug: rdetoolkit/nodes
 | --- | --- |
 | 入力の読み込み | `read_text`, `read_json`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `unzip_inputs` |
 | 構造化ファイルと invoice の保存 | `save_csv`, `save_json`, `save_text`, `save_invoice` |
+| invoice の custom の値 | `set_custom_fields`, `resolve_custom_key`(`resolve_custom_key` はノードではない普通の関数です) |
 | メタデータ | `parse_invoice_meta`, `build_meta`, `save_meta` |
 | 画像と raw | `to_png`, `to_jpeg`, `make_thumbnail`, `save_main_image`, `copy_raw` |
 | グラフ | `plot_lines`, `plot_scatter`, `save_figure` |
 | 移行補助 | `as_node`(既存クラスのメソッドをノードとして登録します) |
 
 :::note[2.0.0rc1 にないノード]
-`read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`save_figure` は develop/v2 の未リリース分(CHANGELOG_v2.md の Unreleased)で追加されたノードで、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。
+`read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`set_custom_fields`、`save_figure` と関数 `resolve_custom_key` は develop/v2 の未リリース分(CHANGELOG_v2.md の Unreleased)で追加されたもので、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。
 :::
 
 ---
@@ -57,6 +58,14 @@ slug: rdetoolkit/nodes
 ---
 
 <include>/_api/src.rdetoolkit.nodes.save_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.set_custom_fields.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.resolve_custom_key.md</include>
 
 ---
 

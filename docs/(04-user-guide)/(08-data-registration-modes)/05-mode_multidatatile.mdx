@@ -73,7 +73,7 @@ data/
     └── rdeconfig.yaml
 ```
 
-実行後は次のようになります。1 つ目のファイルのタイルは `data/` 直下に、2 つ目以降は `divided/0001/` … に書き出されます。
+実行後は次のようになります。ファイル名順で 1 つ目のファイルのタイルは `data/` 直下に、2 つ目以降は `divided/0001/` … に書き出されます。
 
 ```bash
 data/
@@ -98,6 +98,28 @@ data/
 ├── tasksupport/
 └── temp/
 ```
+
+## タイルの順序
+
+既定では、入力ファイルをパスの文字列順に並べてタイルに割り当てます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
+
+v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合、その処理のタイルはディレクトリの列挙順でした。v2 に書き直すときに同じ順序が必要なら、`multidata_tile.order: filesystem` を設定します(#597)。
+
+:::note[2.0.0rc1 の次のリリースで入る機能]
+`multidata_tile.order` は 2.0.0rc1 にはありません(CHANGELOG_v2.md の Unreleased)。
+:::
+
+```yaml title="data/tasksupport/rdeconfig.yaml"
+system:
+  extended_mode: "MultiDataTile"
+multidata_tile:
+  order: filesystem   # 既定は name
+```
+
+- `name`(既定): パスの文字列順に割り当てます。
+- `filesystem`: `inputdata` を `Path.glob("*")` で列挙した順のまま割り当てます。列挙順はファイルシステムに依存し、マシンが変わっても同じになるとは限りません。
+
+`multidata_tile.order` は v1 形式と v2 形式のどちらの設定にも書け、v1 の入口と flow の入口のどちらでも使われます。
 
 ## 一部のファイルの処理が失敗したとき
 
@@ -128,7 +150,7 @@ multidata_tile:
   ignore_errors: true   # continue。false なら fail_fast
 ```
 
-v2 形式の設定では、`execution.on_iteration_error` で指定します。v2 形式の設定に `multidata_tile` を書くと、未知のキーとして設定エラー (1002) になります。
+v2 形式の設定では、`execution.on_iteration_error` で指定します。v2 形式の設定に `multidata_tile.ignore_errors` を書くと、未知のキーとして設定エラー (1002) になります。v2 形式の `multidata_tile` に書けるのは `order` だけです。
 
 ```yaml title="rdeconfig.yaml (プロジェクト直下)"
 system:

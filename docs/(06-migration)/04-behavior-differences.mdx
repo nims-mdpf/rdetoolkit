@@ -47,6 +47,14 @@ v2 では、そのキーは代入されません。`metadata.json` はそのキ�
 
 これは Tier 1 API の不具合修正なので、v1 の入口にも適用されます。同じ不具合は 1.7 系にもありますが、修正を含む 1.7.x はまだリリースされていません。1.7.1 にロールバックすると旧挙動に戻ります。今後 1.7.x に同じ修正が入った場合、その版との比較ではこの差はなくなります。
 
+### 実行全体の invoice(`invoice_org`)への書き込み(#603)
+
+コールバックや flow が処理中に、実行全体の invoice(`paths.invoice_org`。MultiDataTile、ExcelInvoice、RDEFormat では `data/temp/invoice_org.json`)に書き込む使い方は、v2 ではサポートしません。
+
+- v1(1.7.1)では、後続のタイルの invoice が書き換え後のファイルから作られるため、前のタイルが書いた値がタイルの順に後続へ引き継がれました。
+- v2 では、`paths.invoice_org` は読み取り専用の入力です。タイル固有の値は、そのタイルの flow の中で求め、`save_invoice` でそのタイルの `invoice.json` に書いてください。
+- develop/v2 の開発版の MultiDataTile では、v1 の入口でも flow の入口でも、1 つ目のタイルが `invoice_org` に書いた値が 2 つ目以降のタイルの invoice に現れることを確かめました。ただし、`invoice_org` への書き込みが後続のタイルに届くかどうかは v2 では定めていません。この挙動に頼らないでください。
+
 ## flow の入口に移ると変わるもの
 
 ここからは、`run(flow=...)` や `rdetoolkit run --flow` で実行したときの違いです。v1 の入口には当てはまりません。
@@ -89,18 +97,32 @@ if __name__ == "__main__":
 | プロジェクト直下の `rdeconfig.yaml`(`execution` の指定なし) | 3 | `partial` |
 | プロジェクト直下の `rdeconfig.yaml` に `execution.on_iteration_error: fail_fast` | 2 | `failed` |
 
-どちらの動作が必要かは明示的に書くことをすすめます。プロジェクト直下の `rdeconfig.yaml` は v2 形式で、`execution.on_iteration_error` を書けます。v1 のキー(`multidata_tile` など)を書くと、未知のキーとして設定エラー(1002)になります。
+どちらの動作が必要かは明示的に書くことをすすめます。プロジェクト直下の `rdeconfig.yaml` は v2 形式で、`execution.on_iteration_error` を書けます。v1 にしかないキー(`multidata_tile.ignore_errors` など)を書くと、未知のキーとして設定エラー(1002)になります。v2 形式の `multidata_tile` に書けるのは `order` だけです(次版)。
 
 ```yaml title="rdeconfig.yaml(プロジェクト直下)"
 execution:
   on_iteration_error: fail_fast
 ```
 
+### invoice の custom の値の変換(#603)
+
+v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)に置き換えると、次の点で結果が変わります。v1 の関数自体は変更していません。使い方は [v1 → v2 API 対応表](/migration/api-mapping) にあります。
+
+| 入力 | v1 の `castval` / `_assign_invoice_val` | v2 の `set_custom_fields` |
+|---|---|---|
+| format が `uri` / `uuid` / `markdown` などの `string` 項目 | 日付として解釈しようとして失敗する | 値をそのまま保持する。日付として解釈するのは `date` / `date-time` / `time` だけ |
+| 解釈できない日付、日付の format に文字列以外の値 | dateutil の `ValueError` / `TypeError` がそのまま送出される | v1 と同じ型の不一致のメッセージの `StructuredError`(コード 1)。原因の例外を連鎖する |
+| `None` | `boolean` は `False`、`integer` / `number` は失敗 | どの型でも `None` として格納する。NaN、`NaT`、`pd.NA`(NumPy の NaN / NaT を含む)も同じ。NumPy のスカラーは Python の値に変換してから型を変換する |
+| スキーマにないキー | `KeyError` | `StructuredError`(コード 1) |
+| 整数値の float(`3.0`)を `integer` に | 失敗する | `3` になる |
+| `date` / `datetime` オブジェクトを日付の format に | dateutil の `TypeError` で失敗する | 受け付ける |
+
 ### その他の違い
 
 - flow の入口は `data/logs/rdesys_<タイムスタンプ>.log` を書きません。実行記録は `data/logs/run_report_<run_id>.json`、`data/logs/events_<run_id>.jsonl`、`data/logs/iterations/` に残ります。develop/v2 の開発版で、v1 の入口の実行では `rdesys_*.log` が作られ、flow の入口の実行では作られないことを確かめました。
 - flow に注入される `InputPaths` のパスは、v1 と同じく作業ディレクトリからの相対パスです。入力パスを含むユーザーのエラーメッセージも v1 と同じ表記になります。
 - `@flow(error_code=..., error_message=...)`(次版)は、flow 本体の例外を指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は、v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping) を参照してください。
+- MultiDataTile のタイル(`data/`、`divided/0001`、…)は、v1 の MultiDataTile と同じくファイル名順に割り当てられます。v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合は、ディレクトリの列挙順でした。同じ順序が必要なら `multidata_tile.order: filesystem` を設定してください(既定は `name`、次版、#597)。列挙順はファイルシステムに依存します。設定の書き方は [MultiDataTile モード](/usage/mode/mode_multidatatile) を参照してください。
 - `rdetoolkit graph` が出力するのは、実行前の DAG ではなく、実行後に記録された呼び出し順(Call Sequence)です。flow の中では `if` や `for` などの Python の構文をそのまま使えます。
 
 ## 次のステップ

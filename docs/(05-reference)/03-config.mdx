@@ -55,6 +55,7 @@ Runner は v1 形式の設定を読み込むと `RdeConfig` に変換して使�
 - `system.extended_mode: null` を「モード未設定」として扱い、invoice の既定値を使う挙動(#600)
 - `[tool.rdetoolkit]` を持たない `pyproject.toml` がルートにあっても、`tasksupport/` の設定を隠さない挙動(#565)
 - `RunReport.config_digest` がキーの順序に依存しない計算方法
+- `multidata_tile.order` と、v2 形式の `multidata_tile` セクションの追加(#597)。`RdeConfig` にこのセクションが加わったため、どの設定でも `RunReport.config_digest` の値が変わります
 :::
 
 ## v2 形式(RdeConfig)
@@ -109,6 +110,14 @@ v2 形式の `extended_mode` は値を検証しません。`multidatatile` の�
 | --- | --- | --- | --- |
 | `save_table_file` | bool | `false` | 元の SmartTable ファイルを `raw/` / `nonshared_raw/` に保存します。有効にすると元ファイルが `divided/0001` に登録され、データ行は `divided/0002` 以降になります |
 
+### multidata_tile
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `order` | `name` \| `filesystem` | `"name"` | MultiDataTile でタイルを割り当てる順序。`name` は入力ファイルのパスの文字列順(v1 の MultiDataTile と同じ)、`filesystem` は `inputdata/` を `Path.glob("*")` で列挙した順です。列挙順はファイルシステムに依存し、マシン間で同じになる保証はありません |
+
+v2 形式の `multidata_tile` には `order` しか書けません。タイルの失敗の扱いは `execution.on_iteration_error` で指定します。
+
 ### custom
 
 `custom` は任意のキーと値を置けるマッピングです(既定値は空)。flow には予約型 `RdeConfig` の `config.custom` として渡されます。
@@ -134,6 +143,7 @@ v2 形式の `extended_mode` は値を検証しません。`multidatatile` の�
 | キー | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
 | `ignore_errors` | bool | `false` | `true` でタイルの失敗を無視して続けます |
+| `order` | `name` \| `filesystem` | `"name"` | v2 形式と同じ |
 
 ### smarttable
 
@@ -167,6 +177,7 @@ Runner が v1 形式の設定を `RdeConfig` に変換するときの規則で�
 | `system.save_raw` ほか `system.*` の 6 キー | `system.*` の同名キー | 値をそのまま移します |
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` は `continue`、`false` は `fail_fast` |
 | (`multidata_tile.ignore_errors` なし) | `execution.on_iteration_error` | `fail_fast` |
+| `multidata_tile.order` | `multidata_tile.order` | 値をそのまま移します |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | 値をそのまま移します |
 | `traceback.*` | なし | Runner の設定には含めず、警告も出しません。v1 入口のトレースバック整形にだけ使われます |
 | `custom` | `custom` | 値をそのまま移します |

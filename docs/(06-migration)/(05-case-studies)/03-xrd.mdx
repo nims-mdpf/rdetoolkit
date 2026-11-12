@@ -8,7 +8,7 @@ sidebar:
 X 線回折(XRD)のテンプレートを v2 に書き直した事例です。v1 がインスタンス変数に持っていた領域ごとの状態を、ノードの引数と戻り値に置き換えます。`Meta` の暗黙の対応付けと invoice のキャストも明示的なノードに移します。v1 のテンプレートは [nims-mdpf/RDE_XRD](https://github.com/nims-mdpf/RDE_XRD) にあります。
 
 :::note[記録した版と、その後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` / `plot_lines` の余白の指定、`build_meta` の対応付けの文書化が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` / `plot_lines` の余白の指定、`build_meta` の対応付けの文書化が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。また、invoice の custom の値を schema でキャストする `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 :::note[必要な rdetoolkit の版]
@@ -197,10 +197,11 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 - `Meta` の暗黙の対応付け: v1 の `rde2util.Meta` は、metadata-def のキーに値が無いと `originalName` の名前で探します。
   - 記録した版では、`build_meta` の同様の対応付けが文書化されておらず、優先順位も v1 と違うことがありました。そのため、値の辞書を `map_metadef_keys` で metadata-def のキーに作り直してから `build_meta` に渡しました。
   - 現在の `build_meta` は、既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ規則を使うと文書化されています。定義のキーを先に見て、そのキーが入力に無いときだけ `originalName` を見ます。`match="key"` / `"original_name"` で規則を選べます([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`map_metadef_keys` を通さずに済むかは確かめていません。
-- invoice の値のキャスト: v1 の `overwrite_invoicefile_for_dpfterm` は、invoice.schema の型と format で値をキャストしていました。invoice の custom の値を schema でキャストする公開 API はありません([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。そこで自前ノード `cast_invoice_custom`(dateutil で `date` / `date-time` / `time` に整形)を作りました。
+- invoice の値のキャスト: v1 の `overwrite_invoicefile_for_dpfterm` は、invoice.schema の型と format で値をキャストしていました。記録した版には、invoice の custom の値を schema でキャストする公開 API がありませんでした。そこで自前ノード `cast_invoice_custom`(dateutil で `date` / `date-time` / `time` に整形)を作りました。
+  - 記録の後に、組込ノード `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。文字列の日付は v1 の `castval` と同じ dateutil の変換で整形します。`cast_invoice_custom` を `set_custom_fields` に置き換えての比較は取り直していません。
 - invoice_org への書き込み: v1 は測定日を、実行全体で使う invoice_org に書いてから、タイルの invoice にコピーしていました。v2 の `paths.invoice_org` は読み取り専用として扱い、`save_invoice(obj, out)` でタイルの invoice だけに書きます。
   - invoice モードでは結果は同じです。
-  - MultiDataTile や ExcelInvoice では、v1 は 1 タイル目の日付が後のタイルに引き継がれます。v2 はこれを再現しません(#603。比較ケースはありません)。
+  - MultiDataTile や ExcelInvoice では、v1 は 1 タイル目の日付が後のタイルに引き継がれます。この書き直しはこれを再現しません(比較ケースはありません)。記録の後に、実行全体の invoice への書き込みは v2 でサポートしない使い方として文書化されました(#603。[v1 と結果が変わるケース](/migration/differences))。
 - 2 領域の重ね描き: `plot_lines` は DataFrame を 1 つしか受け取りません。x の値が違う 2 領域を重ねるには、自前の `matplotlib.figure.Figure` を作って `save_figure` で保存します。
 - 図の見た目: `plot_lines` には、v1 で使っていた軸の書式(`ScalarFormatter(useMathText=True)`)やフォントの指定がありません。このため画素単位では v1 と一致せず、比較は画像名で行いました。
   - 記録した版の `save_figure` / `plot_lines` は `bbox_inches="tight"` 固定でした。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。軸の書式の違いは残ります。

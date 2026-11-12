@@ -8,7 +8,8 @@ slug: usage/builtin-nodes
 :::note[2.0.0rc1 では使えない機能]
 このページは develop/v2 の最新のコードに合わせています。次の機能は 2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
 
-- ノード `read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`save_figure`、`build_meta`
+- ノード `read_json`、`read_excel_fills`、`save_text`、`save_invoice`、`set_custom_fields`、`save_figure`、`build_meta`
+- 関数 `resolve_custom_key`
 - 既存のノードのキーワード引数: `read_excel` の行・列の指定、`save_csv` の `float_format` などの指定、`save_json` の `kind`、`plot_lines` の `x` や `title` などの指定、`save_meta` の `indent`、`unzip_inputs` の `include_dirs` と戻り値
 
 2.0.0rc1 では、位置引数だけの基本の呼び出し(たとえば `save_csv(df, out, "data.csv")`)が使えます。
@@ -20,6 +21,7 @@ slug: usage/builtin-nodes
 |---|---|---|
 | 読み込み | `read_text`、`read_csv_with_header`、`read_excel`、`read_excel_fills`、`read_json`、`unzip_inputs` | なし(`unzip_inputs` は指定したディレクトリ) |
 | 保存 | `save_csv`、`save_json`、`save_text`、`save_invoice` | `structured/`(`save_json` と `save_text` は `kind` で変更可)、`invoice/` |
+| 送り状の値 | `set_custom_fields`(と関数 `resolve_custom_key`) | なし(結果は `save_invoice` で保存する) |
 | メタデータ | `build_meta`、`parse_invoice_meta`、`save_meta` | `meta/metadata.json` |
 | 画像 | `to_png`、`to_jpeg`、`make_thumbnail`、`save_main_image`、`copy_raw` | `other_image/`、`thumbnail/`、`main_image/`、`raw/` |
 | グラフ | `plot_lines`、`plot_scatter`、`save_figure` | `main_image/`(`plot_lines` と `save_figure` は `kind` で変更可) |
@@ -129,7 +131,36 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_invoice(invoice, out)
 ```
 
-`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`invoice_org`)は書き換えません。
+`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`invoice_org`)は書き換えません。`paths.invoice_org` は読み取り専用の入力として扱ってください。後続のタイルに値を引き継ぐために `invoice_org` へ書き込む使い方はサポートしていません(#603)。タイル固有の値は、そのタイルの flow の中で求めます。
+
+### 送り状の custom の値を型に合わせて設定する
+
+`set_custom_fields(invoice, updates, *, schema=None, cast=True)` は、送り状の `custom` の値を `invoice.schema.json` の `type` と `format` に合わせて変換し、新しい `InvoiceData` を返します。v1 の `castval` / `_assign_invoice_val` に当たるノードです。入力の `invoice` は変更しません。
+
+- `integer` と `number` は、`"12 mm"` のような単位付きの文字列も数値にします。`integer` は `3.0` のような整数値の float も受け付けます。
+- `boolean` は文字列 `"true"` / `"false"`(大文字小文字を区別しない)を真偽値にします。その他の文字列は型の不一致です。
+- format が `date` / `date-time` / `time` の `string` は、dateutil で解釈して `2023-07-19` / ISO 8601 / `13:04:05` の形にします。`date` / `datetime` オブジェクトも受け付けます。その他の `string` は値をそのまま格納します。
+- `None`、NaN、`NaT`、`pd.NA` は、どの型でも `None` として格納します。
+
+スキーマにないキーや型に合わない値は `StructuredError`(コード 1)になります。`schema` を省略すると `invoice.schema` を使いますが、flow に注入される `InvoiceData` がスキーマを持つのは ExcelInvoice と SmartTable の行タイルだけです。それ以外のモードでは `paths.tasksupport / "invoice.schema.json"` を渡します。
+
+`resolve_custom_key(schema, label, *, lang=None)` は、スキーマの `label.ja` または `label.en` が `label` と一致する項目のキーを返します。表計算の見出しから値を埋めるときに使います。ノードではない普通の関数なので、実行記録には残りません。一致する項目がない場合と、2 つ以上ある場合は `StructuredError`(コード 1)になります。
+
+```python
+from rdetoolkit import flow
+from rdetoolkit.nodes import resolve_custom_key, save_invoice, set_custom_fields
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    schema = paths.tasksupport / "invoice.schema.json"
+    header = {"測定日": "2023/07/19", "Cycles": "12"}
+    updates = {resolve_custom_key(schema, label): value for label, value in header.items()}
+    save_invoice(set_custom_fields(invoice, updates, schema=schema), out)
+```
+
+変換の規則の一覧と v1 との違いは、[v1 → v2 API 対応表](/migration/api-mapping) と [v1 と結果が変わるケース](/migration/differences) にあります。
 
 ## メタデータを保存する
 
@@ -355,7 +386,6 @@ source_location: rdetoolkit.nodes.meta:save_meta
 次の機能は組込ノードにまだなく、追加が検討されています。
 
 - [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599): `save_csv` の文字コード(BOM 付き UTF-8 など)や引用符の指定、`save_json` の `indent` と `ensure_ascii`、`to_png` と `to_jpeg` の出力先の指定(現在は `other_image/` だけ)、任意の出力先へのファイルのコピー、`read_csv_with_header` の先頭行の読み飛ばしなど
-- [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603): `invoice.schema.json` の型に従った送り状の値の変換、実行全体の送り状(`invoice_org`)への書き戻し
 
 ## 次のステップ
 

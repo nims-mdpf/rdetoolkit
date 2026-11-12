@@ -8,7 +8,7 @@ sidebar:
 電子顕微鏡のデータを扱うテンプレートを v2 に書き直した事例です。設定値で 2 系統に分かれる処理を 1 つのフローにまとめ、HyperSpy のように自分でファイルを書くライブラリには `out.path_for` のパスを渡します。依存ライブラリの版をそろえて比較する手順も示します。v1 のテンプレートは [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD) にあります。
 
 :::note[記録した版と、その後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。記録では失敗系 1 件(`fail_baddm3`)の ErrorCode が v1 と食い違い、その原因を #589 としていました。修正後のコードでは一致するはずですが、このケースは取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。記録では失敗系 1 件(`fail_baddm3`)の ErrorCode が v1 と食い違い、その原因を #589 としていました。修正後のコードでは一致するはずですが、このケースは取り直していません。v1 入口で `srcpaths.config.custom` が失われる問題([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586))と、invoice の値をキャストする公開 API の不足([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))も、記録の後に解消されました。こちらも比較は取り直していません。
 :::
 
 :::note[必要な rdetoolkit の版]
@@ -216,9 +216,10 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
   - 比較する前に、v1 と v2 の環境を、テンプレートが固定している hyperspy 2.2.0 と exspy 0.3.1 にそろえます。そうしないと、v1 の出力を基準にできません。
   - 書き直しでは、公開 API の `hs.signals.Signal1D` を使いました。
 - v1 入口での `config.custom`([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)):
-  - v1 入口では、v1 のプログラムを変えずに動かすと `srcpaths.config.custom` が失われます。
-  - その結果 `tem_dm3_mode` が読めずに Em 系統へ分岐し、SmartTable(TEM-DM3)のケースが `metadata-def_DigitalMicrograph.json` が見つからないというエラー(ErrorCode 1)で失敗します。
-  - v2 のフローは `RdeConfig.custom` を読むので、この影響を受けません。移行のあいだ v1 入口で動かし続ける予定なら、この点に注意します。
+  - 記録した開発版の v1 入口では、v1 のプログラムを変えずに動かすと `srcpaths.config.custom` が失われました。
+  - その結果 `tem_dm3_mode` が読めずに Em 系統へ分岐し、SmartTable(TEM-DM3)のケースが `metadata-def_DigitalMicrograph.json` が見つからないというエラー(ErrorCode 1)で失敗しました。
+  - 記録の後に #586 が修正され、v1 入口は v1.7.1 と同じく `custom:` セクションを `srcpaths.config.custom` として渡します。v1 入口でのこのケースは取り直していません。
+  - v2 のフローは `RdeConfig.custom` を読むので、修正の前後どちらでもこの影響を受けません。
 - 内側の `StructuredError` のコード:
   - v1 の外側のデコレータは、内側の `StructuredError` のコード(ここでは 1)をそのまま保っていました。現在の `@flow(error_code=50)` も同じ扱いです。
   - 記録した版の `@flow(error_code=50)` は、それも 50 に上書きしていました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)、その後修正)。そのため、読み込めない `.dm3` の ErrorCode は v1 が 1、v2 が 50 でした。
@@ -226,8 +227,8 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
 - invoice_org の書き換え:
   - v1 は実行全体の invoice_org ファイルを書き換え、それを各タイルにコピーしていました。
   - v2 では `paths.invoice_org` を読み、当該タイルの invoice だけを `save_invoice` で書きます。
-  - SmartTable で各タイルが実行全体の invoice の内容になる挙動は、これで再現できました。ただし v1 と違って invoice_org には書き戻さないので、タイルごとに手法が違う入力では、v1 と結果が変わる可能性があります([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。
-  - invoice.schema.json による値の型変換は、公開 API にありません(#603)。そのため v1 と同じ規則を自前の関数で書きました。
+  - SmartTable で各タイルが実行全体の invoice の内容になる挙動は、これで再現できました。ただし v1 と違って invoice_org には書き戻さないので、タイルごとに手法が違う入力では、v1 と結果が変わる可能性があります。記録の後に、実行全体の invoice への書き込みは v2 でサポートしない使い方として文書化されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)、[v1 と結果が変わるケース](/migration/differences))。
+  - 記録した版には、invoice.schema.json による値の型変換の公開 API がありませんでした。そのため v1 と同じ規則を自前の関数で書きました。記録の後に組込ノード `set_custom_fields` が追加されましたが(#603)、置き換えての比較は取り直していません。
 - ライブラリが自分で書くファイルと図:
   - HyperSpy の `signal.save` には `out.path_for(kind, filename)` のパスを渡します。
   - HyperSpy は図を複数開くことがあるので、`save_figure` の後に `plt.close("all")` します。
@@ -269,7 +270,7 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
 
 参考: v1 のプログラムを変更せずに v1 入口で動かした結果は次のとおりです。
 
-- smarttable_temdm3 は #586 のため失敗しました。
+- smarttable_temdm3 は #586 のため失敗しました(#586 は記録の後に修正されています。取り直してはいません)。
 - em_dm3 と em_tif は、`file_last_modified_date_time` だけが異なりました。
 - fail_baddm3 は ErrorCode 1 で一致しました。
 

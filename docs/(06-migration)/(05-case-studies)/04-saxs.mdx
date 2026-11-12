@@ -8,7 +8,7 @@ sidebar:
 X 線小角散乱(SAXS)のテンプレートを v2 に書き直した事例です。差分進化法による重いフィットをファイルの入出力から切り離し、plotly HTML を v1 と同じ内容で出し、グローバルな matplotlib 設定を使わずに図を描きます。v1 のテンプレートは [nims-mdpf/RDE_SAXS](https://github.com/nims-mdpf/RDE_SAXS) にあります。
 
 :::note[記録した版と、その後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデントと `save_figure` の余白の指定が変わり([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデントと `save_figure` の余白の指定が変わり([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。また、invoice の custom の値を schema でキャストする `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 :::note[必要な rdetoolkit の版]
@@ -202,7 +202,7 @@ def fit_measurement(measurement: Measurement, selection: InputSelection, setting
 - 余白: 記録した版の `save_figure` は `bbox_inches="tight"` 固定で、画素の大きさが v1 と一致しないことがありました。比較は画像名で行いました。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
 - v1 が使っていた rdetoolkit の描画関数: ガウス分布の図は `rdetoolkit.graph.api.csv2graph` で描かれていました。`csv2graph` は `rdetoolkit.graph` から公開されていますが、組込ノードではありません。この書き直しでは自前の Figure で描いて `save_figure` で保存しました。`plot_lines` には `xlim` / `ylim` の指定がありません。
 - フィットのログ: v1 は各ワーカープロセスが同じログファイルに追記していました。v2 では `fit_regions` がログを文字列で返し、ノードが `save_text` で書きます。失敗時も、それまでのログを書いてから `StructuredError(msg, 1)` を投げます。ログに実行時刻が入るので、内容は毎回変わります(「検証」を参照)。
-- invoice のキャスト: invoice の custom の値を schema でキャストする公開 API はありません([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。v1 の `castval` と同じく dateutil で `date` / `date-time` / `time` に整形する関数を作りました。
+- invoice のキャスト: 記録した版には、invoice の custom の値を schema でキャストする公開 API がありませんでした。v1 の `castval` と同じく dateutil で `date` / `date-time` / `time` に整形する関数を作りました。記録の後に組込ノード `set_custom_fields` が追加されましたが([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))、置き換えての比較は取り直していません。
 - エラーコード:
   - v1 にデコレータが無いので、`@flow` にも `error_code` を付けません。
   - オプションの無い `@flow` は、本体の `StructuredError` のコードとメッセージをそのまま保ちます。素の例外は 3001 になります。

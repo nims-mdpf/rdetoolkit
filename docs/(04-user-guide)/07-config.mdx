@@ -13,7 +13,7 @@ sidebar:
 |---|---|---|
 | 置き場所 | `data/tasksupport/` | プロジェクト直下(`main.py` を実行するディレクトリ) |
 | ファイル名 | `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` の `[tool.rdetoolkit]` | `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]` |
-| 書けるセクション | `system`、`multidata_tile`、`smarttable`、`traceback`、`custom` | `system`、`execution`、`provenance`、`custom`、`smarttable` |
+| 書けるセクション | `system`、`multidata_tile`、`smarttable`、`traceback`、`custom` | `system`、`execution`、`provenance`、`custom`、`smarttable`、`multidata_tile`(`order` だけ) |
 | 未知のキー | `custom` の下に移され、`UserWarning` が出る | エラー(1002 `ConfigLoadFailed`) |
 | `on_iteration_error` の既定値 | `fail_fast` | `continue` |
 | 読み込み方 | v1 の読み込み処理で読み、`RdeConfig` に変換する | `RdeConfig` としてそのまま検証する |
@@ -112,6 +112,31 @@ execution:
 
 v1 の入口(`run(custom_dataset_function=...)`)は、どちらの形式でも v1 と同じ規則で動きます。失敗の扱いと終了コードは[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
 
+## タイルの順序
+
+:::note[2.0.0rc1 の次のリリースで入る機能]
+`multidata_tile.order` は develop/v2 で追加されたもので(CHANGELOG_v2.md の Unreleased、#597)、2.0.0rc1 にはありません。
+:::
+
+MultiDataTile モードで、入力ファイルをどの順にデータタイル(`data/`、`divided/0001`、…)へ割り当てるかは `multidata_tile.order` で決まります。v1 形式と v2 形式のどちらにも書けます。
+
+| 値 | 動作 |
+|---|---|
+| `name`(既定) | パスの文字列順に並べる。v1 の MultiDataTile と同じ。`10.txt` は `2.txt` より前になる |
+| `filesystem` | `inputdata` を `Path.glob("*")` で列挙した順のまま割り当てる |
+
+`filesystem` は、v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で入力を列挙してタイルを作っていた場合に、その順序を再現するためのものです。列挙順はファイルシステムに依存し、マシンが変わっても同じになるとは限りません。`name` と `filesystem` 以外の値は、flow の入口では設定エラー(1002)、v1 の入口では v1 と同じ設定ファイルのエラー(999)になります。
+
+```yaml title="data/tasksupport/rdeconfig.yaml(v1 形式)"
+system:
+  extended_mode: "MultiDataTile"
+
+multidata_tile:
+  order: filesystem
+```
+
+v2 形式の `multidata_tile` に書けるのは `order` だけです。v1 形式の `multidata_tile.ignore_errors` を v2 形式に書くとエラー(1002)になります。代わりに `execution.on_iteration_error` を使います。
+
 ## v2 形式だけのセクション
 
 ### execution
@@ -167,6 +192,7 @@ YAML では `off` と `on` が真偽値と解釈されることがあるため�
 |---|---|---|
 | `system.*` | `system.*` | 同じキー、同じ既定値 |
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` は `continue`、`false` と未指定は `fail_fast` |
+| `multidata_tile.order` | `multidata_tile.order` | 同じキー、同じ既定値(`name`) |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `custom` | `custom` | |
 | `traceback.*` | なし | flow の入口では警告なしで無視される。v1 の入口では v1 と同じく使われる |
@@ -359,7 +385,7 @@ traceback
   Extra inputs are not permitted [type=extra_forbidden, input_value={'enabled': True}, input_type=dict]
 ```
 
-- v2 形式(プロジェクト直下)のファイルに、v2 にないキー(`traceback`、`multidata_tile` など)やキーの書き間違いがないか確認してください。
+- v2 形式(プロジェクト直下)のファイルに、v2 にないキー(`traceback`、`multidata_tile.ignore_errors` など)やキーの書き間違いがないか確認してください。
 - v1 形式のファイルでは、`extended_mode` の値が `"MultiDataTile"` か `"rdeformat"` になっているか確認してください。
 - YAML のインデントを確認してください。
 

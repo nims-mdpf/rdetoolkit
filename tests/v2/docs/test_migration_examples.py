@@ -12,6 +12,7 @@ migrate commands      check, dry-run, write,  exit 0, page output, inputs    TC-
 converted flow        CLI and added entry     structured output written      TC-DOC-MIG-EP-003
 import and decorator  ``@flow(error_code=)``  Runner accepts the flow        TC-DOC-MIG-EP-004
 ``load_run_config``   tasksupport + override  override and settings kept     TC-600-DOC-001
+custom field cast     label-keyed row         keys resolved, values cast     GA603-DOC
 ====================  ======================  =============================  ====================
 
 BV table
@@ -69,6 +70,7 @@ EXECUTED = {
     "error-code-decorator",
     "load-run-config",
     "ga572-main",
+    "ga603-custom-fields",
 }
 V1_CALLBACK = "def dataset(srcpaths, resource_paths):\n    pass\n"
 _CODE_RE = re.compile(r"^```.*?^```[ \t]*$|`[^`\n]+`|\{/\*.*?\*/\}", re.DOTALL | re.MULTILINE)
@@ -209,6 +211,17 @@ def test_load_run_config_example_executes__tc_600_doc_001(language: Language, tm
     assert config.system.save_raw is True
     assert config.custom == {"label": "retained"}
     assert report.status == "success"
+
+
+@LANGUAGES
+def test_custom_fields_example_executes__ga603_doc(language: Language) -> None:
+    """GA603-DOC: the documented label mapping and schema cast example runs."""
+    # Given: the documented set_custom_fields example
+    namespace: dict[str, object] = {}
+    # When: executing it as ordinary Python
+    exec(_doc(language, "ga603-custom-fields").code, namespace)  # noqa: S102
+    # Then: its own assertion ran on the cast invoice
+    assert namespace["invoice"].raw["custom"] == {"measured_date": "2023-07-19", "cycles": 12}  # type: ignore[attr-defined]
 
 
 def test_every_migration_fence_is_executed__tc_doc_mig_bv_001() -> None:

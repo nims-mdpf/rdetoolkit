@@ -15,7 +15,7 @@ v1 の構造化処理で使っていた API ごとに、v2 の `@flow` でどう
 | (v1 は失敗時に `SystemExit(1)`) | `workflows.run(flow=pipeline, exit_on_failure=True)` | 次版 | 後処理の完了後、失敗 1 / 一部失敗 2 で終了する |
 | `def dataset(srcpaths, resource_paths)` | `@flow` を付けた `def pipeline(paths: InputPaths, out: OutputContext)` | ○ | 引数は型注釈で注入される。引数名は自由 |
 | `def dataset(paths: RdeDatasetPaths)` | 同上 | ○ | |
-| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)` | 次版 | 下の「エラーコードの指定」を参照 |
+| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)` | 次版 | v1 と同じコードにするには `error_code=1` を明示する。下の「エラーコードの指定」を参照 |
 | ハンドラークラス(`process(self, srcpaths, resource_paths)`) | 移行中は `as_node(instance, method="...")`、最終的には `@flow` 関数か `@node` 関数 | ○ | [移行の進め方](/migration) |
 | `rdetoolkit.processing` の `Pipeline` / `Processor` / `ProcessingContext` | なし | | パッケージごと削除。検証、反復、成果物の作成は Runner が行う |
 | `workflows.invoice_mode_process` などのモード別関数 | なし | | 削除。モードは Runner が判定する |
@@ -41,7 +41,7 @@ flow に注入できる型は `InputPaths`、`OutputContext`、`RdeConfig`、`In
 | `srcpaths.config` | 引数 `config: RdeConfig` | ○ | 下の「設定」を参照 |
 | `resource_paths.rawfiles` | `paths.rawfiles` | ○ | そのデータタイルの入力ファイル。`OutputContext` ではなく `InputPaths` にある |
 | `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | ○ | SmartTable の行 CSV。他のモードでは `None` |
-| `resource_paths.invoice_org` | `paths.invoice_org` | 次版 | 実行全体の元 invoice。MultiDataTile などでは `data/temp/invoice_org.json` |
+| `resource_paths.invoice_org` | `paths.invoice_org` | 次版 | 実行全体の元 invoice。MultiDataTile などでは `data/temp/invoice_org.json`。読み取り専用で、書き込みはサポートしない(#603) |
 | `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | ○ | 専用フィールドはない |
 | `resource_paths.smarttable_row_data` | なし | | flow には渡されない |
 
@@ -77,6 +77,7 @@ v1 にあって `OutputContext` にないものは次のとおりです。
 | `json.dump(obj, ...)` で `struct/` に書く | `save_json(obj, out, name)` | ○ | `kind=` で出力先を変えるのは次版 |
 | テキストファイルを書く | `save_text(text, out, name)` | 次版 | |
 | invoice.json を書き換えて保存する | `save_invoice(content, out)` | 次版 | タイルの `invoice/invoice.json` に書く |
+| `castval` / `_assign_invoice_val` で `invoice.custom` を更新する | `set_custom_fields(invoice, updates, schema=...)` | 次版 | 下の「invoice の custom の値」を参照 |
 | `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | ○ | |
 | `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | ○ | |
 | 画像を PNG / JPEG に変換する | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | ○ | |
@@ -117,6 +118,45 @@ v1 にあって `OutputContext` にないものは次のとおりです。
 
 繰り返しの値にも同じ規則を適用し、行の位置は保ちます。空でない不正な値は、どちらの設定でも型変換エラーになります。v1 の `Meta.assign_vals` と `parse_invoice_meta` の規則は変わらず、空白だけの数値・整数・真偽値は従来どおり型変換エラーになります。
 
+## invoice の custom の値: `castval` → `set_custom_fields`
+
+v1 の `castval` / `_assign_invoice_val` のように `invoice.custom` を更新するには、`set_custom_fields(invoice, updates, schema=...)` を使います(次版、#603)。入力の invoice は変えずに新しい `InvoiceData` を返し、各値を `invoice.schema.json` の `type` と `format` で変換します。
+
+| スキーマ | 受け付ける値 | 格納される値 |
+|---|---|---|
+| `integer` | 数字の文字列(単位付きの `"12 mm"` も可)、整数値の float(`3.0`) | `int` |
+| `number` | 数値の文字列(単位付きも可) | 整数なら `int`、それ以外は `float` |
+| `boolean` | 文字列 `"true"` / `"false"`(大文字小文字と前後の空白は区別しない)。文字列以外の値は Python の真偽値として評価する | `bool` |
+| `string` + `date` / `date-time` / `time` | dateutil で解釈できる文字列、`date` / `datetime` オブジェクト | `2023-07-19` / ISO 8601 / `13:04:05` の形の文字列 |
+| `string`(他の format、または format なし) | 任意 | そのまま |
+| すべての型 | `None`、NaN、`NaT`、`pd.NA`(NumPy の NaN / NaT も含む) | `None` |
+
+`dtype_backend="numpy_nullable"` で読んだ空セル(`pd.NA`)も `None` になります。古い値を残したいときは、空の値を `updates` から除いてから渡してください。NumPy のスカラー(`np.int64` など)は対応する Python の値として変換するので、そのまま `save_invoice` で保存できます。`custom` の既存のキーは順序を保ち、新しいキーは末尾に追加されます。
+
+スキーマにないキーや、型に合わない値(`"true"` / `"false"` 以外の文字列を `boolean` に渡した場合も含む)は `StructuredError`(コード 1)になります。型の不一致のメッセージは v1 と同じです。`cast=False` を指定すると、値を変換せずに格納し、スキーマも読みません(スキーマにないキーも受け付けます)。
+
+`schema` には辞書か `invoice.schema.json` のパスを渡します。省略すると `invoice.schema` を使いますが、flow に注入される invoice がスキーマを持つのは ExcelInvoice と SmartTable の行タイルだけです。invoice モードや MultiDataTile では `schema=paths.tasksupport / "invoice.schema.json"` を渡してください。スキーマが無いと `ValueError` になります。結果は `save_invoice(invoice, out)` でタイルの `invoice.json` に保存します。
+
+表計算の列から値を埋める場合は、`resolve_custom_key(schema, label)` が、`label.ja` または `label.en` が一致する項目のキーを返します。ラベルは前後の空白を除いて完全一致で比べます。`lang="ja"` / `"en"` で照合する言語を限定できます。どの項目にも一致しないラベルや、2 つ以上の項目に一致するラベルは `StructuredError`(コード 1)になります。
+
+{/* test: ga603-custom-fields */}
+```python
+from rdetoolkit.nodes import resolve_custom_key, set_custom_fields
+from rdetoolkit.types import InvoiceData
+
+schema = {"properties": {"custom": {"properties": {
+    "measured_date": {"type": "string", "format": "date", "label": {"ja": "測定日", "en": "Measured date"}},
+    "cycles": {"type": "integer", "label": {"ja": "サイクル数", "en": "Cycles"}},
+}}}}
+invoice = InvoiceData(raw={"custom": {"measured_date": None, "cycles": None}}, schema=schema)
+row = {"測定日": "2023/07/19", "Cycles": "12"}
+updates = {resolve_custom_key(schema, label): value for label, value in row.items()}
+invoice = set_custom_fields(invoice, updates)
+assert invoice.raw["custom"] == {"measured_date": "2023-07-19", "cycles": 12}
+```
+
+v1 の関数との細かな違い(format が `uri` などの項目、`None` の扱いなど)は [v1 と結果が変わるケース](/migration/differences) にあります。
+
 ## 設定: `Config` → `RdeConfig`
 
 flow には v2 の設定モデル `rdetoolkit.types.RdeConfig` が渡されます。v1 の `rdetoolkit.models.config.Config` とは別のモデルで、未知のキーを受け付けません。
@@ -125,11 +165,12 @@ flow には v2 の設定モデル `rdetoolkit.types.RdeConfig` が渡されま�
 |---|---|---|
 | `srcpaths.config.system.<key>` | `config.system.<key>` | `extended_mode`、`save_raw`、`save_nonshared_raw`、`save_thumbnail_image`、`magic_variable`、`save_invoice_to_structured`、`feature_description` |
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error`(`continue` / `fail_fast`) | 既定値の違いは [v1 と結果が変わるケース](/migration/differences) を参照 |
+| `multidata_tile.order` | `multidata_tile.order`(`name` / `filesystem`) | 次版。タイルを割り当てる順序。既定は `name`(#597) |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
-| `srcpaths.config.custom` や設定ファイルの独自セクション | `config.custom` | `data/tasksupport/rdeconfig.yaml` の独自のトップレベルキーも `custom` に入る |
+| `srcpaths.config.custom` や設定ファイルの独自セクション | `config.custom` | `custom:` セクションの中身と、`data/tasksupport/rdeconfig.yaml` の独自のトップレベルキーが、同じ階層で `custom` に入る |
 | `traceback` | なし | flow 入口ではトレースバック設定を使わない |
 
-`data/tasksupport/rdeconfig.yaml` は v1 形式のまま読み込まれ、Runner が `RdeConfig` に変換します。各フィールドの型と既定値は [設定ファイル仕様](/reference/config) にあります。
+`data/tasksupport/rdeconfig.yaml` は v1 形式のまま読み込まれ、Runner が `RdeConfig` に変換します。flow の `config.custom` では `custom:` セクションと独自のトップレベルキーの区別がなくなります。v1 の入口のコールバックには、v1 と同じく `custom:` セクションが `srcpaths.config.custom` として、独自のトップレベルキーはそのまま `srcpaths.config` の属性として渡されます(#586)。各フィールドの型と既定値は [設定ファイル仕様](/reference/config) にあります。
 
 `main.py` で設定を読み込み、一部だけ変えて実行するには `rdetoolkit.runner.load_run_config` を使います(次版)。Runner と同じ順序で設定ファイルを探し、`overrides` を再帰的にマージした `RdeConfig` を返します。次の例は、tasksupport の他の値を保ったままモードだけを変えます。
 
@@ -169,6 +210,17 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 - `error_message` の `{error}` は例外のメッセージ、`{error_type}` は例外のクラス名に置き換わります。それ以外の波括弧はそのまま残ります。
 - flow 本体で送出した `StructuredError` は、v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。
 - この置き換えは Runner から実行したときだけ行われます。テストなどで flow を直接呼んだ場合は、元の例外がそのまま送出されます。`KeyboardInterrupt` や `SystemExit` などのプロセス制御の例外は変換されません。
+
+v1 の `catch_exception_with_message` を書き換えるときは、**`error_code=1` を明示してください**(#596)。v1 のデコレータは素の例外を、コード 1、メッセージの先頭に `Error: ` を付けた `StructuredError` に変えます。`error_message` だけを移すと、コードは 3001 になり、`job.failed` の `ErrorCode` が 1 から変わります。v1 と同じ `job.failed` にするには、次のように対応させます。
+
+| v1 の `catch_exception_with_message` の引数 | `@flow` の引数 |
+|---|---|
+| `error_message="m"` | `error_code=1, error_message="Error: m"` |
+| なし | `error_code=1, error_message="Error: {error}"` |
+| `error_code=c, error_message="m"` | `error_code=c, error_message="Error: m"` |
+| `error_code=c` | `error_code=c, error_message="Error: {error}"` |
+
+`Error: ` の接頭辞が要らなければ、`error_code=1, error_message="m"`、引数なしの場合は `error_code=1` だけで構いません。コードは同じで、メッセージがそれぞれ `m`、例外の文字列になります。
 
 ## 次のステップ
 

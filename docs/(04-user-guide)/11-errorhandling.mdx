@@ -146,6 +146,19 @@ ErrorMessage=試料データを読めません: cannot parse bad.dat (ValueError
 
 この変換は Runner から実行したときだけ行われます。テストなどで `pipeline(...)` を直接呼んだ場合は、元の例外がそのまま送出されます。`KeyboardInterrupt` や `SystemExit` は変換されません。
 
+### v1 の catch_exception_with_message から書き換える
+
+v1 の `catch_exception_with_message` を `@flow` に書き換えるときは、`error_code=1` を明示してください(#596)。v1 のデコレータは、素の例外をコード 1 の `StructuredError` に変え、メッセージの先頭に `Error: ` を付けていました。`error_message` だけを移すと、上の表のとおりコードは 3001 になり、`job.failed` の `ErrorCode` が v1 と変わります。
+
+| v1 の `catch_exception_with_message` の引数 | `@flow` の引数 |
+| --- | --- |
+| `error_message="m"` | `error_code=1, error_message="Error: m"` |
+| なし | `error_code=1, error_message="Error: {error}"` |
+| `error_code=c, error_message="m"` | `error_code=c, error_message="Error: m"` |
+| `error_code=c` | `error_code=c, error_message="Error: {error}"` |
+
+どの行でも、本体の素の例外に対して v1 のデコレータと同じ `ErrorCode` と `ErrorMessage` が `job.failed` に書かれます。たとえば引数なしの行では、`ValueError("boom")` は `ErrorCode=1`、`ErrorMessage=Error: boom` になります。`Error: ` の接頭辞が要らなければ、`error_code=1, error_message="m"`、引数なしの場合は `error_code=1` だけで構いません。
+
 ## 複数タイルの途中で失敗したとき
 
 ExcelInvoice、SmartTableInvoice、MultiDataTile、RDEFormat モードでは、1 回の実行で複数のタイルを処理します。途中のタイルが失敗したときの扱いは、flow 入口では `execution.on_iteration_error` で決まります。
