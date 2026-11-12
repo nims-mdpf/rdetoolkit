@@ -34,6 +34,15 @@ PyPI の 2.0.0rc1 では、インストールされた `rdetoolkit` コマンド
 | [`repro`](#repro) | 実行の入力と設定をアーカイブし、復元する |
 | [`migrate`](#migrate) | v1 のソースを調べ、v2 の flow に書き換える |
 
+## シェル補完
+
+`rdetoolkit` 自体は、サブコマンドの前に置く次の 2 つのオプションを持ちます。どちらも typer が提供するものです。
+
+| オプション | 説明 |
+| --- | --- |
+| `--install-completion` | 使っているシェルに `rdetoolkit` の補完を設定します |
+| `--show-completion` | 補完の設定内容を表示します。自分でコピーしたり、書き換えたりするときに使います |
+
 ## 終了コード
 
 `run` は、どちらの形(`run <module_or_file::attr>` と `run --flow`)でも次の終了コードを返します。
