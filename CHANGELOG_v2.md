@@ -2,8 +2,31 @@
 
 ## Unreleased
 
+### Added
+
+- `multidata_tile.order` (`name` | `filesystem`, default `name`) selects how
+  MultiDataTile numbers its tiles, in both the v1 `rdeconfig.yaml` and the v2
+  configuration. `filesystem` keeps the order `Path.glob("*")` lists
+  `inputdata/` in, so a rewrite of a v1 program that listed its inputs itself
+  can reproduce that program's `data/` / `divided/NNNN` layout. The default
+  keeps the name order and the v1 configuration dump unchanged. Adding the
+  section to `RdeConfig` changes `RunReport.config_digest` for every
+  configuration (#597).
+
 ### Fixed
 
+- The type stubs of `RdeConfig` and its `V2*Settings` sections, and of
+  `MultiDataTileSettings`, now declare `model_config` as a `ClassVar` and mark
+  defaulted fields, so `RdeConfig()` and `V2MultiDataTileSettings()` type check
+  for consumers as they already ran (#597).
+- `rdetoolkit nodes lint` no longer reports a node parameter annotated as
+  `typing.Any` (bare, qualified or as a string) as `Missing type annotation`;
+  only parameters with no annotation are reported. The NodeSpec
+  `input_schema` is unchanged (#601).
+- The v1 callback entry (`run(custom_dataset_function=...)`) again exposes a
+  `custom:` configuration section as `srcpaths.config.custom`, with the same
+  `Config` extras v1.7.1 built from the file; flows keep the flat
+  `RdeConfig.custom` from #566 (#586).
 - `system.extended_mode=None` (including YAML `null`) now means an unset
   mode in `RdeConfig`, using the invoice default without a false W1001 when
   SmartTable or ExcelInvoice input is detected (#600).
@@ -60,10 +83,24 @@
   it, `make_input_paths` defaults `invoice_org` like the Runner, writing
   `job.failed` no longer emits rdetoolkit's own `get_datadir` DeprecationWarning,
   and `rdetoolkit.nodes.cast` is no longer exported (#590).
+- The public `set_custom_fields` node returns an invoice whose `custom` values are
+  cast by `invoice.schema.json` `type` / `format` (v1 `castval` semantics, dates
+  normalized; `None`, NaN, NaT and `pd.NA` in any pandas / NumPy form are stored as
+  `None`, and NumPy scalars as their Python value), so rewrites no longer port their
+  own cast function. Undeclared keys
+  and uncastable values raise `StructuredError` (code 1). `resolve_custom_key` maps a
+  ja / en label to its key and rejects unknown or ambiguous labels. Writing the
+  run-level `invoice_org` so that later tiles inherit a value is documented as an
+  unsupported, intentional difference (#603).
 - `@flow(error_code=..., error_message=...)` no longer overrides a
   `StructuredError` raised in the flow body: its own code and message reach
   `RunReport.error` and `job.failed`, matching v1 `catch_exception_with_message`.
   Ordinary exceptions are still mapped by the declaration (#589).
+- The migration guide maps v1 `catch_exception_with_message` to the flow
+  decorator with an explicit `error_code=1` (and the v1 `Error: ` message
+  prefix): a message-only `@flow(error_message=...)` keeps the default code
+  3001, so a literal rewrite would change the `job.failed` `ErrorCode` from 1.
+  Behaviour is unchanged (#596).
 - Python flow entries can opt into finalized process exits with
   `run(flow=..., exit_on_failure=True)` (failed 1, partial 2). The public
   `RunReport.exit_code` shares the CLI mapping without changing JSON schemas,
