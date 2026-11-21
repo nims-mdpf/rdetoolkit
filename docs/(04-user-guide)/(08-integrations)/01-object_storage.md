@@ -221,7 +221,7 @@ print(f"次のURLにアップロード可能です: {url}")
 
 ### セキュアなオブジェクト取得
 
-通常の`get_object`よりもセキュアな方法でオブジェクトを取得します。
+通常の`get_object`よりもセキュアな方法でオブジェクトを取得します。`secure_get_object` は有効期限の短い署名付き URL（既定は 15 分）を発行し、その URL に専用の HTTP クライアントからアクセスしてデータを受け取ります。
 
 ```python
 response = storage.secure_get_object(

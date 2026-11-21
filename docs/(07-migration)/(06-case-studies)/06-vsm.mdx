@@ -48,7 +48,7 @@ v1 の出力と比べたのは MPMS 形式(`.dat`)だけです。入力には公
 - v2 の構成: パッケージ `vsm_v2/`(797 行)と `main.py`(7 行)です。テストは 470 行です。
 - この事例で学べること:
   - ファクトリとクラス階層で装置を切り替える v1 コードを、`@flow` の中の `if` 分岐と小さな `@node` に分ける。
-  - 組込ノードで出せない CSV 書式(全項目引用符・CRLF。[#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))をテキストとして組み立て、`save_text` で保存する。
+  - 記録の時点の組込ノードでは出せなかった CSV 書式(全項目引用符・CRLF。[#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))をテキストとして組み立て、`save_text` で保存する。
   - 「v1 が invoice.json を書かなかった場合」も含めて、invoice の更新条件をそのまま移す。
   - 測定データがリポジトリに無いテンプレートで、検証できる範囲を見極める。
 
@@ -122,7 +122,7 @@ ProcessingTemplate は使っていません。処理の骨格は 1 本で、装�
 | `yaml.safe_load(rdeconfig.yaml)` の `vsm` | `config.custom["vsm"]` | 「つまずきやすい点」を参照 |
 | `read_invoice(resource_paths.invoice_org)` | `read_json(paths.invoice_org)` | MultiDataTile では実行全体の元 invoice |
 | `df.to_csv(resource_paths.struct.joinpath(...), index=False)` | `save_csv(table, out, name)` | バイト一致 |
-| `csv.writer(..., quoting=csv.QUOTE_NONNUMERIC)` でファイルに書く | テキストを組み立てて `save_text(text, out, name)` | `save_csv` に quoting / 改行コードの指定が無い([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
+| `csv.writer(..., quoting=csv.QUOTE_NONNUMERIC)` でファイルに書く | テキストを組み立てて `save_text(text, out, name)` | 記録の時点では `save_csv` に quoting / 改行コードの指定が無かった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は [`save_csv` の `quoting=` と `lineterminator=`](/usage/builtin-nodes#csv) で指定できる |
 | `Meta(metadata-def)` + `assign_vals` | `build_meta(values, metadef_path)` + `save_meta(meta, out)` | キーの対応付けは自前で明示する |
 | `overwrite_invoice(..., resource_paths.invoice.joinpath("invoice.json"))` | `updated_invoice(...)` + `save_invoice(invoice, out)` | v1 が書かない場合は `None` を返す |
 | `fig.savefig(path)` + `plt.close(fig)` | `save_figure(fig, out, name, kind=kind, dpi=100)` + `plt.close(fig)` | v1 の dpi を明示する |
@@ -311,7 +311,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 - 単体テストではマニュアルの図にある形式で作った小さな合成テキストを使い、解析規則だけを確かめました。
 - 補助として、同じ形式の合成入力で v1 と v2 の出力を突き合わせ、一致を確認しました。ただしこれは記録外で、実データでの確認は残っています。
 
-参考: v1 のプログラムを変更せずに、v1 入口(`custom_dataset_function=`)で動かした場合も、3 ケースとも一致しました。
+参考: v1 のプログラムを変更せずに、v1 の入口(`custom_dataset_function=`)で動かした場合も、3 ケースとも一致しました。
 
 ## 他のテンプレートに応用するときのポイント
 

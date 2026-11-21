@@ -554,7 +554,7 @@ rdetoolkit plot sample7/data.csv \
 ### オプションの説明
 
 - `--output-dir ./custom_output`
-  - 生成した PNG/HTML を保存するディレクトリ。指定がないと入力 CSV と同じフォルダになりますが、ここでは ./custom_output にまとめて出力します。
+  - 生成した PNG を保存するディレクトリ（HTML の保存先は `--html-output-dir` で別に決まります）。指定がないと入力 CSV と同じフォルダになりますが、ここでは ./custom_output にまとめて出力します。
 - `--title "Charge_Rest_Discharge"`
   - グラフのタイトルと、出力ファイル名のベース（`Charge_Rest_Discharge.png` など）を設定します。
 - `--mode overlay`
@@ -871,7 +871,7 @@ sample11/
 ### オプションの説明
 
 - `--main-image-dir` : オーバーレイ画像を保存するディレクトリを指定します。デフォルトでは `--output-dir` と同じ場所になります。
-- `--output-dir` : 個別プロット（系列ごとの PNG）や HTML 出力を保存するディレクトリを指定します。指定がない場合は入力 CSV と同じフォルダに作成されます。
+- `--output-dir` : 個別プロット（系列ごとの PNG）を保存するディレクトリを指定します。指定がない場合は入力 CSV と同じフォルダに作成されます。HTML 出力の保存先は `--output-dir` ではなく `--html-output-dir` で決まり、指定がない場合は入力 CSV と同じフォルダです。
 
 代表画像と個別画像を別フォルダに分けることで、レポート用の代表図と解析用の細かい図を整理しやすくなります。
 

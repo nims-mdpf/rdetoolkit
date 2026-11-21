@@ -66,7 +66,7 @@ rdetoolkit new invoice data/tasksupport/invoice.schema.json -o data/invoice/invo
 
 ## 2. エージェントに頼む
 
-依頼は普通の日本語で構いません。使ってほしい Skill の名前を書くと、エージェントが該当する手順書を確実に読みます。Claude Code では `/rdetoolkit-flow-authoring` のように Skill をスラッシュコマンドとして呼ぶこともできます。
+依頼は普通の日本語で構いません。使ってほしい Skill の名前を書くと、エージェントが該当する手順書を読む手がかりになります。Claude Code では `/rdetoolkit-flow-authoring` のように Skill をスラッシュコマンドとして呼ぶこともできます。
 
 以下は依頼文の作例です。Skills の本文から引用したものではありません。
 
@@ -178,7 +178,7 @@ failure 1 of 1 (from the failure diagnostics):
 - エラー時の方針: 複数タイルのモードで、1 つのタイルが失敗したら止めるか(`fail_fast`)、残りを続けるか(既定の `continue`)。`rdeconfig.yaml` の `execution.on_iteration_error` で決まります。
 - 新しいコードに v1 の書き方(`custom_dataset_function=`、`run --legacy`、v1 のパス型)が混ざっていないか。
 
-確認が済んだら、テストを書くよう頼みます。`rdetoolkit test` は `python -m pytest` を実行する薄いラッパーで、pytest が必要です(`pip install "rdetoolkit[testing]"`)。テストの書き方は [flow とノードをテストする](/tutorials/testing) と [テストの書き方](/usage/testing) を参照してください。
+確認が済んだら、テストを書くよう頼みます。`rdetoolkit test` は `python -m pytest` を実行する薄いラッパーで、pytest が必要です(`pip install "rdetoolkit[testing]"`)。テストの書き方は [flow とノードをテストする](/tutorials/testing) と [構造化処理のテスト](/usage/testing) を参照してください。
 
 ## 次に読むページ
 

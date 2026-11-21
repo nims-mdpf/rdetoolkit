@@ -59,7 +59,7 @@ ErrorCode=3001
 ErrorMessage=Node execution failed for call main.summarize#3: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-1 行目がエラーコード、2 行目がメッセージです。`3001` はノードや flow の中で Python の例外が起きたことを表します。メッセージには、失敗した呼び出し `main.summarize#3`(3 番目に呼ばれたノード `main.summarize`)と、元の例外の内容 `'temperature_K'` が入ります。`Remediation:` の後は対処の手順です。rdetoolkit が出すエラーには、すべて対処の手順が付いています。コードの意味は [エラーコードの考え方](/concepts/error-codes) で説明しています。
+1 行目がエラーコード、2 行目がメッセージです。`3001` はノードや flow の中で Python の例外が起きたことを表します。メッセージには、失敗した呼び出し `main.summarize#3`(3 番目に呼ばれたノード `main.summarize`)と、元の例外の内容 `'temperature_K'` が入ります。`Remediation:` の後は対処の手順です。[エラーカタログ](/reference/error-catalog)に載っているエラーには、どれも対処の手順が付いています。コードの意味は [エラーコードの考え方](/concepts/error-codes) で説明しています。
 
 ## 3. report diagnose で失敗した場所を知る
 

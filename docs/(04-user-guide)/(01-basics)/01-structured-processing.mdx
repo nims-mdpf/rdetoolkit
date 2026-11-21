@@ -254,7 +254,7 @@ RDE にデータを登録するには、次の 2 つのファイルが必要で�
 
 これらの情報をもとに、`metadata-def.json`に以下のように定義します。
 
-> 長文のため一文抜粋して表示しています。
+> 長いため、先頭の 2 項目だけを抜粋して表示しています。
 
 ```json
 {
@@ -1427,14 +1427,18 @@ rdetoolkit report diagnose data/logs/run_report_<run_id>.json
 動作に問題がなければ、構造化処理を RDE に提出します。プロジェクトのディレクトリで次のコマンドを実行すると、`container/` の中身をまとめた zip ファイルと、点検結果の Markdown ファイル(同じ名前で拡張子が `.md`)ができます。この zip ファイルを RDE に提出します。
 
 ```bash
-rdetoolkit package -s container -o rde_submit_files.zip
+rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages
 ```
 
-`-e` で、zip に含めないディレクトリを指定できます(既定で `.venv` などは含めません)。2.0.0rc1 では、このコマンドは `artifact` という名前です。
+`-e` で、zip に含めないディレクトリを指定します。2.0.0rc1 では、このコマンドは `artifact` という名前です。
+
+:::warning[`-e` を省くと空の zip になります]
+現在のバージョン(2.0.0rc1 の `artifact` も同じ)では、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+:::
 
 | 2.0.0rc1 | 次のリリース以降 |
 |---|---|
-| `rdetoolkit artifact -s container -o rde_submit_files.zip` | `rdetoolkit package -s container -o rde_submit_files.zip` |
+| `rdetoolkit artifact -s container -o rde_submit_files.zip -e venv -e site-packages` | `rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages` |
 
 ## 次のステップ
 

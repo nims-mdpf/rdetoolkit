@@ -176,7 +176,7 @@ flowchart TB
     end
 ```
 
-スロット `read` の中で呼んだ組込ノード `read_csv_with_header` が 1 番、スロット自身が 2 番として記録されています。
+番号は呼び出しが終わった順に付きます。そのため、スロット `read` の中で呼んだ組込ノード `read_csv_with_header` が 1 番、スロット自身が 2 番として記録されています。
 
 テストではクラスを flow の代わりに `rde_runner.run(flow=InstrumentProcessing, project=...)` へ渡せます。書き方は [構造化処理のテスト](/usage/testing) を参照してください。
 

@@ -75,6 +75,8 @@ sidebar:
 ### ブランチ戦略
 
 - main: 安定版のメインブランチ
+- develop/v2: v2 の開発ブランチ。v2 の作業は `v2/phase-<英字>` のブランチをここから作ります
+- `develop/v<x.y.z>`: v1 系の保守ブランチ。作業ブランチは `develop/v<x.y.z>/<接頭辞>/<短い説明>` の形でここから作ります
 - feature/: 新機能開発用ブランチ
 - bugfix/: バグ修正用ブランチ
 - docs/: ドキュメント更新用ブランチ
@@ -189,11 +191,9 @@ class TestToKelvin:
 
 ### チェック項目
 
-- リント: flake8, pylint
-- フォーマット: black, isort
-- 型チェック: mypy
-- テスト: pytest
-- セキュリティ: bandit
+- リント・フォーマット: Ruff(セキュリティの規則 `S`(flake8-bandit 相当)を含む)
+- 型チェック: mypy(strict)
+- テスト: pytest(tox から実行)
 
 ## リリースプロセス
 

@@ -3,7 +3,7 @@ title: rdetoolkit.workflows
 slug: rdetoolkit/workflows
 ---
 
-`rdetoolkit.workflows` は構造化処理の実行入口 `run()` を提供します。`run(flow=...)` と `run(custom_dataset_function=...)` はどちらも同じ Runner を通ります。前者は `RunReport` を返し、後者は v1 と同じ JSON 文字列と終了の仕方を保ちます。2 つの入口の違いは [Runner のライフサイクル](/concepts/runner) と [v1 から v2 への移行](/migration) を参照してください。
+`rdetoolkit.workflows` は構造化処理の実行入口 `run()` を提供します。`run(flow=...)` と `run(custom_dataset_function=...)` はどちらも同じ Runner を通ります。前者は `RunReport` を返し、後者は v1 と同じ JSON 文字列と終了の仕方を保ちます。2 つの入口の違いは [Runner と実行の流れ](/concepts/runner) と [v1 から v2 への移行](/migration) を参照してください。
 
 v1 にあったモード別の関数(`invoice_mode_process` など)は v2 で削除されました。
 
@@ -15,7 +15,7 @@ v1 にあったモード別の関数(`invoice_mode_process` など)は v2 で削
 `run()` の docstring には、次の 2 点で現在の動作と違う記述が残っています。
 
 - 設定ファイルとして `tasksupport/config.toml` と書かれていますが、実際に読み込まれるのは `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` です。探索順は [設定ファイル仕様](<../03-config.mdx>) を参照してください。
-- Notes のモード選択の順序(SmartTable、Excel invoice、`extended_mode` の順)は、v1 入口 `run(custom_dataset_function=...)` の規則です。flow 入口 `run(flow=...)` では、`system.extended_mode` で明示したモードが優先し、それと食い違う入力ファイルは設定エラーになります。詳しくは [登録モードの考え方](/concepts/registration-modes) を参照してください。
+- Notes のモード選択の順序(SmartTable、Excel invoice、`extended_mode` の順)は、v1 の入口 `run(custom_dataset_function=...)` の規則です。flow の入口 `run(flow=...)` では、`system.extended_mode` で明示したモードが優先し、それと食い違う入力ファイルは設定エラーになります。詳しくは [登録モードの考え方](/concepts/registration-modes) を参照してください。
 :::
 
 ---

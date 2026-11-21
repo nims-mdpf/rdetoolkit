@@ -3,7 +3,7 @@ title: rdetoolkit.rdelogger
 slug: rdetoolkit/rdelogger
 ---
 
-`rdetoolkit.rdelogger` はロガーの取得とログ出力の補助を提供します。v1 入口 `run(custom_dataset_function=...)` は実行のたびに `data/logs/rdesys_<タイムスタンプ>.log` をこのモジュールで作ります。ログの出力先は [ログ出力](/usage/logging) を参照してください。
+`rdetoolkit.rdelogger` はロガーの取得とログ出力の補助を提供します。v1 の入口 `run(custom_dataset_function=...)` は実行のたびに `data/logs/rdesys_<タイムスタンプ>.log` をこのモジュールで作ります。ログの出力先は [ログ出力](/usage/logging) を参照してください。
 
 ---
 

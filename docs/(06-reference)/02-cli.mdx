@@ -440,7 +440,7 @@ rdetoolkit report trace run_report_<id>.json --format html > trace.html
 
 | オプション | 既定値 | 説明 |
 | --- | --- | --- |
-| `--format TEXT` | `json` | `json`、`mermaid`(シーケンス図)、`html`(単独で開ける HTML ページ)のいずれか |
+| `--format TEXT` | `json` | `json`、`mermaid`(Mermaid の `flowchart TB`。`--help` には sequence diagram とありますが、出力は flowchart です)、`html`(単独で開ける HTML ページ)のいずれか |
 
 結果は標準出力に出るので、保存するときはリダイレクトします。`json` 形式は `title`(`"Call Sequence"`)、`run_id`、`iterations` を持ち、各呼び出しについて `call_id`、`node_id`、`seq`、`status`、`duration_ms` を出力します。`--format` が上の 3 つ以外なら終了コード 3 です。
 
@@ -643,7 +643,7 @@ rdetoolkit formats list --json
 RDE に提出する zip をソースディレクトリから作ります。あわせて、Dockerfile と requirements.txt の有無、外部への通信、コード上のセキュリティの注意点を調べたレポートを作ります。v1 の `artifact` の後継です。
 
 ```bash
-rdetoolkit package -s container
+rdetoolkit package -s container -e venv -e site-packages
 rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv
 ```
 
@@ -651,9 +651,13 @@ rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv
 | --- | --- | --- |
 | `-s`, `--source-dir DIRECTORY` | 必須 | まとめるディレクトリ。ふつうは `container/` です |
 | `-o`, `--output PATH` | ソースディレクトリの隣の `<YYYYMMDD>_<id>_rde_artifact.zip` | 出力する zip。名前は `.zip` で終わる必要があり、既存のファイルは置き換えます |
-| `-e`, `--exclude TEXT` | `.*`、`venv`、`.venv`、`site-packages` | 除外するディレクトリ名。複数回指定できます |
+| `-e`, `--exclude TEXT` | `.*`、`venv`、`.venv`、`site-packages` | 除外するディレクトリ名。正規表現として、ファイルのパスのどこかに当たると除外します。複数回指定でき、1 つでも指定すると既定値は使いません |
 
 zip の隣に、同じ名前で拡張子が `.md` のレポートを書きます。
+
+:::warning[`-e` を省くと空の zip になります]
+現在のバージョン(2.0.0rc1 の `artifact` も同じ)では、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+:::
 
 終了コード: 0 成功、1 出力名が `.zip` でない、または zip かレポートの作成に失敗した、2 コマンドラインの誤り。
 

@@ -8,7 +8,7 @@ sidebar:
 ExcelInvoice モードは、Excel ファイルに書いた複数の送り状を使って、複数のデータを一括登録するモードです。試料情報や実験条件がデータごとに異なるデータを、まとめて登録したい人に向いています。Invoice モードの登録を Excel の行の数だけ束ねたものと考えてください。Runner は Excel の 1 行を 1 タイルとして扱い、行ごとに `@flow` 関数を呼び出します。
 
 :::note[2.0.0rc1 との違い]
-雛形を作る `rdetoolkit new excelinvoice`、flow 入口での入力の事前検証（エラー 4004 / 4006 / 1005 / 1007）、`--explain` による対応の確認は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 で雛形を作るコマンドは次のとおりです。
+雛形を作る `rdetoolkit new excelinvoice`、flow の入口での入力の事前検証（エラー 4004 / 4006 / 1005 / 1007）、`--explain` による対応の確認は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 で雛形を作るコマンドは次のとおりです。
 
 | 次のリリース以降 | 2.0.0rc1 |
 | --- | --- |
@@ -29,7 +29,7 @@ ExcelInvoice モードは、Excel ファイルに書いた複数の送り状を�
 
 名前が `_excel_invoice` で終わる Excel ファイル（`*_excel_invoice.xlsx`）を `inputdata` に置くと、ExcelInvoice モードになります。設定ファイルの変更は不要です。
 
-flow 入口では、`system.extended_mode` に別のモード（`invoice` など）を明示したまま ExcelInvoice の Excel を置くと、エラー 1005（`ModeInputConflict`）で止まります。`extended_mode` を書かないか、`excelinvoice` と書いてください。`excelinvoice` と書いたのに Excel がない場合はエラー 1008 です。v1 のコールバック入口では従来どおり Excel が設定より優先され、`extended_mode` を明示していた場合は警告 W1001 が出ます。規則の詳細は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
+flow の入口では、`system.extended_mode` に別のモード（`invoice` など）を明示したまま ExcelInvoice の Excel を置くと、エラー 1005（`ModeInputConflict`）で止まります。`extended_mode` を書かないか、`excelinvoice` と書いてください。`excelinvoice` と書いたのに Excel がない場合はエラー 1008 です。v1 のコールバック入口では従来どおり Excel が設定より優先され、`extended_mode` を明示していた場合は警告 W1001 が出ます。規則の詳細は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## Excel ファイルを作る
 
@@ -218,16 +218,16 @@ Tiles: 2 (workbook_order)
 
 ## よくあるエラー
 
-flow 入口では、Runner はタイルを処理する前に Excel と zip を確かめ、問題があればどの行も登録せずに止まります。v1 のコールバック入口では従来のメッセージ（エラーコード 1 など）になります。
+flow の入口では、Runner はタイルを処理する前に Excel と zip を確かめ、問題があればどの行も登録せずに止まります。v1 のコールバック入口では従来のメッセージ（エラーコード 1 など）になります。
 
-| 状況 | flow 入口 | v1 のコールバック入口 |
+| 状況 | flow の入口 | v1 のコールバック入口 |
 | --- | --- | --- |
 | データ行がない Excel | 4004（`EmptyExcelInvoice`） | 999 |
 | A 列のファイルが zip にない、または同じ名前のファイルが複数ある | 4006（`InputPlanningFailed`、`Workbook row 2 requires one unique archive filename` など） | 1（`ERROR: raw file not found: <ファイル名>`） |
 | フォルダの数と行の数が合わない | 4006（`... row count does not match archive groups`） | 1（`Error! The input file and the description in the ExcelInvoice are not consistent.`） |
 | Excel と zip 以外のファイルが `inputdata` にある | 4006（`ExcelInvoice accepts only its workbook and optional archive`） | 1（`ERROR: input file should be EXCEL or ZIP file`） |
 
-flow 入口では、このほかに、ExcelInvoice の Excel が 2 つ以上ある場合、zip が 2 つ以上ある場合、zip に大文字と小文字だけが違うフォルダ名やファイル名、`..` を含むような危険なパスがある場合も、エラー 1007（`AmbiguousModeInput`）で登録の前に止まります。
+flow の入口では、このほかに、ExcelInvoice の Excel が 2 つ以上ある場合、zip が 2 つ以上ある場合、zip に大文字と小文字だけが違うフォルダ名やファイル名、`..` を含むような危険なパスがある場合も、エラー 1007（`AmbiguousModeInput`）で登録の前に止まります。
 
 データ行がない Excel の例です。
 
@@ -255,7 +255,7 @@ ErrorMessage=The Excel invoice has no data rows. Remediation: Add at least one d
 
 macOS の `.DS_Store` や `__MACOSX` などのシステムファイルは取り除いてから処理しますが、不要なファイルは zip に入れないでください。
 
-## v1 入口で変わらないこと
+## v1 の入口で変わらないこと
 
 v1 形式のコールバックでも、ファイルの認識方法、行とファイル・フォルダの対応、出力ディレクトリは同じです。変わるのは、モードの優先順位（Excel が設定より優先される）と、上の表のエラーコードとメッセージです。
 

@@ -22,7 +22,7 @@ Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使いま
 
 ## 設定ファイルを探す順序
 
-### flow 入口
+### flow の入口
 
 `run(flow=...)` と `rdetoolkit run REF` はカレントディレクトリをプロジェクトのルートとして次の順に探し、最初に見つかったものだけを使います。複数のファイルを併合することはありません。
 
@@ -35,9 +35,9 @@ Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使いま
 
 ルート直下の `rdeconfig.yml`(拡張子 `.yml`)は探しません。
 
-### v1 入口
+### v1 の入口
 
-`run(custom_dataset_function=...)` で `config` を省略すると、v1 のローダー `rdetoolkit.config.load_config` で `<データルート>/tasksupport/` を探します。順序は YAML(`rdeconfig.yaml`、`rdeconfig.yml`)、次に `pyproject.toml` で、どれもなければカレントディレクトリの `pyproject.toml` を読みます。読んだ `Config` は v1 形式として `RdeConfig` に変換されます。v1 入口はルート直下の v2 形式の設定を読みません。
+`run(custom_dataset_function=...)` で `config` を省略すると、v1 のローダー `rdetoolkit.config.load_config` で `<データルート>/tasksupport/` を探します。順序は YAML(`rdeconfig.yaml`、`rdeconfig.yml`)、次に `pyproject.toml` で、どれもなければカレントディレクトリの `pyproject.toml` を読みます。読んだ `Config` は v1 形式として `RdeConfig` に変換されます。v1 の入口はルート直下の v2 形式の設定を読みません。
 
 ### 明示した設定と上書き
 
@@ -46,7 +46,7 @@ Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使いま
 - マッピング(dict)と `--config` の YAML は、探索で見つかった設定に再帰的にマージされます。マッピングの値が優先します。
 - 設定オブジェクト(`Config` または `RdeConfig`)は、設定ファイルを読まずにそのまま設定の全体として使われます。
 
-`rdetoolkit.runner.load_run_config(root, overrides=...)` は flow 入口と同じ探索とマージをして、実行に使われる `RdeConfig` を返します。
+`rdetoolkit.runner.load_run_config(root, overrides=...)` は flow の入口と同じ探索とマージをして、実行に使われる `RdeConfig` を返します。
 
 ## v2 形式(RdeConfig)
 
@@ -71,7 +71,7 @@ custom:
 | `save_raw` | bool | `false` | 入力ファイルを `raw/` に保存します |
 | `save_nonshared_raw` | bool | `true` | 入力ファイルを `nonshared_raw/` に保存します |
 | `save_thumbnail_image` | bool | `false` | 代表画像からサムネイル画像を作ります |
-| `magic_variable` | bool | 省略(flow 入口では `auto`) | invoice の `basic.dataName` と `basic.description` に書いた `${...}` を展開するか。[マジック変数の設定](#マジック変数補間の設定) を参照してください |
+| `magic_variable` | bool | 省略(flow の入口では `auto`) | invoice の `basic.dataName` と `basic.description` に書いた `${...}` を展開するか。[マジック変数の設定](#マジック変数補間の設定) を参照してください |
 | `save_invoice_to_structured` | bool | `false` | 処理後の `invoice.json` を `structured/` にも保存します |
 | `feature_description` | bool | `true` | メタデータ定義で `_feature` を付けた項目を invoice の説明欄へ転記します |
 
@@ -87,13 +87,13 @@ custom:
 | スマートテーブル | `smarttable` | `SmartTableInvoice` |
 | RDE フォーマット | `rdeformat` | `RDEFormat` |
 
-旧名の `RDEFormat` だけは扱いが違います。flow 入口では `rdeformat` として扱いますが、v1 コールバック入口では invoice として扱います(v1 の挙動を保つため)。設定のダイジェスト(`config_digest`)も `RDEFormat` と `rdeformat` で別の値になります。
+旧名の `RDEFormat` だけは扱いが違います。flow の入口では `rdeformat` として扱いますが、v1 コールバック入口では invoice として扱います(v1 の挙動を保つため)。設定のダイジェスト(`config_digest`)も `RDEFormat` と `rdeformat` で別の値になります。
 
 #### モードの決まり方
 
-flow 入口では、`extended_mode` を明示すると、そのモードで実行します。入力ファイルが別のモードを示しているときは、上書きせずにエラーで止めます。
+flow の入口では、`extended_mode` を明示すると、そのモードで実行します。入力ファイルが別のモードを示しているときは、上書きせずにエラーで止めます。
 
-| 状況 | flow 入口の結果 |
+| 状況 | flow の入口の結果 |
 | --- | --- |
 | `extended_mode` を省略し、`inputdata/` に `smarttable_*.csv` / `.tsv` / `.xlsx` か `*_excel_invoice.xlsx` / `.xls` が 1 つある | そのファイルが示すモード(`smarttable` か `excelinvoice`) |
 | `extended_mode` を省略し、そうしたファイルがない | `invoice` |
@@ -145,9 +145,9 @@ v2 形式の `multidata_tile` には `order` しか書けません。タイル�
 
 ## マジック変数(補間)の設定
 
-マジック変数は、invoice の文字列に `${filename}` などの式を書き、実行時に値で置き換える機能です。flow 入口では補間仕様バージョン 1 が適用され、v1 コールバック入口は従来の挙動を保ちます。書ける式と展開の規則は [マジック変数](/usage/config/magic_variable) を参照してください。
+マジック変数は、invoice の文字列に `${filename}` などの式を書き、実行時に値で置き換える機能です。flow の入口では補間仕様バージョン 1 が適用され、v1 コールバック入口は従来の挙動を保ちます。書ける式と展開の規則は [マジック変数](/usage/config/magic_variable) を参照してください。
 
-flow 入口での動作は `system.magic_variable` と `custom.interpolation` の組み合わせで決まります。
+flow の入口での動作は `system.magic_variable` と `custom.interpolation` の組み合わせで決まります。
 
 | 設定 | 補間のポリシー |
 | --- | --- |
@@ -181,7 +181,7 @@ v1 コールバック入口では、`system.magic_variable` の既定値は `fal
 
 | キー | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `extended_mode` | str \| null | `null` | `rdeformat` か `MultiDataTile`(大文字小文字も一致させる)。それ以外の値は読み込みのエラーで、flow 入口では 1002 になります。`null` はモード未設定です |
+| `extended_mode` | str \| null | `null` | `rdeformat` か `MultiDataTile`(大文字小文字も一致させる)。それ以外の値は読み込みのエラーで、flow の入口では 1002 になります。`null` はモード未設定です |
 | `save_raw` | bool | `false` | v2 形式と同じ |
 | `save_nonshared_raw` | bool | `true` | v2 形式と同じ |
 | `save_thumbnail_image` | bool | `false` | v2 形式と同じ |
@@ -206,7 +206,7 @@ v1 形式では SmartTable と ExcelInvoice を `extended_mode` に書きませ�
 
 ### traceback(v1)
 
-失敗時に標準エラー出力へ出すトレースバックの整形設定です。使われるのは v1 入口 `run(custom_dataset_function=...)` だけです。
+失敗時に標準エラー出力へ出すトレースバックの整形設定です。使われるのは v1 の入口 `run(custom_dataset_function=...)` だけです。
 
 | キー | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -232,7 +232,7 @@ Runner が v1 形式の設定を `RdeConfig` に変換するときの規則で�
 | (`multidata_tile.ignore_errors` なし) | `execution.on_iteration_error` | `fail_fast` |
 | `multidata_tile.order` | `multidata_tile.order` | 値をそのまま移します |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | 値をそのまま移します |
-| `traceback.*` | なし | Runner の設定には含めず、警告も出しません。v1 入口のトレースバック整形にだけ使われます |
+| `traceback.*` | なし | Runner の設定には含めず、警告も出しません。v1 の入口のトレースバック整形にだけ使われます |
 | `custom` | `custom` | 値をそのまま移します |
 | その他のトップレベルの節(マッピング) | `custom.<キー>` | `sem:` や `xps:` のような独自の節は、警告なしで `config.custom["sem"]` として読めます |
 | v1 の節名に似た綴りの節(`sytem:` など) | `custom.<キー>` | `custom` に移しますが、設定は適用されません。`UserWarning`(`Legacy configuration key 'sytem' is preserved under custom and its settings are not applied; 'sytem' looks like the v1 section 'system'. ...`)を出します |
@@ -251,9 +251,9 @@ Runner が v1 形式の設定を `RdeConfig` に変換するときの規則で�
 | `data/tasksupport/rdeconfig.yaml`(`multidata_tile.ignore_errors` の指定なし) | `fail_fast` |
 | `data/tasksupport/rdeconfig.yaml` で `multidata_tile.ignore_errors: true` | `continue` |
 
-v1 形式の設定は `data/tasksupport/` に置くものなので、既存の構造化処理を flow 入口で実行すると、多くの場合 `fail_fast` で動きます。flow 入口で残りのタイルを続けたい場合は、プロジェクト直下の v2 形式の設定に `execution.on_iteration_error: continue` を書くか、`--config` で上書きしてください。
+v1 形式の設定は `data/tasksupport/` に置くものなので、既存の構造化処理を flow の入口で実行すると、多くの場合 `fail_fast` で動きます。flow の入口で残りのタイルを続けたい場合は、プロジェクト直下の v2 形式の設定に `execution.on_iteration_error: continue` を書くか、`--config` で上書きしてください。
 
-`continue` で一部のタイルだけが失敗すると、RunReport の `status` は `partial` になります。flow 入口ではすべてのタイルが失敗すると `failed` です。v1 入口は v1 の契約を保ち、`continue` で全タイルが失敗しても `partial` として扱います。
+`continue` で一部のタイルだけが失敗すると、RunReport の `status` は `partial` になります。flow の入口ではすべてのタイルが失敗すると `failed` です。v1 の入口は v1 の契約を保ち、`continue` で全タイルが失敗しても `partial` として扱います。
 
 ## 2.0.0rc1 との違い
 
@@ -262,9 +262,9 @@ v1 形式の設定は `data/tasksupport/` に置くものなので、既存の�
 | 項目 | 2.0.0rc1 | develop/v2 |
 | --- | --- | --- |
 | v2 形式の `extended_mode` の値(#609、#705) | どの文字列も受け付け、知らない値は invoice として実行 | 正式名と旧名だけを受け付け、それ以外は 1002 |
-| flow 入口で、明示したモードと入力ファイルが食い違う(#705) | 入力ファイルが優先し、W1001 | 1005 で止まる |
+| flow の入口で、明示したモードと入力ファイルが食い違う(#705) | 入力ファイルが優先し、W1001 | 1005 で止まる |
 | `execution.type_check` の値(#695) | `off` / `warn` 以外は `strict` として扱う | `off` / `warn` / `strict` 以外は 1002 |
-| `system.magic_variable` を省略したとき(#704) | 無効 | flow 入口では `auto` |
+| `system.magic_variable` を省略したとき(#704) | 無効 | flow の入口では `auto` |
 | `custom.interpolation`(#704) | なし | `policy` と `missing` を指定できる |
 | v1 形式の独自の節(`sem:` など)(#624) | `custom` に移し、`UserWarning` | 警告なしで `custom` に移す |
 | `multidata_tile.order`、`load_run_config()`、`extended_mode: null` の扱い(#597、#600) | なし | あり |

@@ -25,7 +25,7 @@ Invoice モードは、RDE の送り状 (Web 上の登録画面) からデータ
 
 Invoice モードは既定のモードです。`system.extended_mode` を書かなければ、`inputdata` に特殊なファイルがない限り Invoice モードになります。`inputdata` に `smarttable_*` のファイルや `*_excel_invoice.xlsx` があると、自動でそれぞれ SmartTable モード、ExcelInvoice モードが選ばれます。
 
-v2 形式の設定に `system.extended_mode: invoice` と明示すると、自動の選択をせずに Invoice モードで登録する指定になります。このとき flow 入口では、`smarttable_*` や `*_excel_invoice.xlsx` が混ざっているとエラー 1005（`ModeInputConflict`）で止まります。規則の詳細は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
+v2 形式の設定に `system.extended_mode: invoice` と明示すると、自動の選択をせずに Invoice モードで登録する指定になります。このとき flow の入口では、`smarttable_*` や `*_excel_invoice.xlsx` が混ざっているとエラー 1005（`ModeInputConflict`）で止まります。規則の詳細は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## flow の書き方
 
@@ -102,9 +102,9 @@ data
 
 入力ファイルのコピー先は設定で変わります。既定では `system.save_nonshared_raw` が `true`、`system.save_raw` が `false` のため、`nonshared_raw/` にコピーされます。
 
-`logs/` の 3 種類のファイルはどちらの入口でも実行ごとに書き出されます。`events_<run_id>.jsonl` はイベントログ、`run_report_<run_id>.json` は実行結果の RunReport、`iterations/` はタイルごとの結果です。v1 入口 (`run(custom_dataset_function=...)`) で実行した場合は、これに加えて `rdesys_<タイムスタンプ>.log` も作られます。詳しくは[ログ出力](/usage/logging)を参照してください。
+`logs/` の 3 種類のファイルはどちらの入口でも実行ごとに書き出されます。`events_<run_id>.jsonl` はイベントログ、`run_report_<run_id>.json` は実行結果の RunReport、`iterations/` はタイルごとの結果です。v1 の入口 (`run(custom_dataset_function=...)`) で実行した場合は、これに加えて `rdesys_<タイムスタンプ>.log` も作られます。詳しくは[ログ出力](/usage/logging)を参照してください。
 
-## v1 入口で変わらないこと
+## v1 の入口で変わらないこと
 
 v1 形式のコールバックでも、タイル数 (1)、出力ディレクトリは同じです。コールバックは `resource_paths.rawfiles` で入力ファイルを受け取ります。モードの判定だけは v1 の優先順位に従い、特殊なファイルがあれば設定の `extended_mode` より優先されます（`extended_mode` を明示していた場合は警告 W1001 が出ます）。
 

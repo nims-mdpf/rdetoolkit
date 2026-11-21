@@ -10,7 +10,7 @@ sidebar:
 データタイル（以下、タイル）は、RDE に登録する 1 件分のデータです。Runner はタイルごとに `@flow` 関数を 1 回呼びます。`@flow` 関数はどのモードでも同じ書き方で、モードの判定とタイルの分け方は Runner が受け持ちます。
 
 :::note[2.0.0rc1 との違い]
-このページで説明する v2 の flow 入口のモード選択（明示した値を優先し、競合する入力をエラー 1005 / 1007 / 1008 で拒否する規則、小文字の正式名、`--explain`）は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では flow 入口でも[v1 のコールバック入口と同じ規則](#v1-のコールバック入口でのモードの決まり方)でモードが決まり、`extended_mode` を書いていなくても W1001 が出ることがあります。
+このページで説明する v2 の flow の入口のモード選択（明示した値を優先し、競合する入力をエラー 1005 / 1007 / 1008 で拒否する規則、小文字の正式名、`--explain`）は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では flow の入口でも[v1 のコールバック入口と同じ規則](#v1-のコールバック入口でのモードの決まり方)でモードが決まり、`extended_mode` を書いていなくても W1001 が出ることがあります。
 :::
 
 ## 5 つのモード
@@ -35,7 +35,7 @@ sidebar:
 - 送り状の一部の項目だけがデータごとに変わる場合や、1 つのタイルに複数のファイルを登録したい場合は SmartTable モードを選びます。
 - 同じ試料を複数の手法や条件で測定したデータを、同じ送り状の内容で登録したい場合は MultiDataTile モードを選びます。
 
-すでに RDE の登録形式に整ったデータがあり、そのまま登録したい場合は RDEFormat モードを使います。別のシステムとの連携や、データセットをモック的に作る場合に向きます。
+すでに RDE の登録形式に整ったデータがあり、そのまま登録したい場合は RDEFormat モードを使います。別のシステムとの連携や、用意済みのデータで見本用のデータセット（モック）を作る場合に向きます。
 
 :::caution[Invoice モードでは複数のファイルが 1 タイルになります]
 Invoice モードで `inputdata/` に複数のファイルを置くと、すべてが同じ 1 つのタイルに入ります。zip も展開せず、そのまま 1 つの入力ファイルとして扱います。1 ファイルを 1 件として登録したい場合は `multidatatile` を指定してください。
@@ -43,7 +43,7 @@ Invoice モードで `inputdata/` に複数のファイルを置くと、すべ�
 
 ## モードの決まり方
 
-flow 入口（`rdetoolkit run REF`、`run(flow=...)`）では、Runner は `inputdata/` 直下のファイルと `system.extended_mode` の両方を見て、次のようにモードを決めます。
+flow の入口（`rdetoolkit run REF`、`run(flow=...)`）では、Runner は `inputdata/` 直下のファイルと `system.extended_mode` の両方を見て、次のようにモードを決めます。
 
 | 状況 | 結果 |
 | --- | --- |
@@ -69,7 +69,7 @@ v1 のコールバック入口では規則が異なります。[後の節](#v1-�
 | 設定ファイル | 書ける値 | それ以外の値 |
 | --- | --- | --- |
 | プロジェクト直下の `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]`（v2 形式） | 正式名 `invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat`。旧名 `Invoice`、`ExcelInvoice`、`MultiDataTile`、`SmartTableInvoice`、`RDEFormat` も完全に一致すれば使える | 設定エラー 1002 |
-| `data/tasksupport/rdeconfig.yaml`（v1 形式） | `MultiDataTile` と `rdeformat` だけ | flow 入口では設定エラー 1002、v1 のコールバック入口ではエラー 999 |
+| `data/tasksupport/rdeconfig.yaml`（v1 形式） | `MultiDataTile` と `rdeformat` だけ | flow の入口では設定エラー 1002、v1 のコールバック入口ではエラー 999 |
 
 v2 形式で `Multidatatile` のように綴りを誤ると、次のエラーで止まります。
 
@@ -78,7 +78,7 @@ ErrorCode=1002
 ErrorMessage=Invalid system.extended_mode. Valid names: invoice, excelinvoice, multidatatile, smarttable, rdeformat. Legacy aliases: Invoice, MultiDataTile, SmartTableInvoice, ExcelInvoice, RDEFormat.
 ```
 
-flow 入口では、旧名 `RDEFormat` は `rdeformat` と同じ意味になります。v1 のコールバック入口で RDEFormat モードにするには、小文字の `rdeformat` と書いてください。2 つの綴りは設定のダイジェスト（`repro` が設定の同一性を確かめる値）も異なります。
+flow の入口では、旧名 `RDEFormat` は `rdeformat` と同じ意味になります。v1 のコールバック入口で RDEFormat モードにするには、小文字の `rdeformat` と書いてください。2 つの綴りは設定のダイジェスト（`repro` が設定の同一性を確かめる値）も異なります。
 
 設定ファイルの置き場所と書き方は[設定ファイル](/user-guide/config)を参照してください。
 
@@ -174,7 +174,7 @@ flowchart TD
 ModeOverriddenByFileDetection: Configured mode was overridden by input file detection: smarttable
 ```
 
-同じ入力でも、flow 入口では 1005 のエラーになります。v1 の処理を flow に書き直すときは、設定と入力ファイルが矛盾していないか確かめてください。
+同じ入力でも、flow の入口では 1005 のエラーになります。v1 の処理を flow に書き直すときは、設定と入力ファイルが矛盾していないか確かめてください。
 
 タイルの分け方、出力ディレクトリの構成、後処理の順番は、どちらの入口でも同じです。コールバックは従来どおり `(srcpaths, resource_paths)` を受け取り、タイルの入力は `resource_paths.rawfiles` に入ります。途中のタイルが失敗したときの既定の扱いは入口で異なります。詳しくは[MultiDataTile モード](/usage/mode/mode_multidatatile#一部のファイルの処理が失敗したとき)と[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
 

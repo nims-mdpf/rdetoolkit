@@ -38,7 +38,7 @@ slug: usage/builtin-nodes
 |---|---|
 | `read_text(path, *, encoding=None)` | ファイル全体の文字列 |
 | `read_lines(path, *, encoding=None, keepends=False)` | 行のリスト。`\n`、`\r\n`、`\r` で区切り、既定では改行を取り除く |
-| `detect_encoding(path)` | 文字コードを判定しなかったときに組込ノードが使う文字コードの名前(`utf-8`、`utf-8-sig`、`cp932`、`ascii` など) |
+| `detect_encoding(path)` | `encoding` を指定しなかったときに組込ノードが使う文字コードの名前(`utf-8`、`utf-8-sig`、`cp932`、`ascii` など) |
 
 `encoding` を省略すると、v1 と同じ規則で文字コードを判定します。Shift_JIS は `cp932` として読み、UTF-8 の BOM は取り除きます。`encoding` を指定すると、その文字コードで厳密に読み、デコードできないバイトがあれば `UnicodeDecodeError` になります。別の文字コードで読み直すことはしません。短くてほとんど ASCII の Shift_JIS のファイルは UTF-8 と判定されることがあるので、そのようなファイルでは `encoding="cp932"` を指定してください。
 

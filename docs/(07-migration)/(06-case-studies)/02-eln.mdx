@@ -105,7 +105,7 @@ ProcessingTemplate は使いませんでした。理由は 2 つあります。
 
 | v1 | v2 | 補足 |
 |---|---|---|
-| `main.py` の冒頭の `ExcelDivider(...).divide()` | `main.py` で `prepare_inputs(Path("data"))` を呼んでから `workflows.run(...)` | モード判定の前に動く前処理フックが無い([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)) |
+| `main.py` の冒頭の `ExcelDivider(...).divide()` | `main.py` で `prepare_inputs(Path("data"))` を呼んでから `workflows.run(...)` | 記録の時点では、モード判定の前に動く前処理フックが無かった([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573))。現在は [`@flow(prepare=...)`](/concepts/node-and-flow#入力の前処理を宣言する) で宣言できる |
 | `pd.read_excel(first_file, sheet_name=..., usecols=range(usecols), skiprows=...)` | `rdetoolkit.nodes.read_excel(workbook, sheet_name=..., usecols=list(range(usecols)), skiprows=...)` | `usecols` は `str` / `list[int]` / `list[str]` で渡す |
 | `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline, exit_on_failure=True)` | 終了コードは成功 0 / 失敗 1 / 一部失敗 2 |
 | `srcpaths.tasksupport`、`resource_paths.rawfiles[0]` | `paths.tasksupport`、`paths.rawfiles[0]`(`InputPaths`) | |
@@ -143,7 +143,7 @@ rdetoolkit.workflows.run(custom_dataset_function=datasets_process.dataset)
 ```python
 # v2 main.py
 if __name__ == "__main__":
-    # Must run before the Runner resolves the tiles: v2 has no pre-discovery hook (#573).
+    # Must run before the Runner resolves the tiles: the recorded v2 had no pre-discovery hook (#573).
     prepare_inputs(Path("data"))
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```

@@ -88,7 +88,7 @@ Runner は実行ごとに次のファイルを `data/logs/` に書きます。`r
 
 - 失敗したタイルがなければ `success`。
 - `on_iteration_error` が `fail_fast` のとき、タイルが 1 つでも失敗すると `failed`(それまでのタイルが成功していても)。
-- `continue` のとき、一部のタイルだけが失敗すると `partial`。flow 入口ですべてのタイルが失敗すると `failed`。v1 入口は v1 の契約を保ち、すべてのタイルが失敗しても `partial`。
+- `continue` のとき、一部のタイルだけが失敗すると `partial`。flow の入口ですべてのタイルが失敗すると `failed`。v1 の入口は v1 の契約を保ち、すべてのタイルが失敗しても `partial`。
 - タイルの処理の前に失敗した場合(設定の読み込み、モードの判定、invoice の事前検証など)は `failed` で、`iterations` は空です。
 - すべてのタイルを処理した後の検証(`post_validate`。4001、4002、4003)で失敗した場合も `failed` ですが、処理済みのタイルとノード呼び出しの要約は `iterations` に残ります。
 
@@ -177,7 +177,7 @@ flow の中で送出された例外は、次のように変換されます。
 
 ## v1 形式のステータスへの変換
 
-`RunReport.to_legacy_statuses()` は、`iterations` を v1 入口が返す JSON(`{"statuses": [...]}`)の形に変換します。タイルごとに次の要素を作ります。
+`RunReport.to_legacy_statuses()` は、`iterations` を v1 の入口が返す JSON(`{"statuses": [...]}`)の形に変換します。タイルごとに次の要素を作ります。
 
 | v1 のキー | 値 |
 | --- | --- |

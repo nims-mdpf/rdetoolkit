@@ -36,5 +36,5 @@ v1 と v2 の実装を並べて保守すると、不具合の修正や依存関�
 :::note[現在のコードとの対応]
 v1 の実行経路(`rdetoolkit.modeproc`、`rdetoolkit.processing`、`rdetoolkit.workflows` のモード処理)は 2.0.0rc1 で削除されました。CHANGELOG_v2.md によると、契約 fixture は v1 のコードパスで観測した 61 件の契約実行と、実データによる 5 件のカナリア実行などからなります。
 
-フローの入口の既定値 `continue` には例外があります。設定を v1 形式の `data/tasksupport/rdeconfig.yaml` から読み込んだ場合、v1 の設定を v2 に変換する処理が `fail_fast` から始まるため、`multidata_tile.ignore_errors: true` を書いたときを除いて `fail_fast` になります。v1 の入口では、MultiDataTile 以外のモードは設定にかかわらず `fail_fast` です。詳しくは [v1 と結果が変わるケース](/migration/differences) と [Runner のライフサイクルとデータ登録モードの位置づけ](/concepts/runner) を参照してください。
+フローの入口の既定値 `continue` には例外があります。設定を v1 形式の `data/tasksupport/rdeconfig.yaml` から読み込んだ場合、v1 の設定を v2 に変換する処理が `fail_fast` から始まるため、`multidata_tile.ignore_errors: true` を書いたときを除いて `fail_fast` になります。v1 の入口では、MultiDataTile 以外のモードは設定にかかわらず `fail_fast` です。詳しくは [v1 と結果が変わるケース](/migration/differences) と [Runner と実行の流れ](/concepts/runner) を参照してください。
 :::

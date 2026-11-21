@@ -20,15 +20,15 @@ Runner は実行ごとに、次のファイルを `data/logs/` に書き出し�
 
 | ファイル | 内容 | 書き出す入口 |
 | --- | --- | --- |
-| `events_<run_id>.jsonl` | 実行中のイベント (実行・タイル・ノードの開始と終了、警告) を 1 行 1 件の JSON で記録 | flow 入口と v1 入口 |
-| `run_report_<run_id>.json` | 実行結果の RunReport (状態、タイルごとの結果、警告、エラー) | flow 入口と v1 入口 |
-| `iterations/iteration_<N>.json` | タイルごとの詳しい結果 | flow 入口と v1 入口 |
-| `diagnostics_<run_id>.json` | 失敗の診断 (失敗した段階、例外の連鎖、`ファイル:行:関数`)。失敗した実行だけが書く | flow 入口と v1 入口 |
-| `rdesys_<タイムスタンプ>.log` | v1 と同じ形式のシステムログ | v1 入口だけ |
+| `events_<run_id>.jsonl` | 実行中のイベント (実行・タイル・ノードの開始と終了、警告) を 1 行 1 件の JSON で記録 | flow の入口と v1 の入口 |
+| `run_report_<run_id>.json` | 実行結果の RunReport (状態、タイルごとの結果、警告、エラー) | flow の入口と v1 の入口 |
+| `iterations/iteration_<N>.json` | タイルごとの詳しい結果 | flow の入口と v1 の入口 |
+| `diagnostics_<run_id>.json` | 失敗の診断 (失敗した段階、例外の連鎖、`ファイル:行:関数`)。失敗した実行だけが書く | flow の入口と v1 の入口 |
+| `rdesys_<タイムスタンプ>.log` | v1 と同じ形式のシステムログ | v1 の入口だけ |
 
 `<run_id>` は実行ごとに振られる ID で、同じ実行の `events_*.jsonl`、`run_report_*.json`、`diagnostics_*.json` は同じ ID を持ちます。
 
-flow 入口 (`workflows.run(flow=...)`、`rdetoolkit run REF`) では `rdesys_*.log` は作られません。実行の状況は `run_report_*.json` と `events_*.jsonl` で確認してください。`rdesys_<タイムスタンプ>.log` は、v1 入口 (`workflows.run(custom_dataset_function=...)`) だけが v1 との互換のために書き出します。
+flow の入口 (`workflows.run(flow=...)`、`rdetoolkit run REF`) では `rdesys_*.log` は作られません。実行の状況は `run_report_*.json` と `events_*.jsonl` で確認してください。`rdesys_<タイムスタンプ>.log` は、v1 の入口 (`workflows.run(custom_dataset_function=...)`) だけが v1 との互換のために書き出します。
 
 ### 実行をまたいだときの扱い
 
@@ -192,8 +192,8 @@ A. `get_logger` がディレクトリを作ります。ファイルは最初の�
 **Q. ログを RDE に登録したいときは、どちらを使えばよいですか。**
 A. `artifact_logger` を使ってください。タイルの出力ディレクトリに書くので、データと一緒に登録されます。`get_logger` で `data/logs/` に書いたログは登録されません。
 
-**Q. flow 入口で `rdesys_*.log` がないのはなぜですか。**
-A. flow 入口では実行の記録を `run_report_*.json` と `events_*.jsonl` に書き出すためです。`rdesys_*.log` は v1 入口だけが書き出します。
+**Q. flow の入口で `rdesys_*.log` がないのはなぜですか。**
+A. flow の入口では実行の記録を `run_report_*.json` と `events_*.jsonl` に書き出すためです。`rdesys_*.log` は v1 の入口だけが書き出します。
 
 ## 次のステップ
 

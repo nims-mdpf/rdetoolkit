@@ -42,7 +42,7 @@ v2 の Runner は入力と送り状(invoice)の検証の一部をコールバッ
 
 v1 では、コールバックが失敗すると `errors.handle_exception` が標準エラー出力にトレースバックを出します。形式(`compact` / `python` / `duplex`)は `Config.traceback`、なければ環境変数 `TRACE_*`、なければ python 形式の順で決まります。
 
-v2 の v1 入口も、同じフォーマッタ、同じ設定、同じ優先順でトレースバックを出し、この設定に警告は出しません。違いは次の 3 点です。
+v2 の v1 の入口も、同じフォーマッタ、同じ設定、同じ優先順でトレースバックを出し、この設定に警告は出しません。違いは次の 3 点です。
 
 - コールバックが素の例外を送出した場合、最も外側の例外は `StructuredError: Unexpected error in <mode> mode: ...` ではなく、E3001 のメッセージを持つ `TileExecutionError` になります。ユーザーの例外はその原因として連鎖します。
 - `run()` 自体を `except` ブロックの中から呼んだ場合も、例外の連鎖は Python が記録したとおりに表示されます。1.7.1 はこの場合、コールバック自身の暗黙の連鎖を失っていました。
@@ -144,7 +144,7 @@ invoice、MultiDataTile、RDEFormat の flow の入口は、元の invoice も�
 SmartTable のマッピング列の書き込み先(`custom/<key>`、`basic/<key>`、`sample/<key>`)が `invoice.schema.json` に定義されていない場合の扱いが変わります(次版)。
 
 - v1(1.7.1)は、空のセル(NaN、または `strip()` の後に空)をスキーマを引く前に読み飛ばすので、全行が空の列は無視されます。空でない `custom/` のセルは、それより前の行を処理した後、その行に着いた時点で `ErrorCode=1`(`Field 'custom.<key>' is not defined in invoice.schema.json.`)で失敗します。空でない `basic/` / `sample/` のセルはそのままタイルの invoice に書き込まれます。
-- v2 の v1 入口は v1 と同じです。
+- v2 の v1 の入口は v1 と同じです。
 - v2 の flow の入口は行を処理する前に表全体を検査します。全行が空の列は同じく無視しますが、どこか 1 行でも空でないセルがあれば `ErrorCode=4005`(`unknown_custom_field` / `unknown_invoice_field`)で失敗し、どの行も処理しません。マッピングのヘッダーの形式の誤り(重複、不正なパス、未知のプレフィックス、マッピングのヘッダーがない)と、`meta/` の定義の誤りは、列が空でも 4005 で失敗します。
 
 ### invoice の custom の値の変換(#603)

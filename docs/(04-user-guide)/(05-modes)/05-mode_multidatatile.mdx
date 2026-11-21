@@ -40,7 +40,7 @@ system:
   extended_mode: multidatatile
 ```
 
-flow 入口では、MultiDataTile を指定したまま `inputdata` に `smarttable_*` や `*_excel_invoice.xlsx` を置くと、エラー 1005（`ModeInputConflict`）で止まります。v1 のコールバック入口ではそのファイルのモードが優先され、警告 W1001 が出ます。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を、モードの決まり方は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
+flow の入口では、MultiDataTile を指定したまま `inputdata` に `smarttable_*` や `*_excel_invoice.xlsx` を置くと、エラー 1005（`ModeInputConflict`）で止まります。v1 のコールバック入口ではそのファイルのモードが優先され、警告 W1001 が出ます。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を、モードの決まり方は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## flow の書き方
 
@@ -132,16 +132,16 @@ multidata_tile:
 
 ## 一部のファイルの処理が失敗したとき
 
-MultiDataTile モードは複数のタイルを順に処理するため、途中のタイルで `@flow` 関数が失敗したときの扱いを決めておく必要があります。flow 入口では `execution.on_iteration_error` で指定します。
+MultiDataTile モードは複数のタイルを順に処理するため、途中のタイルで `@flow` 関数が失敗したときの扱いを決めておく必要があります。flow の入口では `execution.on_iteration_error` で指定します。
 
 - `continue`: 失敗したタイルを記録して、残りのタイルの処理を続けます。
 - `fail_fast`: 最初に失敗したタイルで実行を止めます。
 
 ### 設定ファイルの形式ごとの既定値
 
-flow 入口 (`run(flow=...)`) での `on_iteration_error` の既定値は `continue` です。ただし、v1 形式の設定ファイル `data/tasksupport/rdeconfig.yaml` (`rdeconfig.yml`、`pyproject.toml` も同じ) を読み込んだ場合は、`fail_fast` から始まります。v1 形式の設定を v2 の設定に変換するとき、v1 と同じ即時停止を初期値にするためです。
+flow の入口 (`run(flow=...)`) での `on_iteration_error` の既定値は `continue` です。ただし、v1 形式の設定ファイル `data/tasksupport/rdeconfig.yaml` (`rdeconfig.yml`、`pyproject.toml` も同じ) を読み込んだ場合は、`fail_fast` から始まります。v1 形式の設定を v2 の設定に変換するとき、v1 と同じ即時停止を初期値にするためです。
 
-| 読み込んだ設定 | flow 入口での既定 |
+| 読み込んだ設定 | flow の入口での既定 |
 | --- | --- |
 | 設定ファイルなし (`run(flow=..., config=...)` でモードを指定) | `continue` |
 | プロジェクト直下の `rdeconfig.yaml` (v2 形式) | `continue` |
@@ -168,7 +168,7 @@ execution:
   on_iteration_error: fail_fast   # または continue
 ```
 
-`execution` セクションは v2 形式でしか使えません。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書くと、テンプレート独自の設定とみなされて警告なしに `custom.execution` に入り、`on_iteration_error` には反映されません。`data/tasksupport/rdeconfig.yaml` を残したまま flow 入口だけで `continue` にしたい場合は、`run` の `config` にマッピングを渡します。マッピングは見つかった設定ファイルの上に重ねてマージされます。
+`execution` セクションは v2 形式でしか使えません。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書くと、テンプレート独自の設定とみなされて警告なしに `custom.execution` に入り、`on_iteration_error` には反映されません。`data/tasksupport/rdeconfig.yaml` を残したまま flow の入口だけで `continue` にしたい場合は、`run` の `config` にマッピングを渡します。マッピングは見つかった設定ファイルの上に重ねてマージされます。
 
 ```python title="main.py"
 report = workflows.run(
@@ -179,7 +179,7 @@ report = workflows.run(
 
 ### 実行結果の違い
 
-3 つのファイルのうち 2 つ目だけが失敗した場合、flow 入口の結果は次のようになります。
+3 つのファイルのうち 2 つ目だけが失敗した場合、flow の入口の結果は次のようになります。
 
 | | `continue` | `fail_fast` |
 | --- | --- | --- |
@@ -196,12 +196,12 @@ report = workflows.run(
 develop/v2 には、`run(flow=..., exit_on_failure=True)` (失敗で 1、一部失敗で 2 を終了コードにする) と、同じ値を返す `RunReport.exit_code` が追加されています。どちらも 2.0.0rc1 には含まれていません。
 :::
 
-## v1 入口で変わらないこと
+## v1 の入口で変わらないこと
 
 v1 形式のコールバック (`run(custom_dataset_function=...)`) では、v1 の規則がそのまま適用されます。
 
 - 既定は即時停止です。`multidata_tile.ignore_errors: true` のときだけ、失敗したタイルを飛ばして続けます。
-- `ignore_errors: true` で全タイルが失敗した場合も、v1 と同じく各タイルの status 一覧 (JSON) を返し、`job.failed` は書き出さず、終了コードは 0 です。flow 入口ではこの場合 `failed` になります。
+- `ignore_errors: true` で全タイルが失敗した場合も、v1 と同じく各タイルの status 一覧 (JSON) を返し、`job.failed` は書き出さず、終了コードは 0 です。flow の入口ではこの場合 `failed` になります。
 
 ファイルの認識方法、タイルの分け方、出力ディレクトリはどちらの入口でも同じです。
 

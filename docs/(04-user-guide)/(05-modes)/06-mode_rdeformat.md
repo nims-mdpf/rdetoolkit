@@ -19,13 +19,13 @@ RDEFormat モードは、RDE の登録形式に整ったデータを zip にま�
 ## 使用場面
 
 - 他のシステムで作った RDE 形式のデータを RDE に登録したい場合
-- モック的にデータセットを開設し、データを登録したい場合
+- 見本用のデータセット（モック）を開設し、用意済みのデータを登録したい場合
 
 ## 設定方法
 
 `system.extended_mode` に `rdeformat` を指定します。値は大文字と小文字を区別するので、この表記のとおりに書いてください。v1 形式の設定（`data/tasksupport/rdeconfig.yaml`）でも v2 形式の設定（プロジェクト直下の `rdeconfig.yaml`）でも同じ綴りです。
 
-v2 形式の設定では旧名の `RDEFormat` も書けますが、`RDEFormat` を `rdeformat` と同じ意味に読むのは flow 入口だけです。v1 のコールバック入口では `RDEFormat` は RDEFormat モードになりません。どちらの入口でも使える小文字の `rdeformat` を書いてください。
+v2 形式の設定では旧名の `RDEFormat` も書けますが、`RDEFormat` を `rdeformat` と同じ意味に読むのは flow の入口だけです。v1 のコールバック入口では `RDEFormat` は RDEFormat モードになりません。どちらの入口でも使える小文字の `rdeformat` を書いてください。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -34,7 +34,7 @@ system:
 
 ## 入力ファイル
 
-RDE の登録形式のディレクトリ構成を zip で圧縮し、`inputdata` に 1 つだけ置きます。flow 入口では、zip がない場合はエラー 1008（`ModeInputMissing`）、2 つ以上ある場合や、zip に危険なパスや大文字と小文字だけが違う名前がある場合はエラー 1007（`AmbiguousModeInput`）で、登録の前に止まります。
+RDE の登録形式のディレクトリ構成を zip で圧縮し、`inputdata` に 1 つだけ置きます。flow の入口では、zip がない場合はエラー 1008（`ModeInputMissing`）、2 つ以上ある場合や、zip に危険なパスや大文字と小文字だけが違う名前がある場合はエラー 1007（`AmbiguousModeInput`）で、登録の前に止まります。
 
 ```bash
 input.zip
@@ -140,7 +140,7 @@ if __name__ == "__main__":
         raise SystemExit(1)
 ```
 
-zip に含めた `meta/metadata.json` は flow の実行後に `metadata-def.json` に照らして検証されます。形式が正しくない場合は `ErrorCode=4002` (`MetadataDefinitionInvalid`) で失敗します。
+zip に含めた `meta/metadata.json` は flow の実行後に、ほかのモードと同じく `metadata.json` の書式で検証されます。書式が正しくない場合は `ErrorCode=4002` (`MetadataDefinitionInvalid`) で失敗します。
 
 ## よくあるエラーや質問
 
@@ -156,7 +156,7 @@ zip に含めた `meta/metadata.json` は flow の実行後に `metadata-def.jso
 
 使えません。RDEFormat モードの後処理は、サムネイル作成とデータタイル説明欄への転記だけです。マジック変数の置換と、送り状を `structured/` に保存する処理は行われません。
 
-## v1 入口で変わらないこと
+## v1 の入口で変わらないこと
 
 v1 形式のコールバックでも、振り分けの規則、タイルの分け方、出力ディレクトリは同じです。
 

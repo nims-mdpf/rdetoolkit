@@ -8,7 +8,7 @@ sidebar:
 電子顕微鏡のデータを扱うテンプレートを v2 に書き直した事例です。設定値で 2 系統に分かれる処理を 1 つのフローにまとめ、HyperSpy のように自分でファイルを書くライブラリには `out.path_for` のパスを渡します。依存ライブラリのバージョンをそろえて比較する手順も示します。v1 のテンプレートは [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD) にあります。
 
 :::note[記録したバージョンとその後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。記録では失敗系 1 件(`fail_baddm3`)の ErrorCode が v1 と食い違い、その原因を #589 としていました。修正後のコードでは一致するはずですが、このケースは取り直していません。v1 入口で `srcpaths.config.custom` が失われる問題([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586))と、invoice の値をキャストする公開 API の不足([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))も、記録の後に解消されました。こちらも比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。記録では失敗系 1 件(`fail_baddm3`)の ErrorCode が v1 と食い違い、その原因を #589 としていました。修正後のコードでは一致するはずですが、このケースは取り直していません。v1 の入口で `srcpaths.config.custom` が失われる問題([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586))と、invoice の値をキャストする公開 API の不足([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))も、記録の後に解消されました。こちらも比較は取り直していません。
 :::
 
 :::note[必要な rdetoolkit のバージョン]
@@ -215,10 +215,10 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
   - そのため、hyperspy 2.5 系で exspy が無い環境では、v1 自体が Em モードのすべての `.dm3` で `Invalid raw file` になって失敗します。
   - 比較する前に、v1 と v2 の環境をテンプレートが固定している hyperspy 2.2.0 と exspy 0.3.1 にそろえます。そうしないと、v1 の出力を基準にできません。
   - 書き直しでは公開 API の `hs.signals.Signal1D` を使いました。
-- v1 入口での `config.custom`([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)):
-  - 記録した開発版の v1 入口では、v1 のプログラムを変えずに動かすと `srcpaths.config.custom` が失われました。
+- v1 の入口での `config.custom`([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)):
+  - 記録した開発版の v1 の入口では、v1 のプログラムを変えずに動かすと `srcpaths.config.custom` が失われました。
   - その結果 `tem_dm3_mode` が読めずに Em 系統へ分岐し、SmartTable(TEM-DM3)のケースが `metadata-def_DigitalMicrograph.json` が見つからないというエラー(ErrorCode 1)で失敗しました。
-  - 記録の後に #586 が修正され、v1 入口は v1.7.1 と同じく `custom:` セクションを `srcpaths.config.custom` として渡します。v1 入口でのこのケースは取り直していません。
+  - 記録の後に #586 が修正され、v1 の入口は v1.7.1 と同じく `custom:` セクションを `srcpaths.config.custom` として渡します。v1 の入口でのこのケースは取り直していません。
   - v2 のフローは `RdeConfig.custom` を読むので、修正の前後どちらでもこの影響を受けません。
 - 内側の `StructuredError` のコード:
   - v1 の外側のデコレータは内側の `StructuredError` のコード(ここでは 1)をそのまま保っていました。現在の `@flow(error_code=50)` も同じ扱いです。
@@ -269,7 +269,7 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
 
 検証できなかった範囲: EELS / TEM / STEM の `.dm3`、画像形式(png など)、`.dm4`。どれもサンプルがありませんでした。
 
-参考: v1 のプログラムを変更せずに v1 入口で動かした結果は次のとおりです。
+参考: v1 のプログラムを変更せずに v1 の入口で動かした結果は次のとおりです。
 
 - smarttable_temdm3 は #586 のため失敗しました(#586 は記録の後に修正されています。取り直してはいません)。
 - em_dm3 と em_tif は `file_last_modified_date_time` だけが異なりました。

@@ -774,7 +774,7 @@ html_output_dir/          # csv2graph() ではデフォルトでCSVと同じ場�
 
 `PlotRequestError` は `PlotConfigError` であり、同時に `ValueError` でもあります。これらのエラーはすべて、ファイルやディレクトリを作る前に発生します。
 
-個別プロットのファイル名は、最初の図を描く前に全系列分が確保されます。大文字小文字・空白・Unicode 正規化の違いしかない 2 つの系列には、どちらにも系列 ID が付くため(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、1 回の実行の中で図が互いを上書きすることはありません。このとき `GraphUserWarning` が出ます。
+個別プロットのファイル名は、最初の図を描く前に全系列分が確保されます。大文字小文字・空白・Unicode 正規化の違いしかない 2 つの系列は、そのままでは同じファイル名になります。この場合はどちらにも系列 ID を付けるので(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、1 回の実行の中で図が互いを上書きすることはありません。系列 ID を付けたときは `GraphUserWarning` が出ます。
 
 ### 推奨事項
 

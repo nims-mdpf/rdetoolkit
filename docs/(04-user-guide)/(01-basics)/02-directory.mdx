@@ -132,8 +132,8 @@ ExcelInvoice、SmartTable、マルチデータタイル、RDEFormat のように
 
 - 1 つ目のタイル(タイル番号 0)は `data/` の直下に出力します。
 - 2 つ目以降のタイルは `data/divided/NNNN/` の下に出力します。`NNNN` はタイル番号を 4 桁でゼロ埋めした数字です(例: `0001/`、`0029/`)。
-- `data/divided/NNNN/` の下には出力ディレクトリと同じ 12 個のディレクトリを作ります。
-- `inputdata/`、`invoice/` の入力側と `tasksupport/` は、`divided/` の下には作りません。
+- `data/divided/NNNN/` の下には出力ディレクトリと同じ 12 個のディレクトリを作ります。`invoice/` もその 1 つで、そのタイルの `invoice.json` が入ります。
+- 入力用の `inputdata/` と `tasksupport/` は、`divided/` の下には作りません。
 
 ### 構造の例
 

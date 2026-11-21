@@ -59,7 +59,7 @@ experiment_data.zip
 └── sample003.csv
 ```
 
-ファイルはファイル名だけで照合し、zip 内のフォルダは見ません。A 列に書いた名前のファイルが zip にない場合や、同じ名前のファイルが zip 内に 2 つ以上ある場合は失敗します。flow 入口ではどの行も登録する前にエラー 4006（`Workbook row 2 requires one unique archive filename` など）、v1 のコールバック入口では `ERROR: raw file not found: <ファイル名>` になります。
+ファイルはファイル名だけで照合し、zip 内のフォルダは見ません。A 列に書いた名前のファイルが zip にない場合や、同じ名前のファイルが zip 内に 2 つ以上ある場合は失敗します。flow の入口ではどの行も登録する前にエラー 4006（`Workbook row 2 requires one unique archive filename` など）、v1 のコールバック入口では `ERROR: raw file not found: <ファイル名>` になります。
 
 ### 処理結果
 
@@ -111,9 +111,9 @@ experiment_data.zip
 
 ファイルを含むフォルダが 1 つのタイルになります。フォルダと行の対応は位置で決まり、A 列のフォルダ名はフォルダを並べ替えるためにだけ使います。上の例のようにフォルダを zip の直下に並べ、A 列にそれぞれのフォルダ名を書けば、各行に名前が一致したフォルダが割り当たります。入れ子のフォルダや、A 列の名前が一致しない場合の規則は、[ExcelInvoice モードの「行と zip 内のファイルの対応」](/usage/mode/mode_excelinvoice#行と-zip-内のファイルの対応)を参照してください。
 
-フォルダの数が Excel の行数と合わないとエラーになります（flow 入口では 4006、v1 のコールバック入口では `Error! The input file and the description in the ExcelInvoice are not consistent.`）。ただし zip にファイルを含むフォルダが 1 つしかない場合は、そのフォルダのファイルがすべての行に入ります。
+フォルダの数が Excel の行数と合わないとエラーになります（flow の入口では 4006、v1 のコールバック入口では `Error! The input file and the description in the ExcelInvoice are not consistent.`）。ただし zip にファイルを含むフォルダが 1 つしかない場合は、そのフォルダのファイルがすべての行に入ります。
 
-大文字と小文字だけが違うフォルダ名やファイル名（`folder1` と `Folder1` など）が zip にあると、flow 入口ではエラー 1007（`AmbiguousModeInput`）で登録の前に止まります。Windows で展開できない zip を防ぐためです。
+大文字と小文字だけが違うフォルダ名やファイル名（`folder1` と `Folder1` など）が zip にあると、flow の入口ではエラー 1007（`AmbiguousModeInput`）で登録の前に止まります。Windows で展開できない zip を防ぐためです。
 
 ### 処理結果
 
@@ -164,7 +164,7 @@ if __name__ == "__main__":
 
 この例は、ファイルモードでは 1 つの CSV を、フォルダモードではフォルダ内の CSV と JSON を扱います。
 
-v1 入口 (`run(custom_dataset_function=...)`) でも、モードの決まり方とタイルへのファイルの割り当ては同じです。コールバックは `resource_paths.rawfiles` でタイルのファイルを受け取ります。
+v1 の入口 (`run(custom_dataset_function=...)`) でも、モードの決まり方とタイルへのファイルの割り当ては同じです。コールバックは `resource_paths.rawfiles` でタイルのファイルを受け取ります。
 
 ## トラブルシューティング
 

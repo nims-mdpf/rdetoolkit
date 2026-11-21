@@ -10,7 +10,7 @@ sidebar:
 SmartTableInvoice モード（設定に書く正式名は `smarttable`。以下 SmartTable モード）は、テーブルファイル (Excel / CSV / TSV) の各行から送り状 (`invoice.json`) を自動で作り、複数のデータを一括登録するモードです。送り状の一部の項目だけがデータごとに変わるデータを、表で管理しながら登録したい人に向いています。Runner はテーブルの 1 行を 1 タイルとして扱い、行ごとに `@flow` 関数を呼び出します。
 
 :::note[2.0.0rc1 との違い]
-flow 入口での表の事前検証（エラー 4005 / 4006、すべて空の未定義列を無視する挙動）、元の送り状の `data/logs/invoice_org.json` への退避、モードの競合で 1005 にする規則は、2.0.0rc1 の次のリリースで入ります。
+flow の入口での表の事前検証（エラー 4005 / 4006、すべて空の未定義列を無視する挙動）、元の送り状の `data/logs/invoice_org.json` への退避、モードの競合で 1005 にする規則は、2.0.0rc1 の次のリリースで入ります。
 :::
 
 ## 特徴
@@ -33,7 +33,7 @@ flow 入口での表の事前検証（エラー 4005 / 4006、すべて空の未
 - `smarttable_imagedata.csv`
 - `smarttable_20250101.tsv`
 
-flow 入口では、`system.extended_mode` に別のモード（`invoice` など）を明示したままテーブルファイルを置くと、エラー 1005（`ModeInputConflict`）で止まります。`extended_mode` を書かないか、`smarttable` と書いてください。`smarttable` と書いたのにテーブルファイルがない場合は 1008、テーブルファイルが 2 つ以上ある場合は 1007 です。v1 のコールバック入口では従来どおりテーブルファイルが設定より優先され、`extended_mode` を明示していた場合は警告 W1001 が出ます。
+flow の入口では、`system.extended_mode` に別のモード（`invoice` など）を明示したままテーブルファイルを置くと、エラー 1005（`ModeInputConflict`）で止まります。`extended_mode` を書かないか、`smarttable` と書いてください。`smarttable` と書いたのにテーブルファイルがない場合は 1008、テーブルファイルが 2 つ以上ある場合は 1007 です。v1 のコールバック入口では従来どおりテーブルファイルが設定より優先され、`extended_mode` を明示していた場合は警告 W1001 が出ます。
 
 ## テーブルデータのフォーマット
 
@@ -74,7 +74,7 @@ basic/dataName,inputdata1,custom/cycle,custom/thickness,custom/temperature,sampl
 - `inputdataX`: zip ファイル内のファイルパスを指定します (X = 1, 2, 3 …)。
 
 :::warning[meta/ 列には metadata-def.json が必要です]
-`meta/` 列を 1 つでも使う場合は、`tasksupport/metadata-def.json` が必須です。ファイルがない場合や、指定したキーが定義にない場合は失敗します。列が無視されることはありません。flow 入口ではどの行も処理する前にエラー 4005 で止まります（[表の事前検証](#flow-入口での表の事前検証)）。v1 のコールバック入口ではその行を処理するときにエラーコード 1（`Metadata definition not found for key: <キー>`）で失敗します。
+`meta/` 列を 1 つでも使う場合は、`tasksupport/metadata-def.json` が必須です。ファイルがない場合や、指定したキーが定義にない場合は失敗します。列が無視されることはありません。flow の入口ではどの行も処理する前にエラー 4005 で止まります（[表の事前検証](#flow-入口での表の事前検証)）。v1 のコールバック入口ではその行を処理するときにエラーコード 1（`Metadata definition not found for key: <キー>`）で失敗します。
 :::
 
 テーブルの値が自動で書き込まれる先は、送り状と `metadata.json` (`meta/` 列) だけです。それ以外の列は構造化処理で使えるように行ごとの CSV として展開されます (後述)。
@@ -85,7 +85,7 @@ basic/dataName,inputdata1,custom/cycle,custom/thickness,custom/temperature,sampl
 
 - `inputdata1` に `data1/file1.txt` と書いた場合、zip 内に `data1/file1.txt` が必要です。
 - `inputdata1` に `data1/file1.txt`、`inputdata2` に `data1/file2.txt` と書くと、2 つのファイルが同じタイルの `rawfiles` に入ります。
-- zip 内では、書いたパスと完全に一致するパスか、末尾（`/` の区切りで）が書いたパスと一致するパスを探します。一致するファイルがない場合や 2 つ以上ある場合、flow 入口ではどの行も処理する前にエラー 4006（`SmartTable row 4, column inputdata1: missing_file_reference` など）で止まります。v1 のコールバック入口ではエラーコード 1（`SmartTable row 4 references missing file in uploaded zip: ...`）です。迷わないように、zip 内の完全な相対パスを書いてください。
+- zip 内では、書いたパスと完全に一致するパスか、末尾（`/` の区切りで）が書いたパスと一致するパスを探します。一致するファイルがない場合や 2 つ以上ある場合、flow の入口ではどの行も処理する前にエラー 4006（`SmartTable row 4, column inputdata1: missing_file_reference` など）で止まります。v1 のコールバック入口ではエラーコード 1（`SmartTable row 4 references missing file in uploaded zip: ...`）です。迷わないように、zip 内の完全な相対パスを書いてください。
 
 ### 3 行目以降
 
@@ -102,7 +102,7 @@ basic/dataName,inputdata1,custom/cycle,custom/thickness,custom/temperature,sampl
 
 ## flow 入口での表の事前検証
 
-flow 入口では、Runner はどの行の flow も呼ぶ前に、表全体のマッピングキーとセルの値を `invoice.schema.json` と `metadata-def.json` に照らして検査します。問題が 1 つでもあれば、どの行も登録せずにエラー 4005（`SmartTableMappingInvalid`）で止まります。途中の行まで登録されてから失敗することはありません。同じ検査は `rdetoolkit run REF --validate-only` でも行われるので、登録の前に表を確かめられます。
+flow の入口では、Runner はどの行の flow も呼ぶ前に、表全体のマッピングキーとセルの値を `invoice.schema.json` と `metadata-def.json` に照らして検査します。問題が 1 つでもあれば、どの行も登録せずにエラー 4005（`SmartTableMappingInvalid`）で止まります。途中の行まで登録されてから失敗することはありません。同じ検査は `rdetoolkit run REF --validate-only` でも行われるので、登録の前に表を確かめられます。
 
 検査する内容は次のとおりです。
 
@@ -225,7 +225,7 @@ smarttable:
 このとき、元のテーブルファイルは `divided/0001` に登録され、1 行目以降のデータは `divided/0002` から順にずれます。最後の行のデータは引き続き `data/` 直下です。テーブルファイルを登録するタイルでは `@flow` 関数は呼ばれません。
 
 :::note[v1.7 からの挙動]
-この節の `rawfiles`、`smarttable_rawfile`、`save_table_file` の挙動は v1.7.0 で入った変更で、v2 でもそのまま引き継がれています。v1.7.0 より前は行ごとの CSV が `rawfiles` の先頭に入り、アクセサ名も `smarttable_rowfile` でした。v1 入口の `RdeOutputResourcePath` では、旧名 `smarttable_rowfile` が `DeprecationWarning` 付きの非推奨エイリアスとして残っています。
+この節の `rawfiles`、`smarttable_rawfile`、`save_table_file` の挙動は v1.7.0 で入った変更で、v2 でもそのまま引き継がれています。v1.7.0 より前は行ごとの CSV が `rawfiles` の先頭に入り、アクセサ名も `smarttable_rowfile` でした。v1 の入口の `RdeOutputResourcePath` では、旧名 `smarttable_rowfile` が `DeprecationWarning` 付きの非推奨エイリアスとして残っています。
 :::
 
 ## 試料フィールドの自動クリアルール (新規試料登録)
@@ -294,7 +294,7 @@ basic/dataName,sample/names,sample/sampleId
 
 `sampleId` が保持され、既存試料の参照として登録されます。同じ行に `sample/description` などの空欄の列があれば、その項目は通常どおりクリアされます。
 
-## v1 入口で変わらないこと
+## v1 の入口で変わらないこと
 
 v1 形式のコールバックでも、テーブルの読み方、行とタイルの対応、送り状と `metadata.json` の作り方、出力ディレクトリは同じです。コールバックでは行ごとの CSV を `resource_paths.smarttable_rawfile` で、ユーザーのデータファイルを `resource_paths.rawfiles` で受け取ります。違うのは、モードの優先順位（テーブルファイルが設定より優先される）と、表の事前検証を行わないことです。
 

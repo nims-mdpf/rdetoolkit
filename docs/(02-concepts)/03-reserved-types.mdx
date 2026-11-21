@@ -182,10 +182,10 @@ execution:
 
 照合は `isinstance` による浅い検査です。`list[int]` なら値が `list` かどうかだけを見て、要素は見ません。引数が合わない場合はノードの本体を実行しないので、コールログにも記録されません。戻り値が合わない場合は、そのノードの呼び出しが `failed` として記録されます。照合は Runner の実行中に呼ばれたノードだけが対象で、flow の引数は照合しません。
 
-既定が `off` なのは、eager 実行では配線の誤りがその場で `AttributeError` などとして表に出ることが多いからです。
+既定が `off` なのは、eager 実行ではノードに渡す値を取り違えると、その場で `AttributeError` などとして表に出ることが多いからです。
 
 ## 次に読むページ
 
-- [Runner のライフサイクル](/concepts/runner)
+- [Runner と実行の流れ](/concepts/runner)
 - [組込ノード](/usage/builtin-nodes)
 - [設定ファイル](/user-guide/config)

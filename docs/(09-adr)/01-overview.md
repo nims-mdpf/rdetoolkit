@@ -30,4 +30,4 @@ ADR-001 から ADR-019 は、v2 の開発初期に検討した「フロー関数
 - エラーコードは 1 つのカタログにまとめ、どのエラーにも対処法を付けます([エラーカタログ](/reference/error-catalog))。
 - rdetoolkit はワークフローエンジンではありません。スケジューリング、ノードの並列実行、途中からの再開、キャッシュは提供しません。
 
-背景の説明は [Eager 実行と「グラフは観測される」](/concepts/eager-execution) と [Runner のライフサイクルとデータ登録モードの位置づけ](/concepts/runner) を参照してください。
+背景の説明は [Eager 実行と「グラフは観測される」](/concepts/eager-execution) と [Runner と実行の流れ](/concepts/runner) を参照してください。

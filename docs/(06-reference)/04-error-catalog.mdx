@@ -49,24 +49,24 @@ RDEToolKit v2 が使うエラーコードと警告コードの一覧です。`da
 
 ## v1 のコードとの対応
 
-v1 入口 `run(custom_dataset_function=...)` で動く既存の構造化処理でも、v2 では `job.failed` のコードやメッセージが変わる場合があります。
+v1 の入口 `run(custom_dataset_function=...)` で動く既存の構造化処理でも、v2 では `job.failed` のコードやメッセージが変わる場合があります。
 
 | ケース | v1 | v2 |
 | --- | --- | --- |
 | コールバックが `StructuredError(msg, ecode)` を送出 | `ecode` | 同じ |
 | コールバックが素の例外を送出 | 999 | 3001 `NodeExecutionFailed`。ノードの外で送出された場合、メッセージは `Dataset callback <module>.<qualname> failed (<例外の型>): <メッセージ> Remediation: ...` の形です。コールバックから呼んだノードの中で送出された場合は、そのノード呼び出しの call ID を示します |
 | `invoice.schema.json` が不正 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。コールバックを呼ぶ前に止まります |
-| 入力の `invoice.json` がスキーマに違反 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。v1 入口では、コールバックが必須項目を補えるよう、内容の検証をすべてのタイルの処理の後(`post_validate`)に行います |
-| 設定ファイルが不正(`config` 省略時) | 999 | 999(v1 入口)。flow 入口では 1002 `ConfigLoadFailed` |
-| データ行のない Excel invoice | 999 | 999(v1 入口)。flow 入口では 4004 `EmptyExcelInvoice` |
+| 入力の `invoice.json` がスキーマに違反 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。v1 の入口では、コールバックが必須項目を補えるよう、内容の検証をすべてのタイルの処理の後(`post_validate`)に行います |
+| 設定ファイルが不正(`config` 省略時) | 999 | 999(v1 の入口)。flow の入口では 1002 `ConfigLoadFailed` |
+| データ行のない Excel invoice | 999 | 999(v1 の入口)。flow の入口では 4004 `EmptyExcelInvoice` |
 | 実行中の SIGTERM | `job.failed` は書かれない | 3004 `RunInterrupted` |
 
 入力の invoice を検証する時期は、入口とモードで次のように違います。どの場合も、`invoice.json` と `invoice.schema.json` があるかどうか(4003)と、`invoice.schema.json` 自体の検証(4001)は最初に行います。
 
 | 入口とモード | 入力の `invoice.json` の内容の検証 |
 | --- | --- |
-| flow 入口の invoice、MultiDataTile、RDEFormat | flow を呼ぶ前(`pre_validate`)。違反があれば flow は呼ばれず、タイルは 0 件です |
-| v1 入口の invoice、MultiDataTile、RDEFormat | すべてのタイルを処理した後(`post_validate`)。それまでのタイルは完了として残ります |
+| flow の入口の invoice、MultiDataTile、RDEFormat | flow を呼ぶ前(`pre_validate`)。違反があれば flow は呼ばれず、タイルは 0 件です |
+| v1 の入口の invoice、MultiDataTile、RDEFormat | すべてのタイルを処理した後(`post_validate`)。それまでのタイルは完了として残ります |
 | ExcelInvoice と SmartTable(どちらの入口でも) | 入力の invoice の内容は検証しません。行から作った最終的な invoice を検証します |
 
 詳しくは [v1 と結果が変わるケース](/migration/differences) を参照してください。

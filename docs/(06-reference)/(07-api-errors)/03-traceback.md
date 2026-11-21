@@ -7,7 +7,7 @@ slug: rdetoolkit/traceback
 
 失敗の原因を調べるときや、AI エージェントに渡すときは、このトレースバックではなく `rdetoolkit report explain` と `rdetoolkit report diagnose --json` を使ってください。使い分けは [失敗した実行の原因を調べる](/tutorials/debugging) と [トレースバックの互換性](/usage/structured_process/traceback) を参照してください。
 
-このトレースバックを出すのは v1 入口 `run(custom_dataset_function=...)` だけです。flow 入口(`run(flow=...)`、`rdetoolkit run REF`)は出力しません。また、プロジェクト直下の v2 形式 `rdeconfig.yaml` に `traceback:` を書くと E1002 になります。
+このトレースバックを出すのは v1 の入口 `run(custom_dataset_function=...)` だけです。flow の入口(`run(flow=...)`、`rdetoolkit run REF`)は出力しません。また、プロジェクト直下の v2 形式 `rdeconfig.yaml` に `traceback:` を書くと E1002 になります。
 
 整形器は [formatter](<./04-formatter.md>)、機密情報のマスクは [masking](<./05-masking.md>) にあります。
 
