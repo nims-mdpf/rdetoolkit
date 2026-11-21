@@ -139,5 +139,5 @@ independently reviewed expected output. Otherwise keep running the unchanged
 v1 source (or the compatibility checkpoint) and preserve the failing candidate
 for diagnosis; reverting means selecting the baseline, never deleting files.
 
-Use the [public migration guide](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/docs/migration_v1_to_v2.en.md)
+Use the [public migration guide](https://nims-mdpf.github.io/rdetoolkit/en/migration/differences/)
 for compatibility decisions, including missing metadata values and image bounds.

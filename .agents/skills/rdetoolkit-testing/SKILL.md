@@ -41,5 +41,5 @@ ExcelInvoice, multidatatile or rdeformat semantics. Compare the actual per-mode
 output tree and contract. Do not construct `OutputContext` directly: use its
 factory or `make_output_context` for direct node tests.
 
-See the [public testing guide](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/docs/tutorial_v2.md)
+See the [public testing guide](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/testing/)
 and installed `.pyi` declarations when selecting assertion helpers.
