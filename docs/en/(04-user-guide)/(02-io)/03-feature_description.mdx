@@ -5,9 +5,7 @@ sidebar:
   label: Data tile description transcription
 ---
 
-## Purpose
-
-This page explains the feature that automatically appends metadata values to the data tile description (`basic.description` in `invoice.json`), and how to configure it. You choose the items to transcribe in `metadata-def.json`.
+This page explains the feature that automatically appends metadata values to the data tile description (`basic.description` in `invoice.json`), and how to configure it. It is for readers who want measurement conditions and similar values to be visible in the RDE data list. You choose the items to transcribe in `metadata-def.json`. If you want to build the description yourself in a flow, read [Writing the description field in a flow](#writing-the-description-field-in-a-flow).
 
 ## Problem and background
 
@@ -136,12 +134,12 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_meta(metadata, out)
 ```
 
-```shell
-python -m rdetoolkit run --flow main:pipeline
+```bash
+rdetoolkit run main:pipeline
 ```
 
-:::note[build_meta arrives in the release after 2.0.0rc1]
-develop/v2 has a built-in node `build_meta` that converts value types according to `metadata-def.json` and then builds `Metadata` (Unreleased in CHANGELOG_v2). It is not in 2.0.0rc1.
+:::note[build_meta and describe_features arrive in the release after 2.0.0rc1]
+develop/v2 has a built-in node `build_meta` that converts value types according to `metadata-def.json` and then builds `Metadata` (Unreleased in CHANGELOG_v2). The same applies to `describe_features`, described later. Neither is in 2.0.0rc1.
 
 ```python
 from rdetoolkit.nodes import build_meta
@@ -225,6 +223,40 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_meta(metadata, out)
 ```
 
+## Writing the description field in a flow
+
+To build the description text inside a flow, use the built-in node `describe_features(invoice, metadata, metadef_path)`. It returns a new `InvoiceData` in which the `_feature` items are appended to `basic.description`, in the same format as the transcription the Runner does after the flow. It does not modify the original `invoice`. For `metadata`, pass the `Metadata` that `build_meta` returned, or the contents of `metadata.json` (a dictionary with `constant` and `variable`).
+
+If you write and save the description with this node, set `system.feature_description: false` in the configuration file. If it stays `true`, the Runner appends the same lines again to the saved `invoice.json`.
+
+```yaml title="data/tasksupport/rdeconfig.yaml"
+system:
+  feature_description: false
+```
+
+```python title="modules/process.py"
+from rdetoolkit import flow
+from rdetoolkit.nodes import build_meta, describe_features, save_invoice, save_meta
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    metadef = paths.tasksupport / "metadata-def.json"
+    meta = build_meta({"temperature": "300"}, metadef)
+    save_meta(meta, out)
+    save_invoice(describe_features(invoice, meta, metadef), out)
+```
+
+If `temperature` in `metadata-def.json` has `"unit": "K"` and `"_feature": true`, and the original description is `measured in lab A`, the saved `basic.description` is as follows.
+
+```text
+measured in lab A
+温度(K):300
+```
+
+You can also append more text after calling `describe_features`. Rewrite `raw["basic"]["description"]` of the returned `InvoiceData`, and then save it with `save_invoice`.
+
 ## Troubleshooting
 
 ### Items do not appear in the description
@@ -244,11 +276,11 @@ def check_feature_settings(metadata_def_path: Path, metadata_path: Path) -> None
 
     for key, definition in schema.items():
         if not definition.get("_feature"):
-            print(f"{key}: not transcribed")
+            print(f"{key}: 転記対象外")
         elif key in constant or any(key in row for row in variable):
-            print(f"{key}: transcribed")
+            print(f"{key}: 転記対象")
         else:
-            print(f"{key}: no value in metadata.json")
+            print(f"{key}: metadata.json に値がありません")
 
 
 check_feature_settings(
@@ -264,6 +296,8 @@ check_feature_settings(
 | An item is not shown | `_feature: true` is not set | Add it to `metadata-def.json` |
 | An item is not shown | `metadata.json` has no value for it | Save the value with `save_meta` in your processing |
 | Nothing is transcribed | `system.feature_description` is `false` | Set it to `true` in the configuration file, or remove the key |
+| The same lines are written twice | You use `describe_features` in a flow, and `system.feature_description` is still `true` | Set it to `false` in the configuration file |
+| Lines increase every time you run locally | In invoice mode, tile 0's `invoice.json` is the input `data/invoice/invoice.json` itself, so lines are appended to the previous result | Restore `data/invoice/invoice.json` to its original contents before each run |
 | The unit is not shown | `unit` is not set | Add `unit` to `metadata-def.json` |
 
 ## Next steps

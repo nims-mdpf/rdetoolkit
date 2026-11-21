@@ -47,7 +47,7 @@ Argument names are up to you. `input_paths: InputPaths` is injected too. The rec
 
 Write the reserved type itself as the type annotation. `InputPaths | None` and `Optional[InputPaths]` are not treated as reserved types, so without a default value they cause E2003. If you give a default value to an argument annotated with a reserved type, rule 1 takes priority and the value is injected. `*args` and `**kwargs` are not considered.
 
-Writing the same reserved type on 2 or more arguments causes E2006 (`DuplicateReservedTypeAnnotation`). `python -m rdetoolkit nodes lint` can also detect it in advance.
+Writing the same reserved type on 2 or more arguments causes E2006 (`DuplicateReservedTypeAnnotation`). `rdetoolkit nodes lint` can also detect it in advance. You can check the injection of flow arguments before a run with `rdetoolkit doctor --ref <module>:<function>`.
 
 E2003 and E2006 are checked for each tile just before the flow is called. In this case, the flow is never called, every tile is recorded as failed, and the whole run is `failed`.
 
@@ -88,7 +88,7 @@ The input paths of the current tile.
 
 Paths passed to a flow are relative to the working directory, the same as in v1 (for example, `data/inputdata/sample.csv`). This behavior and `invoice_org` arrive in the release after 2.0.0rc1 (the Unreleased section of CHANGELOG_v2).
 
-What goes into `rawfiles` depends on the mode. For example, in invoice mode it holds all input files, and in MultiDataTile mode it holds one file. In SmartTable mode, it holds only the files that the row references, and not the CSV generated from the row (you receive the row's CSV through `smarttable_rawfile`). For how each mode splits tiles, see [The Runner lifecycle and where data registration modes fit](/concepts/runner).
+What goes into `rawfiles` depends on the mode. For example, in invoice mode it holds all input files, and in MultiDataTile mode it holds one file. In SmartTable mode, it holds only the files that the row references, and not the CSV generated from the row (you receive the row's CSV through `smarttable_rawfile`). For how each mode splits tiles, see [How registration modes work](/concepts/registration-modes).
 
 ## `OutputContext`
 
@@ -96,7 +96,7 @@ The output directories of the current tile. It has the following 10 directories 
 
 `struct`, `meta`, `main_image`, `other_image`, `thumbnail`, `attachment`, `nonshared_raw`, `raw`, `invoice`, `logs`
 
-To save structured data, metadata, and images, use the built-in nodes (`save_csv`, `save_meta`, `save_main_image`, and so on). When you save through built-in nodes, the creation of the outputs is left in the call log. For the list, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
+To save structured data, metadata, and images, use the built-in nodes (`save_csv`, `save_meta`, `save_main_image`, and so on). When you save through built-in nodes, the creation of the outputs is left in the call log. For the list, see [Built-in nodes](/usage/builtin-nodes).
 
 Use the following 2 low-level methods only when writing a format that no built-in node supports:
 
@@ -178,14 +178,14 @@ execution:
 
 - `off`: no checking.
 - `warn`: on a mismatch, emits a Python `UserWarning` and continues.
-- `strict`: on a mismatch, fails with E3002 (`NodeTypeMismatch`).
+- `strict`: on a mismatch, fails with E3002 (`NodeTypeMismatch`). When an argument does not match, the node id, the argument name, the expected type, and the actual type name go into the `detail` of the error and into the failure diagnostics file (with phase `node_argument_validation`), and `node.argument_rejected` is written to the event log. The value itself is not recorded.
 
 The check is a shallow `isinstance` check. For `list[int]`, it looks only at whether the value is a `list`, not at its elements. When an argument does not match, the node body is not run, so nothing is recorded in the call log either. When the return value does not match, that node call is recorded as `failed`. Only nodes called during a Runner run are checked, and flow arguments are not checked.
 
-The default is `off` because with eager execution, wiring mistakes often surface on the spot as `AttributeError` or similar errors.
+The default is `off` because with eager execution, passing the wrong value to a node often surfaces on the spot as `AttributeError` or a similar error.
 
-## Read next
+## What to read next
 
-- [The Runner lifecycle and where data registration modes fit](/concepts/runner)
-- [Reading and writing with built-in nodes](/usage/builtin-nodes)
+- [The Runner and the execution flow](/concepts/runner)
+- [Built-in nodes](/usage/builtin-nodes)
 - [Configuration file](/user-guide/config)

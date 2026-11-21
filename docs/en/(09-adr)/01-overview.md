@@ -30,4 +30,4 @@ A summary of the v2 principles that follow from the ADRs above.
 - Error codes are gathered in a single catalog, and every error comes with a remedy ([Error catalog](/reference/error-catalog)).
 - rdetoolkit is not a workflow engine. It does not provide scheduling, parallel execution of nodes, resuming from the middle, or caching.
 
-For background, see [Eager execution and "the graph is observed"](/concepts/eager-execution) and [The Runner lifecycle and where data registration modes fit](/concepts/runner).
+For background, see [Eager execution and "the graph is observed"](/concepts/eager-execution) and [The Runner and how a run proceeds](/concepts/runner).

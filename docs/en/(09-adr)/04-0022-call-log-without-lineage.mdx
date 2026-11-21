@@ -23,11 +23,11 @@ v2.0 does not track value lineage. The run record is limited to a call log that 
 ## Consequences
 
 - The record is the execution order itself, so it is deterministic and contains no inference.
-- The output of `rdetoolkit graph` is the order of calls (the Call Sequence), and the output says so explicitly. It does not present itself as a data flow diagram.
+- The output of `rdetoolkit report trace` is the order of calls (the Call Sequence), and the output says so explicitly. It does not present itself as a data flow diagram.
 - The RunReport, `repro export`, and error context (which call failed) all work from the call log alone.
 - The configuration model has no lineage-related settings (unknown keys are an error at load time).
-- Lineage tracking will be reconsidered in a separate ADR, as an option that is off by default, only if demand for it is demonstrated. Even then, the default output of `graph` remains the order of calls.
+- Lineage tracking will be reconsidered in a separate ADR, as an option that is off by default, only if demand for it is demonstrated. Even then, the default output of `report trace` remains the order of calls.
 
 :::note[Mapping to the current code]
-Each call's record holds `call_id`, `node_id`, `seq`, `started_at`, `duration_ms`, `status`, `error`, a summary of the input and output types, and more. The `provenance` section of the configuration can change only two things: whether to record the head of each value's `repr` (`repr_head`), and its length (`repr_head_len`). For what the record contains, see [Run records: call log, RunReport, and events](/concepts/run-records) and the [RunReport / events schema](/reference/run-report).
+Each call's record holds `call_id`, `node_id`, `seq`, `started_at`, `duration_ms`, `status`, `error`, a summary of the input and output types, and more. The `provenance` section of the configuration can change only two things: whether to record the head of each value's `repr` (`repr_head`), and its length (`repr_head_len`). When this ADR was written, the command that draws the order of calls was named `graph`; #616 renamed it to `report trace`. For what the record contains, see [Run records: call log, RunReport, and events](/concepts/run-records) and the [RunReport / events schema](/reference/run-report).
 :::

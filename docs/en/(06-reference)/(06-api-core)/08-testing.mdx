@@ -3,12 +3,38 @@ title: rdetoolkit.testing
 slug: rdetoolkit/testing
 ---
 
-`rdetoolkit.testing` holds helpers for testing flows and nodes. For the steps, see [Test your flow and nodes](/tutorials/testing).
+`rdetoolkit.testing` is the API for testing flows and nodes with pytest. With the same tools, you can write anything from a unit test that checks one node to an integration test that runs the whole project with the real Runner. For the steps, see [Test your flow and nodes](/tutorials/testing) and [Test structuring processing](/usage/testing).
 
-`rdetoolkit.testing.plugin` is registered as a `pytest11` entry point, so in an environment where rdetoolkit is installed you can use the fixtures `rde_paths`, `rde_out`, `rde_config`, and `rde_invoice` without importing them.
+## Test types and the API to use
+
+| Test type | API to use | Goes through the Runner |
+| --- | --- | --- |
+| Unit | Call the node or flow directly. Fixtures `rde_paths`, `rde_out`, `rde_config`, `rde_invoice`; builders `make_input_paths`, `make_output_context`, `make_invoice` | No |
+| Run in a temporary directory | `run_flow`, `assert_output_tree` | Yes |
+| Integration | Fixture `rde_runner` (`RdeTestRunner`). The result is an `RdeTestResult` | Yes (on a copy of the project) |
+| Declarative | Marker `rde_case(...)` and fixture `rde_run` | Yes (on a copy of the project) |
+
+`RdeTestRunner` copies the project into a temporary directory and runs it with the real Runner. If the run fails, it does not raise an exception; it returns an `RdeTestResult`. `RdeTestResult` has assertions on outputs, such as `assert_success()`, `assert_status()`, `assert_artifact()`, `assert_json_subset()`, `assert_csv_rows()`, `assert_metadata_valid()`, `assert_snapshot()`, and `assert_checks()`. You can also call the same assertions as functions in `rdetoolkit.testing.assertions` (pass the result as the first argument).
+
+`rde_check(id=...)` is a decorator that gives a stable rule ID to a check function that you reuse. The approved files (golden files) that `assert_snapshot()` compares against are updated only when you pass `--rde-update-snapshots` to pytest. When the environment variable `CI` has a true value, the update is refused.
+
+## Fixtures
+
+`rdetoolkit.testing.plugin` is registered as a `pytest11` entry point. In an environment where pytest is installed, you can use the following six fixtures without importing them. pytest is not installed with rdetoolkit, so install it with `pip install "rdetoolkit[testing]"`.
+
+| Fixture | Returns |
+| --- | --- |
+| `rde_paths` | `InputPaths` created in a temporary directory |
+| `rde_out` | `OutputContext` created in a temporary directory |
+| `rde_config` | `RdeConfig` with default values |
+| `rde_invoice` | A minimal `InvoiceData` |
+| `rde_runner` | `RdeTestRunner` |
+| `rde_run` | `RdeTestResult` from a run with the contents of the nearest `rde_case` marker |
+
+Importing `rdetoolkit.testing` does not import pytest. `RdeTestRunner` and similar names are loaded the first time you reference them.
 
 :::note[Differences from 2.0.0rc1]
-Running an existing RDE directory in place with `run_flow(flow, data_root=...)`, and the input path check in `make_input_paths(files=...)` (error 1003), are changes in the unreleased part of develop/v2. They are not in 2.0.0rc1 on PyPI.
+2.0.0rc1 on PyPI has only `make_input_paths`, `make_output_context`, `make_invoice`, `run_flow`, `assert_output_tree`, and the fixtures `rde_paths`, `rde_out`, `rde_config`, and `rde_invoice`. `RdeTestRunner`, `RdeTestResult`, `rde_case`, `rde_check`, the fixtures `rde_runner` and `rde_run`, the output assertions, snapshots, the `rdetoolkit test` command, `run_flow(flow, data_root=...)`, and the input path check in `make_input_paths(files=...)` (error 1003) are available from the release after 2.0.0rc1.
 :::
 
 ---
@@ -33,6 +59,30 @@ Running an existing RDE directory in place with `run_flow(flow, data_root=...)`,
 
 ---
 
+<include>/_api/src.rdetoolkit.testing.runner.RdeTestRunner.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.runner.RdeTestResult.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.runner.RdeIterationSummary.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.case.rde_case.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.checks.rde_check.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.snapshot.assert_snapshot.md</include>
+
+---
+
 <include>/_api/src.rdetoolkit.testing.plugin.rde_paths.md</include>
 
 ---
@@ -46,3 +96,11 @@ Running an existing RDE directory in place with `run_flow(flow, data_root=...)`,
 ---
 
 <include>/_api/src.rdetoolkit.testing.plugin.rde_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_runner.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_run.md</include>

@@ -9,7 +9,7 @@ This is the list of releases in the rdetoolkit v2 series. The full changes for e
 
 | Version | Release date | Published to | Summary |
 |---|---|---|---|
-| Next release | TBD | Unreleased (develop/v2 branch) | Adds built-in nodes and `build_meta`, `exit_on_failure`, error settings for `@flow`, and more. Fixes that bring the output closer to v1 |
+| Next release | TBD | Unreleased (develop/v2 branch) | The `<noun> <verb>` CLI structure, diagnostic commands, `ProcessingError`, `@flow(prepare=)`, test kit extensions, the graph engine, the Agent Skills pack, and more. Fixes that bring the output closer to v1 |
 | 2.0.0rc1 | 2026-10-19 | PyPI (pre-release) | The first release candidate. Every entry point goes through a single Runner. Removes the v1 execution path |
 | 2.0.0a1 | 2026-07-14 | Git tag `v2.0.0a1` only | Alpha version. The first version of `@node` / `@flow`, the Runner, and RunReport |
 
@@ -17,7 +17,13 @@ The general availability (GA) release is planned as `2.0.1`. The version number 
 
 ## Next release (unreleased)
 
-These changes are on the develop/v2 branch and are not in 2.0.0rc1. Many pages of this manual are written for this version. The main changes are as follows.
+These changes are on the develop/v2 branch and are not in 2.0.0rc1. Many pages of this manual are written for this version. [What's new in v2](/whats-new) gives the overall picture by area. The main changes are as follows.
+
+- The CLI now follows the `rdetoolkit <noun> <verb>` structure. `run --flow` became `run <module>:<function>`, `graph` became `report trace`, and `templates` became `skeletons`. The old names inherited from v1 remain with a warning. The mapping is in [CLI command renames](/migration/cli-renames).
+- Added `doctor`, `run --validate-only --explain`, `report diagnose`, and `report explain` for diagnosis, and the failure diagnostics file `diagnostics_<run_id>.json`.
+- Added `ProcessingError` (3007), `@flow(prepare=...)`, rejection of concurrent runs on the same data root (3008), and detection of duplicate flow ids (2007). At the flow entry point, a mismatch between an explicitly set registration mode and the input is now an error (1005, 1007, 1008).
+- Added `rde_runner`, `rde_case`, snapshots, checks, and `rdetoolkit test` to the test kit, and `repro inspect` and `repro to-pytest` for reproduction.
+- Added the graph engine, the v2 specification of interpolation (magic variables), and separate distribution of the Agent Skills pack. Removed the `agent-guide` command and `get_agent_guide()`.
 
 - New built-in nodes: `build_meta` (builds metadata according to metadata-def.json), `read_json`, `save_text`, `save_invoice`, `save_figure`, and `read_excel_fills`.
 - Extended built-in nodes: sheet, row, and column selection in `read_excel`; number format, header, and index options in `save_csv`; destination selection in `save_json` / `save_text`; `x` / `y` / column pairs, legend, axes, size, and DPI options in `plot_lines`; and 4-space indentation in `save_meta` (the same as v1's `Meta.writefile`). `unzip_inputs` returns the list of extracted files.

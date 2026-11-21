@@ -3,7 +3,7 @@ title: rdetoolkit.cmd.archive
 slug: rdetoolkit/cmd/archive
 ---
 
-`rdetoolkit.cmd.archive` implements the CLI command `artifact`. It zips the given directory and creates a report that checks for external communication and security concerns.
+`rdetoolkit.cmd.archive` implements the CLI command `package` (its deprecated alias `artifact` runs the same code). It zips the given directory and creates a report that checks for external communication and security concerns.
 
 ---
 

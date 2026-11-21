@@ -23,15 +23,17 @@ ExcelInvoice mode has two variants. File mode maps each Excel row to one file. F
 
 Which mode runs is decided by the headings in column A of the ExcelInvoice file, not by the zip content. If row 2 of column A is `data_file_names` and row 3 is `name`, it is file mode. Otherwise (row 3 is `data_folder`), it is folder mode.
 
-These headings are set by `make-excelinvoice -m` when you create the template.
+These headings are set by the `-m` option of `rdetoolkit new excelinvoice` when you create the template.
 
 ```shell
 # File mode template (default)
-python3 -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json -m file
+python3 -m rdetoolkit new excelinvoice template/tasksupport/invoice.schema.json -m file
 
 # Folder mode template
-python3 -m rdetoolkit make-excelinvoice tasksupport/invoice.schema.json -m folder
+python3 -m rdetoolkit new excelinvoice template/tasksupport/invoice.schema.json -o folder_excel_invoice.xlsx -m folder
 ```
+
+2.0.0rc1 does not have `new excelinvoice`. If you use 2.0.0rc1, use the old command in the mapping table on the [ExcelInvoice mode](/usage/mode/mode_excelinvoice) page.
 
 ```mermaid
 flowchart TD
@@ -57,7 +59,7 @@ experiment_data.zip
 └── sample003.csv
 ```
 
-Files are matched by file name. If a file named in column A is not in the zip, the run fails with `ERROR: raw file not found: <file name>`.
+Files are matched by file name only. Folders in the zip are ignored. If a file named in column A is not in the zip, or if the zip has two or more files with the same name, the run fails. With the flow entry point, you get error 4006 (for example `Workbook row 2 requires one unique archive filename`) before any row is registered. With the v1 callback entry point, you get `ERROR: raw file not found: <file name>`.
 
 ### Result
 
@@ -107,9 +109,11 @@ experiment_data.zip
     └── image.png
 ```
 
-Each folder that contains files becomes one tile. The folders map to row 1, row 2, and so on, in the order you wrote them in column A of the Excel file. If the number of folders does not match the number of Excel rows, you get an error. However, if the zip has only one folder, that folder's files go into every row.
+Each folder that contains files becomes one tile. Folders map to rows by position. The folder names in column A are used only to reorder the folders. If you put the folders directly under the zip root, as in the example above, and write each folder name in column A, each row gets the folder whose name matches. For the rules for nested folders and for names in column A that do not match, see ["How rows map to files in the zip" in ExcelInvoice mode](/usage/mode/mode_excelinvoice#how-rows-map-to-files-in-the-zip).
 
-If the zip has folder or file names that differ only in case (such as `folder1` and `Folder1`), the run fails with `ERROR: folder paths and file paths stored in a zip file must always have unique names.` This prevents zips that cannot be extracted on Windows.
+If the number of folders does not match the number of Excel rows, you get an error (4006 with the flow entry point, `Error! The input file and the description in the ExcelInvoice are not consistent.` with the v1 callback entry point). However, if the zip has only one folder that contains files, that folder's files go into every row.
+
+If the zip has folder or file names that differ only in case (such as `folder1` and `Folder1`), the flow entry point stops with error 1007 (`AmbiguousModeInput`) before registration. This prevents zips that cannot be extracted on Windows.
 
 ### Result
 
@@ -167,9 +171,10 @@ With the v1 entry point (`run(custom_dataset_function=...)`) too, the way the mo
 | Symptom | What to check |
 | --- | --- |
 | It does not run in the mode you expected | The headings in rows 2 and 3 of column A of the ExcelInvoice (`data_file_names` / `name`, or `data_folder`) |
-| `ERROR: raw file not found` | Whether the file names in column A match the file names in the zip, including the extension |
-| `Error! The input file and the description in the ExcelInvoice are not consistent.` | The number of folders in the zip and the number of Excel data rows |
-| Duplicate name error | Whether there are folder or file names that differ only in case |
+| 4006 `requires one unique archive filename`, or `ERROR: raw file not found` | Whether the file names in column A match the file names in the zip, including the extension. Whether the zip has several files with the same name |
+| 4006 `row count does not match archive groups`, or `Error! The input file and the description in the ExcelInvoice are not consistent.` | The number of folders in the zip and the number of Excel data rows |
+| A duplicate name error such as 1007 `Colliding archive directory names` | Whether there are folder or file names that differ only in case |
+| Folders are not assigned to the rows you expected | Check each tile's input files with `rdetoolkit run REF --validate-only --explain` |
 | A tile failed | `data/job.failed` and `data/logs/run_report_<run_id>.json` |
 
 System files in the zip such as `.DS_Store`, `__MACOSX`, and `Thumbs.db` are removed after extraction.

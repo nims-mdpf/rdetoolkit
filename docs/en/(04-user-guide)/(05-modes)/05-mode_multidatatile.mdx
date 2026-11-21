@@ -24,14 +24,22 @@ ExcelInvoice mode also registers many data items, but in MultiDataTile mode ever
 
 ## How to enable it
 
-Set `system.extended_mode` to `MultiDataTile`. The value is case-sensitive, so write it exactly as shown.
+Specify MultiDataTile mode with `system.extended_mode`. The value is case-sensitive. The spellings you can write depend on the style of the settings file.
+
+In the v1-style settings (`data/tasksupport/rdeconfig.yaml`), write `MultiDataTile`. The v1 style does not accept the lowercase `multidatatile`. It causes a settings error.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
   extended_mode: "MultiDataTile"
 ```
 
-In the v2-style settings (`rdeconfig.yaml` at the project root), you write `system.extended_mode` the same way. For the order in which settings files are searched and the differences between the two styles, see [Configuration file](/user-guide/config).
+In the v2-style settings (`rdeconfig.yaml` at the project root), write the canonical name `multidatatile`. The former name `MultiDataTile` also works.
+
+```yaml title="rdeconfig.yaml (project root)"
+system:
+  extended_mode: multidatatile
+```
+With the flow entry point, if you specify MultiDataTile and put a `smarttable_*` file or a `*_excel_invoice.xlsx` in `inputdata`, the run stops with error 1005 (`ModeInputConflict`). With the v1 callback entry point, the mode of that file takes priority, and warning W1001 is emitted. For the order in which settings files are searched and the differences between the two styles, see [Configuration file](/user-guide/config). For how the mode is decided, see [Data registration modes overview](/usage/mode/mode#how-the-mode-is-decided).
 
 ## Writing the flow
 
@@ -101,7 +109,7 @@ data/
 
 ## Tile order
 
-By default, the input files are sorted by their path strings and assigned to tiles in that order. This is the same order as v1 MultiDataTile. Numbers are compared as characters, so `10.txt` comes before `2.txt`.
+By default, the input files are sorted by their path strings and assigned to tiles in that order. If `inputdata` is empty, one tile without input files is created. This is the same order as v1 MultiDataTile. Numbers are compared as characters, so `10.txt` comes before `2.txt`.
 
 If your v1 structuring processing listed `inputdata` itself, as in `for f in inputdata.glob("*")`, and built tiles from that, its tiles followed the directory listing order. If you need the same order when you rewrite it for v2, set `multidata_tile.order: filesystem` (#597).
 
@@ -128,7 +136,7 @@ MultiDataTile mode processes several tiles in turn, so you need to decide what h
 - `continue`: records the failed tile and keeps processing the remaining tiles.
 - `fail_fast`: stops the run at the first failed tile.
 
-### The default depends on the settings file style
+### Defaults by settings file style
 
 With the flow entry point (`run(flow=...)`), the default for `on_iteration_error` is `continue`. However, if a v1-style settings file `data/tasksupport/rdeconfig.yaml` (also `rdeconfig.yml` or `pyproject.toml`) is loaded, it starts from `fail_fast`. This is so that when v1-style settings are converted to v2 settings, the initial value is the same immediate stop as in v1.
 
@@ -154,12 +162,12 @@ In v2-style settings, use `execution.on_iteration_error`. If you write `multidat
 
 ```yaml title="rdeconfig.yaml (project root)"
 system:
-  extended_mode: "MultiDataTile"
+  extended_mode: multidatatile
 execution:
   on_iteration_error: fail_fast   # or continue
 ```
 
-The `execution` section works only in the v2 style. If you write `execution:` in the v1-style `data/tasksupport/rdeconfig.yaml`, it is moved to `custom` as an unknown key (with a `UserWarning`) and is not applied to `on_iteration_error`. To get `continue` with only the flow entry point while keeping `data/tasksupport/rdeconfig.yaml`, pass a mapping to the `config` argument of `run`. The mapping is merged on top of the settings file that was found.
+The `execution` section works only in the v2 style. If you write `execution:` in the v1-style `data/tasksupport/rdeconfig.yaml`, it is treated as a template-specific setting, goes into `custom.execution` without any warning, and is not applied to `on_iteration_error`. To get `continue` with only the flow entry point while keeping `data/tasksupport/rdeconfig.yaml`, pass a mapping to the `config` argument of `run`. The mapping is merged on top of the settings file that was found.
 
 ```python title="main.py"
 report = workflows.run(

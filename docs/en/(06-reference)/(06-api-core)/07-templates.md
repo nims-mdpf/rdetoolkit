@@ -3,9 +3,11 @@ title: rdetoolkit.templates
 slug: rdetoolkit/templates
 ---
 
-`rdetoolkit.templates` provides `ProcessingTemplate`: a domain package owns the skeleton of the processing, and users implement only the slots. For usage, see [Using and creating ProcessingTemplates](/usage/processing-templates). For the concepts, see [ProcessingTemplate and progressive disclosure](/concepts/templates).
+`rdetoolkit.templates` provides `ProcessingTemplate` and `@slot` for building processing skeletons. In a processing skeleton, a domain package owns the frame of the processing, and you write only the methods that fill its holes (slots). The CLI calls it a skeleton: `rdetoolkit skeletons list` / `rdetoolkit skeletons show` list skeletons and show their details, and `rdetoolkit new processing` creates starter code.
 
-rdetoolkit itself ships no registered templates.
+For usage, see [Use and create processing skeletons](/usage/processing-templates). For the concepts, see [Processing skeletons and writing in stages](/concepts/templates).
+
+rdetoolkit itself ships no registered processing skeletons. Install a package that provides skeletons, or pass a module that declares your own with `--module`.
 
 ---
 

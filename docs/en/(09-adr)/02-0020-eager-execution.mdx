@@ -28,7 +28,7 @@ Retire building the DAG in advance (tracing and compilation), and run flows as t
 
 - Branches, loops, literals, f-strings, default arguments, and containers all behave with their Python meaning.
 - Flows and nodes can be called directly and tested with pytest.
-- Complete wiring validation before execution (ExecutionPlan) is lost. In its place, rdetoolkit provides static checks of registrations (`nodes lint`), runs that perform domain validation only (`run --validate-only`), validation of templates at import time, and a view of the previous run's record (`graph`).
+- Complete wiring validation before execution (ExecutionPlan) is lost. In its place, rdetoolkit provides static checks of registrations (`nodes lint`), runs that perform domain validation only (`run --validate-only`), validation of templates at import time, and a view of the previous run's record (`report trace`).
 - If performance becomes necessary, the extension point is parallelization per data tile. Parallelization per node is not adopted, because it requires analyzing a DAG before execution and contradicts this decision.
 - If a feature for assembling flows in a GUI is added in the future, it will be added as a separate layer: a declarative graph representation that people wire explicitly, based on the type information in the node registry.
 

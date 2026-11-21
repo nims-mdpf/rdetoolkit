@@ -34,7 +34,7 @@ The code in this case does not run on 2.0.0rc1 (the version that `pip install --
   - The per-tile processing is in `modules/datasets_process.py` and `eln/` (`inputfile_handler.py`, `meta_handler.py`, `interfaces.py`).
   - About 590 lines in total.
 - What this case teaches:
-  - Where to put, in v2, processing that reworks the input before the Runner detects the mode. The current version has no preprocessing hook.
+  - Where to put, in v2, processing that reworks the input before the Runner detects the mode. The recorded version had no preprocessing hook.
   - How to reproduce in v2 v1's behavior of "moving" input files away.
   - When to write metadata.json as is, without `build_meta`.
 
@@ -105,7 +105,7 @@ Error codes:
 
 | v1 | v2 | Notes |
 |---|---|---|
-| `ExcelDivider(...).divide()` at the top of `main.py` | Call `prepare_inputs(Path("data"))` in `main.py`, then `workflows.run(...)` | There is no preprocessing hook that runs before mode detection ([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)) |
+| `ExcelDivider(...).divide()` at the top of `main.py` | Call `prepare_inputs(Path("data"))` in `main.py`, then `workflows.run(...)` | At the time of the record, there was no preprocessing hook that ran before mode detection ([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)). Now [`@flow(prepare=...)`](/concepts/node-and-flow#declare-input-preprocessing) declares it |
 | `pd.read_excel(first_file, sheet_name=..., usecols=range(usecols), skiprows=...)` | `rdetoolkit.nodes.read_excel(workbook, sheet_name=..., usecols=list(range(usecols)), skiprows=...)` | Pass `usecols` as `str` / `list[int]` / `list[str]` |
 | `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline, exit_on_failure=True)` | Exit codes are success 0 / failure 1 / partial failure 2 |
 | `srcpaths.tasksupport`, `resource_paths.rawfiles[0]` | `paths.tasksupport`, `paths.rawfiles[0]` (`InputPaths`) | |
@@ -143,7 +143,7 @@ rdetoolkit.workflows.run(custom_dataset_function=datasets_process.dataset)
 ```python
 # v2 main.py
 if __name__ == "__main__":
-    # Must run before the Runner resolves the tiles: v2 has no pre-discovery hook (#573).
+    # Must run before the Runner resolves the tiles: the recorded v2 had no pre-discovery hook (#573).
     prepare_inputs(Path("data"))
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
@@ -229,13 +229,15 @@ v1 modified the loaded invoice dictionary in place. In v2 these became pure node
 ## Pitfalls
 
 - Processing that reworks the input before mode detection:
-  - The current Runner has no hook that runs before mode detection ([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)). If the preprocessing is written inside `@flow`, the row JSON files are not counted as tiles.
-  - Call it in `main.py` before `run()`.
+  - The Runner in the recorded version had no hook that ran before mode detection ([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)). If the preprocessing is written inside `@flow`, the row JSON files are not counted as tiles.
+  - So it was called in `main.py` before `run()`.
   - In this case, a preprocessing failure happens outside the Runner, so job.failed is not written and only exit code 1 remains. This is the same behavior as v1.
+  - After the record, `prepare=` was added to the flow decorator (#573). The Runner calls it once, after it reads the config and before it decides the mode, so the mode is decided on the prepared input even when you run with `rdetoolkit run`. Unlike the approach above, a prepare failure is written to job.failed. Comparisons with the preprocessing moved to `prepare=` were not rerun. For usage, see the [v1 → v2 API mapping](/migration/api-mapping).
 - "Moving" the input:
   - v1 moved the row JSON into `meta/` and also deleted the `nonshared_raw/` copy that the Runner had made. This behavior shows up in the output file set.
-  - `OutputContext` is for writing output. There is no public API to delete the input or the Runner's copies.
+  - In the recorded version, `OutputContext` was for writing output. There was no public API to delete the input or the Runner's copies.
   - The location was obtained with `out.path_for("nonshared_raw", name)` and deleted with `Path.unlink()`.
+  - After the record, a built-in node `remove_raw_copy(out, config, filename)` that deletes the Runner's copy was added ([#623](https://github.com/nims-mdpf/rdetoolkit/issues/623)). It deletes only the kinds enabled by `save_raw` / `save_nonshared_raw`, and the call is kept in the call log. Comparisons with it swapped in were not rerun. There is no API to delete files on the `inputdata/` side of the input.
 - When not to use `build_meta`:
   - v1 used the row JSON as metadata.json as is. It did no type conversion, reordering, or unit assignment through metadata-def.json.
   - With `build_meta`, columns not in the definition are dropped and units are added, so the result changes.

@@ -48,7 +48,7 @@ The code in this case does not run on 2.0.0rc1 (the version that `pip install --
 - v2 structure: the package `vsm_v2/` (797 lines) and `main.py` (7 lines). The tests are 470 lines.
 - What this case teaches:
   - Splitting v1 code that switches instruments with a factory and a class hierarchy into `if` branches inside `@flow` and small `@node` functions.
-  - Building a CSV format that built-in nodes cannot produce (every field quoted, CRLF; [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) as text and saving it with `save_text`.
+  - Building a CSV format that the built-in nodes at the time of the record could not produce (every field quoted, CRLF; [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) as text and saving it with `save_text`.
   - Carrying over the conditions for updating the invoice as they are, including "the cases where v1 did not write invoice.json".
   - Working out what can be verified for a template whose repository has no measurement data.
 
@@ -122,7 +122,7 @@ Error codes: v1 used `@catch_exception_with_message()` with no arguments, so eve
 | `vsm` from `yaml.safe_load(rdeconfig.yaml)` | `config.custom["vsm"]` | See "Pitfalls" |
 | `read_invoice(resource_paths.invoice_org)` | `read_json(paths.invoice_org)` | In MultiDataTile, the original invoice of the whole run |
 | `df.to_csv(resource_paths.struct.joinpath(...), index=False)` | `save_csv(table, out, name)` | Byte-identical |
-| Write to a file with `csv.writer(..., quoting=csv.QUOTE_NONNUMERIC)` | Build the text and call `save_text(text, out, name)` | `save_csv` has no quoting / line ending options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
+| Write to a file with `csv.writer(..., quoting=csv.QUOTE_NONNUMERIC)` | Build the text and call `save_text(text, out, name)` | At the time of the record, `save_csv` had no quoting / line ending options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Now [`quoting=` and `lineterminator=` of `save_csv`](/usage/builtin-nodes#csv) set them |
 | `Meta(metadata-def)` + `assign_vals` | `build_meta(values, metadef_path)` + `save_meta(meta, out)` | The key mapping is made explicit in custom code |
 | `overwrite_invoice(..., resource_paths.invoice.joinpath("invoice.json"))` | `updated_invoice(...)` + `save_invoice(invoice, out)` | Returns `None` when v1 would not write it |
 | `fig.savefig(path)` + `plt.close(fig)` | `save_figure(fig, out, name, kind=kind, dpi=100)` + `plt.close(fig)` | The v1 dpi is set explicitly |
@@ -250,7 +250,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 
 - The custom section `vsm:` in tasksupport:
   - v1 read `rdeconfig.yaml` itself. In v2, the top-level `vsm:` section is passed as `config.custom["vsm"]`.
-  - However, every run emits the UserWarning `Legacy configuration key 'vsm' is preserved under custom.`. There is no way to silence it without rewriting tasksupport.
+  - In the recorded version, every run emitted the UserWarning `Legacy configuration key 'vsm' is preserved under custom.`. Now a mapping section goes into `config.custom` without this warning ([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624)).
 - Mapping metadata-def keys:
   - In the recorded version, `build_meta` also mapped by `originalName` implicitly, but this was not documented. So the rules of v1's `assign_vals` (identical key, otherwise `originalName`, convert to `str`, skip empty strings) were made explicit in a custom node, and `build_meta` was given metadata-def keys.
   - The current `build_meta` is documented to use the same precedence as v1's `Meta.assign_vals` by default (`match="both"`) ([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598)). Whether removing `metadef_values` gives the same result has not been checked.
@@ -258,8 +258,8 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
   - In v1, depending on the instrument and conditions, invoice.json is sometimes not written. LakeShore with no date is one such case.
   - Always calling `save_invoice` changes the file set. So the update node returns `None`, and the flow decides whether to save.
 - CSV format:
-  - In `<stem>_param.csv`, every field is quoted and the line ending is CRLF. `save_csv` has no quoting or line ending options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)).
-  - So the text was built with `csv.writer` and saved with `save_text`. The other two CSV files matched byte for byte with `save_csv`.
+  - In `<stem>_param.csv`, every field is quoted and the line ending is CRLF. The recorded version of `save_csv` had no quoting or line ending options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)).
+  - So the text was built with `csv.writer` and saved with `save_text`. `quoting=` and `lineterminator=` were added to `save_csv` after the record, but comparisons with them swapped in were not rerun. The other two CSV files matched byte for byte with `save_csv`.
 - Graphs:
   - The default dpi of `save_figure` is 150, while v1 (the matplotlib default) uses 100. Set `dpi=100` explicitly.
   - `save_figure` does not close the figure (#599), so the caller calls `plt.close(fig)`.

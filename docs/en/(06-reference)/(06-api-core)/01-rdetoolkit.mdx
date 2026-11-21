@@ -3,22 +3,23 @@ title: rdetoolkit package
 slug: rdetoolkit
 ---
 
-This page lists the names you can import from the top level of the `rdetoolkit` package, and the page that describes each one. Top-level names are loaded from their defining modules on first access.
+This page lists the names you can import from the top level of the `rdetoolkit` package, and the page that describes each one. A top-level name is loaded from its defining module the first time you reference it. Because of this, `import rdetoolkit` alone does not load heavy submodules.
+
+Every name in the table below is in `rdetoolkit.__all__`. `from rdetoolkit import *` also loads them.
 
 | Name | Defined in | Described on |
 | --- | --- | --- |
 | `node`, `flow` | `rdetoolkit.core.node`, `rdetoolkit.core.flow` | [rdetoolkit.core](<./02-core.md>) |
 | `as_node` | `rdetoolkit.nodes` | [rdetoolkit.nodes](<./04-nodes.mdx>) |
 | `Result`, `Success`, `Failure`, `try_result` | `rdetoolkit.result` | [rdetoolkit.result](<./11-result.md>) |
-| `DirectoryOps`, `ManagedDirectory`, `detect_encoding`, `resize_image_aspect_ratio` | Rust extension `rdetoolkit._core` | [rdetoolkit.core](<./02-core.md>) |
-| `get_agent_guide` | `get_guide` in `rdetoolkit._agent` | None (returns the same content as the `rdetoolkit agent-guide` command, as a string) |
+| `DirectoryOps`, `ManagedDirectory`, `detect_encoding`, `resize_image_aspect_ratio` | Rust extension (re-exported by `rdetoolkit.core`) | [rdetoolkit.core](<./02-core.md>) |
 | `__version__` | `rdetoolkit/__init__.py` | None |
 
-The following modules can also be accessed as attributes of the top level. `rdetoolkit.invoice`, `rdetoolkit.invoice_schema`, `rdetoolkit.metadata`, and `rdetoolkit.rde2types` each point to the module of the same name under `rdetoolkit.models`.
+The following modules can also be accessed as attributes of the top level, and they are in `__all__` too. `rdetoolkit.invoice`, `rdetoolkit.invoice_schema`, `rdetoolkit.metadata`, and `rdetoolkit.rde2types` each point to the module of the same name under `rdetoolkit.models`. `rdetoolkit.config` always points to `rdetoolkit.config`, the package that loads configuration.
 
 - `errors`, `exceptions`, `img2thumb`, `invoicefile`, `rde2util`, `rdelogger`, `workflows`, `storage`, `traceback`, `config`
 - `invoice`, `invoice_schema`, `metadata`, `rde2types`, `models`
 
-:::note[Names that import * does not load]
-`node` and `flow` can be imported with `from rdetoolkit import node, flow`, but they are not in `rdetoolkit.__all__`. `from rdetoolkit import *` does not load them, so import them by name.
+:::note[Differences from 2.0.0rc1]
+In 2.0.0rc1 on PyPI, `node` and `flow` can be imported with `from rdetoolkit import node, flow`, but they are not in `rdetoolkit.__all__` (added in #637). `get_agent_guide()`, which rc1 had, has been removed (#644). The guide for AI agents is in the separately distributed Agent Skills pack ([Install the Agent Skills](/usage/agent_skills)).
 :::

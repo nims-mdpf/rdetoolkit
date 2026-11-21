@@ -5,59 +5,52 @@ sidebar:
   label: What is structuring processing
 ---
 
-This page explains the idea of "structuring processing," the core of RDEToolKit, and how to build it with v2's `@flow`. The first half covers the purpose of structuring processing and its overall flow. The second half uses an XRD RAS file as an example and walks through building structuring processing from scratch and submitting it to RDE.
+This page explains what structuring processing, the core of RDEToolKit, does and how you write it in v2. The first half covers the idea and the overall flow. The second half uses an X-ray diffraction (XRD) RAS file as an example and walks through building structuring processing from scratch and submitting it to RDE.
 
-## Challenges and background
+## What structuring processing does
 
-### Challenges in research data management
+RDE (Research Data Express) is a platform for registering and sharing research data in a fixed format. Each instrument outputs files in its own format, so to register them in RDE, you need processing that reads the files and puts them into the fixed form. This processing is called structuring processing.
 
-In research, managing and sharing data has faced the following challenges.
+In one registration, structuring processing does the following:
 
-- Data formats differ between researchers and between research fields
-- Metadata items and how they are written are not consistent
-- Data conversion procedures depend on individuals
-- Processing steps are not well recorded or shared, so results are hard to reproduce
-- There is no mechanism to check the consistency and validity of data
-
-### Why RDE (Research Data Express) is needed
-
-To solve these challenges, RDE was developed as a platform for managing and sharing research data in a standardized format. However, converting a wide variety of existing data into the RDE format is complex and time-consuming. RDEToolKit is a library for writing this conversion processing (structuring processing) in Python.
-
-## Key concepts
-
-### What structuring processing is
-
-**Structuring processing** is the series of steps that converts research data into RDE's standard format, attaches metadata, and makes the data ready to share.
+- Reads the input files (`data/inputdata/`) and the invoice (the information entered in the registration form, `data/invoice/invoice.json`)
+- Converts the measurement data into structured data such as CSV and saves it to `structured/`
+- Extracts metadata (such as measurement conditions) from the instrument's files and saves it to `meta/metadata.json`
+- Saves representative images and graphs to `main_image/` and other directories
+- Keeps copies of the input files in `raw/` or `nonshared_raw/`
 
 ```mermaid
-graph TD
-    A[Raw data] --> B[Structuring processing]
-    B --> C[Data in RDE standard format]
-    C --> D[Data sharing and publication]
-
-    B --> B1[Data conversion]
-    B --> B2[Metadata attachment]
-    B --> B3[Quality validation]
-    B --> B4[File organization]
+graph LR
+    A[Input files and invoice] --> B[Structuring processing]
+    B --> C[Structured data in structured/]
+    B --> D[meta/metadata.json]
+    B --> E[Images in main_image/ and other directories]
+    B --> F[Copies of the input in raw/]
 ```
 
-### How the work is split between the Runner and the flow
+RDEToolKit is a library for writing this structuring processing in Python.
 
-In v2, the `Runner` handles RDE's fixed procedure, and you write only the data-specific processing in a function decorated with `@flow`. When `python main.py` calls `workflows.run(flow=...)`, the Runner proceeds in this order.
+## In v2, the Runner and the flow split the work
+
+In v2, the Runner handles RDE's fixed procedure, and you write only the data-specific processing in a function decorated with `@flow`. A flow is an ordinary Python function that processes one data tile (the unit of data registered in RDE; called a tile below). You can use `if`, `for`, and f-strings just as in ordinary Python.
+
+In one run, the Runner proceeds in this order.
 
 1. It loads the configuration file.
-2. It decides the data registration mode from the input files and the settings.
-3. It validates `invoice.json` against `invoice.schema.json`. If there is a violation, the flow is not called.
-4. For each data tile, it repeats the following steps.
+2. If you specified a preprocessing function with `@flow(prepare=...)`, it calls that function.
+3. It decides the data registration mode (described below) and how to split the input into tiles, from the input files and the settings.
+4. It validates `invoice.json` against `invoice.schema.json`. If there is a violation, the flow is not called.
+5. For each tile, it repeats the following steps.
    1. It creates the output directories and, according to the settings, copies the input files to `raw/` or `nonshared_raw/`.
    2. It calls the flow once. Calls to `@node` inside the flow are kept in the run record (call log).
    3. For tiles whose flow succeeded, it creates thumbnail images, replaces magic variables, copies values into the description field, and so on, according to the settings.
-5. It validates each tile's `invoice.json` and `metadata.json`.
-6. It writes the run result to `data/logs/run_report_<run_id>.json`. If the run failed, it also writes `data/job.failed`.
+6. It validates each tile's `invoice.json` and `metadata.json`.
+7. It writes the run result to `data/logs/run_report_<run_id>.json`. If the run failed, it also writes `data/job.failed` and `data/logs/diagnostics_<run_id>.json`, which helps you find the cause.
 
 ```mermaid
 flowchart TD
-    A[Load settings] --> B[Decide mode]
+    A[Load settings] --> P[Preprocessing: prepare]
+    P --> B[Decide mode]
     B --> C[Pre-validate invoice.json]
     C --> D[Loop over tiles]
     D --> D1[Create directories, copy raw]
@@ -68,7 +61,7 @@ flowchart TD
     E --> F[Write RunReport and job.failed]
 ```
 
-A flow runs from top to bottom as an ordinary Python function. You can use `if`, `for`, and f-strings just as in ordinary Python. Each stage of the Runner is explained in detail in [The Runner lifecycle and where data registration modes fit](/concepts/runner).
+Each stage is explained in detail in [The Runner and the run flow](/concepts/runner).
 
 ### The basic form of a flow
 
@@ -86,33 +79,44 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_csv(df, out, "data.csv")
 ```
 
-There are five types you can receive through type annotations: `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. You can name the arguments as you like, but `paths`, `out`, `config`, `invoice`, and `iteration` are recommended. For details, see [Reserved types and dependency injection](/concepts/reserved-types).
+There are five types you can receive through type annotations (reserved types): `InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, and `IterationInfo`. You can name the arguments as you like, but `paths`, `out`, `config`, `invoice`, and `iteration` are recommended. For details, see [Reserved types and dependency injection](/concepts/reserved-types).
 
-### Data registration modes
+### How to run a flow
 
-RDEToolKit has five data registration modes for different shapes of input. The mode is decided by checking for a SmartTable file, then an ExcelInvoice file, then the setting.
+You pass the flow you wrote to the Runner in one of two ways.
 
-| Mode | Activation condition | Use |
+| Method | How to write it | When to use it |
 |---|---|---|
-| invoice | Default | Create one data tile per registration |
-| ExcelInvoice | The input contains `*_excel_invoice.xlsx` (or `.xls`) | Register several data tiles with an Excel invoice |
-| SmartTableInvoice | The input contains `smarttable_*.xlsx`, `.csv`, or `.tsv` | Register a data tile for each row of a table |
-| MultiDataTile | `extended_mode: MultiDataTile` in the settings | Register several files, one tile per file |
-| RDEFormat | `extended_mode: rdeformat` in the settings | Register data already organized in the RDE format |
+| Call it from `main.py` | `workflows.run(flow=pipeline, exit_on_failure=True)` | The entry point of structuring processing you submit to RDE |
+| Call it with a command | `rdetoolkit run modules.process:pipeline` | Checking locally. The RunReport is shown as JSON |
 
-In every mode, the flow is called once per data tile. For details on each mode, see [What are data registration modes](/usage/mode/mode).
+Processing you wrote in v1 with `workflows.run(custom_dataset_function=...)` also works as is in v2. To decide which one to write against, see [How registration modes work](/concepts/registration-modes).
+
+## Data registration modes
+
+RDEToolKit has five data registration modes for different shapes of input. The mode decides how many tiles one registration creates and which input files go to each tile.
+
+| Mode | When it is chosen | One tile |
+|---|---|---|
+| invoice | Default | All the input files make one tile |
+| ExcelInvoice | The input contains `*_excel_invoice.xlsx` (or `.xls`) | One row of the Excel invoice |
+| SmartTableInvoice | The input contains `smarttable_*.xlsx`, `.csv`, or `.tsv` | One row of the table |
+| MultiDataTile | `extended_mode: MultiDataTile` in the settings | One input file |
+| RDEFormat | `extended_mode: rdeformat` in the settings | One folder inside a ZIP already organized in the RDE format |
+
+If you do not write `extended_mode`, the mode is chosen from the input files. At the flow entry point, it is an error if the mode you wrote and the input files disagree (at the v1 entry point, detection from the input files takes precedence and warning W1001 is issued). In every mode, the flow is called once per tile. For details on each mode, see [What are data registration modes](/usage/mode/mode). For how to write the setting, see [Configuration file](/user-guide/config#extended_mode).
 
 ## Directory structure
 
 Structuring processing assumes a fixed directory layout.
 
-```shell
+```text
 data/
-├── inputdata/      # Input data (placed by the researcher)
+├── inputdata/      # Input data (files uploaded at registration)
 ├── invoice/        # Invoice (invoice.json)
 ├── tasksupport/    # Schema files and configuration file
-├── raw/            # Copy of raw data that is shared
-├── nonshared_raw/  # Copy of raw data that is not shared
+├── raw/            # Copies of input files that are shared
+├── nonshared_raw/  # Copies of input files that are not shared
 ├── structured/     # Structured data
 ├── meta/           # metadata.json
 ├── main_image/     # Representative image
@@ -122,23 +126,7 @@ data/
 └── temp/           # Temporary files
 ```
 
-For the naming rules and the structure of `divided/`, see [Supported directory structure](/usage/structured_process/directory).
-
-## Benefits and effects
-
-### Benefits for researchers
-
-- Register data with a unified data format and metadata
-- Keep processing steps as code and run them again
-- Automate routine work and spend less time on it
-- Check the reliability of data with validation features
-
-### Benefits for organizations
-
-- Manage data with a unified mechanism
-- Search with structured metadata
-- Share standardized data efficiently
-- Preserve data long-term in a sustainable format
+The second and later tiles are output to numbered directories such as `data/divided/0001/`. For the naming rules, see [Supported directory structure](/usage/structured_process/directory).
 
 ## Implementing structuring processing with real data
 
@@ -146,7 +134,7 @@ From here on, we build structuring processing that processes RAS files output by
 
 ### Acknowledgments for the data
 
-The sample data and related technical information used on this page are provided by the "NIMS Materials Data Conversion Tools (M-DaC)" project of the National Institute for Materials Science (NIMS). The M-DaC project is the result of technology development, carried out in cooperation with measuring instrument manufacturers, aimed at collecting experimental data efficiently and adding value to it.
+The sample data and related technical information used on this page are provided by the "NIMS Materials Data Conversion Tools (M-DaC)" project of the National Institute for Materials Science (NIMS). The M-DaC project is the result of technology development, carried out in cooperation with measuring instrument manufacturers and aimed at collecting experimental data efficiently and adding value to it.
 
 Acknowledgments:
 
@@ -156,13 +144,13 @@ Acknowledgments:
 - License: MIT License
 - Citation: H. Nagao, S. Matsunami, M. Suzuki, and H. Yoshikawa: "NIMS Materials Data Conversion Tools (M-DaC) ver 1.1"
 
-Using the results of this project makes practical learning possible, based on data formats used in real research settings. We are deeply grateful to NIMS and to all the researchers and engineers involved.
+Using the results of this project, you can learn in practice with data formats used in real research settings. We are deeply grateful to NIMS and to all the researchers and engineers involved.
 
-### About RAS files
+### RAS files
 
 #### Characteristics of the data format
 
-RAS files (Rigaku) are a standard data format output by Rigaku X-ray diffractometers such as SmartLab. They have the following characteristics:
+RAS files are a standard data format output by Rigaku X-ray diffractometers such as SmartLab. They have the following characteristics.
 
 - ASCII format: a text-based, human-readable file format
 - Structured metadata: measurement conditions, instrument settings, sample information, and more are recorded systematically
@@ -266,7 +254,7 @@ Here, we extract the following metadata from the viewpoints of measurement condi
 
 Based on this information, define them in `metadata-def.json` as follows.
 
-> Only an excerpt is shown because the file is long.
+> Because the file is long, only the first two items are shown as an excerpt.
 
 ```json
 {
@@ -1067,7 +1055,7 @@ uv run python -m rdetoolkit init
 
 The following directories and files are created.
 
-```bash
+```text
 rde-struct-project/
 ├── container
 │   ├── data
@@ -1085,7 +1073,7 @@ rde-struct-project/
 │   ├── inputdata
 │   └── invoice
 │       └── invoice.json
-└── templates
+└── template
     └── tasksupport
         ├── invoice.schema.json
         └── metadata-def.json
@@ -1097,14 +1085,14 @@ rde-struct-project/
 | `container/data/` | The data that structuring processing reads and writes |
 | `container/modules/` | Modules for the processing you write yourself |
 | `input/` | Where input data goes. Not required for local development |
-| `templates/` | Template files to register in RDE. Not required for local development |
+| `template/` | Template files to register in RDE. Not required for local development |
 
 Place the `metadata-def.json` and `invoice.schema.json` you created, and the `invoice.json` created with the tool.
 
 ```bash
 cp metadata-def.json invoice.schema.json container/data/tasksupport/
 cp invoice.json container/data/invoice/
-cp metadata-def.json invoice.schema.json templates/tasksupport/
+cp metadata-def.json invoice.schema.json template/tasksupport/
 ```
 
 Download the input data [XRD_RIGAKU.ras](https://github.com/nims-mdpf/M-DaC_XRD/blob/master/source/XRD_RIGAKU.ras) and put it in `container/data/inputdata/`.
@@ -1303,7 +1291,7 @@ Because the configuration file sets `save_thumbnail_image: true`, the Runner cre
 When an exception occurs inside a flow, the Runner records that tile as failed and writes the error code and message to `data/job.failed`. If you give `@flow` an `error_code` and an `error_message`, exceptions raised inside the flow are wrapped in the code and message you specified. `{error}` is replaced with the original exception's message.
 
 ```python title="container/modules/xrd.py (flow part)"
-@flow(error_code=50, error_message="XRD processing failed: {error}")
+@flow(error_code=50, error_message="XRD の処理に失敗しました: {error}")
 def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
     ...
 ```
@@ -1312,7 +1300,7 @@ For example, if a row of measurement data contains a non-numeric value, `job.fai
 
 ```text title="container/data/job.failed"
 ErrorCode=50
-ErrorMessage=XRD processing failed: could not convert string to float: 'abc'
+ErrorMessage=XRD の処理に失敗しました: could not convert string to float: 'abc'
 ```
 
 If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is. For the error code rules and exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
@@ -1357,7 +1345,7 @@ def parse_ras(text: str) -> tuple[dict[str, str], pd.DataFrame]:
     return metadata, pd.DataFrame(rows, columns=["two_theta", "intensity"])
 
 
-@flow(error_code=50, error_message="XRD processing failed: {error}")
+@flow(error_code=50, error_message="XRD の処理に失敗しました: {error}")
 def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
     metadata, df = parse_ras(read_text(paths.rawfiles[0]))
 
@@ -1412,25 +1400,45 @@ container/data
     └── xrd_graph.png
 ```
 
-Instead of `main.py`, you can also run the flow by specifying it from the CLI. In this case, the resulting RunReport is printed to standard output as JSON.
+Instead of `main.py`, you can also run the flow by specifying it with a command. In this case, the resulting RunReport is printed to standard output as JSON.
 
 ```bash
 cd container
-python3 -m rdetoolkit run --flow modules.xrd:xrd_pipeline
+rdetoolkit run modules.xrd:xrd_pipeline
 ```
+
+`rdetoolkit run` adds the current directory to the import path before it loads `modules.xrd`. In 2.0.0rc1, run it in the form `python3 -m rdetoolkit run modules.xrd:xrd_pipeline`.
 
 ### When an error occurs
 
-When a run fails, the error code and message are written to `container/data/job.failed`. `container/data/logs/run_report_<run_id>.json` records the success or failure of each tile, the order and duration of each node call, and the error details. You can use this RunReport to find which node failed. For how to read it, see [Inspecting and reproducing run results](/usage/run-reports).
+When a run fails, the error code and message are written to `container/data/job.failed`. `container/data/logs/run_report_<run_id>.json` records the success or failure of each tile, the order and duration of each node call, and the error details. A failed run also writes `container/data/logs/diagnostics_<run_id>.json`, which records at which stage and on which line the run failed.
+
+To find the cause, you can use the following commands.
+
+```bash
+rdetoolkit report explain data/logs/run_report_<run_id>.json
+rdetoolkit report diagnose data/logs/run_report_<run_id>.json
+```
+
+For how to read them, see [Inspecting and reproducing run results](/usage/run-reports) and [Finding the cause of a failed run](/tutorials/debugging).
 
 ## Submitting structuring processing to RDE
 
-If everything works, submit the structuring processing to RDE. Create a zip file with the following command and submit it to RDE.
+If everything works, submit the structuring processing to RDE. Run the following command in the project directory. It creates a zip file of the contents of `container/` and a Markdown file with the check results (same name, with the `.md` extension). Submit this zip file to RDE.
 
 ```bash
-uv run python -m rdetoolkit artifact -s . -o rde_submit_files.zip
+rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages
 ```
 
+`-e` specifies directories to leave out of the zip. In 2.0.0rc1, this command is named `artifact`.
+
+:::warning[Without `-e`, the zip is empty]
+In the current version (and in the 2.0.0rc1 `artifact` command), if you specify no `-e` at all, the default exclusion pattern `.*` matches every file, and you get a zip with nothing in it. The exit code is 0, and no error occurs. When you specify `-e`, the default exclusion is not used, and only the values you specify are excluded. The values are treated as regular expressions, and a file is excluded when a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and if there are other directories you do not want to include, add them, as in `-e '\.git'`. Check the contents of the resulting zip with `unzip -l` or a similar tool.
+:::
+
+| 2.0.0rc1 | The next release and later |
+|---|---|
+| `rdetoolkit artifact -s container -o rde_submit_files.zip -e venv -e site-packages` | `rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages` |
 
 ## Next steps
 

@@ -97,8 +97,8 @@ workflows.run(flow=pipeline, exit_on_failure=True)
 | Glob `resource_paths.raw` / `nonshared_raw` and take the first | `paths.rawfiles` (the tile's input) | For tiff_exif and jeol_maiml. jeol_fe uses the raw copy, as in v1 |
 | `read_from_json_file(resource_paths.invoice / "invoice.json")` | `invoice.raw` of `invoice: InvoiceData` | Changes are made on a copy and saved with `save_invoice(..., out)` |
 | `Meta(metadata-def)` + `MetaParser.save_meta` | `with_metadef_defaults` → `build_meta(values, metadef_path)` → `save_meta(meta, out)` | Filling defaults is the v1 template's own processing, so it became a custom node |
-| Write to `resource_paths.struct` with `json.dump(..., indent=4)` | Custom node `save_tif_info` (`out.write_bytes("struct", ...)`) | `save_json` has no indent option ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
-| `img.save(main_image/<stem>.png)` | Custom node `save_main_png` | `to_png` can only write to other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
+| Write to `resource_paths.struct` with `json.dump(..., indent=4)` | Custom node `save_tif_info` (`out.write_bytes("struct", ...)`) | The recorded version of `save_json` had no indent option ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Now it has `indent=` / `ensure_ascii=` |
+| `img.save(main_image/<stem>.png)` | Custom node `save_main_png` | The recorded version of `to_png` could only write to other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Now you can pass `kind="main_image"` |
 
 Imports used in the excerpts (only the rdetoolkit names are shown; `PROCESSORS`, `sem_manufacturer`, `select_tif`, and the like are names from the rewrite's `sem_native/`):
 
@@ -197,19 +197,20 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 
 ## Pitfalls
 
-- The indent of `save_json`: `save_json` has no `indent=` / `ensure_ascii=` options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Write JSON that must match v1 byte for byte with `json.dumps` and `out.write_bytes(kind, name, bytes)`.
-- PNG from a TIFF into `main_image`: `to_png` can only write to `other_image` (#599). Convert with Pillow and write with `out.write_bytes("main_image", ...)`. If you only need to place a PNG file as is, you can use `save_main_image` (the png in jeol_fe).
+- The indent of `save_json`: the recorded version of `save_json` had no `indent=` / `ensure_ascii=` options ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). JSON that must match v1 byte for byte was written with `json.dumps` and `out.write_bytes(kind, name, bytes)`. `indent=` / `ensure_ascii=` were added after the record, but comparisons with them swapped in were not rerun.
+- PNG from a TIFF into `main_image`: the recorded version of `to_png` could only write to `other_image` (#599). The rewrite converted with Pillow and wrote with `out.write_bytes("main_image", ...)`. After the record, `to_png(path, out, name, kind="main_image")` can write to the representative image. If you only need to place a PNG file as is, you can use `save_main_image` (the png in jeol_fe).
 - The indent of metadata.json: in the recorded version, `save_meta` wrote with 2 spaces and v1's `Meta.writefile` wrote with 4, so the files were compared as JSON. The current `save_meta` writes with 4 spaces by default and is specified to match v1's `Meta.writefile` byte for byte ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The values match because `build_meta`, like v1, drops empty strings.
 - v1's own default filling: the v1 template's `MetaParser.save_meta` filled in the `default` from metadata-def as values. This is not an rdetoolkit feature. If you miss it, values go missing, so move it into a custom node.
 - `@flow(error_code=)` and `StructuredError`: the v1 decorator kept the code (default 1) and message of a `StructuredError` raised by the template. The current `@flow(error_code=50, error_message=...)` does the same. A `StructuredError` keeps its own code and message, and only other exceptions become 50 with the fixed message.
   - At the time of the record, a `StructuredError` was also replaced with 50 and the fixed message ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589), fixed later). So jeol_fe validation errors (such as no image matching the txt) were ErrorCode 1 in v1 and 50 in v2.
   - With the current code, this error should also be 1, as in v1. There is no comparison case, so this has not been confirmed.
 - The job.failed message: v1 prefixed it with `Error: `, but `@flow(error_message=)` does not.
-- The template's own config section: `sem:` can be read as `config.custom["sem"]`. However, each run emits a `UserWarning` (`Legacy configuration key 'sem' is preserved under custom.`). It does not affect behavior.
+- The template's own config section: `sem:` can be read as `config.custom["sem"]`. In the recorded version, each run emitted a `UserWarning` (`Legacy configuration key 'sem' is preserved under custom.`). Now no warning is emitted ([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624)). In either version, behavior is not affected.
 - How the input is taken: v1 took its input not from `inputdata/` but by globbing the `raw/` / `nonshared_raw/` that the Runner copied.
   - tiff_exif and jeol_maiml were changed to `paths.rawfiles` (the tile's input). In the verified cases, the result is the same.
   - Only for jeol_fe did v1 change the shape of the registered data, by replacing a zip inside the raw copy with its members. To keep that behavior, the rewrite works on the raw copy directly.
-- Modifying the raw copy: there is no API to replace the raw copy that the Runner made. A custom node extracts into `out.nonshared_raw` / `out.raw` and deletes the zip.
+- Modifying the raw copy: the recorded version had no API to replace the raw copy that the Runner made. A custom node extracted into `out.nonshared_raw` / `out.raw` and deleted the zip.
+  - After the record, a built-in node `replace_raw_copy(out, config, filename, members)` was added ([#623](https://github.com/nims-mdpf/rdetoolkit/issues/623)). It copies the members by file name (without keeping subdirectories) and then deletes the original copy. Comparisons with it swapped in were not rerun.
   - `unzip_inputs` was not used. `unzip_inputs` always repairs Shift-JIS file names ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)), whereas v1 used `zipfile.extractall`, which does not.
 - Reproducing the original template's behavior (each one reproduced so that the result is the same as v1):
   - Outside SmartTable, jeol_fe overwrites `basic.dataName` with the txt stem.

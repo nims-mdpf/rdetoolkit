@@ -1,129 +1,202 @@
 ---
-title: Agent skills for AI coding assistants
+title: Install the Agent Skills
 slug: usage/agent_skills
 sidebar:
-  label: Agent skills for AI assistants
+  label: Install the Agent Skills
 ---
 
-## Overview
+This page shows how to add the Agent Skills pack to your project. The pack teaches AI coding agents such as Claude Code and Codex how to write rdetoolkit v2 code. It is for people who build structuring processes together with an agent, and for people who want an agent to migrate their v1 processing.
 
-This page describes the material that tells AI coding assistants such as Claude Code and GitHub Copilot how to use rdetoolkit, and how to hand it to them. rdetoolkit provides the following three resources.
-
-| Resource | Location | How to get it |
-|------|----------|------------|
-| Agent Guide | `rdetoolkit/_agent/` inside the package | The `rdetoolkit agent-guide` command, `rdetoolkit.get_agent_guide()` |
-| Agent Skills | `rdetoolkit/.agents/` inside the package (`src/rdetoolkit/.agents/` in the source repository) | Copy the files into your project |
-| This documentation site | Web | `llms.txt` / `llms-full.txt`, the Markdown of each page |
-
-rdetoolkit does not provide an MCP server. This documentation site does not expose an MCP server either.
-
-## Agent guide
-
-A guide you can retrieve with a command or from Python in an environment where rdetoolkit is installed with pip. It comes in a summary version (`AGENTS.md`) and a detailed version (`guide.md`).
-
-```bash
-# summary version
-python -m rdetoolkit agent-guide
-
-# detailed version
-python -m rdetoolkit agent-guide --detailed
-```
-
-```python
-import rdetoolkit
-
-guide = rdetoolkit.get_agent_guide()                 # summary version
-detailed = rdetoolkit.get_agent_guide(detailed=True)  # detailed version
-```
-
-Both return a Markdown string. Paste it into your instructions to the AI assistant or into your project's `AGENTS.md` / `CLAUDE.md`.
-
-```bash title="Example: append to the project's agent instruction file"
-python -m rdetoolkit agent-guide >> AGENTS.md
-```
-
-:::note[v2 content arrives in the release after 2.0.0rc1]
-On develop/v2, both guides have been updated to cover the v2 entry points (`@flow` / `@node`), reserved types, built-in nodes, ProcessingTemplate, testing, and migration (Unreleased in CHANGELOG_v2). The 2.0.0rc1 summary version focuses on the v1 API.
+:::note[2.0.0rc1 has no Skills pack]
+The Skills pack is attached to GitHub Releases starting with the release after 2.0.0rc1. The published 2.0.0rc1 release carries only the wheel and the sdist. Also, the commands that the Skills ask the agent to run, such as `rdetoolkit doctor`, `rdetoolkit new` and `rdetoolkit skeletons`, do not exist in 2.0.0rc1. To try the Skills now, combine the development version from develop/v2 with a pack built from that source (see the "Build from the development version" section on this page).
 :::
 
-## Agent skills
+## What Agent Skills are
 
-`.agents/` is material in the format that AI assistants load as a skill (`SKILL.md` and `references/`). It collects information you refer to during development, such as how to choose a processing mode, the order in which to run CLI commands, the configuration file specification, and common mistakes.
+A Skill is a set of instructions that an agent loads when a task needs it. One Skill is one directory. It holds `SKILL.md` and the files `SKILL.md` refers to: `references/` (detailed procedures and worked examples), `scripts/` (helper scripts) and `examples/` (sample code). The top of `SKILL.md` contains only `name` and `description`. The agent reads `description` and picks the Skill that fits the current task by itself.
 
-:::warning[Agent Skills cover the v1 API]
-The `SKILL.md` and `references/` in `.agents/` have not yet been updated for v2. They do not mention `@flow` / `@node`, and they assume `workflows.run()` with a `(srcpaths, resource_paths)` callback, the `Meta` class, and `RdeDatasetPaths`. If you write processing with v2 `@flow`, also use the Agent Guide, or state explicitly in your instructions to the AI assistant that it should use v2.
-:::
+The rdetoolkit Skills pack contains the following five Skills.
 
-### Structure
+| Skill | When it is used | What it teaches the agent |
+|---|---|---|
+| `rdetoolkit-flow-authoring` | Writing a new structuring process | Before guessing an API, look for existing nodes, flows and processing skeletons with `nodes list` / `flows list` / `skeletons list`. Write the processing as a `@flow` that runs as plain Python and as reusable `@node` functions. Import reserved types from `rdetoolkit.types`, and receive injected values only through flow arguments. Check with `doctor` before the first run |
+| `rdetoolkit-metadata` | Handling metadata and the invoice | Read `metadata-def.json` and the invoice schema, and write output with `build_meta` / `save_meta`. Do not guess units. Do not fill empty repeated cells with values that were not measured |
+| `rdetoolkit-testing` | Writing tests | Build independent test data with `make_input_paths` / `make_invoice` / `run_flow` from `rdetoolkit.testing`, and run it through the real Runner. Check the content of output files, units, `job.failed` and failure cases. Include `nodes lint --json` in the regression tests |
+| `rdetoolkit-debugging` | Investigating and fixing a failed run | Copy the input before you reproduce the failure. Read the run report and `job.failed`, and find the failed node with `report diagnose` / `report show`. Match files by `run_id`; do not rely on the newest file name. Do not send data or stack traces outside |
+| `rdetoolkit-v1-migration` | Migrating v1 processing to v2 | Record the v1 results first, then go through `migrate check` → preview → write, compare the artifacts, and adopt the result only when they match. Do not use it as a model for new processing |
 
-```
-rdetoolkit/.agents/
-├── SKILL.md                              # entry point
-└── references/
-    ├── building-structured-processing.md # implementation patterns for structuring processing
-    ├── preferred-apis.md                 # rdetoolkit.fileops and csv2graph APIs
-    ├── cli-workflow.md                   # CLI execution order and validation
-    ├── config.md                         # rdeconfig.yaml / pyproject.toml specification
-    └── modes.md                          # the five processing modes
-```
+CI checks that the four Skills for writing new processing do not recommend the v1 style (`custom_dataset_function=`, the v1 path types and so on). Only the migration Skill touches the v1 API.
 
-The YAML frontmatter of `SKILL.md` lists the conditions that activate the skill (importing rdetoolkit, calling `workflows.run()`, running `rdetoolkit validate` / `rdetoolkit init`, and so on).
+## Why the Skills are not in the Python package
 
-### Adding it to your project
+The Skills pack is not part of the wheel or the sdist that `pip install rdetoolkit` installs. The Skills are documents for agents, not runtime code. CI checks before each release that no Skill ends up in the wheel or the sdist. The CLI also has no command that installs or shows the Skills.
 
-`.agents/` ships with the package, so you can copy it from the install location.
+Instead, the Skills pack is built with the same version number as rdetoolkit and attached to the GitHub Release of that version.
 
-```bash
-# check the installed .agents/
-python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')"
+- `rdetoolkit-skills-<version>.zip`: The Skills, the installer `install_skills.py`, and `manifest.json`, which records the SHA-256 of each file
+- `rdetoolkit-skills-<version>.zip.sha256`: The checksum of the ZIP
 
-# place it in your project
-mkdir -p .agents/skills/rdetoolkit-skill
-cp -r "$(python -c "import pathlib, rdetoolkit; print(pathlib.Path(rdetoolkit.__file__).parent / '.agents')")"/* .agents/skills/rdetoolkit-skill/
-```
+The installer requires the pack version to match the installed rdetoolkit version exactly. If they differ, including suffixes such as `a` / `b` / `rc`, it refuses to install. This keeps the agent from reading instructions that use APIs your installed rdetoolkit does not have.
 
-If you have cloned the source repository, copying from `src/rdetoolkit/.agents/` works the same way.
+## Add the pack to your project
 
-Each AI assistant loads skills from its own directory. Create a symbolic link (or a copy) for the assistant you use.
+Work in the root of your structuring process project, with the Python environment that has rdetoolkit activated. The installer reads the rdetoolkit version installed in the Python that runs it.
+
+### 1. Check the rdetoolkit version
 
 ```bash
-# for Claude Code
-mkdir -p .claude/skills
-ln -s ../../.agents/skills/rdetoolkit-skill .claude/skills/rdetoolkit-skill
-
-# for GitHub Copilot
-mkdir -p .github/skills
-ln -s ../../.agents/skills/rdetoolkit-skill .github/skills/rdetoolkit-skill
-
-# for Gemini CLI
-mkdir -p .gemini/skills
-ln -s ../../.agents/skills/rdetoolkit-skill .gemini/skills/rdetoolkit-skill
-
-# for OpenCode
-mkdir -p .opencode/skills
-ln -s ../../.agents/skills/rdetoolkit-skill .opencode/skills/rdetoolkit-skill
-
-# for Devin
-mkdir -p .devin/skills
-ln -s ../../.agents/skills/rdetoolkit-skill .devin/skills/rdetoolkit-skill
+rdetoolkit version
 ```
 
-You do not need to create directories for assistants you do not use. If you keep the actual files only in `.agents/skills/rdetoolkit-skill/`, an update reaches every assistant.
+Use the pack with the same version as the one shown (for example, `2.0.1`). The following examples store this value in `VERSION`.
 
-To add project-specific rules, edit `SKILL.md` directly or write them in your project's `CLAUDE.md` / `AGENTS.md`.
+```bash
+VERSION=$(rdetoolkit version)
+```
 
-## Letting AI read this documentation site
+### 2. Download the pack
 
-This documentation site publishes the following files for AI tools.
+On the GitHub [Releases](https://github.com/nims-mdpf/rdetoolkit/releases) page, get both `rdetoolkit-skills-<version>.zip` and `.zip.sha256` from the release tagged `v<version>`. With the GitHub CLI:
+
+```bash
+gh release download "v$VERSION" --repo nims-mdpf/rdetoolkit --pattern "rdetoolkit-skills-$VERSION.zip*"
+```
+
+### 3. Verify the checksum
+
+Make sure the ZIP is not corrupted. Run the command in the directory that holds the two files. If it prints `OK`, the file is intact.
+
+```bash
+shasum -a 256 -c "rdetoolkit-skills-$VERSION.zip.sha256"    # macOS
+sha256sum -c "rdetoolkit-skills-$VERSION.zip.sha256"        # Linux
+```
+
+```text
+rdetoolkit-skills-2.0.1.zip: OK
+```
+
+On Windows, compute the SHA-256 of the ZIP with PowerShell's `Get-FileHash` and compare it with the value in the `.sha256` file. The checksum detects only file corruption; it does not prove that the publisher is genuine. Get both the ZIP and the `.sha256` file from a GitHub Release you trust.
+
+### 4. Extract the installer and install into the project
+
+Extracting the ZIP gives you the bundled installer `install_skills.py`. You can extract it with Python's standard `zipfile` module.
+
+```bash
+python -m zipfile -e "rdetoolkit-skills-$VERSION.zip" skills-pack
+```
+
+Pass `--agent` for the agent you use and install into the project. `--project` is the project root.
+
+```bash
+# Install for Claude Code (placed in .claude/skills/)
+python skills-pack/install_skills.py install --pack "rdetoolkit-skills-$VERSION.zip" --project . --agent claude
+
+# Install for Codex (placed in .agents/skills/)
+python skills-pack/install_skills.py install --pack "rdetoolkit-skills-$VERSION.zip" --project . --agent codex
+```
+
+On success, the installer prints nothing and exits with code 0. If you use both agents, run both commands. The installer only copies files: it does not connect to the network and does not start an agent. If you keep the ZIP, you can reinstall offline.
+
+### 5. Check that the agent sees the Skills
+
+After installing, restart the agent in the project root. Before you use the Skills, check that the five names appear: in Claude Code as project slash commands such as `/rdetoolkit-flow-authoring`, and in Codex in the Skills list.
+
+## What goes where
+
+With `--agent claude`, the project gets the following files. With `--agent codex`, `.agents/skills/` takes the place of `.claude/skills/`.
+
+```text
+your-project/
+└── .claude/
+    └── skills/
+        ├── .rdetoolkit-skills.json        # install record (version and SHA-256 of each file)
+        ├── rdetoolkit-debugging/
+        ├── rdetoolkit-flow-authoring/
+        ├── rdetoolkit-metadata/
+        ├── rdetoolkit-testing/
+        └── rdetoolkit-v1-migration/
+```
+
+`.rdetoolkit-skills.json` is the install record. It stores the installed pack version and the SHA-256 of each file, and uninstall checks against it. At the start of its procedure, each Skill has the agent check that the version in this record matches the output of `rdetoolkit version`.
+
+| Agent | `--agent` | Destination | What has been verified |
+|---|---|---|---|
+| Claude Code | `claude` | `.claude/skills/<name>/` | The five Skills are recognized as project Skills |
+| Codex | `codex` | `.agents/skills/<name>/` | The five Skills are recognized as repository Skills |
+
+The verification covers only the agent finding the Skills. It does not cover which Skill the model actually picks and uses. Other agents, such as GitHub Copilot, Cursor and Gemini CLI, are not verified, and the installer does not support them. To use one of them, copy the Skill directories to match that agent's conventions. The installer refuses to write if the destination or one of its parent directories is a symbolic link.
+
+## When the versions do not match
+
+If the pack version differs from the installed rdetoolkit version, the installer exits with code 1 and the following error, and copies nothing.
+
+```text
+ERROR: Skills pack version must exactly match the installed runtime version
+```
+
+Check the rdetoolkit version and get the pack with the same version again. The installer reads the version from the package metadata. If you have confirmed the version another way, you can also state it with `--version <version>`.
+
+## Update and uninstall
+
+The installer does not overwrite existing files. If the destination already has a Skill with the same name or an install record, it stops with exit code 1 before copying anything.
+
+```text
+ERROR: destination exists: .../.claude/skills/rdetoolkit-flow-authoring; uninstall the previous pack or preserve your Skill first
+```
+
+After you upgrade rdetoolkit, uninstall the old pack and then install the pack that matches the new version. Get, verify and extract the new pack the same way as in steps 2 to 4.
+
+```bash
+# 1) Remove the old pack
+python skills-pack/install_skills.py uninstall --project . --agent claude
+
+# 2) After upgrading rdetoolkit, install the pack for the new version
+VERSION=$(rdetoolkit version)
+python -m zipfile -e "rdetoolkit-skills-$VERSION.zip" skills-pack-new
+python skills-pack-new/install_skills.py install --pack "rdetoolkit-skills-$VERSION.zip" --project . --agent claude
+```
+
+Uninstall compares the installed files with the SHA-256 values in the install record. If a Skill file was edited, added or deleted, it stops with exit code 1 and deletes nothing. This keeps you from losing local changes.
+
+```text
+ERROR: modified installed Skill: rdetoolkit-metadata/SKILL.md; preserve changes before uninstalling
+```
+
+In that case, move your changes somewhere else, return the Skill to its installed state, and run uninstall again. For the same reason, write project-specific rules in your project's `CLAUDE.md` or `AGENTS.md` instead of editing the Skill files directly. Uninstall removes only the five Skills and the install record, and leaves other Skills in place.
+
+## Build from the development version
+
+If you use the development version from develop/v2, you can build the pack in a checkout of the rdetoolkit source. The command writes a ZIP and a `.sha256` file, in the same format as the ones attached to releases, to the directory you name.
+
+```bash
+python scripts/skills_pack.py build --output skill-dist
+```
+
+You can use that ZIP from step 3 above in the same way. However, the version number on develop/v2 is still `2.0.0rc1`. So this pack also installs into 2.0.0rc1 from PyPI, but 2.0.0rc1 does not have the commands the Skills use. Combine a development pack with rdetoolkit installed from the same checkout.
+
+## Handling research data
+
+Installing the Skills does not send research data or diagnostics to a cloud model. However, when the agent reads command output, that output goes to the model the agent uses. The Skills give the agent the following instructions.
+
+- Keep invoice values, raw data, file names, stack traces, environment variable values, run reports and reproduction archives local. Share them outside only after the user explicitly allows it and has reviewed the content.
+- Only the JSON on standard output of `report diagnose --json`, `doctor --format json` and `nodes lint --json` contains no error messages or values. Before any of it goes outside, the user reviews the IDs and digests in that JSON, and the standard error output.
+
+The text output of `report show` and `report explain`, and `job.failed`, contain exception messages and input values as they are. If you do not want to pass data to an external model, set up the agent and phrase your requests so that it does not read them.
+
+## The retired Agent Guide
+
+The agent guide that shipped inside the package up to 2.0.0rc1 has been removed. That means the CLI `agent-guide` command, the `rdetoolkit.get_agent_guide()` function, and the `.agents/` directory inside the package. The package has no replacement API. Use the Skills pack on this page and discovery commands such as `rdetoolkit nodes list --json` instead.
+
+## Let AI read this documentation site
+
+This documentation site publishes the following files for AI tools. rdetoolkit does not provide an MCP server.
 
 - `https://nims-mdpf.github.io/rdetoolkit/llms.txt`: The list of pages
 - `https://nims-mdpf.github.io/rdetoolkit/llms-full.txt`: The text of every page
 - Each page's URL with `.md` appended: That page's Markdown
 
-Give these URLs to your AI assistant so it can refer to the v2 manual.
-
 ## Next steps
 
-- See the `agent-guide` command in [About the CLI](/usage/cli)
-- See how to write v2 code in [Build your first structuring process](/tutorials/first-flow)
-- See how to rewrite v1 code for v2 in [Migrating from v1 to v2](/migration)
+- [Build a structuring process from scratch with an AI agent](/ai/build-from-scratch): How to build processing with an agent after you install the Skills
+- [Replace v1 processing with v2 using an AI agent](/ai/migrate-v1): How to use the migration Skill
+- [Build your first structuring process](/tutorials/first-flow): Building it by hand without an agent

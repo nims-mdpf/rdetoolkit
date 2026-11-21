@@ -23,11 +23,13 @@ Invoice mode is the most basic mode. It registers data one item at a time from t
 
 ## Settings
 
-Invoice mode is the default mode. You get Invoice mode if you prepare no settings file, or if you do not write `system.extended_mode`. However, if `inputdata` has a `smarttable_*` file or a `*_excel_invoice.xlsx`, the mode switches to SmartTableInvoice mode or ExcelInvoice mode, respectively.
+Invoice mode is the default mode. If you do not write `system.extended_mode`, you get Invoice mode unless `inputdata` has a special file. If `inputdata` has a `smarttable_*` file or a `*_excel_invoice.xlsx`, SmartTable mode or ExcelInvoice mode, respectively, is chosen automatically.
+
+If you write `system.extended_mode: invoice` explicitly in the v2-style settings, you tell the Runner not to choose automatically and to register in Invoice mode. In that case, with the flow entry point, the run stops with error 1005 (`ModeInputConflict`) if a `smarttable_*` file or a `*_excel_invoice.xlsx` is mixed in. For the detailed rules, see [Data registration modes overview](/usage/mode/mode#how-the-mode-is-decided).
 
 ## Writing the flow
 
-All files you put in `inputdata` go into `paths.rawfiles` of the same tile. If there are two files, `rawfiles` has two elements.
+All files you put in `inputdata` go into `paths.rawfiles` of the same tile. If there are two files, `rawfiles` has two elements. A zip is not extracted. The zip file itself goes into `rawfiles`. To register each file as separate data, use [MultiDataTile mode](/usage/mode/mode_multidatatile).
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -104,7 +106,7 @@ Both entry points write the three kinds of files in `logs/` on every run. `event
 
 ## What stays the same with the v1 entry point
 
-With a v1-style callback, the Invoice mode detection, the number of tiles (1), and the output directories are the same. The callback receives the input files in `resource_paths.rawfiles`.
+With a v1-style callback, the number of tiles (1) and the output directories are the same. The callback receives the input files in `resource_paths.rawfiles`. Only the mode detection follows the v1 priority order: a special file takes priority over `extended_mode` in the settings (if you set `extended_mode` explicitly, warning W1001 is emitted).
 
 ## Next steps
 

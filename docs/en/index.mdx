@@ -8,36 +8,17 @@ title: RDEToolKit
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 
-RDEToolKit is a Python package for building the structuring processing that registers research data in RDE (Research Data Express). In v2, you write how to read the data and what to save as plain Python functions. RDEToolKit handles loading the configuration, detecting the data registration mode, validating the invoice, and writing logs and `job.failed`.
+RDEToolKit is a Python package for building the structuring processing that registers research data in RDE (Research Data Express). Structuring processing reads the files that an instrument writes and writes structured data, metadata, and images to the locations and in the formats that RDE defines.
+
+In v2, you write how to read the data and what to save as plain Python functions. RDEToolKit handles loading the configuration, detecting the data registration mode, validating the invoice, and writing the run records and `job.failed`.
 
 <br />
 
 ![overview_workflow](../img/overview_workflow.svg)
 
-## How v2 works
-
-Structuring processing runs in three stages: RDEToolKit's preprocessing, the processing you write, and RDEToolKit's postprocessing. In v2, you write the middle stage, your own processing, as a function decorated with `@flow`.
-
-- A flow function runs as plain Python. `if`, `for`, f-strings, and default arguments work as usual.
-- When you annotate flow arguments with types such as `InputPaths` or `OutputContext`, the Runner passes in the input paths and output destinations.
-- To read and write CSV files and images, and to create metadata, use the built-in nodes in `rdetoolkit.nodes`.
-- Each run records the call order, duration, and success or failure of every node, and writes them to `data/logs/run_report_<run_id>.json`.
-
-Structuring processing written for v1 with `workflows.run(custom_dataset_function=...)` keeps working without changes.
-
-## Installation
-
-v2 is a release candidate, so install it with `--pre`.
-
-```bash
-pip install --pre rdetoolkit
-```
-
-Running `pip install rdetoolkit` without `--pre` installs the latest v1 release. See [Installation](/installation) for details.
-
 ## Minimal example
 
-Create a project with `rdetoolkit init`, then replace the generated `container/main.py` with the following. Even in v2, `init` generates a v1-style `main.py`, so you make this change by hand.
+v2 structuring processing can start from a single function decorated with `@flow`.
 
 ```python title="container/main.py"
 from rdetoolkit import flow, workflows
@@ -54,23 +35,30 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 
 if __name__ == "__main__":
-    report = workflows.run(flow=pipeline)
-    if report.status != "success":
-        raise SystemExit(1)
+    workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-Put a CSV file in `container/data/inputdata/` and run `python main.py`. A CSV file with the added normalized column is written to `container/data/structured/`. The [Quick start](/quick-start) walks through the steps in detail.
+Put a CSV file in `container/data/inputdata/` and run `python main.py`. A CSV file with the added normalized column is written to `container/data/structured/`. RDEToolKit reads the argument type annotations `InputPaths` and `OutputContext` and passes in the list of input files and the output destination. The [Quick start](/quick-start) explains the steps.
 
-## Next steps
+Structuring processing written for v1 with `workflows.run(custom_dataset_function=...)` keeps working without changes.
 
-1. Read [What is RDEToolKit v2](/overview) for an overview of v2.
-2. Run your first structuring processing in the [Quick start](/quick-start).
-3. Learn how to write flows and nodes step by step in [Build your first structuring process](/tutorials/first-flow).
-4. Look up how to use configuration, data registration modes, error handling, and more in the [User guide](/user-guide).
-5. If you write structuring processing for v1, read [Key changes from v1](/whats-new) and [Migrating from v1 to v2](/migration).
+## Reading order
 
-## v1 manual
+If you are new to RDEToolKit, read the sections from top to bottom.
+
+1. [Getting started](/overview): learn what v2 does, then run your first structuring processing with [Installation](/installation) and the [Quick start](/quick-start).
+2. [Concepts](/concepts/eager-execution): learn the ideas behind flows and nodes, reserved types, the Runner, [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and run records.
+3. [Tutorials](/tutorials/first-flow): build structuring processing from scratch, [write tests for it](/tutorials/testing), and [investigate the cause of a failure](/tutorials/debugging).
+4. [User guide](/user-guide): look up configuration, built-in nodes, graphs, invoices and metadata, data registration modes, and how to run and check your processing when you need them.
+5. [Working with AI agents](/usage/agent_skills): install the Agent Skills in Claude Code or Codex to build structuring processing or to migrate it from v1.
+6. [Migration guide](/migration): read this when you move structuring processing written for v1 to v2.
+
+The exact specifications of commands and APIs are in the [Reference](/reference/cli).
+
+## Version covered by this manual
+
+This manual describes the latest state of the develop/v2 branch. It includes features that are not in `2.0.0rc1`, the version published on PyPI. [What's new in v2](/whats-new) and [Installation](/installation) explain the differences.
 
 To view the v1 manual, select v1 in the site's version switcher.
 
-Before making changes, please read [CONTRIBUTING.md](https://github.com/nims-mdpf/rdetoolkit/blob/main/CONTRIBUTING.md).
+Before making changes, read [CONTRIBUTING.md](https://github.com/nims-mdpf/rdetoolkit/blob/main/CONTRIBUTING.md).

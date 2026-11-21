@@ -3,7 +3,7 @@ title: rdetoolkit.artifact.report
 slug: rdetoolkit/artifact/report
 ---
 
-`rdetoolkit.artifact.report` defines the classes that generate the report created by `rdetoolkit artifact` and inspect the source code (security concerns, external communication).
+`rdetoolkit.artifact.report` defines the classes that generate the report created by `rdetoolkit package` and inspect the source code (security concerns, external communication).
 
 ---
 

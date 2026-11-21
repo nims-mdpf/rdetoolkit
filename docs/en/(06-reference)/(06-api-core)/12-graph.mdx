@@ -1,0 +1,162 @@
+---
+title: rdetoolkit.graph
+slug: rdetoolkit/graph
+---
+
+`rdetoolkit.graph` is the graph engine that creates graph images from tabular data. Specify what to draw with `GraphSpec` and where to write with `OutputSpec`, then call `render_graph()`. The engine makes a drawing plan (`PlotPlan`), draws every figure, and returns the outputs it created as a `GraphResult`. `csv2graph`, `plot_from_dataframe`, and `rdetoolkit plot` also run on this engine. For usage, see [Draw with the graph engine](/usage/structured_process/graph_engine).
+
+Every name on this page can be imported from `rdetoolkit.graph`, as in `from rdetoolkit.graph import render_graph`. `csv2graph` and `plot_from_dataframe`, carried over from v1, are in [rdetoolkit.graph (csv2graph)](<../(08-api-v1-modules)/07-csv2graph.md>).
+
+## Names by category
+
+| Purpose | Names |
+| --- | --- |
+| Drawing entry points | `render_graph`, `build_plot_plan` |
+| What to draw | `GraphSpec`, `SeriesSpec`, `AxisSpec`, `LegendSpec`, `StyleSpec` |
+| Where to write | `OutputSpec`, `DirectorySink`, `OutputContextSink`, `ArtifactSink` |
+| Results and plans | `GraphResult`, `Artifact`, `PlotPlan`, `SeriesPlan`, `FigurePlan`, `GraphDiagnostic`, `PlotData` |
+| Reading tables | `read_table`, `detect_table_format`, `DetectionDecision`, `FormatCandidate`, `TableReader`, `TableData`, `ColumnProvenance`, `ReaderRegistry`, `builtin_readers`, `discover_readers` |
+| Renderers | `GraphRenderer`, `RendererCapabilities`, `RendererRegistry`, `builtin_renderers` |
+| Exceptions and warnings | `PlotRequestError`, `GraphUserWarning`, `AmbiguousFormatError`, `UnknownReaderError`, `DuplicateReaderError`, `ReaderPluginError`, `RendererUnavailableError`, `UnsupportedFormatError`, `OutputPathError`, `ArtifactCollisionError` |
+
+When you pass the flow's `OutputContext` to `OutputContextSink(out)`, overlay images are written to `main_image/`, per-series images to `other_image/`, and HTML to `structured/`. They are written under the same rules as the outputs of other nodes.
+
+To add a reader for your own file format, publish a `TableReader` through the entry point `rdetoolkit.graph.readers`. `discover_readers()` loads it. HTML rendering needs plotly (`pip install "rdetoolkit[plotly]"`). Without it, rendering writes nothing and raises `RendererUnavailableError`.
+
+For compatibility, `rdetoolkit.graph` also exposes the configuration types carried over from v1 (`PlotConfig`, `AxisConfig`, `PlotMode`, and so on) and helper functions (`PlotConfigBuilder`, `apply_matplotlib_config`, `parse_header`, and so on). In new code, use the names in the table above.
+
+:::note[Differences from 2.0.0rc1]
+The graph engine API that starts at `render_graph` is not in 2.0.0rc1 on PyPI. It is available from the release after 2.0.0rc1.
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.graph.render_graph.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.build_plot_plan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.SeriesSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AxisSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.LegendSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.StyleSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DirectorySink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputContextSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphResult.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.Artifact.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotPlan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.read_table.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.detect_table_format.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DetectionDecision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableReader.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableData.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ReaderRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.discover_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphRenderer.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_renderers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotRequestError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphUserWarning.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AmbiguousFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnknownReaderError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererUnavailableError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnsupportedFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputPathError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactCollisionError.md</include>

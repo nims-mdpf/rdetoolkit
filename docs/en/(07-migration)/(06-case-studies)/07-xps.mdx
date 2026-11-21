@@ -230,13 +230,13 @@ The graphs (v2) are split into deciding how many to make (`plan_graphs`), drawin
 
 - The template-specific config section:
   - v1 read the top-level `xps:` in `rdeconfig.yaml` by itself. The v2 config is strict and does not accept unknown keys.
-  - The top-level `xps:` is moved into `config.custom["xps"]` and kept. Each run then emits a UserWarning (`Legacy configuration key 'xps' is preserved under custom.`).
-  - This case accepted the warning so that tasksupport did not have to change. If you can change tasksupport, move the section under `custom:`.
+  - The top-level `xps:` is moved into `config.custom["xps"]` and kept. In the recorded version, each run then emitted a UserWarning (`Legacy configuration key 'xps' is preserved under custom.`).
+  - This case accepted the warning so that tasksupport did not have to change. Now a mapping section goes into `config.custom` without this warning ([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624)). If you write the settings in a v2-format `rdeconfig.yaml` at the project root, put them under `custom:`.
 - The message in job.failed:
   - v1 writes `Error: end of file: XPS_empty`, and v2's `@flow(error_code=1)` writes `end of file: XPS_empty`.
   - In the recorded version, setting `error_message=` replaced the inner message and lost it, and there was no format option to add a prefix.
   - Now, a `StructuredError` raised in the body keeps its own message even with `error_message=` ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). `{error}` in `error_message` is available only for other exceptions ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). So to add the `Error: ` prefix to a failure stopped with a `StructuredError`, you have to write the prefix in the raised message itself. This rewrite accepted the prefix difference.
-- `default_value.csv`: no built-in node reads a tasksupport file in `key,value` format as a dict. `read_csv_with_header` returns a DataFrame. A custom node of a few lines (`csv.DictReader`) handles it.
+- `default_value.csv`: in the recorded version, no built-in node read a tasksupport file in `key,value` format as a dict. `read_csv_with_header` returns a DataFrame. A custom node of a few lines (`csv.DictReader`) handled it. After the record, a built-in node `read_key_values` that returns the same result as v1's `get_default_values` was added ([#629](https://github.com/nims-mdpf/rdetoolkit/issues/629)). Comparisons with it swapped in were not rerun.
 - Saving images: the recorded version of `save_figure` always saved with `bbox_inches="tight"`, so the image size differed from v1's `fig.savefig` (the file names were the same). Now `bbox_inches=None` writes the whole figure, as in v1 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The image comparison was not rerun.
 - The fine rules of a line-by-line parser: the most work in the port went into keeping v1's line handling unchanged down to the byte. The details that were reproduced are recorded in comments in the parser.
   - The four header lines are read without checking for the end of the file. A blank line there therefore causes a `ValueError`.
@@ -249,7 +249,7 @@ The graphs (v2) are split into deciding how many to make (`plan_graphs`), drawin
   - The XML model left over from the XRD template (`models.py`) is used only for type aliases, so it was not moved to v2.
 - The ULVAC-PHI path (not ported):
   - In v1, this path runs the conversion tool `MPExport.exe` under wine, writes the resulting text to `structured/`, and then reads it. In v1, the code for reading `.spe` / `.pro`, the metadata, and the graphs alone is about 1,900 lines.
-  - No built-in node calls an external conversion tool. A custom node that calls the executable through subprocess would probably replace it, but this was not tried.
+  - The recorded version had no built-in node that calls an external conversion tool. After the record, a built-in node `run_program` was added ([#630](https://github.com/nims-mdpf/rdetoolkit/issues/630)). With `wine="auto"`, it prefixes `wine` on systems other than Windows and converts path arguments to the Windows form. Whether this path can be ported with `run_program` has not been tried.
   - This path cannot be verified (see "Verification"). So in the v2 flow, `select_input` explicitly stops input for this path with a `StructuredError` (code 1). It never silently produces different output.
 
 ```python
@@ -300,7 +300,7 @@ Size, roughly: v2 is about 600 lines (`main.py`, the flow, the nodes, the parser
 
 - Make the parser a "text → values" function. Turn a FileReader that holds an open file as state into a function that takes the string read by `read_text` and returns a dataclass. Copy the fine per-line rules (how whitespace is stripped, the marker for invalid values, how the end of the file is detected) without changing them, and record them in comments.
 - For metadata, just pass `values` and `repeated` separately. v1's `assign_vals` order (defaults → constants → repeated) can be expressed with `{**defaults, **const}` and `repeated=`. Passed as is, `build_meta` does the filtering by metadata-def, the type conversion, and the unit assignment the same way v1 did.
-- Read template-specific settings from `config.custom`. A custom top-level section is moved into `custom` with a warning. Write code that assumes `config.custom`, and if you can, also move the section under `custom:` on the tasksupport side.
+- Read template-specific settings from `config.custom`. A custom top-level section is moved into `custom`. At the time of the record, each move emitted a warning, but now a mapping section emits no warning ([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624)). Write code that assumes `config.custom`, and if you can, also move the section under `custom:` on the tasksupport side.
 - Keep the inner and outer error codes the same. If the v1 decorator takes no arguments, use `@flow(error_code=1)` and give inner `StructuredError`s the same code. Then the result does not depend on how a given `@flow` version handles them.
 - Do not port paths that cannot be verified. Stop them explicitly. For paths that depend on external tools or on inputs you do not have, port only the part you can verify. Make the rest fail with a clear message, and document that scope.
 - Split graphs into "plan", "draw", and "save". Use a node that decides the number and names, a node that draws one figure, and the built-in `save_figure`. Then a unit test can check the number and names without producing any images.

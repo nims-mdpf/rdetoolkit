@@ -221,7 +221,7 @@ print(f"Upload to this URL: {url}")
 
 ### Secure object retrieval
 
-Retrieves an object more securely than the regular `get_object`:
+Retrieves an object more securely than the regular `get_object`. `secure_get_object` issues a presigned URL with a short expiry (15 minutes by default) and fetches the data from that URL with a dedicated HTTP client.
 
 ```python
 response = storage.secure_get_object(

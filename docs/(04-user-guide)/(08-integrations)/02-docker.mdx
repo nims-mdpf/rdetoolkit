@@ -185,12 +185,11 @@ docker run -it -v ${HOME}/sample_tif/container/data:/app2/data --name "sample_ti
 
 ### データボリュームのマウント
 
-構造化処理をテストするため、入力ファイルのディレクトリをマウントします。
+構造化処理をテストするため、データディレクトリをマウントします。Runner は作業ディレクトリ(`/app2`)の `data/` を読むので、入力ファイルはホスト側の `container/data/inputdata/` に置いてください。
 
 ```bash title="データマウント例"
 docker run -it \
   -v ${HOME}/sample_tif/container/data:/app2/data \
-  -v ${HOME}/sample_tif/inputdata:/app2/inputdata \
   --name "sample_tifv1" \
   sample_tif:v1 \
   "/bin/bash"

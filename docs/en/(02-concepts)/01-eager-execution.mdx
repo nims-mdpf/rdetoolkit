@@ -1,13 +1,23 @@
 ---
-title: Eager execution and "the graph is observed"
+title: The v2 design and eager execution
 slug: concepts/eager-execution
 sidebar:
-  label: Eager execution
+  label: Design and eager execution
 ---
 
-A v2 `@flow` runs on the spot as the Python you wrote. The flow of processing (which nodes were called, in what order) is not built from the code in advance. It is recorded during the run. This page explains why this design was chosen, the tools for checking before a run, and the features v2 does not provide.
+This page explains what v2 was built to achieve, and why `@flow` is designed to run immediately as written (eager execution). Read this page first if you want to understand how v2 works. If you only want to know how to use it, start with the [Quick start](/quick-start).
 
-## `@flow` runs as ordinary Python
+## What v2 aims for
+
+The goal of v2 is to let researchers who are not software developers complete RDE structuring processing by writing plain Python. RDEToolKit takes on the RDE rules, such as mode detection, path conventions, validation, the invoice, `job.failed`, and the `divided/` structure, and researchers write only how to read their data and what to save.
+
+v1 had three problems that stood in the way of this goal:
+
+- The design burden fell on users. The official v1 templates showed only the interfaces of the classes for each role, such as reading files, parsing metadata, and making graphs, and left the assembly to users. In v2, RDEToolKit owns the frame, and users only fill in the holes.
+- Useful functions were not known, so the same processing was written again and again. v2 collects the parts for reading and writing as built-in nodes and makes them searchable with `rdetoolkit nodes list`.
+- Users could not explain what was executed. In v2, the call log, which records function calls, and the RunReport are the primary record of a run.
+
+## `@flow` runs as plain Python
 
 The following flow reads a CSV file for each input file, normalizes it depending on the configuration, and saves the result.
 
@@ -35,17 +45,17 @@ def pipeline(paths: InputPaths, out: OutputContext, config: RdeConfig) -> None:
         save_csv(df, out, f"{path.stem}.csv")          # f-strings work as is
 ```
 
-`if`, `for`, f-strings, literal arguments, and default arguments are all evaluated by Python's rules. There is no preprocessing stage such as Trace (proxy execution), Build, or Compile. When the Runner calls `pipeline`, it runs from the first line as an ordinary function.
+`if`, `for`, f-strings, literal arguments, and default arguments are all evaluated by the rules of Python. There is no stage that analyzes the code or builds the processing flow before the run. When the Runner calls `pipeline`, it runs from the first line as an ordinary function.
 
-## Why the graph is not built in advance
+## Why v2 does not build a graph in advance
 
-The early v2 design considered tracing the `@flow` function with proxy execution (Trace) to build a static DAG, and then running that DAG. This approach did not fit well with the code that researchers, the target users, naturally write. Branches such as `if result == 3:`, f-strings, literal arguments, `for` loops, and passing values through lists and dictionaries were turned into a wrong DAG without raising any error.
+The early design of v2 considered running the `@flow` function once with proxy values (Trace), building the processing flow as a static graph (DAG), and then running that graph. This approach did not fit the code that researchers naturally write. Branches such as `if result == 3:`, f-strings, literal arguments, `for` loops, and passing values in lists or dictionaries were turned into wrong graphs without any error.
 
-Fixing one pattern left another, and a complete list of "ways you must not write code" could not be made into a specification. So v2 dropped the Trace approach and switched to eager execution. There are precedents in the same direction: TensorFlow moved to eager execution from 1.x to 2.x, and Prefect dropped static DAGs from 1.x to 2.x.
+Fixing each pattern left other patterns behind, and a specification cannot give a complete list of the ways you must not write code. For this reason, v2 dropped the Trace approach and switched to eager execution. TensorFlow moving to eager execution from 1.x to 2.x, and Prefect dropping static DAGs from 1.x to 2.x, are precedents in the same direction.
 
-## The graph is "observed", not "written"
+## The graph is "observed"
 
-In v2, users write ordinary Python. Each time a function decorated with `@node` is called, that call is added as one entry to the run record (call log). The account of the run is built from this record after the fact.
+In v2, you write plain Python. Each time a function decorated with `@node` is called, the call is added as one entry to the run record (the call log). The explanation of the run is built from this record after the fact.
 
 ```mermaid
 sequenceDiagram
@@ -53,19 +63,19 @@ sequenceDiagram
     participant C as CallLogRecorder
     participant F as @flow function
     participant N as @node function
-    R->>R: Resolve reserved-type arguments from type annotations
+    R->>R: Decide reserved-type arguments from type annotations
     R->>C: Start recording
     R->>F: Call the flow
     F->>N: Ordinary function call
     N->>C: Record one call
     N-->>F: Return value
     F-->>R: The flow returns
-    R->>R: Write the call log to the RunReport and event log
+    R->>R: Write the call log to the RunReport and the event log
 ```
 
-What is recorded is which node was called, in what order, how many milliseconds it took, whether it succeeded or failed, and the types of its arguments and return value. Values themselves are not tracked. Data flow, such as whether one node's return value became another node's argument, is not recorded.
+The record covers which node was called, in what order, how many milliseconds it took, whether it succeeded or failed, and the types of its arguments and return value. Values themselves are not tracked. Data flow, such as whether the return value of one node became an argument of another node, is not recorded.
 
-So even for the same flow, the contents of the record change from run to run. Below are the call records (`call_id`) for the first tile when the example above is run with `python -m rdetoolkit run --flow main:pipeline`. If you set `normalize` in `config.custom` to `false`, the call to `normalize` does not appear in the record.
+For this reason, the content of the record changes from run to run, even for the same flow. When you run the example above with `rdetoolkit run main:pipeline`, the call records (`call_id`) of the first tile are as follows. If you set `normalize` in `config.custom` to `false`, the call to `normalize` does not appear in the record.
 
 ```text
 normalize: true
@@ -78,37 +88,39 @@ normalize: false
   rdetoolkit.nodes.structured.save_csv#2
 ```
 
-`rdetoolkit graph <run_report.json>` displays this record as a "Call Sequence" (the order of calls). The output is not a data-flow DAG. For details on the record, see [Run records: call log, RunReport, and events](/concepts/run-records).
+`rdetoolkit report trace <run_report.json>` shows this record as a "Call Sequence" (the order of calls). The output is not a data flow graph. For details of the record, see [Run records](/concepts/run-records).
 
-## Tools for checking before a run
+## Ways to check before a run
 
-Because static building was dropped, you cannot "verify all the wiring without running". Instead, the following tools are available, and each one checks a defined scope.
+Because v2 no longer builds the flow statically, you cannot "verify the whole processing flow without running it". Instead, the following tools exist, and each one checks a fixed scope.
 
 | Tool | Command | What it checks |
 |------|----------|------------------|
-| Registration check | `python -m rdetoolkit nodes lint --module <module>` | Duplicate node ids (E2001), missing type annotations, unstable node ids (E2005), duplicate reserved-type annotations (E2006), hidden state in templates (W1101) |
-| Template check | Automatic when the template class is defined (at import time) | Unimplemented slots, signature mismatches, and so on (E2101 to E2105) |
-| Input validation | `python -m rdetoolkit run --flow <module>:<function> --validate-only` | Loading the configuration, deciding the mode, and pre-validating the invoice. The flow is not called |
-| Post-run check | `rdetoolkit graph <run_report.json>` | Which nodes were called, in what order, in the previous run |
+| Project check | `rdetoolkit doctor --ref <module>:<function>` | Loading the input and the configuration, the mode, the invoice and metadata definitions, importing the flow, and injecting its arguments. It does not call the flow |
+| Explanation of the registration mode and tiles | `rdetoolkit run <module>:<function> --validate-only --explain` | The selected mode and the reasons, and the input files of each tile. It writes nothing and does not import your module |
+| Input validation | `rdetoolkit run <module>:<function> --validate-only` | Loading the configuration, deciding the mode, and pre-validating the invoice. It does not call the flow |
+| Registration check | `rdetoolkit nodes lint --module <module>` | Duplicate node ids (E2001), missing type annotations, unstable node ids (E2005), duplicate reserved-type annotations (E2006), and hidden state in processing skeletons (W1101) |
+| Processing skeleton check | Automatic when the class is defined (at import time) | Unimplemented slots, signature mismatches, and so on (E2101 to E2105) |
+| Check after the run | `rdetoolkit report trace <run_report.json>` | Which nodes were called in which order in the previous run |
 
-`nodes lint` exits with code 3 when there are violations, and prints `0 violations` when there are none. `--validate-only` writes a RunReport but does not write `job.failed`.
+`nodes lint` shows `0 violations` when there are no violations, and ends with exit code 3 when there are. `--validate-only` does not write `job.failed`. However, if you declare input preprocessing with `@flow(prepare=...)`, the preprocessing runs even with `--validate-only`.
 
-The `plan` command from the early v2 design (a command that outputs a plan of the whole processing before the run) does not exist. v2 treats "what happened" as the primary information, not "what will happen".
+[Diagnostics](/usage/diagnostics) explains when to use which tool. There is no `plan` command (a command that outputs the plan of the whole processing before the run), which was in the early design of v2. v2 treats "what happened", not "what is about to happen", as the primary information.
 
 ## What v2 does not provide
 
-v2 is not a workflow engine. RDE structuring processing usually runs a conversion of seconds to minutes per tile, once per data registration, on one machine. Workflow engine features are excessive for this scale, so v2 does not provide the following:
+v2 is not a workflow engine. RDE structuring processing usually runs a conversion of seconds to minutes per tile, once for each data registration, on one machine. Workflow engine features are too much for this scale, so v2 does not provide the following:
 
 - Scheduling and distributed execution
 - Parallel execution of nodes
 - Resuming from the middle of a run
-- Caching or memoization
+- Caching and memoization
 - A persistent state store
 
-Tiles are processed one at a time, in order. If performance needs to scale, the only direction under consideration is parallelism per tile (tile parallelism). This is not implemented yet. If you want to resume from the middle, run it again. Trace, Compile, prebuilt DAGs, and value tracking will not be reintroduced, as a matter of design policy.
+Tiles are processed one at a time, in order. If you want to resume from the middle, run again. As a design policy, Trace, building a graph before the run, and value tracking will not be brought back.
 
-## Read next
+## What to read next
 
 - [`@node` and `@flow`](/concepts/node-and-flow)
-- [The Runner lifecycle and where data registration modes fit](/concepts/runner)
-- [Run records: call log, RunReport, and events](/concepts/run-records)
+- [The Runner and the execution flow](/concepts/runner)
+- [Run records](/concepts/run-records)

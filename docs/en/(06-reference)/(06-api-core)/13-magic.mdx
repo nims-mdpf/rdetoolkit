@@ -1,0 +1,57 @@
+---
+title: rdetoolkit.domain.magic
+slug: rdetoolkit/domain/magic
+---
+
+`rdetoolkit.domain.magic` is the API for expanding and checking the magic variables written in an invoice (expressions such as `${filename}` and `${invoice:custom:batch}`) without writing any file. Use it when you want to check, before you run a flow, how an expression expands and which expressions fail. For how to write magic variables, see [Magic variables](/usage/config/magic_variable).
+
+You use the following four names.
+
+| Name | Role |
+| --- | --- |
+| `ResolutionContext` | Holds the sources for one tile (the original invoice, the current invoice, metadata, and input files) as an immutable snapshot. Create it with `ResolutionContext.from_sources(...)` |
+| `MagicOptions` | The expansion policy (`policy`: `auto`, `enabled`, `disabled`) and how to treat a missing value (`missing`: `error`, `omit`) |
+| `resolve_invoice` | Returns the expanded invoice as a new dict. It does not change the original data. On failure, it raises `RdeValidationError` (4009 and others) |
+| `preview_invoice` | Returns a diagnostic for each expression (`ResolutionPreview`) instead of values. A failed expression is also returned as a diagnostic, not raised as an exception. With `deferred_scopes`, you can postpone scopes whose sources are not available yet |
+
+{/* no-test: reference page; not run by the executed-example tests */}
+```python
+from rdetoolkit.domain.magic import ResolutionContext, preview_invoice, resolve_invoice
+
+context = ResolutionContext.from_sources(
+    original_invoice={"custom": {"batch": "B-1"}},
+    current_invoice={"basic": {"dataName": "${invoice:custom:batch}"}},
+)
+resolve_invoice(context)["basic"]["dataName"]  # 'B-1'
+preview_invoice(context).diagnostics[0].status  # 'resolved'
+```
+
+The `magic_preview` that `rdetoolkit run REF --validate-only --explain` shows is also this preview, applied by the same evaluator to each planned tile.
+
+:::note[Differences from 2.0.0rc1]
+`rdetoolkit.domain.magic` is not in 2.0.0rc1 on PyPI (#704). It is available from the release after 2.0.0rc1.
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionContext.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.MagicOptions.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.resolve_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.preview_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionPreview.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionDiagnostic.md</include>

@@ -54,10 +54,21 @@ The comparisons used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development b
 - [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586). In the recorded development build, `srcpaths.config.custom` was lost at the v1 entry point. Now, as in v1.7.1, the `custom:` section of the config file is passed as `srcpaths.config.custom`. The flow's `config.custom` is unchanged.
 - [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603). At the time of the record, there was no public API to cast invoice custom values with the schema. Now there is a built-in node `set_custom_fields` and a function `resolve_custom_key` ([Reading and writing with built-in nodes](/usage/builtin-nodes)). No way to write to the run-wide invoice (`invoice_org`) was added. That usage is documented as unsupported in [Cases where results differ from v1](/migration/differences). The cases still show their own cast functions as recorded.
 
-The following issues were open at the time of the record and are still open. The pages refer to them as they are.
+Also after the records were made, built-in APIs were added for much of the processing that the cases covered with their own nodes (all of them arrive in the release after 2.0.0rc1). The cases still show their code as recorded, and comparisons with these APIs swapped in were not rerun. Each such place carries a note.
 
-- [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573). There is no hook to rework the input before the mode is detected.
-- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599). Options still missing from the built-in I/O nodes (`indent` for `save_json`, the output destination of `to_png`, quoting for `save_csv`, and others).
+| Processing the cases covered themselves | Added API | Issue |
+|---|---|---|
+| Rework the input before the mode is detected | `prepare=` on the flow decorator | [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573) |
+| Byte-for-byte copy to any output destination, the output destination of `to_png`, `indent` for `save_json`, quoting and line terminator for `save_csv` | `copy_file`, `to_png(..., kind=...)`, `save_json(..., indent=...)`, `save_csv(..., quoting=..., lineterminator=...)` | [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599) |
+| Remove or replace the Runner's raw copy | `remove_raw_copy`, `replace_raw_copy` | [#623](https://github.com/nims-mdpf/rdetoolkit/issues/623) |
+| The warning issued every time a custom tasksupport section was read | Put the section into `config.custom` without a warning | [#624](https://github.com/nims-mdpf/rdetoolkit/issues/624) |
+| Write plotly HTML | `save_html_figure` (also fixes the div id) | [#625](https://github.com/nims-mdpf/rdetoolkit/issues/625) |
+| Axis ranges in `plot_lines`, overlaying several data frames | `plot_lines(..., xlim=..., ylim=...)`, a list of data frames | [#626](https://github.com/nims-mdpf/rdetoolkit/issues/626) |
+| Make a PNG from a PDF / SVG | `render_png` | [#627](https://github.com/nims-mdpf/rdetoolkit/issues/627) |
+| Read `default_value.csv` as a dictionary | `read_key_values` | [#629](https://github.com/nims-mdpf/rdetoolkit/issues/629) |
+| Call an external conversion program (including through wine) | `run_program`, `to_wine_path` | [#630](https://github.com/nims-mdpf/rdetoolkit/issues/630) |
+
+For how to use them, see the [v1 → v2 API mapping](/migration/api-mapping).
 
 ## Notes on reading the cases
 

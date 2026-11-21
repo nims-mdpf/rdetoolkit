@@ -85,9 +85,9 @@ Error codes: v1 has no decorator (it is commented out), so `@flow` gets no `erro
 | `MetaParser.save_meta(..., Meta(metadata-def.json))` | `save_meta(build_meta({}, paths.tasksupport / "metadata-def.json"), out)` | The empty definition yields `{"constant": {}, "variable": []}` |
 | `shutil.copy(invoice.json, struct/invoice_org.json)` | Custom `snapshot_invoice` (`out.write_bytes("struct", ...)`) | `save_json` rewrites the content, so it does not match byte for byte |
 | `shutil.copy(src, main_image)` | `save_main_image(source, out, source.name)` | |
-| `shutil.copy(src, other_image/...)` | Custom `write_image(source.read_bytes(), out, "other_image", name)` | No built-in node copies a file unchanged into other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
-| `Image.open(...).save(other_image/...png)` | `to_png(source, out, png_name)` | The output destination of `to_png` is fixed to other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
-| PDF / SVG conversion, Pillow conversion into main_image | Custom `render_png` + `write_image` | |
+| `shutil.copy(src, other_image/...)` | Custom `write_image(source.read_bytes(), out, "other_image", name)` | At the time of the record, no built-in node copied a file unchanged into other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Now there is `copy_file(source, out, name, kind="other_image")` |
+| `Image.open(...).save(other_image/...png)` | `to_png(source, out, png_name)` | At the time of the record, the output destination of `to_png` was fixed to other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)). Now `kind=` selects it |
+| PDF / SVG conversion, Pillow conversion into main_image | Custom `render_png` + `write_image` | After the record, a built-in node with the same name, `render_png` (first page and 350 dpi by default), was added ([#627](https://github.com/nims-mdpf/rdetoolkit/issues/627)). It renders PDFs with pypdfium2, so the pixels may not match v1 |
 
 Imports used in the excerpts (`nodes` is the module of custom nodes written for the rewrite):
 
@@ -186,11 +186,12 @@ The key part of the end-to-end test:
   - If `custom.main_image` names an input file that is not an image, that file is treated as the representative image, and the Pillow conversion fails.
   - In MultiDataTile, if the named file is not in that tile, the first image is used.
 - When the invoice snapshot is taken: `structured/invoice_org.json` is the invoice before magic variable substitution (in MultiDataTile, `dataName` stays `${filename}`). In v2 too, `out.invoice / "invoice.json"` at the time the flow is called holds the content before substitution, and it matched v1 byte for byte.
-- What built-in nodes can do:
+- What built-in nodes can do (recorded version):
   - `to_png` can only write to other_image ([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)), and handles only formats that Pillow can read.
   - `save_main_image` can only write to main_image.
   - There is no node that copies a file unchanged into other_image (#599), and no node that turns a PDF / SVG into an image.
   - Fill the gaps with small custom nodes that use `out.write_bytes(kind, filename, data)`.
+  - After the record, `to_png(..., kind=...)`, `copy_file` for copying to any output destination (#599), and `render_png` for turning a PDF / SVG into PNG (#627) were added. Comparisons with these swapped in were not rerun.
 - Keeping JSON "as is": `save_json` rewrites the content, so the result does not match the original file byte for byte. If the goal is a copy, write the bytes as they are.
 - Error codes: adding `@flow(error_code=...)` to a template that had no decorator in v1 changes its behavior. To keep it the same as v1, use a plain `@flow` and accept only the change from 999 to 3001.
 - Messages on failure: v2 reads the input paths passed to the flow (`paths.rawfiles`, on the `data/inputdata/` side). So the paths in exception messages differ from v1 (on the `data/nonshared_raw/` side). The code is the same.

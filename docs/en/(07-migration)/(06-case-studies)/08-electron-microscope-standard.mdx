@@ -228,6 +228,7 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
   - v1 rewrote the run-wide invoice_org file and copied it to each tile.
   - v2 reads `paths.invoice_org` and writes only the invoice of the current tile with `save_invoice`.
   - This reproduces the SmartTable behavior in which each tile gets the content of the run-wide invoice. But unlike v1, it does not write back to invoice_org, so for input where the method differs from tile to tile, the result may differ from v1. After the record, writing to the run-wide invoice was documented as a usage v2 does not support ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603), [Cases where results differ from v1](/migration/differences)).
+  - Also after the record, `paths.invoice_org` in SmartTable started to point to `logs/invoice_org.json`, which stores the original invoice before the rows are merged ([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525)). In the recorded version, it read `invoice/invoice.json` after tile 0 had overwritten it. The SmartTable comparison was not rerun after this change.
   - The recorded version had no public API for converting value types with invoice.schema.json. So the same rules as v1 were written as a custom function. The built-in node `set_custom_fields` was added after the record (#603), but no comparison was rerun with it in place.
 - Files and figures that the library writes itself:
   - Pass HyperSpy's `signal.save` a path from `out.path_for(kind, filename)`.

@@ -3,52 +3,68 @@ title: RunReport / events schema
 slug: reference/run-report
 ---
 
-This page lists the fields and event names of the RunReport (`schema_version` `"2"`) and the event log (`schema_version` `"1"`) that the Runner writes for each run. For the concepts of what is recorded where, see [Run records: call log, RunReport, and events](/concepts/run-records). For the steps to check and reproduce a run, see [Inspecting and reproducing run results](/usage/run-reports).
+This page lists the fields and event names of the RunReport (`schema_version` `"2"`), the per-tile detail files (`schema_version` `"1"`), and the event log (`schema_version` `"1"`) that the Runner writes for each run. Use it when you read the run records with your own scripts, or when you check what a record means. For the concepts of what is recorded where, see [Run records: call log, RunReport, and events](/concepts/run-records). For the steps to check and reproduce a run, see [Inspecting and reproducing run results](/usage/run-reports). The diagnostics file written on failure is described in [Diagnostics schema](/reference/diagnostics).
 
 ## Output files
 
-For each run, the Runner writes the following files to `data/logs/`. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner, so the files are written for either entry point.
+For each run, the Runner writes the following files to `data/logs/`. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner, so the files are written for either entry point. `rdetoolkit run REF --validate-only` also writes the RunReport and the event log.
 
 | File | Content |
 | --- | --- |
 | `run_report_<run_id>.json` | The RunReport for the whole run. Written when the run ends |
 | `events_<run_id>.jsonl` | A log of the events during the run, appended one per line |
 | `iterations/iteration_<index>.json` | Details for each tile. Written each time a tile finishes |
+| `diagnostics_<run_id>.json` | The diagnostics file, written only by a failed run ([Failure diagnostics file](/reference/diagnostics#failure-diagnostics-file)) |
 
-`run_report_*` and `events_*` remain across runs. `iterations/` is emptied before the tile iterations start.
+`run_report_*`, `events_*`, and `diagnostics_*` remain across runs. `iterations/` is emptied before the tile iterations start, so the detail files of an earlier run do not remain.
 
-`run(flow=...)` returns the RunReport as a Python object (`rdetoolkit.report.run_report.RunReport`), and `rdetoolkit run --flow` writes the same content as JSON to standard output. The API is in [rdetoolkit.report](<./(06-api-core)/09-report.mdx>).
+`run(flow=...)` returns the RunReport as a Python object (`rdetoolkit.report.run_report.RunReport`), and `rdetoolkit run REF` writes the same content as JSON to standard output. The API is in [rdetoolkit.report](./(06-api-core)/09-report.mdx).
 
 ## RunReport
 
-```json title="Example of run_report_<run_id>.json (values are illustrative)"
+The following example is the RunReport of a run in which the second node call raised `ValueError` (paths and long text are shortened).
+
+```json title="Example of run_report_<run_id>.json"
 {
   "schema_version": "2",
-  "run_id": "…",
-  "status": "partial",
-  "flow_id": "main:pipeline",
-  "mode": "multidatatile",
-  "started_at": "…",
-  "duration_ms": 1234.5,
-  "config_digest": "sha256:…",
+  "run_id": "5b5ea49f19784c87822800fe809ef38b",
+  "status": "failed",
+  "flow_id": "flows.pipeline",
+  "mode": "invoice",
+  "started_at": "2026-11-21T02:07:42",
+  "duration_ms": 5.66,
+  "config_digest": "sha256:b8d2bdd4…",
   "iterations": [
     {
       "index": 0,
-      "datatile_id": "0",
-      "status": "completed",
+      "datatile_id": "sample",
+      "status": "failed",
       "node_calls": [
-        {"call_id": "…", "node_id": "…", "seq": 1, "status": "completed", "duration_ms": 3.2}
+        {"call_id": "flows.ok#1", "node_id": "flows.ok", "seq": 1, "status": "completed", "duration_ms": 0.04},
+        {"call_id": "flows.parse#2", "node_id": "flows.parse", "seq": 2, "status": "failed", "duration_ms": 0.03}
       ],
-      "error": null,
-      "title": "…",
-      "target": "…",
-      "stacktrace": null
+      "error": {
+        "code": 3001,
+        "name": "NodeExecutionFailed",
+        "message": "Node execution failed for call flows.parse#2: cannot parse sample Remediation: …",
+        "remediation": "Inspect the chained original exception (__cause__) …",
+        "call_id": "flows.parse#2"
+      },
+      "title": "toy dataset",
+      "target": "data/inputdata/sample.txt",
+      "stacktrace": "Traceback (most recent call last): …"
     }
   ],
   "warnings": [
     {"code": 3001, "message": "1 iteration(s) failed", "failed_count": 1}
   ],
-  "error": null
+  "error": {
+    "code": 3001,
+    "name": "NodeExecutionFailed",
+    "message": "Node execution failed for call flows.parse#2: cannot parse sample Remediation: …",
+    "remediation": "Inspect the chained original exception (__cause__) …",
+    "call_id": "flows.parse#2"
+  }
 }
 ```
 
@@ -72,11 +88,13 @@ For each run, the Runner writes the following files to `data/logs/`. `run(flow=.
 
 - `success` if no tile failed.
 - With `on_iteration_error` set to `fail_fast`, `failed` if even one tile fails (even when the earlier tiles succeeded).
-- With `continue`, `partial` if only some tiles fail. Through the flow entry point, `failed` if every tile fails. The v1 entry point keeps the v1 contract and gives `partial` even when every tile fails.
+- With `continue`, `partial` if only some tiles fail. At the flow entry point, `failed` if every tile fails. The v1 entry point keeps the v1 contract and gives `partial` even when every tile fails.
+- If the run fails before tile processing (loading the settings, detecting the mode, the invoice pre-validation, and so on), it is `failed` and `iterations` is empty.
+- If the run fails in the validation after all tiles are processed (`post_validate`: 4001, 4002, 4003), it is also `failed`, but the summaries of the processed tiles and node calls remain in `iterations`.
 
-`config_digest` is the SHA-256 of a UTF-8 string made by converting the effective configuration to JSON, sorting the keys at every level, and removing whitespace from the separators. `rdetoolkit repro export` uses this value to check the configuration.
+`config_digest` is the SHA-256 of a UTF-8 string made by converting the effective configuration to JSON, sorting the keys at every level, and removing whitespace from the separators. For `system.extended_mode` and `system.magic_variable`, it also records whether the value was set explicitly. `rdetoolkit repro export` uses this value to check the configuration.
 
-If any tile failed, `warnings` contains one element with `code` 3001, `message`, and `failed_count`.
+If any tile failed, `warnings` contains one element with `code` 3001, `message`, and `failed_count`. Warning codes such as W1001 do not go into `warnings`; they appear in the event log and on standard error.
 
 ### Elements of iterations
 
@@ -85,15 +103,15 @@ Each element of `iterations` is a dict. When you read it from Python, access it 
 | Key | Type | Description |
 | --- | --- | --- |
 | `index` | int | The tile number (starting at 0) |
-| `datatile_id` | str | The data tile ID. If there is none, the string form of `index` |
+| `datatile_id` | str | The data tile ID: the name of the tile's first input file without the extension. If there is no input file, the string form of `index` |
 | `status` | str | `completed` or `failed` |
 | `node_calls` | list | A summary of the `@node` calls recorded for this tile |
 | `error` | object \| null | The error, when the tile failed |
 | `title` | str | The title used in the v1-format status |
 | `target` | str \| null | The input target used in the v1-format status |
-| `stacktrace` | str \| null | The traceback, when the tile failed |
+| `stacktrace` | str \| null | The Python traceback, when the tile failed |
 
-Each element of `node_calls` has `call_id`, `node_id`, `seq` (the call order across the whole run), `status` (`completed` or `failed`), and `duration_ms`. Only calls to functions registered with `@node` are recorded. Ordinary function calls inside a flow are not.
+Each element of `node_calls` has `call_id`, `node_id`, `seq` (the call order across the whole run), `status` (`completed` or `failed`), and `duration_ms`. `call_id` has the form `<node_id>#<seq>`. Only calls to functions registered with `@node` are recorded. Ordinary function calls inside a flow are not.
 
 ### Error object
 
@@ -101,17 +119,48 @@ The top-level `error` and a tile's `error` are objects with the following keys.
 
 | Key | Type | Description |
 | --- | --- | --- |
-| `code` | int | The error code. A number from the [Error catalog](<./04-error-catalog.mdx>), or a code given with `StructuredError` or `@flow(error_code=...)` |
-| `name` | str | The error name (such as `NodeExecutionFailed`) |
-| `message` | str | The message. The catalog's remediation is appended after `Remediation:` |
-| `remediation` | str | How to fix the problem |
+| `code` | int | The error code. A number from the [Error catalog](/reference/error-catalog), or a code given with `StructuredError` or `@flow(error_code=...)` |
+| `name` | str | The error name (such as `NodeExecutionFailed`). For a `StructuredError`, `"StructuredError"` |
+| `message` | str | The message. For a catalog error, the remedy is appended after `Remediation:` |
+| `remediation` | str | The remedy. Not set for a `StructuredError` |
 | `call_id` | str | The ID of the failed `@node` call. `unknown` if it cannot be identified |
 
-If the exception raised in a flow is a `StructuredError`, its `ecode` and `emsg` go into `code` and `message`. If it is an `RdeError`, its code is used. In a flow declared with `@flow(error_code=..., error_message=...)`, any other exception follows that declaration. An exception that matches none of these becomes 3001 `NodeExecutionFailed`, with the string of the original exception in `message`.
+An exception raised in a flow is converted as follows.
 
-### Per-tile detail files
+| Exception raised | `code` and `message` |
+| --- | --- |
+| `StructuredError(emsg, ecode)` | `ecode` and `emsg` are used as they are |
+| `ProcessingError(message, remediation=...)` | 3007 `ProcessingFailed`. `message` is `<message> Remediation: <remediation>`, and `remediation` is that text |
+| A catalog error (`RdeError`) | Its code and name |
+| Any other exception (with `@flow(error_code=..., error_message=...)`) | The code and message you gave |
+| Any other exception | 3001 `NodeExecutionFailed`. Inside a node, `Node execution failed for call <call_id>: <exception text>`; in the flow body, `call unknown`. In the body of a v1 callback, `Dataset callback <module>.<qualname> failed (<exception type>): <exception text>` |
 
-`iterations/iteration_<index>.json` contains `iteration_index`, `status`, `call_records`, `outputs`, and `error`. Each element of `call_records` has the fields of a `node_calls` element plus `parent_flow`, `iteration_index`, `started_at`, `inputs` (a type summary per argument), `outputs` (a type summary of the return value), and `error`. A type summary has `type_name` and `repr_head`. Whether `repr_head` is present, and its length, are set by `provenance.repr_head` / `provenance.repr_head_len` in the configuration ([Configuration file specification](<./03-config.mdx>)).
+## Per-tile detail files
+
+`iterations/iteration_<index>.json` holds the details written each time a tile finishes. `report diagnose` and `report explain` use this file as evidence only when its `run_id` matches the RunReport.
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `schema_version` | str | `"1"` |
+| `run_id` | str | The ID of the run that wrote this file. It prevents mixing the file up with an older RunReport when a later run overwrites the file with the same number |
+| `iteration_index` | int | The tile number |
+| `status` | str | `completed` or `failed` |
+| `call_records` | list | The records of node calls (table below) |
+| `outputs` | list | A summary of the tile's outputs |
+| `error` | object \| null | The tile's error (the same shape as the [Error object](#error-object)) |
+
+Each element of `call_records` has the keys of a `node_calls` element plus the following keys.
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `parent_flow` | str | The ID of the calling flow |
+| `iteration_index` | int | The tile number |
+| `started_at` | str | The start time (ISO 8601, UTC) |
+| `inputs` | object | A type summary per argument name |
+| `outputs` | list | A type summary of the return value |
+| `error` | object \| null | On failure, `type` (the exception class name) and `message` |
+
+A type summary has `type_name` and `repr_head`. Whether `repr_head` is present, and its length, are set by `provenance.repr_head` and `provenance.repr_head_len` in the configuration ([Configuration file specification](/reference/config#provenance)).
 
 ## Exit codes
 
@@ -124,11 +173,7 @@ If the exception raised in a flow is a `StructuredError`, its `ecode` and `emsg`
 | `partial` | 2 |
 | Anything else | 1 |
 
-`rdetoolkit run` returns exit codes with the same mapping ([CLI reference](<./02-cli.mdx>)).
-
-:::note[Differences from 2.0.0rc1]
-`RunReport.exit_code` and `run(flow=..., exit_on_failure=True)` were added in the unreleased part of develop/v2 (#572) and are not in 2.0.0rc1 on PyPI. The unreleased part also changed the computation of `config_digest` to one that does not depend on key order. The `config_digest` in a run report written by 2.0.0rc1 does not match the new computation, so `repro export` in the new version rejects it.
-:::
+`rdetoolkit run` returns exit codes with the same mapping ([CLI reference](/reference/cli#run)).
 
 ## Conversion to v1-format statuses
 
@@ -150,7 +195,7 @@ If the exception raised in a flow is a `StructuredError`, its `ecode` and `emsg`
 The first line of `events_<run_id>.jsonl` is a header line with the run's metadata.
 
 ```json title="Header line"
-{"schema_version": "1", "type": "run.meta", "run_id": "…", "timestamp": 1730000000.0}
+{"schema_version": "1", "type": "run.meta", "run_id": "…", "timestamp": 1795226862.56976}
 ```
 
 From the second line on, each line is one event. Every event has the following fields.
@@ -166,21 +211,40 @@ From the second line on, each line is one event. Every event has the following f
 
 ### Event names
 
-| `name` | `payload` |
-| --- | --- |
-| `run.started` | None |
-| `run.completed` | `status` (the final state of the run) |
-| `iteration.started` | `iteration_index` |
-| `iteration.completed` | `iteration_index`. Events written by the Runner's iteration loop also have `status` |
-| `node.started` | `call_id` |
-| `node.completed` | `call_id`, `duration_ms` |
-| `node.failed` | `call_id`, `error_type` (the exception class name), `error_msg` (the exception string) |
-| `warning` | `code`, `message` |
+| `name` | When it is written | `payload` |
+| --- | --- | --- |
+| `run.started` | The run starts | None |
+| `prepare.started` | Just before the `@flow(prepare=...)` function is called | `prepare_id` (the function's `module.qualname`) |
+| `prepare.completed` | The prepare function returned normally | `prepare_id`, `duration_ms` |
+| `prepare.failed` | The prepare function raised an exception | `prepare_id`, `error_type` (the exception class name), `error_msg` (the exception string) |
+| `iteration.started` | A tile starts | `iteration_index` |
+| `node.invocation_started` | Just before the node body runs | `invocation_id` (unique within the run), `iteration_index`, `parent_invocation_id` (the outer `invocation_id` for a nested call, otherwise `null`) |
+| `node.invocation_finished` | Just after the node body ends | `invocation_id`, `iteration_index`, `outcome` (`completed` or `failed`), `call_id`, `duration_ms`. On failure, also `error_type` |
+| `node.argument_rejected` | With `execution.type_check: strict`, a node argument did not match its type annotation and the call was rejected | `iteration_index`, `parameter` (the argument name), `expected_type` (the annotation string), `actual_type` (the type name of the value passed) |
+| `node.started` | Written after the tile ends, one call at a time from the call log | `call_id` |
+| `node.completed` | Same as above (a successful call) | `call_id`, `duration_ms` |
+| `node.failed` | Same as above (a failed call) | `call_id`, `error_type`, `error_msg` |
+| `iteration.completed` | A tile ends | `iteration_index`. Events written by the Runner's iteration loop also have `status` |
+| `warning` | A warning occurs | `code`, `message` |
+| `run.completed` | The run ends | `status` (the final state of the run) |
+
+`node.invocation_started` and `node.invocation_finished` are written on the spot while the node runs. Even if the process is killed, you can tell which node was running when it stopped: its `node.invocation_started` has no matching `finished`. `node.started`, `node.completed`, and `node.failed` are the contents of the call log, rewritten in `seq` order after the tile ends.
 
 The `code` of a `warning` event is the number of the warning code (`1001` for W1001).
 
 ### Size limit
 
-The event log is limited to 64 MiB per run. When writing a `node.*` event exceeds this, the warning W1002 `EventsLogTruncated` is recorded once, and one line is also written to standard error. After that, no more `node.*` events are written for that run. `run.*`, `iteration.*`, and `warning` events continue to be written even past the limit.
+The event log is limited to 64 MiB per run. When writing an event whose name starts with `node.` exceeds this, the warning W1002 `EventsLogTruncated` is recorded once, and one line is also written to standard error. After that, no more `node.*` events are written for that run. `run.*`, `prepare.*`, `iteration.*`, and `warning` events continue to be written even past the limit.
 
 The event log is append-only and is flushed after each line. Even if a run is interrupted, the lines written up to that point remain as complete JSON. The RunReport is not built from the event log. It is built from the Runner's internal records.
+
+## Differences from 2.0.0rc1
+
+The following items were added in the unreleased part of develop/v2 and are not in 2.0.0rc1 on PyPI.
+
+- `RunReport.exit_code` and `run(flow=..., exit_on_failure=True)` (#572)
+- The events `prepare.*` (#573), `node.invocation_started` / `node.invocation_finished` (#689), and `node.argument_rejected` (#688)
+- `schema_version` and `run_id` in the detail files (#677), and the diagnostics file `diagnostics_<run_id>.json` (#686)
+- `iterations` remaining when `post_validate` fails (#685)
+
+The computation of `config_digest` also changed, so the `config_digest` in a RunReport written by 2.0.0rc1 does not match the new computation. `repro export` in the new version rejects that RunReport.

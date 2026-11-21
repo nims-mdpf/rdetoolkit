@@ -7,7 +7,11 @@ sidebar:
 
 ## Purpose
 
-SmartTableInvoice mode builds an invoice (`invoice.json`) automatically from each row of a table file (Excel / CSV / TSV) and registers many data items at once. The Runner treats one table row as one tile and calls the `@flow` function for each row.
+SmartTableInvoice mode (the canonical name in the settings is `smarttable`; called SmartTable mode below) builds an invoice (`invoice.json`) automatically from each row of a table file (Excel / CSV / TSV) and registers many data items at once. It suits you if only some invoice fields change for each data item and you want to manage the data in a table while you register it. The Runner treats one table row as one tile and calls the `@flow` function for each row.
+
+:::note[Differences from 2.0.0rc1]
+The pre-check of the table with the flow entry point (errors 4005 / 4006, and ignoring undefined columns that are entirely empty), saving a copy of the original invoice to `data/logs/invoice_org.json`, and the rule that a mode conflict causes 1005 ship in the release after 2.0.0rc1.
+:::
 
 ## Features
 
@@ -29,7 +33,7 @@ No change to the settings file is needed. Put an Excel / CSV / TSV file whose na
 - `smarttable_imagedata.csv`
 - `smarttable_20250101.tsv`
 
-SmartTableInvoice mode takes priority even if you set `extended_mode` explicitly, and in that case the warning W1001 is emitted.
+With the flow entry point, if you set `system.extended_mode` explicitly to another mode (such as `invoice`) and put a table file in place, the run stops with error 1005 (`ModeInputConflict`). Do not write `extended_mode`, or write `smarttable`. If you write `smarttable` and there is no table file, you get 1008. If there are two or more table files, you get 1007. With the v1 callback entry point, the table file takes priority over the setting as before, and if you set `extended_mode` explicitly, warning W1001 is emitted.
 
 ## Table data format
 
@@ -70,7 +74,7 @@ The value in each column is written to the invoice or the metadata according to 
 - `inputdataX`: names a file path inside the zip file (X = 1, 2, 3, ...).
 
 :::warning[meta/ columns need metadata-def.json]
-If you use even one `meta/` column, `tasksupport/metadata-def.json` is required. If the file is missing, or if a key you name is not in the definition, the run fails with `StructuredError`. The column is never silently ignored.
+If you use even one `meta/` column, `tasksupport/metadata-def.json` is required. If the file is missing, or if a key you name is not in the definition, the run fails. The column is never silently ignored. With the flow entry point, the run stops with error 4005 before any row is processed ([pre-check of the table](#pre-check-of-the-table-with-the-flow-entry-point)). With the v1 callback entry point, the run fails with error code 1 (`Metadata definition not found for key: <key>`) when it processes that row.
 :::
 
 The table values are written automatically only to the invoice and to `metadata.json` (`meta/` columns). All other columns are expanded into a CSV for each row so that your structuring processing can use them (described below).
@@ -81,6 +85,7 @@ In an `inputdata<number>` column, write the path inside the zip of a file you wa
 
 - If you write `data1/file1.txt` in `inputdata1`, the zip must contain `data1/file1.txt`.
 - If you write `data1/file1.txt` in `inputdata1` and `data1/file2.txt` in `inputdata2`, both files go into `rawfiles` of the same tile.
+- In the zip, the Runner looks for a path that exactly matches the path you wrote, or a path whose end (at a `/` boundary) matches it. If no file matches, or two or more files match, the flow entry point stops with error 4006 (for example `SmartTable row 4, column inputdata1: missing_file_reference`) before any row is processed. With the v1 callback entry point, you get error code 1 (`SmartTable row 4 references missing file in uploaded zip: ...`). To avoid ambiguity, write the full relative path in the zip.
 
 ### Row 3 and later
 
@@ -94,6 +99,28 @@ Write the data to register. Each row is registered as one data tile.
 ### Extensions
 
 The table file extension must be `.csv`, `.xlsx`, or `.tsv`.
+
+## Pre-check of the table with the flow entry point
+
+With the flow entry point, before the Runner calls the flow for any row, it checks the mapping keys and cell values of the whole table against `invoice.schema.json` and `metadata-def.json`. If there is even one problem, it stops with error 4005 (`SmartTableMappingInvalid`) without registering any row. The run never fails after registering only some of the rows. `rdetoolkit run REF --validate-only` performs the same check, so you can check the table before you register.
+
+The check covers the following.
+
+- The form of each mapping key (one of `basic/`, `custom/`, `sample/`, `meta/`, `inputdataN`) and duplicate keys
+- That `custom/` columns are defined in `custom` of `invoice.schema.json` and have a type (`string`, `number`, `integer`, `boolean`)
+- That `basic/` and `sample/` columns are known invoice fields
+- That `meta/` columns are constants (not `variable`) defined in `metadata-def.json`
+- That non-empty cell values can be converted to the defined type
+
+```text title="data/job.failed"
+ErrorCode=4005
+ErrorMessage=SmartTable mapping failed at row 2, column custom/undefined_col: unknown_custom_field Remediation: Correct the indicated mapping header or cell type using invoice.schema.json and metadata-def.json, then validate the complete table again.
+```
+`row` is the physical row number in the table. The mapping key row is 2, and data starts at row 3. The message shows the first problem found and does not show the cell value itself. After you fix it, run again to check that no problems remain.
+
+A `custom/`, `basic/`, or `sample/` column that is not defined in the schema is ignored if its cells are empty in every row. As in v1, only columns with values are written to the invoice. If even one cell has a value, you get 4005. Columns that do not have the form of a mapping key (columns that contain no `/` and do not start with `inputdata`) are ignored as before.
+
+The v1 callback entry point does not perform this pre-check. The run fails with error code 1 (for example `Field 'custom.undefined_col' is not defined in invoice.schema.json.`) when it processes the problem row. The tiles for the rows before it have already been processed.
 
 ## Input files
 
@@ -145,7 +172,7 @@ data/
 └── tasksupport/
 ```
 
-If the table has three data rows, the result after the run looks like this. The data from row 1 goes to `divided/0001/`, row 2 goes to `divided/0002/`, and the data from the last row goes directly under `data/`.
+If the table has three data rows, the result after the run looks like this. The last row becomes tile 0 and is written directly under `data/`. The earlier rows are written to `divided/0001/` and `divided/0002/` in table order. The flow is also called in this order: tile 0 (the last row), tile 1 (row 1), and tile 2 (row 2).
 
 ```bash
 data/
@@ -167,12 +194,23 @@ data/
 │       │   └── invoice.json  # built from row 2
 │       └── ...
 ├── logs/
+│   └── invoice_org.json      # saved copy of the original invoice
 ├── tasksupport/
 └── temp/
     ├── fsmarttable_imagedata_0000.csv   # row 1
     ├── fsmarttable_imagedata_0001.csv   # row 2
     └── fsmarttable_imagedata_0002.csv   # row 3
 ```
+
+## Where to read the original invoice
+
+In SmartTable mode, `data/invoice/invoice.json` of tile 0 is overwritten with the values of the last row. So at the start of the run, the Runner saves a copy of the original invoice to `data/logs/invoice_org.json` and passes it to each tile as `invoice_org`. In a flow, `paths.invoice_org` points to this file. In a v1 callback, `resource_paths.invoice_org` does. Magic variables `${invoice:...}` also read values from this original invoice.
+
+The copy is saved in a location separate from `data/temp/`, where the zip is extracted. Even if the zip contains a file named `invoice_org.json`, the copy is not overwritten.
+
+:::note[Differences from v1]
+In v1.7.1, `invoice_org` pointed to `data/invoice/invoice.json`, and no copy was saved. So the second and later tiles could not read the original invoice, and `${invoice:...}` was replaced with the values of tile 0's row. In v2, both entry points use `data/logs/invoice_org.json` (#525).
+:::
 
 ## Registering the table file itself in RDE
 
@@ -257,7 +295,7 @@ The `sampleId` is kept, and the row is registered as a reference to an existing 
 
 ## What stays the same with the v1 entry point
 
-With a v1-style callback, how the table is read, how rows map to tiles, how the invoice and `metadata.json` are built, and the output directories are the same. The callback receives the per-row CSV in `resource_paths.smarttable_rawfile` and the user data files in `resource_paths.rawfiles`.
+With a v1-style callback, how the table is read, how rows map to tiles, how the invoice and `metadata.json` are built, and the output directories are the same. The callback receives the per-row CSV in `resource_paths.smarttable_rawfile` and the user data files in `resource_paths.rawfiles`. The differences are the mode priority (the table file takes priority over the setting) and that the pre-check of the table is not performed.
 
 ## Next steps
 

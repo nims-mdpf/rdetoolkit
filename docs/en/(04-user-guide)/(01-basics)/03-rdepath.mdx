@@ -35,17 +35,29 @@ You can name the arguments as you like, but `paths` and `out` are recommended. T
 | `tasksupport` | `Path` | The directory of support files such as `metadata-def.json` (`data/tasksupport`) |
 | `rawfiles` | `tuple[Path, ...]` | The input files to process for the current data tile |
 | `smarttable_rawfile` | `Path \| None` | In SmartTable mode, the CSV created from the current row. `None` in other modes |
-| `invoice_org` | `Path \| None` | The original invoice used for the whole run. Depending on the mode, `data/temp/invoice_org.json` or `data/invoice/invoice.json`. It is a read-only input; writing to it during processing is not supported |
+| `invoice_org` | `Path \| None` | The original invoice as it was when the run started. Its location depends on the mode (see below). It is a read-only input; writing to it during processing is not supported |
 | `raw` | `Path \| None` | An auxiliary field set depending on the mode. For input files, use `rawfiles` |
 
 Take the input files to process from `rawfiles` instead of searching `inputdata`. `rawfiles` contains only the files assigned to each tile according to the data registration mode. For example, in MultiDataTile mode, the `rawfiles` of one tile contains just one file.
 
 In SmartTable mode, the CSV created from a row is not included in `rawfiles`. When you need the row's CSV, use `smarttable_rawfile`.
 
+### Location of the original invoice (invoice_org)
+
+In modes that create several tiles, each tile's `invoice.json` is built by adding the row's values to the original invoice. `invoice_org` points to that original, the invoice as it was when the run started.
+
+| Mode | `invoice_org` |
+|---|---|
+| invoice | `data/invoice/invoice.json` |
+| ExcelInvoice, MultiDataTile, RDEFormat | `data/temp/invoice_org.json` (the Runner makes a copy at the start of the run) |
+| SmartTable | `data/logs/invoice_org.json` (the Runner makes a copy at the start of the run) |
+
+In SmartTable mode, tile 0 overwrites `data/invoice/invoice.json` with an invoice that includes the row's values. Because the copy is placed in `data/logs/`, later tiles can still read the original invoice. The copy is not placed in `data/temp/` because SmartTable extracts uploaded ZIP files there. In v1, SmartTable passed `data/invoice/invoice.json` and made no copy. This difference is intentional (#525).
+
 The paths in `InputPaths` are relative to the current directory. They are written the same way as in v1, so error messages that contain input paths are also the same as in v1.
 
 :::note[Differences from 2.0.0rc1]
-The `invoice_org` field, and the behavior where input paths are relative to the current directory, are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
+The `invoice_org` field, SmartTable's `data/logs/invoice_org.json`, and the behavior where input paths are relative to the current directory are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
 :::
 
 ### Reading support files
@@ -73,7 +85,7 @@ If you only need to read the invoice's contents, taking `InvoiceData` as an argu
 
 ## OutputContext: output-side paths
 
-`OutputContext` is a read-only object that groups the output directories of the current data tile (`rdetoolkit.types.OutputContext`). For the second and later tiles in MultiDataTile mode, each field points under `data/divided/NNNN/`.
+`OutputContext` is a read-only object that groups the output directories of the current data tile (`rdetoolkit.types.OutputContext`). For the second and later tiles in modes that create several tiles, each field points under `data/divided/NNNN/`.
 
 | Field | Directory | Purpose |
 |---|---|---|
@@ -92,7 +104,7 @@ The Runner creates these directories before it calls the flow.
 
 ### Saving with built-in nodes
 
-To save CSV, JSON, metadata, images, and graphs, use the built-in nodes in `rdetoolkit.nodes`. A built-in node takes `out` and a file name without a directory, and writes to a fixed directory. When you save with a built-in node, the save call is kept in the run record.
+To save CSV, JSON, invoices, metadata, images, graphs, and log files, use the built-in nodes in `rdetoolkit.nodes`. A built-in node takes `out` and a file name without a directory, and writes to a fixed directory. When you save with a built-in node, the save call is kept in the run record.
 
 ```python
 from rdetoolkit.nodes import save_csv, save_json

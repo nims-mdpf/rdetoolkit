@@ -1,5 +1,5 @@
 ---
-title: How to Contribute
+title: How to contribute
 slug: development/contributing
 sidebar:
   label: Source Code
@@ -11,20 +11,20 @@ This guide explains specific procedures and methods for effectively contributing
 
 ## Prerequisites
 
-Before starting to contribute, please ensure the following:
+Before you start, confirm the following.
 
-- **GitHub Account**: Required for creating pull requests
-- **Basic Git Knowledge**: Branch operations, commits, pushes
-- **Python Development Experience**: Basic Python knowledge
-- **Development Environment**: [Development environment setup](/development#development-environment-setup) completed
+- GitHub Account: Required for creating pull requests
+- Basic Git Knowledge: Branch operations, commits, pushes
+- Python Development Experience: Basic Python knowledge
+- Development Environment: [Development environment setup](/development#development-environment-setup) completed
 
 ## Steps
 
-### 1. Decide What to Contribute
+### 1. Decide what to contribute
 
 #### Check Issues
 
-Select work from existing Issues or create a new Issue:
+Select work from existing Issues or create a new Issue.
 
 ```bash title="terminal"
 # Get latest repository state
@@ -33,22 +33,22 @@ git checkout main
 git pull origin main
 ```
 
-#### Types of Contributions
+#### Types of contributions
 
 | Type | Description | Label |
 |------|-------------|-------|
 | Bug Fix | Resolving issues with existing features | `bug` |
 | New Feature | Adding or extending functionality | `enhancement` |
 | Documentation | Improving documentation | `documentation` |
-| Testing | Adding or improving tests | `testing` |
+| Testing | Adding or improving tests | No dedicated label |
 
 :::tip[For First-time Contributors]
 We recommend starting with Issues labeled `good first issue`.
 :::
 
-### 2. Create Development Branch
+### 2. Create development branch
 
-#### Branch Naming Convention
+#### Branch naming convention
 
 ```bash title="terminal"
 # For feature addition
@@ -61,15 +61,15 @@ git checkout -b bugfix/issue-456-fix-config-parsing
 git checkout -b docs/issue-789-update-api-reference
 ```
 
-#### Branch Name Components
+#### Branch name components
 
-- **Prefix**: `feature/`, `bugfix/`, `docs/`
-- **Issue Number**: `issue-123`
-- **Brief Description**: `add-new-validator`
+- Prefix: `feature/`, `bugfix/`, `docs/`
+- Issue Number: `issue-123`
+- Brief Description: `add-new-validator`
 
-### 3. Execute Development
+### 3. Execute development
 
-#### Code Changes
+#### Code changes
 
 ```python title="example_contribution.py"
 from typing import List, Optional
@@ -105,7 +105,7 @@ def validate_input_files(srcpaths: RdeInputDirPaths) -> List[str]:
     return errors
 ```
 
-#### Add Tests
+#### Add tests
 
 ```python title="test_contribution.py"
 import pytest
@@ -150,9 +150,9 @@ class TestValidateInputFiles:
         assert "No input files found" in errors
 ```
 
-### 4. Execute Quality Checks
+### 4. Execute quality checks
 
-#### Run Automated Checks
+#### Run automated checks
 
 ```bash title="terminal"
 # Run all checks
@@ -177,9 +177,9 @@ pre-commit run black --all-files
 pre-commit run mypy --all-files
 ```
 
-### 5. Commit and Push
+### 5. Commit and push
 
-#### Commit Message Rules
+#### Commit message rules
 
 ```bash title="terminal"
 # Feature addition
@@ -201,16 +201,16 @@ git commit -m "fix: resolve config parsing error for YAML files
 Fixes #456"
 ```
 
-#### Commit Message Structure
+#### Commit message structure
 
-- **Type**: `feat`, `fix`, `docs`, `test`, `refactor`
-- **Description**: Brief description of changes
-- **Details**: Detailed description if necessary
-- **Issue Reference**: `Closes #123`, `Fixes #456`
+- Type: `feat`, `fix`, `docs`, `test`, `refactor`
+- Description: Brief description of changes
+- Details: Detailed description if necessary
+- Issue Reference: `Closes #123`, `Fixes #456`
 
-### 6. Create Pull Request
+### 6. Create pull request
 
-#### Pull Request Template
+#### Pull request template
 
 ```markdown title="pull_request_template.md"
 ## Overview
@@ -238,12 +238,12 @@ Please briefly describe the purpose and content of this change.
 Closes #123
 ```
 
-#### Review Process
+#### Review process
 
-1. **Automated Checks**: Pass CI/CD pipeline
-2. **Code Review**: Review by maintainers
-3. **Address Fixes**: Fixes based on feedback
-4. **Merge**: Merge after approval
+1. Automated Checks: Pass CI/CD pipeline
+2. Code Review: Review by maintainers
+3. Address Fixes: Fixes based on feedback
+4. Merge: Merge after approval
 
 ## Verification
 
@@ -257,7 +257,7 @@ gh pr checks
 gh run view --log
 ```
 
-### Respond to Review Feedback
+### Respond to review feedback
 
 ```bash title="terminal"
 # Fixes based on feedback
@@ -273,9 +273,9 @@ git push origin feature/issue-123-add-new-validator
 
 ## Troubleshooting
 
-### Common Issues and Solutions
+### Common issues and solutions
 
-#### Test Failures
+#### Test failures
 
 ```bash title="terminal"
 # Check detailed test results
@@ -285,7 +285,7 @@ pytest -v --tb=long
 pytest tests/test_contribution.py::TestValidateInputFiles::test_valid_directory_with_files -v
 ```
 
-#### Lint Errors
+#### Lint errors
 
 ```bash title="terminal"
 # Fix automatically correctable errors
@@ -297,7 +297,7 @@ flake8 src/
 pylint src/
 ```
 
-#### Merge Conflicts
+#### Merge conflicts
 
 ```bash title="terminal"
 # Get latest main branch
@@ -315,9 +315,9 @@ git commit -m "resolve merge conflicts with main"
 git push origin feature/issue-123-add-new-validator
 ```
 
-## Related Information
+## Related information
 
-Detailed information about contributions:
+For more about contributing, see the following.
 
 - [Developer Guide](/development) - Development environment setup
 - [Documentation Creation](/development/docs) - How to contribute to documentation

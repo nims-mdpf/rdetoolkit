@@ -3,7 +3,20 @@ title: Validation
 slug: usage/validation
 ---
 
-This page explains how to validate invoice and metadata files. Validating locally in advance prevents errors when you register data in RDE. There are four ways to validate: the validation the Runner performs automatically while running structuring processing, the `rdetoolkit validate` command, `rdetoolkit run --validate-only`, and the Python API.
+This page explains how to check that your invoice and metadata files have the correct format. It is for you if you want to avoid failures after you register data in RDE, or if you want to validate templates in CI.
+
+There are four ways to validate.
+
+| Method | When to use it |
+|---|---|
+| Validation that the Runner performs while structuring processing runs | Runs every time, with no action from you |
+| `rdetoolkit run REF --validate-only` | Check whether the same settings and invoice as in production pass, without calling the flow |
+| `rdetoolkit validate` | Validate single files or the whole project. Suited to CI |
+| Python API (`rdetoolkit.validation`) | Validate from your own scripts or tests |
+
+:::note[Differences from 2.0.0rc1]
+`validate all --require-files`, the rename to `template/` with the `deprecated_layout` warning, and the behavior that defers validation of the invoice content for the v1 callback entry point and for ExcelInvoice / SmartTable modes (#647) ship in the release after 2.0.0rc1.
+:::
 
 ## What is validated
 
@@ -20,8 +33,10 @@ For the format of each file, see [Schema files](/usage/metadata_definition_file)
 
 The Runner validates twice while structuring processing runs.
 
-1. Before it calls the flow, it validates `data/invoice/invoice.json` against `data/tasksupport/invoice.schema.json`.
+1. Before it calls the flow, it checks that both `data/tasksupport/invoice.schema.json` and `data/invoice/invoice.json` exist and that the schema itself is valid. With the flow entry point in Invoice, MultiDataTile, and RDEFormat modes, it also validates the content of `invoice.json` against the schema at this point.
 2. For each successful tile, it validates that tile's `invoice/invoice.json` against `invoice.schema.json`, and its `meta/metadata.json` against the `metadata.json` format. If a tile did not write `metadata.json`, `metadata.json` is not validated.
+
+In some cases, the content of the invoice is not validated at step 1. In ExcelInvoice and SmartTable modes, table rows can fill in required items, so content validation moves to step 2 with either entry point. With the v1 callback entry point (`run(custom_dataset_function=...)`, `rdetoolkit run --legacy`), the callback can complete the invoice, so content validation moves to step 2 in every mode. Even then, step 1 still validates the schema itself and checks that the files exist, and the final invoice is always validated (#647).
 
 When validation fails, one of the following error codes is written to `data/job.failed`.
 
@@ -31,22 +46,24 @@ When validation fails, one of the following error codes is written to `data/job.
 | 4002 | `MetadataDefinitionInvalid` | The tile's `metadata.json` violates the format |
 | 4003 | `RequiredArtifactMissing` | A required file such as `invoice.json` or `invoice.schema.json` is missing |
 
-:::note[Differences from v1]
-In v1, invoice validation ran after the callback, so it could fail after the callback's output had been created. In v2, if `invoice.json` violates the schema, the flow (the callback, with the v1 entry point) is not called, and the run fails with error code 4001. No tile outputs are created, but `job.failed`, the logs, and the RunReport remain. This difference also applies to the v1 entry point (`run(custom_dataset_function=...)`).
+With the flow entry point in Invoice mode, if `invoice.json` violates the schema, the flow is not called, and the run fails with error code 4001. No tile outputs are created, but `job.failed`, the logs, and the RunReport remain. With the v1 callback entry point, the Runner validates the final invoice after the callback runs, and fails with 4001 if it violates the schema.
+
+:::note[Fields that contain expressions]
+With the flow entry point and magic variables turned on, for `basic.dataName` / `basic.description` values that contain `${...}`, the value-shape checks at step 1 (`pattern`, `maxLength`, and so on) are deferred until after the replacement. Required items and types are checked at step 1. For details, see [Magic variables](/usage/config/magic_variable).
 :::
 
-`metadata-def.json` is not part of the Runner's validation at run time. To check `metadata-def.json`, use `rdetoolkit validate metadata-def`, described below.
+`metadata-def.json` is not part of the Runner's validation at run time (except when you use `meta/` columns in SmartTable mode with the flow entry point). To check `metadata-def.json`, use `rdetoolkit validate metadata-def`, described below.
 
 ## Validating in advance without calling the flow
 
-`rdetoolkit run --flow <module>:<function> --validate-only` only loads the configuration file, decides the data registration mode, and validates `invoice.json`. It does not call the flow. With the input files in place, you can check whether the same settings and invoice as in production pass.
+`rdetoolkit run REF --validate-only` only loads the configuration file, decides the data registration mode, and validates the invoice. It does not call the flow. With the input files in place, you can check whether the same settings and invoice as in production pass. `REF` names the flow in the form `module:function`.
 
 ```bash
 cd container
-python -m rdetoolkit run --flow modules.xrd:xrd_pipeline --validate-only
+rdetoolkit run modules.xrd:xrd_pipeline --validate-only
 ```
 
-On success, it prints `Validation succeeded` and the exit code is 0. On failure, it prints the reason and the exit code is 1.
+On success, it prints `Validation succeeded` and the exit code is 0. On failure, it prints the reason to standard error and the exit code is 1.
 
 ```text
 Validation failed: Error in validating invoice.json:
@@ -56,11 +73,9 @@ Validation failed: Error in validating invoice.json:
  Remediation: Fix invoice.schema.json (or the generated invoice.json) so it validates; the reported reason names the failing keyword and path.
 ```
 
-`--validate-only` writes a RunReport and an event log to `data/logs/`, but it does not write `data/job.failed` even on failure. You can also override the configuration file with `--config`.
+`--validate-only` writes a RunReport and an event log to `data/logs/` (plus a diagnostics file on failure), but it does not create the structuring processing output directories or `data/job.failed`. You can also override settings with `--config`. `--validate-only` works only with v2 flows and cannot be combined with `--legacy`.
 
-:::note
-If `rdetoolkit run --flow` prints `No module named ...` and cannot load your module, run it in the form `python -m rdetoolkit run --flow ...`.
-:::
+Add `--explain` as well to show the mode decision, how the input is split into tiles, and the expected magic variable replacement, without writing files. For details, see [Data registration modes](/usage/mode/mode#check-the-mode-and-tiles-before-you-run).
 
 ## CLI validation commands
 
@@ -74,12 +89,12 @@ If `rdetoolkit run --flow` prints `No module named ...` and cannot load your mod
 | `metadata` | Validates `metadata.json`. Pass `metadata-def.json` to `--schema` |
 | `all` | Finds the files in the standard locations in the project and validates them all |
 
-`all` assumes the project layout that `rdetoolkit init` creates, and finds and validates the following files.
+`all` assumes the project layout that `rdetoolkit init` creates. It looks for the following files and validates the ones it finds.
 
 - `container/data/tasksupport/invoice.schema.json`
 - `container/data/tasksupport/metadata-def.json`
-- `templates/tasksupport/invoice.schema.json`
-- `templates/tasksupport/metadata-def.json`
+- `template/tasksupport/invoice.schema.json`
+- `template/tasksupport/metadata-def.json`
 - `input/invoice/invoice.json` (validated against the schema)
 - `input/metadata/metadata.json` (if present)
 
@@ -91,6 +106,42 @@ Every subcommand has these common options.
 | `--strict` | Treat warnings as failures too |
 | `--quiet` (`-q`) | Show only errors (`text` format only) |
 
+`all` also has `--require-files`.
+
+| Option | What it does |
+|---|---|
+| `--require-files` | Fail when no file to validate is found (exit code 1, error type `no_target_files`) |
+
+### Fail with --require-files when no files are found
+
+Without `--require-files`, `all` exits with code 0 even when it finds no file to validate. If a path is wrong or a checkout is incomplete, CI passes without validating anything. In CI, add `--require-files`.
+
+```bash
+$ rdetoolkit validate all --require-files
+✗ INVALID: /path/to/empty
+
+Errors:
+  1. Field: 
+     Type: no_target_files
+     Message: No standard RDE file was found to validate (--require-files). Searched under the project directory: container/data/tasksupport/, template/tasksupport/, input/invoice/, input/metadata/. Remediation: pass the project root created by 'rdetoolkit init' (the directory that contains container/, template/ and input/); for a Runner data/ directory use 'rdetoolkit doctor'.
+
+$ echo $?
+1
+```
+With `--format json`, this failure is output as one element of the same JSON array as the other validation results. To check a Runner `data/` directory, use [`rdetoolkit doctor`](/usage/diagnostics) instead of `validate all`.
+
+### Legacy templates/ directory
+
+The directory that `rdetoolkit init` creates is `template/tasksupport/` (singular). If there is no `template/tasksupport/` and only `templates/tasksupport/` exists, as in projects created with v1, `all` reads `templates/tasksupport/` and issues the warning `deprecated_layout`.
+
+```text
+Warnings:
+  1. Field: 
+     Type: deprecated_layout
+     Message: templates/tasksupport/ is deprecated and was read because template/tasksupport/ does not exist. Run 'rdetoolkit migrate apply' to rename templates/ to template/.
+```
+This warning causes a failure (exit code 1) only with `--strict`. `rdetoolkit migrate apply --no-dry-run -o <output>` renames `templates/` to `template/` when it writes the converted copy to the output location. You can also rename `templates/` to `template/` by hand. Even with `--require-files`, this warning alone does not count as a "validated file".
+
 ### Exit codes
 
 | Exit code | State | Description |
@@ -101,7 +152,7 @@ Every subcommand has these common options.
 
 ### Examples
 
-When schema validation succeeds (exit code 0):
+When schema validation succeeds (exit code 0)
 
 ```bash
 $ rdetoolkit validate invoice-schema container/data/tasksupport/invoice.schema.json
@@ -111,7 +162,7 @@ $ echo $?
 0
 ```
 
-When the invoice violates the schema (exit code 1):
+When the invoice violates the schema (exit code 1)
 
 ```bash
 $ rdetoolkit validate invoice container/data/invoice/invoice.json --schema container/data/tasksupport/invoice.schema.json
@@ -126,7 +177,7 @@ $ echo $?
 1
 ```
 
-When a file is missing (exit code 2):
+When a file is missing (exit code 2)
 
 ```bash
 $ rdetoolkit validate invoice-schema /nonexistent/schema.json
@@ -141,14 +192,14 @@ $ echo $?
 2
 ```
 
-Validating metadata:
+Validating metadata
 
 ```bash
 rdetoolkit validate metadata-def container/data/tasksupport/metadata-def.json
 rdetoolkit validate metadata container/data/meta/metadata.json --schema container/data/tasksupport/metadata-def.json
 ```
 
-Validating the whole project:
+Validating the whole project
 
 ```bash
 rdetoolkit validate all ./rde-project
@@ -158,7 +209,7 @@ The paths shown are actually absolute paths.
 
 ### Using it in CI
 
-A job fails when the exit code is not 0, so in CI you only need to run the command to validate.
+A job fails when the exit code is not 0, so in CI you only need to run the command to validate. In CI, add `--strict --require-files` to also treat warnings and the "nothing was validated" state as failures.
 
 ```yaml title=".github/workflows/rde-validation.yml"
 name: RDE Validation
@@ -180,7 +231,7 @@ jobs:
         run: pip install --pre rdetoolkit
 
       - name: Validate the RDE project
-        run: rdetoolkit validate all ./rde-project
+        run: rdetoolkit validate all ./rde-project --strict --require-files
 ```
 
 ```yaml title=".gitlab-ci.yml"
@@ -189,7 +240,7 @@ validate:
   image: python:3.12
   script:
     - pip install --pre rdetoolkit
-    - rdetoolkit validate all ./rde-project
+    - rdetoolkit validate all ./rde-project --strict --require-files
 ```
 
 `pip install rdetoolkit` installs the latest v1 release. To use v2, add `--pre` or specify the version. For details, see [Installation](/installation).
@@ -320,8 +371,16 @@ Validation Errors in invoice.schema.json. Please correct the following fields
    Context: Input should be 'custom' or 'sample'
 ```
 
-This example shows that `required` contains a value other than `custom` and `sample`. A common mistake is defining `sample` in `properties` without including it in `required`.
+This example shows that `required` contains a value other than `custom` and `sample`.
 
+A common mistake is defining `sample` in `properties` without including it in `required`. In that case, you get the following error.
+
+```text
+Validation Errors in invoice.schema.json. Please correct the following fields
+1. Field:
+   Type: value_error
+   Context: Value error, sample is required but is None
+```
 ```json title="Problematic schema"
 {
     "required": ["custom"],
@@ -433,8 +492,8 @@ Validation Errors in metadata-def.json. Please correct the following fields
 ## Workflow during development
 
 - Validate the schema files (`invoice.schema.json`, `metadata-def.json`) first, then the data files (`invoice.json`, `metadata.json`).
-- Run `rdetoolkit validate all` in CI to validate every time a file changes.
-- Before running structuring processing, check with `rdetoolkit run --flow ... --validate-only` that the settings and invoice pass.
+- Run `rdetoolkit validate all --strict --require-files` in CI to validate every time a file changes.
+- Before running structuring processing, check with `rdetoolkit run REF --validate-only` that the settings and invoice pass.
 - Handle exit code 1 (a data or schema problem) and exit code 2 (an argument or file problem) separately.
 
 ## Next steps

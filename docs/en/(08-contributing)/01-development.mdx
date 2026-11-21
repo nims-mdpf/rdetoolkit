@@ -1,5 +1,5 @@
 ---
-title: Developer Guide
+title: Developer guide
 slug: development
 sidebar:
   label: Overview
@@ -13,84 +13,86 @@ The release gate for the coding-agent workflow is described in [coding-agent rea
 
 This section explains how to contribute to the RDEToolKit project and set up a development environment. We welcome various forms of contribution, including bug fixes, new feature additions, and documentation improvements.
 
-## Types of Contributions
+## Types of contributions
 
-### Code Contributions
+### Code contributions
 
-- **Bug Fixes**: Resolving existing issues
-- **New Feature Development**: Adding and extending functionality
-- **Performance Improvements**: Optimizing processing speed and memory usage
-- **Test Additions**: Improving coverage
+- Bug Fixes: Resolving existing issues
+- New Feature Development: Adding and extending functionality
+- Performance Improvements: Optimizing processing speed and memory usage
+- Test Additions: Improving coverage
 
-### Documentation Contributions
+### Documentation contributions
 
-- **Documentation Improvements**: Enhancing quality of existing documentation
-- **Translation**: Expanding multilingual support
-- **Tutorial Creation**: Enriching learning resources
+- Documentation Improvements: Enhancing quality of existing documentation
+- Translation: Expanding multilingual support
+- Tutorial Creation: Enriching learning resources
 
-### Community Contributions
+### Community contributions
 
-- **Bug Reports**: Finding and reporting issues
-- **Feature Requests**: Proposing new features
-- **Answering Questions**: Community support
+- Bug Reports: Finding and reporting issues
+- Feature Requests: Proposing new features
+- Answering Questions: Community support
 
-## Development Environment Setup
+## Development environment setup
 
 ### Prerequisites
 
-- **Python**: 3.10 or higher
-- **Git**: Version control
-- **uv**: Package management tool
+- Python: 3.10 or higher
+- Git: Version control
+- uv: Package management tool
 
-### Setup Steps
+### Setup steps
 
-1. **Clone Repository**
+1. Clone Repository
    ```bash title="terminal"
    git clone https://github.com/nims-mdpf/rdetoolkit.git
    cd rdetoolkit
    ```
 
-2. **Install uv**
+2. Install uv
    ```bash title="terminal"
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-3. **Install Dependencies**
+3. Install Dependencies
    ```bash title="terminal"
    uv sync
    ```
 
-4. **Activate Development Environment**
+4. Activate Development Environment
    ```bash title="terminal"
    source .venv/bin/activate
    ```
 
-5. **Setup pre-commit**
+5. Setup pre-commit
    ```bash title="terminal"
    pre-commit install
    ```
 
-## Development Workflow
+## Development workflow
 
-### Branch Strategy
+### Branch strategy
 
-- **main**: Stable main branch
-- **feature/**: New feature development branches
-- **bugfix/**: Bug fix branches
-- **docs/**: Documentation update branches
+- main: Stable main branch
+- develop/v2: The v2 development branch. Create v2 work branches named `v2/phase-<letter>` from it
+- `develop/v<x.y.z>`: A v1 maintenance branch. Create work branches named `develop/v<x.y.z>/<prefix>/<short-description>` from it
+- feature/: New feature development branches
+- bugfix/: Bug fix branches
+- docs/: Documentation update branches
 
-### Development Process
+### Development process
 
-1. **Create or Check Issue**
+1. Create or Check Issue
    - Clarify work content in GitHub Issues
    - Check if existing Issue exists
 
-2. **Create Branch**
+2. Create Branch
    ```bash title="terminal"
    git checkout -b feature/your-feature-name
    ```
 
-3. **Development and Testing**
+3. Development and Testing
    ```bash title="terminal"
    # Make code changes
    # Run tests
@@ -103,24 +105,24 @@ This section explains how to contribute to the RDEToolKit project and set up a d
    uv run ruff format src/
    ```
 
-4. **Commit and Push**
+4. Commit and Push
    ```bash title="terminal"
    git add .
    git commit -m "feat: add new feature description"
    git push origin feature/your-feature-name
    ```
 
-5. **Create Pull Request**
+5. Create Pull Request
    - Create pull request on GitHub
    - Include detailed description and test results
 
-## Coding Standards
+## Coding standards
 
-### Python Style
+### Python style
 
-- **PEP 8**: Comply with Python standard style guide
-- **Type Hints**: Add type annotations to all functions
-- **docstring**: Use Google-style docstrings
+- PEP 8: Comply with Python standard style guide
+- Type Hints: Add type annotations to all functions
+- docstring: Use Google-style docstrings
 
 ```python title="example_function.py"
 def process_data(
@@ -154,7 +156,7 @@ def process_data(
     return ProcessResult(status="success")
 ```
 
-### Writing Tests
+### Writing tests
 
 ```python title="test_example.py"
 import pytest
@@ -179,56 +181,54 @@ class TestToKelvin:
             to_kelvin(-300.0)
 ```
 
-## Quality Assurance
+## Quality assurance
 
-### Automated Checks
+### Automated checks
 
-- **pre-commit**: Automatic checks before commit
-- **GitHub Actions**: CI/CD pipeline
-- **codecov**: Test coverage measurement
+- pre-commit: Automatic checks before commit
+- GitHub Actions: CI/CD pipeline
+- codecov: Test coverage measurement
 
-### Check Items
+### Check items
 
-- **Lint**: flake8, pylint
-- **Format**: black, isort
-- **Type Check**: mypy
-- **Test**: pytest
-- **Security**: bandit
+- Lint and format: Ruff (including the security rules `S`, equivalent to flake8-bandit)
+- Type check: mypy (strict)
+- Test: pytest (run through tox)
 
-## Release Process
+## Release process
 
 ### Versioning
 
-Adopts Semantic Versioning (SemVer):
+The project uses Semantic Versioning (SemVer).
 
-- **MAJOR**: Breaking changes
-- **MINOR**: Backward-compatible feature additions
-- **PATCH**: Backward-compatible bug fixes
+- MAJOR: Breaking changes
+- MINOR: Backward-compatible feature additions
+- PATCH: Backward-compatible bug fixes
 
-### Release Steps
+### Release steps
 
-1. **Update Changelog**
-2. **Update Version Number**
-3. **Create Tag**
-4. **Publish to PyPI**
-5. **Create GitHub Release**
+1. Update Changelog
+2. Update Version Number
+3. Create Tag
+4. Publish to PyPI
+5. Create GitHub Release
 
-## Community Guidelines
+## Community guidelines
 
 ### Communication
 
-- **GitHub Issues**: Bug reports and feature requests
-- **GitHub Discussions**: Questions and discussions
-- **Pull Request**: Code review and discussion
+- GitHub Issues: Bug reports and feature requests
+- GitHub Discussions: Questions and discussions
+- Pull Request: Code review and discussion
 
-### Code of Conduct
+### Code of conduct
 
-- **Respect**: Respect all participants
-- **Constructive**: Provide constructive feedback
-- **Collaborative**: Value teamwork
-- **Inclusive**: Welcome diversity
+- Respect: Respect all participants
+- Constructive: Provide constructive feedback
+- Collaborative: Value teamwork
+- Inclusive: Welcome diversity
 
-## Next Steps
+## Next steps
 
 To participate in development:
 

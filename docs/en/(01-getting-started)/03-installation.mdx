@@ -3,7 +3,7 @@ title: Installation
 slug: installation
 ---
 
-You can install RDEToolKit v2 from PyPI with pip. v2 is still a release candidate, so add `--pre` or specify the version number.
+This page explains how to install RDEToolKit v2 and how to add extra features (extras). v2 is still a release candidate, so note that pip installs v1 unless you specify otherwise.
 
 ## Prerequisites
 
@@ -13,10 +13,10 @@ You can install RDEToolKit v2 from PyPI with pip. v2 is still a release candidat
 Supported operating systems are Linux, Windows, and macOS. When you use the prebuilt wheels from PyPI, you do not need Rust or any other compiler.
 
 :::warning[`pip install rdetoolkit` alone installs v1]
-`2.0.0rc1` is a release candidate, so pip does not choose it unless you ask for it. As of 2026-11-12, running `pip install rdetoolkit` installs the v1 release `1.7.1`.
+`2.0.0rc1` is a release candidate, so pip does not choose it unless you ask for it. As of 2026-11-21, running `pip install rdetoolkit` installs the v1 release `1.7.1`.
 :::
 
-## Install v2
+## Install the release candidate
 
 We recommend creating a virtual environment before you install.
 
@@ -44,24 +44,37 @@ pip install "rdetoolkit==2.0.0rc1"
 
 Write the same specifier in the `requirements.txt` of your structuring processing. The `requirements.txt` that `rdetoolkit init` generates contains the version of RDEToolKit that ran it (for example, `rdetoolkit==2.0.0rc1`).
 
-## Install with extra features
-
-To use object storage (MinIO), specify `minio`. To use graph output with Plotly, specify `plotly`.
-
-```bash
-pip install --pre "rdetoolkit[minio]"
-pip install --pre "rdetoolkit[plotly]"
-```
-
 ## Install the development version
 
-This manual describes the latest state of the develop/v2 branch. To use features in the Unreleased section of CHANGELOG_v2.md (such as the built-in node `save_text` and the `exit_on_failure` argument of `run(flow=...)`), install the development version from GitHub.
+This manual describes the latest state of the develop/v2 branch. The current command structure, such as `rdetoolkit run <module>:<function>`, and `rdetoolkit doctor`, `report explain`, `@flow(prepare=...)`, and `exit_on_failure` are not in 2.0.0rc1. The list of features missing from 2.0.0rc1 is in [What's new in v2](/whats-new#differences-between-200rc1-and-the-development-version). To try the steps in this manual as written, install the development version from GitHub.
 
 ```bash
 pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
 ```
 
-RDEToolKit contains a Rust extension module, so installing from source requires the Rust toolchain (`cargo`). The development version is a work in progress, so use a released version for production structuring processing.
+RDEToolKit contains a Rust extension module, so installing from source requires the Rust toolchain (`cargo`). The development version is a work in progress, so use a released version for production structuring processing. The development version also shows `2.0.0rc1` in `rdetoolkit version`.
+
+## Install with extra features
+
+Some features are available only when you install extra dependency packages (extras). Specify the names of the features you use in square brackets.
+
+| extra | What it installs | Features that use it | 2.0.0rc1 |
+|---|---|---|---|
+| `minio` | `minio` | Integration with object storage (MinIO) ([details](/usage/object_storage)) | Yes |
+| `plotly` | `plotly` | Interactive HTML graphs with Plotly (`rdetoolkit plot --html`, the built-in node `save_html_figure`, and others) | Yes |
+| `render` | `pypdfium2`, `cairosvg` | Conversion from PDF and SVG to PNG with the built-in node `render_png` | Next release |
+| `testing` | `pytest` | `rdetoolkit test` and the test kit `rdetoolkit.testing` ([details](/usage/testing)) | Next release |
+
+```bash
+pip install --pre "rdetoolkit[testing]"
+pip install --pre "rdetoolkit[minio,plotly]"
+```
+
+To add extras to the development version, specify them as in `pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"`.
+
+## Get the Agent Skills for AI agents separately
+
+The Agent Skills that teach coding agents such as Claude Code and Codex how to write v2 are not included in the package that pip installs. For each release, they are attached to the GitHub Release as `rdetoolkit-skills-<version>.zip`, and you can use only the pack whose version matches the installed RDEToolKit. The 2.0.0rc1 release has no pack attached. [Install the Agent Skills](/usage/agent_skills) explains how to get and install them.
 
 ## Verify the installation
 
@@ -108,5 +121,5 @@ pip install --pre rdetoolkit
 ## Next steps
 
 - [Quick start](/quick-start)
-- [Build your first structuring process](/tutorials/first-flow)
-- [Key changes from v1](/whats-new)
+- [Build structuring processing from scratch with v2](/tutorials/first-flow)
+- [What's new in v2](/whats-new)

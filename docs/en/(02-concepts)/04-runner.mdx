@@ -1,76 +1,68 @@
 ---
-title: The Runner lifecycle and where data registration modes fit
+title: The Runner and the execution flow
 slug: concepts/runner
 sidebar:
-  label: Runner and data registration modes
+  label: The Runner and the execution flow
 ---
 
-The Runner handles every procedure that RDE structuring processing needs: loading the configuration, deciding the mode, validation, iterating over tiles, writing `job.failed`, and so on. Your flow is a function called once per tile as one step inside it. This page explains each stage of the Runner and where the data registration mode takes effect.
+The Runner handles every procedure that RDE structuring processing needs: loading the configuration, deciding the mode, validation, iterating over tiles, writing `job.failed`, and so on. Your flow is a function that the Runner calls once for each tile as one of those steps. This page explains what the Runner does in one run and in what order, and how the result of the run is decided.
 
-Not only `run(flow=...)` and `python -m rdetoolkit run --flow ...`, but also v1's `run(custom_dataset_function=...)` goes through the same Runner. For rules specific to the v1 entry point, see [Cases where results differ from v1](/migration/differences).
+## Every entry point goes through the same Runner
 
-A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises E1001 (an `RdeConfigError` whose `name` is `RunArgumentUsageError`).
+There are three entry points for running structuring processing, and all of them go through the same Runner.
 
-## The 6 stages
+| Entry point | How to write it |
+|---|---|
+| Run a flow from Python | `workflows.run(flow=pipeline)` |
+| Run a flow from the command line | `rdetoolkit run main:pipeline` (`<module>:<function>`) |
+| Run a v1 callback | `workflows.run(custom_dataset_function=dataset)`, `rdetoolkit run --legacy main.py::dataset` |
+
+A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises E1001 (`RunArgumentUsageError`).
+
+In this manual, the entry points that take an `@flow` function (rows 1 and 2 of the table) are together called "the flow entry point". The entry point that takes a v1 callback function (row 3 of the table) is called "the v1 entry point" or "the callback entry point". The flow entry point and the v1 entry point differ in how they select the registration mode and in the default behavior when a tile fails. For the rules specific to the v1 entry point, see [How registration modes work](/concepts/registration-modes) and [Cases where results differ from v1](/migration/differences).
+
+## The flow of one run
 
 ```mermaid
 flowchart TD
-    S1["1. Load configuration"] --> S2["2. Decide mode"]
-    S2 --> S3["3. Pre-validation"]
-    S3 -->|"--validate-only"| S6
-    S3 --> S4["4. Iterate per tile<br/>(call the flow for each tile)"]
-    S4 --> S5["5. Post-validation"]
-    S5 --> S6["6. Finalize<br/>RunReport and job.failed"]
+    S1["1. Load configuration"] --> S2["2. Preprocess input<br/>(when @flow(prepare=...) is set)"]
+    S2 --> S3["3. Decide registration mode"]
+    S3 --> S4["4. Pre-validation"]
+    S4 -->|"--validate-only"| S7
+    S4 --> S5["5. Iterate over tiles<br/>(call the flow for each tile)"]
+    S5 --> S6["6. Post-validation"]
+    S6 --> S7["7. Finalize<br/>RunReport and job.failed"]
 ```
 
-1. Load configuration: finds and loads the configuration file and normalizes it into `RdeConfig`. For where it looks and the priority order, see [Configuration file](/user-guide/config).
-2. Decide mode: decides on one data registration mode from the input files and the configuration (next section).
-3. Pre-validation: checks that `invoice/invoice.json` and `tasksupport/invoice.schema.json` exist, and validates the invoice against the schema. If either file is missing, the result is E4003 (`RequiredArtifactMissing`).
-4. Iterate per tile: splits the input into tiles according to the mode, and calls the flow for each tile. At the start, it empties `data/logs/iterations/`.
-5. Post-validation: for tiles that succeeded, validates each tile's `invoice.json` against the schema, and validates the format of `metadata.json` if present.
-6. Finalize: writes `data/logs/run_report_<run_id>.json`, and writes `data/job.failed` if the run is `failed`.
+1. Load configuration: finds and loads the configuration file and normalizes it into `RdeConfig`. The search order is `rdeconfig.yaml` at the project root, `[tool.rdetoolkit]` in `pyproject.toml` at the project root, and then `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml` in `data/tasksupport/` (v1 style). If none exists, the defaults are used. For how to write it, see [Configuration file](/user-guide/config).
+2. Preprocess input: if the flow declares `@flow(prepare=fn)`, calls `fn(inputdata, config)` once. The files that the preprocessing writes to `inputdata/` are used to decide the mode and to split the tiles in the next steps. For details, see [`@node` and `@flow`](/concepts/node-and-flow#declare-input-preprocessing).
+3. Decide registration mode: decides a single data registration mode from the input files and the configuration. [How registration modes work](/concepts/registration-modes) explains how it is decided.
+4. Pre-validation: checks that `invoice/invoice.json` and `tasksupport/invoice.schema.json` exist, and validates the schema itself. If either file is missing, the error is E4003 (`RequiredArtifactMissing`). In invoice, MultiDataTile, and RDEFormat modes at the flow entry point, the content of the invoice is also checked against the schema here (a violation is E4001).
+5. Iterate over tiles: splits the input into tiles according to the mode and calls the flow for each tile. It empties `data/logs/iterations/` at the start.
+6. Post-validation: for each tile that succeeded, validates the tile's `invoice.json` against the schema, and, if `metadata.json` exists, validates it against the `metadata.json` format.
+7. Finalize: writes `data/logs/run_report_<run_id>.json`, and writes `data/job.failed` if the whole run is `failed`. A failed run also writes the failure diagnostics file `data/logs/diagnostics_<run_id>.json`.
 
-With `--validate-only`, the Runner goes to stage 6 after stage 3 without creating tiles. In this case it writes a RunReport but not `job.failed`. If any of stages 1 to 5 fails, stage 6 also writes a failed RunReport and `job.failed`.
+If the run fails anywhere in steps 1 to 6, step 7 still writes the failed RunReport and `job.failed`. The failed phase is recorded in `phase` of the failure diagnostics file (`config_load`, `mode_resolution`, `pre_validate`, `node_execution`, `post_validate`, and so on), and you can check it with `rdetoolkit report explain`.
 
-## How the mode is decided
+In ExcelInvoice and SmartTable, the rows of the table can fill in the content of the invoice, so step 4 does not check the content, and step 6 validates the invoice of each tile. At the v1 entry point, the content check is deferred to step 6 in every mode, so that the callback can fill in required fields.
 
-The mode is checked in the following order, and the first match wins. This order is the same as in v1.
+### Check before a run with `--validate-only`
 
-| Order | Condition | Mode |
-|----|------|--------|
-| 1 | `inputdata/` has a `.xlsx`, `.csv`, or `.tsv` file whose name starts with `smarttable_` | SmartTable |
-| 2 | `inputdata/` has a `.xls` or `.xlsx` file whose name ends with `_excel_invoice` | ExcelInvoice |
-| 3 | The setting `system.extended_mode` is `rdeformat` | RDEFormat |
-| 4 | The setting `system.extended_mode` is `MultiDataTile` | MultiDataTile |
-| 5 | None of the above | invoice |
+With `rdetoolkit run main:pipeline --validate-only`, the run goes from step 4 to step 7 without creating tiles. The flow is not called. The RunReport and the event log are written, but outputs and `job.failed` are not. The preprocessing (step 2) runs even with `--validate-only`, so `inputdata/` can be rewritten.
 
-Detection by files (1 and 2) takes priority over the configuration. If `system.extended_mode` is set explicitly but file detection picks a different mode, the Runner emits W1001 (`ModeOverriddenByFileDetection`) to the event log and standard error. For how to use each mode, see [What are data registration modes](/usage/mode/mode).
-
-## Tiles per mode
-
-A tile is the unit for one call of the flow. Which part of the input becomes one tile depends on the mode.
-
-| Mode | What becomes one tile | Number of tiles |
-|--------|--------------------|----------|
-| invoice | All files in `inputdata/` | 1 |
-| ExcelInvoice | One row of the Excel invoice | Number of rows |
-| MultiDataTile | One file in `inputdata/` | Number of files (1 if empty) |
-| SmartTable | One row of the table | Number of rows |
-| RDEFormat | One `NNNN` folder in the ZIP | Number of folders (1 if not split) |
-
-In SmartTable, enabling `smarttable.save_table_file` adds one tile that keeps the original table file. The Runner copies and validates the raw for this tile, but does not call the flow.
-
-A flow does not need to be aware of tile iteration. The Runner creates an `InputPaths` and an `OutputContext` for each tile and passes them in, so you can write the flow as "the processing for one tile". Write an `IterationInfo` argument only when you need to know which tile it is.
+To check the mode and the tiles without writing anything, use `--validate-only --explain`. This check calls neither the preprocessing nor the flow.
 
 ## What happens inside one tile
+
+A tile is the unit for one flow call. For each tile, the Runner creates `InputPaths` and `OutputContext` for that tile and passes them in, so you can write the flow as "the processing for one tile". Write an `IterationInfo` argument only when you need to know which tile it is.
 
 ```mermaid
 flowchart TD
     P["Prepare the tile's invoice"] --> R["Copy raw"]
-    R --> Q{"Is this a tile that does not call the flow?<br/>(SmartTable original table)"}
+    R --> Q{"Tile that does not call the flow?<br/>(SmartTable original table)"}
     Q -->|Yes| V["Validate invoice and metadata"]
     V --> OK["completed"]
-    Q -->|No| I["Decide values to inject from type annotations"]
+    Q -->|No| I["Decide injected values from type annotations"]
     I -->|"E2003 / E2006"| NG["failed"]
     I --> F["Call the flow<br/>(record @node calls)"]
     F -->|Exception| NG
@@ -79,18 +71,18 @@ flowchart TD
     A --> OK
 ```
 
-Raw is copied before the flow runs. So even for a tile whose flow failed, the input remains in `raw/` and `nonshared_raw/`. This is the same order as in v1.
+The raw copy happens before the flow. For this reason, even for a tile whose flow failed, the input remains in `raw/` and `nonshared_raw/`. This is the same order as v1.
 
-### Processing the Runner does after the flow
+### Output processing that the Runner does after the flow
 
-For tiles whose flow finished normally, the Runner does the following processing in a fixed order for each mode. It does not do this for tiles whose flow failed.
+For each tile whose flow finished normally, the Runner does the following processing in a fixed order for each mode. It does not do this for a tile whose flow failed.
 
-| Step | What it does | Setting that enables it |
+| Processing | What it does | Setting that enables it |
 |------|------|----------------|
-| thumbnail | Copies images in `main_image/` to `thumbnail/` | `system.save_thumbnail_image` |
+| thumbnail | Copies the image in `main_image/` to `thumbnail/` | `system.save_thumbnail_image` |
 | structured | Copies the invoice to `structured/` | `system.save_invoice_to_structured` |
-| magic | Expands magic variables in the invoice ([details](/usage/config/magic_variable)) | `system.magic_variable` |
-| description | Copies metadata items into the data tile description field ([details](/usage/structured_process/feature_description)) | `system.feature_description` |
+| magic | Expands the magic variables in the invoice ([details](/usage/config/magic_variable)) | `system.magic_variable` |
+| description | Copies metadata items to the data tile description field ([details](/usage/structured_process/feature_description)) | `system.feature_description` |
 
 | Mode | Order |
 |--------|------|
@@ -98,13 +90,13 @@ For tiles whose flow finished normally, the Runner does the following processing
 | MultiDataTile, ExcelInvoice | magic → thumbnail → structured → description |
 | RDEFormat | thumbnail → description |
 
-The order is the same as v1's per-mode processing. When a step in the middle fails, this order also decides which outputs remain.
+The order is the same as v1's per-mode processing. This order also decides which outputs remain when a step in the middle fails.
 
-## Per-tile directories
+### Output directories for each tile
 
-Output of tile 0 is written directly under `data/` (such as `data/structured/`), and output of tile 1 and later is written under `divided/`, such as `data/divided/0001/structured/`. The directory layout is the same as v1's `RdeOutputResourcePath`. For details, see [Supported directory structure](/usage/structured_process/directory).
+The output of tile 0 is written directly under `data/` (such as `data/structured/`), and the output of tile 1 and later is written under `divided/`, as in `data/divided/0001/structured/`. The directory layout is the same as v1's `RdeOutputResourcePath`. For details, see [Directory structure](/usage/structured_process/directory).
 
-As in v1, the Runner also creates `temp/` and `invoice_patch/` for each tile. However, these 2 are not fields of `OutputContext`.
+As in v1, the Runner also creates `temp/` and `invoice_patch/` for each tile. However, these two are not fields of `OutputContext`.
 
 ## When a tile fails
 
@@ -112,21 +104,59 @@ What happens after a tile fails is decided by the setting `execution.on_iteratio
 
 | Value | Behavior | Result of the whole run |
 |----|------|----------------|
-| `continue` | Keeps processing the remaining tiles | `partial` if some failed, `failed` if all failed |
+| `continue` | Continues processing the remaining tiles | `partial` if some fail, `failed` if all fail |
 | `fail_fast` | Stops iterating at the first failure | `failed` |
 
-If even one tile fails, the Runner prints `N iteration(s) failed` to standard error and also puts the number of failed tiles in the RunReport's `warnings`. `job.failed` is written only when the whole run is `failed`, not when it is `partial`.
+If even one tile fails, the Runner prints `N iteration(s) failed` to standard error and also puts the number of failed tiles in `warnings` of the RunReport.
 
-:::warning[The default depends on the configuration file format]
-For the flow entry point, the default of `on_iteration_error` is `continue`. However, when the configuration is loaded from the v1-style `data/tasksupport/rdeconfig.yaml` (or `rdeconfig.yml`, `pyproject.toml`), normalization starts from `fail_fast`. In that case, it becomes `continue` only when you write the v1 setting `multidata_tile.ignore_errors: true`.
+:::warning[The default depends on the entry point and the configuration file format]
+At the flow entry point, the default of `on_iteration_error` is `continue`. However, if the configuration is loaded from the v1-style `data/tasksupport/rdeconfig.yaml` (or `rdeconfig.yml` or `pyproject.toml`), normalization starts from `fail_fast`. In that case, the value is `continue` only when you write the v1 setting `multidata_tile.ignore_errors: true`.
 
-The `execution` section can be written only in v2-style configuration. An `execution` written in a v1-style tasksupport configuration file does not become a Runner setting and ends up under `custom`. To be sure, set it in a v2-style `rdeconfig.yaml` at the project root, or with `run(flow=..., config={"execution": {"on_iteration_error": "fail_fast"}})`.
+You can write the `execution` section only in v2-style configuration. An `execution` section written in a v1-style tasksupport configuration file does not become a Runner setting and goes under `custom`. To set it reliably, use a v2-style `rdeconfig.yaml` at the project root, or `run(flow=..., config={"execution": {"on_iteration_error": "fail_fast"}})`.
+
+The v1 entry point `run(custom_dataset_function=...)` stops at the first failure, the same as v1.
 :::
 
-The v1 entry point `run(custom_dataset_function=...)` defaults to fail-fast, the same as v1.
+## The result of a run and exit codes
 
-## Read next
+The result of the whole run (`RunReport.status`) is one of three values.
 
-- [Run records: call log, RunReport, and events](/concepts/run-records)
-- [What are data registration modes](/usage/mode/mode)
-- [How to handle errors](/usage/structured_process/errorhandling)
+| `status` | Meaning | `RunReport.exit_code` | `job.failed` |
+|---|---|---|---|
+| `success` | All tiles succeeded | 0 | Not written |
+| `partial` | With `continue`, only some tiles failed | 2 | Not written |
+| `failed` | All tiles failed, iteration stopped with `fail_fast`, or a phase before or after iteration failed | 1 | Written |
+
+`rdetoolkit run` uses `exit_code` as its exit code as is. A usage error, such as when the flow reference (`main:pipeline`) is not found, gives exit code 3.
+
+When you call `workflows.run(flow=...)` from Python, by default the process does not exit even on failure, and a `RunReport` is returned. In a production `main.py`, write `workflows.run(flow=pipeline, exit_on_failure=True)`. The process then exits with `exit_code` after the RunReport and the outputs are finalized.
+
+### When `job.failed` is written
+
+`data/job.failed` is the file that tells the RDE platform that structuring processing failed. It has the same two-line format as v1 and contains the error code and the message.
+
+- It is written only when the `status` of the whole run is `failed`. With `partial`, it is not written even if some tiles failed, and the failures remain only in the RunReport and the failure diagnostics file.
+- It is not written by a `--validate-only` run.
+- A later successful run does not remove the `job.failed` that a previous run wrote. This is the same behavior as v1. Check the result in the latest RunReport, not by whether `job.failed` exists.
+
+The Runner does not delete the outputs of failed tiles. After you fix the input or the code, run again on the same data root without deleting anything. The rerun gets a new run id, and the invoices, outputs, and `iterations/iteration_<n>.json` of the tiles it runs are rewritten. Write the files that your flow writes so that they overwrite the same paths each time.
+
+## Do not run concurrently on the same data root
+
+A run occupies its data root (usually `data/`) from its start until it finishes writing the RunReport. If you start another run on the same data root, the run that started later is rejected immediately with E3008 (`RunRootBusy`) and writes nothing to that data root. Neither the RunReport file nor `job.failed` is written, and `rdetoolkit run` prints the RunReport of the rejection to standard output and ends with exit code 1.
+
+```text title="error.message of the rejected run"
+The run was refused before writing anything: another run is using the data root 'data'. Remediation: Wait for the other run on this data root to finish, or give each concurrent run its own data root. Nothing of the refused run was written.
+```
+
+This applies both within the same process and from another process. To run in parallel, prepare a separate data root for each run.
+
+:::note[Not included in 2.0.0rc1]
+Data root occupation (E3008), input preprocessing, the failure diagnostics file, and `exit_on_failure` arrive in the release after 2.0.0rc1.
+:::
+
+## What to read next
+
+- [How registration modes work](/concepts/registration-modes)
+- [How error codes work](/concepts/error-codes)
+- [Run records](/concepts/run-records)

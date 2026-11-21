@@ -19,11 +19,13 @@ RDEFormat mode registers data that is already in the RDE registration format. Yo
 ## When to use it
 
 - When you want to register in RDE the RDE-format data that another system created
-- When you want to open a dataset as a mock and register data in it
+- When you want to open a sample dataset (a mock) and register prepared data in it
 
 ## How to enable it
 
-Set `system.extended_mode` to `rdeformat`. The value is case-sensitive, so write it exactly as shown.
+Set `system.extended_mode` to `rdeformat`. The value is case-sensitive, so write it exactly as shown. The spelling is the same in the v1-style settings (`data/tasksupport/rdeconfig.yaml`) and in the v2-style settings (`rdeconfig.yaml` at the project root).
+
+The v2-style settings also accept the former name `RDEFormat`, but only the flow entry point reads `RDEFormat` as meaning the same as `rdeformat`. With the v1 callback entry point, `RDEFormat` does not select RDEFormat mode. Write the lowercase `rdeformat`, which works with both entry points.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -32,7 +34,7 @@ system:
 
 ## Input files
 
-Compress the directory layout of the RDE registration format into a zip and put exactly one zip in `inputdata`. If there is no zip, or if there are two or more, the run fails with an error.
+Compress the directory layout of the RDE registration format into a zip and put exactly one zip in `inputdata`. With the flow entry point, the run stops before registration with error 1008 (`ModeInputMissing`) if there is no zip, and with error 1007 (`AmbiguousModeInput`) if there are two or more zips, or if the zip contains unsafe paths or names that differ only in letter case.
 
 ```bash
 input.zip
@@ -65,7 +67,9 @@ If a path contains more than one candidate, the one listed first above is chosen
 
 ### Registering several tiles
 
-If you split the zip into folders with four-digit numbers such as `0000/`, `0001/`, and so on, each folder becomes a separate tile. `0000/` is registered directly under `data/`, and `0001/` is registered in `divided/0001/`. A zip without numbered folders is one tile.
+If you split the zip into folders with four-digit numbers such as `0000/`, `0001/`, and so on, each folder becomes a separate tile. The tiles are ordered by ascending number. The first tile is registered directly under `data/`, and the second and later tiles in `divided/0001/`, `divided/0002/`, and so on. A zip without numbered folders is one tile.
+
+The numbers in `divided/` are the tile order, not the folder numbers in the zip. For example, if the zip has only `0000/` and `0002/`, the content of `0002/` is registered in `divided/0001/`. Files that are not in any numbered folder become input files of the first tile.
 
 ```bash
 input.zip
@@ -136,7 +140,7 @@ if __name__ == "__main__":
         raise SystemExit(1)
 ```
 
-A `meta/metadata.json` in the zip is validated against `metadata-def.json` after the flow runs. If its format is wrong, the run fails with `ErrorCode=4002` (`MetadataDefinitionInvalid`).
+A `meta/metadata.json` in the zip is validated against the `metadata.json` format after the flow runs, as in the other modes. If its format is wrong, the run fails with `ErrorCode=4002` (`MetadataDefinitionInvalid`).
 
 ## Common errors and questions
 

@@ -106,8 +106,8 @@ workflows.run(flow=pipeline, exit_on_failure=True)
 | `dataframe.to_csv(struct/<stem>.csv, index=False)` | `save_csv(data, out, name)` | The default is `index=False` |
 | Write the rasx members to `struct/` | `save_text(..., out, name, kind="struct")` | — |
 | `plt.subplots()` + `fig.savefig()` | `plot_lines(df, out, name, x=, y=, title=, yscale=, legend=False, figsize=(6.4, 4.8), dpi=100, kind=)` | Matches v1's matplotlib defaults |
-| Overlay of 2 regions | Custom `Figure` + `save_figure(fig, out, name, kind="main_image")` | `plot_lines` accepts only one DataFrame |
-| Write `px.line(...).to_html()` to a file | Custom node `save_plotly_html` + `save_text` | There is no built-in node for interactive graphs |
+| Overlay of 2 regions | Custom `Figure` + `save_figure(fig, out, name, kind="main_image")` | The recorded version of `plot_lines` accepted only one DataFrame. Now it accepts a list of data frames ([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626)) |
+| Write `px.line(...).to_html()` to a file | Custom node `save_plotly_html` + `save_text` | The recorded version had no built-in node for interactive graphs. Now there is `save_html_figure` ([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625)) |
 | `overwrite_invoicefile_for_dpfterm` + `InvoiceFile(invoice_org).overwrite(...)` | `cast_invoice_custom` → `set_invoice_custom` → `save_invoice(obj, out)` | Writes only to the tile's invoice (see "Pitfalls") |
 | `Meta(metadata_def)` + `assign_vals` + `writefile` | `build_meta(map_metadef_keys(const, metadef), metadef_path, repeated=...)` + `save_meta` | — |
 
@@ -202,7 +202,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 - Writing to invoice_org: v1 wrote the measurement date into invoice_org, which the whole run uses, then copied it to the tile's invoice. v2 treats `paths.invoice_org` as read-only and writes only to the tile's invoice with `save_invoice(obj, out)`.
   - In invoice mode the result is the same.
   - In MultiDataTile and ExcelInvoice, v1 carries the first tile's date over to later tiles. This rewrite does not reproduce that (there is no comparison case). After the record, writing to the run-wide invoice was documented as a usage v2 does not support (#603, [Cases where results differ from v1](/migration/differences)).
-- Overlaying 2 regions: `plot_lines` accepts only one DataFrame. To overlay 2 regions with different x values, build a custom `matplotlib.figure.Figure` and save it with `save_figure`.
+- Overlaying 2 regions: the recorded version of `plot_lines` accepted only one DataFrame. To overlay 2 regions with different x values, the rewrite built a custom `matplotlib.figure.Figure` and saved it with `save_figure`. After the record, `plot_lines` started to accept a list of data frames (#626). Comparisons with it swapped in were not rerun.
 - How figures look: `plot_lines` has no option for the axis format v1 used (`ScalarFormatter(useMathText=True)`) or for fonts. So the figures do not match v1 pixel for pixel, and they were compared by image name.
   - In the recorded version, `save_figure` / `plot_lines` were fixed at `bbox_inches="tight"`. Now `bbox_inches` / `pad_inches` can be set, and `bbox_inches=None` writes the whole figure, like v1's `fig.savefig(path)` ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The axis format difference remains.
 - Encoding: `read_text` uses the same detection rules as v1. The template's `test.TXT` contains Japanese headers, but both v1 and v2 detect it as ISO-8859-15. The result is the same as v1, including the garbled characters in the metadata.
@@ -246,6 +246,7 @@ The inputs were the test data bundled with the template.
   - `structured/<stem>.html` changes on every run, because plotly assigns a random div id (UUID) each time. Two runs of v1 also differ from each other.
   - So it is not a difference from v2. After normalizing the UUIDs, it matched v1, so it was judged a match.
   - To get the same HTML every time, pass a fixed id to plotly's `to_html(..., div_id=...)` in the template. This rewrite keeps the same output as v1, so it does not change this.
+  - The built-in node `save_html_figure` (#625), added after the record, uses a fixed id derived from the file name, so it writes the same HTML every time. Its id differs from the v1 output.
 - Running on v2 through the v1 entry point unchanged gave the same results (matches except the HTML).
 - The only accepted difference is the plotly div id.
 - Not verified (no samples):

@@ -17,7 +17,7 @@ This page explains how to run structuring processing built with RDEToolKit on Do
 
 ## Directory structure
 
-This is the recommended directory structure for a structuring processing project. `container/`, `input/`, and `templates/` have the same names as the directories that `rdetoolkit init` creates.
+This is the recommended directory structure for a structuring processing project. `container/`, `input/`, and `template/` have the same names as the directories that `rdetoolkit init` creates. `rdetoolkit init` also creates starter files for `container/Dockerfile` and `container/requirements.txt`.
 
 ```shell
 (structuring project directory)
@@ -31,18 +31,17 @@ This is the recommended directory structure for a structuring processing project
 │   ├── inputdata
 │   └── invoice
 ├── README.md
-└── templates
-    ├── batch.yaml
-    ├── catalog.schema.json
-    ├── invoice.schema.json
-    ├── jobs.template.yaml
-    ├── metadata-def.json
+└── template
     └── tasksupport
+        ├── invoice.schema.json
+        └── metadata-def.json
 ```
+
+Depending on the RDE dataset template, `template/` contains additional files such as `catalog.schema.json`. Projects created with the v1 `rdetoolkit init` use `templates/` (plural). `rdetoolkit migrate apply --no-dry-run -o <output directory>` renames `templates/` to `template/` when it writes the converted copy to the output directory. It does not change the original directory.
 
 ## Creating the Dockerfile
 
-Create `container/Dockerfile`. Here is a basic example:
+Create `container/Dockerfile`. Here is a basic example.
 
 ```dockerfile title="container/Dockerfile"
 FROM python:3.11.9
@@ -100,7 +99,7 @@ You can find base images in the [Docker Hub Container Image Library](https://hub
 
 ### Basic build
 
-Go to the directory that contains the `Dockerfile` and run docker build:
+Go to the directory that contains the `Dockerfile` and run docker build.
 
 ```bash title="Build the image"
 # Basic command
@@ -117,7 +116,7 @@ docker build -t sample_tif:v1 .
 
 ### Building behind a proxy
 
-When building behind a proxy, add the following options:
+When building behind a proxy, add the following options.
 
 ```bash title="Build behind a proxy"
 docker build -t sample_tif:v1 \
@@ -128,11 +127,11 @@ docker build -t sample_tif:v1 \
 
 ## Fixing pip errors
 
-If pip fails with an SSL certificate error:
+If pip fails with an SSL certificate error, do the following.
 
 ### Creating pip.conf
 
-Create a `pip.conf` file in the same directory as the Dockerfile:
+Create a `pip.conf` file in the same directory as the Dockerfile.
 
 ```ini title="pip.conf"
 [install]
@@ -144,7 +143,7 @@ trusted-host =
 
 ### Updating the Dockerfile
 
-Update the Dockerfile to use pip.conf:
+Update the Dockerfile to use pip.conf.
 
 ```dockerfile title="Updated Dockerfile"
 FROM python:3.11
@@ -164,7 +163,7 @@ COPY modules/ /app/modules/
 
 ### Basic usage
 
-To run the image you built, use the `docker run` command:
+To run the image you built, use the `docker run` command.
 
 ```bash title="Run the container"
 # Basic command
@@ -186,20 +185,23 @@ docker run -it -v ${HOME}/sample_tif/container/data:/app2/data --name "sample_ti
 
 ### Mounting data volumes
 
-To test structuring processing, mount the directory with the input files:
+To test structuring processing, mount the data directory. The Runner reads `data/` in the working directory (`/app2`), so put the input files in `container/data/inputdata/` on the host.
 
 ```bash title="Data mount example"
 docker run -it \
   -v ${HOME}/sample_tif/container/data:/app2/data \
-  -v ${HOME}/sample_tif/inputdata:/app2/inputdata \
   --name "sample_tifv1" \
   sample_tif:v1 \
   "/bin/bash"
 ```
 
+:::tip[Terminal prompt change]
+Once the container starts, the terminal prompt changes to something like `root@(container ID):`.
+:::
+
 ## Running the program in the container
 
-Once the container starts, run the program you developed:
+Once the container starts, run the program you developed.
 
 ```bash title="Run the program"
 # Move to the working directory
@@ -213,10 +215,6 @@ echo $?
 ```
 
 `/app2` contains `data/`, so the Runner uses it as the data directory. Check the result in `/app2/data/logs/run_report_<run_id>.json` (see [Inspecting and reproducing run results](/usage/run-reports)).
-
-:::tip[Terminal prompt change]
-Once the container runs, the terminal prompt changes to something like `root@(container ID):`.
-:::
 
 ## Managing containers
 
@@ -243,7 +241,7 @@ docker rm sample_tifv1
 
 ### Multi-stage builds
 
-In production, you can use a multi-stage build to reduce the image size:
+In production, you can use a multi-stage build to reduce the image size.
 
 ```dockerfile title="Multi-stage Dockerfile"
 # Build stage
@@ -263,7 +261,7 @@ ENV PATH=/root/.local/bin:$PATH
 
 ### .dockerignore file
 
-Exclude unneeded files from the build context:
+Exclude unneeded files from the build context.
 
 ```text title=".dockerignore"
 .git
@@ -306,4 +304,4 @@ coverage.xml
 
 - Understand the [concepts of structuring processing](/user-guide/structured-processing)
 - Learn about settings for Docker environments in [Configuration file](/user-guide/config)
-- See how to create an archive with the artifact command in [Command line interface](/usage/cli)
+- See how to create a submission archive with `rdetoolkit package` in [Command line interface](/usage/cli)

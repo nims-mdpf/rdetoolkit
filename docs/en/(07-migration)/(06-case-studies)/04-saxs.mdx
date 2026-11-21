@@ -196,11 +196,12 @@ def fit_measurement(measurement: Measurement, selection: InputSelection, setting
 - Reproducing the plotly HTML:
   - v1 wrote the file with `plotly.offline.plot(fig, filename=..., auto_open=False)`.
   - To get the same content as a string, the figure had to go through `plotly.tools.return_figure_from_figure_or_data(fig, True)` before calling `plotly.io.to_html(figure, config={"responsive": True}, include_plotlyjs=True, ...)`. Without this step, the order of the layout keys does not match v1.
-  - It is written with `save_text`. There is no built-in node for HTML.
+  - It is written with `save_text`. The recorded version had no built-in node for HTML.
+  - After the record, a built-in node `save_html_figure` that writes a plotly Figure was added ([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625)). However, it has no argument for passing `config=`, and the div id is a fixed value derived from the file name. Whether it produces the same content as v1 has not been checked.
 - Global matplotlib settings: v1 modified rcParams before drawing. In v2, each figure is created as a private `Figure` inside `mpl.rc_context(...)`, so the settings do not leak into other figures.
 - dpi: v1's `fig.savefig(path)` does not set dpi (the rcParams default of 100). The default of `save_figure` is 150, so set `dpi=` explicitly.
 - Margins: in the recorded version, `save_figure` was fixed at `bbox_inches="tight"`, and the pixel size sometimes did not match v1. Figures were compared by image name. Now `bbox_inches` / `pad_inches` can be set, and `bbox_inches=None` writes the whole figure, like v1's `fig.savefig(path)` ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The pixel comparison was not rerun.
-- An rdetoolkit drawing function that v1 used: the Gaussian distribution figure was drawn with `rdetoolkit.graph.api.csv2graph`. `csv2graph` is exposed from `rdetoolkit.graph`, but it is not a built-in node. This rewrite draws it with a custom Figure and saves it with `save_figure`. `plot_lines` has no `xlim` / `ylim` option.
+- An rdetoolkit drawing function that v1 used: the Gaussian distribution figure was drawn with `rdetoolkit.graph.api.csv2graph`. `csv2graph` is exposed from `rdetoolkit.graph`, but it is not a built-in node. This rewrite draws it with a custom Figure and saves it with `save_figure`. The recorded version of `plot_lines` had no `xlim` / `ylim` option. These were added after the record ([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626)), but comparisons with them swapped in were not rerun.
 - The fit log: in v1, each worker process appended to the same log file. In v2, `fit_regions` returns the log as a string, and the node writes it with `save_text`. On failure too, it writes the log so far and then raises `StructuredError(msg, 1)`. The log contains the run time, so its content changes on every run (see "Verification").
 - Casting the invoice: the recorded version had no public API to cast invoice custom values with the schema. A function was written that, like v1's `castval`, formats `date` / `date-time` / `time` with dateutil. After the record, the built-in node `set_custom_fields` was added ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)), but the comparison has not been rerun with it in place.
 - Error codes:
@@ -254,7 +255,7 @@ Inputs used:
 
 ## Applying this to other templates
 
-- Make heavy computation into pure functions that write no files, and have the node only write the result to `out`. Avoid designs where each parallel process writes to a file. If the numerical code is moved without changes, the results match bit for bit.
+- Make heavy computation into pure functions that write no files, and have the node only write the result to `out`. Avoid designs where each parallel process writes to a file. In this case, the numerical code was moved without changes, and the fit CSV matched byte for byte.
 - Replace v1 code that modifies matplotlib rcParams with `rc_context` and a private `Figure`, and pass `dpi` to `save_figure` explicitly.
 - During the inventory, check whether v1 writes files directly, for example through rdetoolkit's drawing functions. If it does, plan to replace those with saving through `out`.
 - For templates that had no error decorator in v1, do not add `error_code` to `@flow`. Give errors the template detects an explicit code with `StructuredError(msg, code)`.

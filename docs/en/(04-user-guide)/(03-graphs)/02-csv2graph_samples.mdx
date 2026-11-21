@@ -5,7 +5,11 @@ sidebar:
   label: csv2graph samples
 ---
 
-This gallery shows the main `csv2graph` options together with real data. If you reproduce the directory layout of a sample, you can run the commands in its section as written.
+This page is a sample gallery for checking the main options of the `csv2graph` function and the `rdetoolkit plot` command against real data and output images. If you reproduce the directory layout of a sample, you can run the commands in its section as written. For the list of options and what they mean, see [Plotting CSV files](/usage/structured_process/csv2graph).
+
+:::note[About the command name]
+The command-line examples use `rdetoolkit plot`. The former command name `csv2graph` is a deprecated alias: running it shows a warning, and it will be removed in v2.1. 2.0.0rc1 has no `plot`, so in 2.0.0rc1 write `csv2graph` instead of `plot`. The Python function name `csv2graph` does not change.
+:::
 
 You can download each sample's CSV directly from this page. Generated images and scripts are also published where useful.
 
@@ -17,7 +21,7 @@ This minimal sample uses XRD data and `--no-individual` to output only the overl
 
 This sample uses the data below. It represents XRD data.
 
-```bash
+```csv
 2theta (deg),Intensity (counts)
 10.0,204.9671
 10.02,198.6174
@@ -42,7 +46,7 @@ This sample uses the data below. It represents XRD data.
 
 ### Directory structure
 
-```bash
+```text
 sample1/
 ├── data.csv
 ├── data.png
@@ -53,11 +57,10 @@ sample1/
 
 Use the tabs below to switch between the Python and CLI examples.
 
-<Tabs>
-<Tab title="Python">
+<CodeGroup>
 
-```python
-#sample.py
+```python title="Python"
+# sample.py
 from pathlib import Path
 
 from rdetoolkit.graph import csv2graph
@@ -69,15 +72,11 @@ if __name__ == "__main__":
     )
 ```
 
-</Tab>
-<Tab title="CLI">
+```bash title="CLI"
+rdetoolkit plot 'sample1/data.csv' --no-individual
+```
 
-
-</Tab>
-</Tabs>
-  ```bash
-  rdetoolkit csv2graph 'sample1/data.csv' --no-individual
-  ```
+</CodeGroup>
 
 ### Option details
 
@@ -91,7 +90,7 @@ This sample uses `--logy` to show diode I–V data on a log scale and sets a tit
 
 This sample uses the data below. It represents the I–V characteristics of a diode.
 
-```bash
+```csv
 Voltage (V),Current (A)
 0.0,9.999999999999999e-19
 0.0008008008008008008,1.735937164947776e-14
@@ -111,7 +110,7 @@ Voltage (V),Current (A)
 
 ### Directory structure
 
-```bash
+```text
 sample2/
 ├── data.csv
 └── sample_log_scale.py
@@ -138,7 +137,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample2/data.csv \
+rdetoolkit plot sample2/data.csv \
   --logy \
   --no-individual \
   --title "I–V_Curve_of_a_Diode_(log scale)"
@@ -161,7 +160,7 @@ This sample uses XRD data to show how to invert axes with `--invert-x` and `--in
 
 This sample uses the data below. It represents XRD data.
 
-```bash
+```csv
 2theta (deg),Intensity (counts)
 10.0,204.9671
 10.02,198.6174
@@ -188,7 +187,7 @@ This sample uses the data below. It represents XRD data.
 
 Directory structure before running:
 
-```bash
+```text
 sample3/
 ├── data.csv
 └── sample_invert.py
@@ -216,7 +215,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph 'sample3/data.csv' --invert-x --no-individual
+rdetoolkit plot 'sample3/data.csv' --invert-x --no-individual
 ```
 
 </CodeGroup>
@@ -240,7 +239,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph 'sample3/data.csv' --invert-y --no-individual
+rdetoolkit plot 'sample3/data.csv' --invert-y --no-individual
 ```
 
 </CodeGroup>
@@ -259,7 +258,7 @@ This sample plots torque data for three joints using several X/Y column pairs, a
 
 This sample uses the data below. It is a synthetic time series of angle, angular velocity, and torque for three joints (J1–J3), generated from a nearly monotonically increasing angle and a linear model with small noise.
 
-```bash
+```csv
 Phase-U:volt(V),Phase-U:curr(A),Phase-U:power(kW),Phase-V:volt(V),Phase-V:curr(A),Phase-V:power(kW),Phase-W:volt(V),Phase-W:curr(A),Phase-W:power(kW)
 230.1,10.02,2.126,231.0,10.11,2.116,229.7,10.15,2.13
 230.1,9.94,2.109,231.1,10.26,2.138,229.8,10.06,2.118
@@ -297,7 +296,7 @@ Phase-U:volt(V),Phase-U:curr(A),Phase-U:power(kW),Phase-V:volt(V),Phase-V:curr(A
 
 Directory structure before running:
 
-```bash
+```text
 sample4/
 ├── data.csv
 └── sample_pair_plot.py
@@ -326,7 +325,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample4/data.csv \
+rdetoolkit plot sample4/data.csv \
     --mode overlay \
     --x-col 1 --x-col 4 --x-col 7 \
     --y-cols 0 --y-cols 3 --y-cols 6 \
@@ -350,7 +349,7 @@ This example uses Raman spectroscopy data, combines one X column with several Y 
 
 This sample uses the data below. It represents dummy Raman spectroscopy data. For the horizontal axis `Raman Shift (cm⁻¹)`, it lists the `Intensity (counts)` (spectral intensity) at each measurement position `Pos0` to `Pos10`.
 
-```bash
+```csv
 Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Intensity (counts),Pos3: Intensity (counts),Pos4: Intensity (counts),Pos5: Intensity (counts),Pos6: Intensity (counts),Pos7: Intensity (counts),Pos8: Intensity (counts),Pos9: Intensity (counts),Average: Intensity (counts)
 100.0,117.0,124.0,134.0,135.0,111.0,126.0,132.0,116.0,126.0,114.0,124.0
 101.551,117.0,126.0,106.0,138.0,110.0,127.0,134.0,146.0,134.0,116.0,125.0
@@ -374,7 +373,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 Directory structure before running:
 
-```bash
+```text
 sample5/
 ├── data.csv
 └── sample_custom_title.py
@@ -403,7 +402,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample5/data.csv \
+rdetoolkit plot sample5/data.csv \
   --x-col 0 \
   --y-cols 1 --y-cols 2 --y-cols 3 --y-cols 4 --y-cols 5 \
   --no-individual
@@ -451,7 +450,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 Directory structure before running:
 
-```bash
+```text
 sample6/
 ├── data.csv
 └── sample_max_legend_items.py
@@ -480,7 +479,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample6/data.csv \
+rdetoolkit plot sample6/data.csv \
   --x-col 0 \
   --y-cols 1 --y-cols 2 --y-cols 3 --y-cols 4 --y-cols 5 \
   --no-individual \
@@ -540,7 +539,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample7/data.csv \
+rdetoolkit plot sample7/data.csv \
   --x-col 1 --x-col 7 --x-col 13 --x-col 19 --x-col 25 --x-col 31 \
   --y-cols 5 --y-cols 11 --y-cols 17 --y-cols 23 --y-cols 29 --y-cols 35 \
   --direction-cols 0 --direction-cols 6 --direction-cols 12 \
@@ -555,7 +554,7 @@ rdetoolkit csv2graph sample7/data.csv \
 ### Option details
 
 - `--output-dir ./custom_output`
-  - The directory where the generated PNG/HTML files are saved. Without it, they go to the same folder as the input CSV. Here, everything is output to ./custom_output.
+  - The directory where the generated PNG files are saved (the HTML destination is set separately by `--html-output-dir`). Without it, they go to the same folder as the input CSV. Here, everything is output to ./custom_output.
 - `--title "Charge_Rest_Discharge"`
   - Sets the graph title and the base name of the output files (`Charge_Rest_Discharge.png` and so on).
 - `--mode overlay`
@@ -601,7 +600,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 Directory structure before running:
 
-```bash
+```text
 sample8/
 ├── data.csv
 └── sample_legend_info.py
@@ -626,7 +625,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample8/data.csv \
+rdetoolkit plot sample8/data.csv \
   --title "sample_legend_info" \
   --legend-info "Sample: Raman Map\nLaser: 532 nm" \
   --no-individual
@@ -644,7 +643,7 @@ This sample enables `--grid` on XRD data to make the graph easier to read.
 
 ### Data overview
 
-Sample: XRD intensity data is used to show the grid line option.
+This sample uses XRD intensity data to show the grid line option.
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -667,7 +666,7 @@ Sample: XRD intensity data is used to show the grid line option.
 
 Directory structure before running:
 
-```bash
+```text
 sample9/
 ├── cmd.md
 ├── data.csv
@@ -692,7 +691,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample9/data.csv \
+rdetoolkit plot sample9/data.csv \
   --grid \
   --no-individual
 ```
@@ -710,7 +709,7 @@ This example sets `--xlim` and `--ylim` on XRD data to zoom in on the area aroun
 
 ### Data overview
 
-Sample: XRD intensity data is used to show how to narrow the display range with `--xlim` / `--ylim`.
+This sample uses XRD intensity data to show how to narrow the display range with `--xlim` / `--ylim`.
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -733,7 +732,7 @@ Sample: XRD intensity data is used to show how to narrow the display range with 
 
 Directory structure before running:
 
-```bash
+```text
 sample10/
 ├── cmd.md
 ├── data.csv
@@ -759,7 +758,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample10/data.csv \
+rdetoolkit plot sample10/data.csv \
   --xlim 15 30 \
   --ylim 180 240 \
   --no-individual
@@ -775,13 +774,31 @@ rdetoolkit csv2graph sample10/data.csv \
 
 Narrowing the display range lets you zoom in on details near a peak and makes the plot easier to read without the noise.
 
+You can also fix only one side. In Python, set one side of the range to `None`. On the CLI, use `--xmin`, `--xmax`, `--ymin`, and `--ymax`. The next example sets the lower limit of the X axis to 15 and leaves the upper limit automatic. Setting `--xlim` and `--xmin` together on the same axis is a usage error (exit code 2).
+
+<CodeGroup>
+
+```python title="Python"
+csv2graph(
+    csv_path=Path("sample10/data.csv"),
+    xlim=(15, None),   # --xmin 15
+    no_individual=True,
+)
+```
+
+```bash title="CLI"
+rdetoolkit plot sample10/data.csv --xmin 15 --no-individual
+```
+
+</CodeGroup>
+
 ## Sample 11: Separate output directories for the overlay and individual images
 
 An example that uses `--main-image-dir` and `--output-dir` to save the overlay image and the individual images in different folders.
 
 ### Data overview
 
-Sample: XRD intensity data is used to show how to save the overlay image and the individual images in separate directories.
+This sample uses XRD intensity data to show how to save the overlay image and the individual images in separate directories.
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -832,7 +849,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample11/data.csv \
+rdetoolkit plot sample11/data.csv \
   --main-image-dir sample11/main_image \
   --output-dir sample11/other_image
 ```
@@ -841,7 +858,7 @@ rdetoolkit csv2graph sample11/data.csv \
 
 ### Result and output file structure
 
-```bash
+```text
 sample11/
 ├── data.csv
 ├── main_image # overlay image output directory
@@ -854,7 +871,7 @@ sample11/
 ### Option details
 
 - `--main-image-dir` : Sets the directory where the overlay image is saved. By default, it is the same as `--output-dir`.
-- `--output-dir` : Sets the directory where the individual plots (one PNG per series) and the HTML output are saved. If omitted, they are created in the same folder as the input CSV.
+- `--output-dir` : Sets the directory where the individual plots (one PNG per series) are saved. If omitted, they are created in the same folder as the input CSV. The HTML output destination is set by `--html-output-dir`, not `--output-dir`. If omitted, it is the same folder as the input CSV.
 
 Splitting the overlay and individual images into separate folders makes it easier to keep the overview figure for reports apart from the detailed figures for analysis.
 
@@ -864,7 +881,7 @@ This sample uses `--html` to generate interactive Plotly HTML.
 
 ### Data overview
 
-Sample: XRD intensity data is used to show the `--html` option, which enables interactive HTML output with Plotly.
+This sample uses XRD intensity data to show the `--html` option, which enables interactive HTML output with Plotly.
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -885,7 +902,7 @@ Sample: XRD intensity data is used to show the `--html` option, which enables in
 
 ### Directory structure
 
-```bash
+```text
 sample12/
 ├── data.csv
 └── output_html.py
@@ -909,7 +926,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample12/data.csv \
+rdetoolkit plot sample12/data.csv \
   --output-dir plots \
   --html \
   --no-individual
@@ -919,7 +936,7 @@ rdetoolkit csv2graph sample12/data.csv \
 
 ### Directory after running
 
-```bash
+```text
 sample12/
 ├── data.csv
 ├── data.html # generated (HTML goes next to the CSV by default)
@@ -943,7 +960,7 @@ Aborted!
 
 ## Sample 13: Choosing a legend placement policy (legend_policy)
 
-This sample uses dummy data with 12 series and 3 series to compare how legend placement changes with each `legend_policy` value (`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`). For option details, see the "Legend placement policy" section of [Visualizing CSV as graphs](/usage/structured_process/csv2graph).
+This sample uses dummy data with 12 series and 3 series to compare how legend placement changes with each `legend_policy` value (`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`). For option details, see the "Legend placement policy" section of [Plotting CSV files](/usage/structured_process/csv2graph).
 
 With `outside_right` / `outside_bottom`, the plot area is not shrunk to make room for the legend. Instead, the canvas grows to fit the legend. The graph itself keeps its drawing size even with many series.
 
@@ -951,7 +968,7 @@ With `outside_right` / `outside_bottom`, the plot area is not shrunk to make roo
 
 This sample uses `data.csv` with 12 series and `data_few.csv` with 3 series. Both are monotonically increasing dummy series.
 
-```bash
+```csv
 x,series_01,series_02,series_03,series_04,series_05,series_06,series_07,series_08,series_09,series_10,series_11,series_12
 0,0.0,0.4,1.0,1.5,1.9,2.4,3.0,3.5,4.0,4.5,5.0,5.5
 1,0.6,1.2,1.6,2.1,2.6,3.1,3.6,4.1,4.6,5.1,5.7,6.1
@@ -1016,7 +1033,7 @@ python sample14/make_data.py
 
 ### Directory structure
 
-```bash
+```text
 sample14/
 ├── data.csv
 ├── data_few.csv
@@ -1060,7 +1077,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1107,7 +1124,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data_few.csv \
+rdetoolkit plot sample14/data_few.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1154,7 +1171,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1200,7 +1217,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1246,7 +1263,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1290,7 +1307,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1336,7 +1353,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1367,7 +1384,7 @@ In every case, **the graph itself (the plot area) keeps its size**, and the canv
 
 The data is 32 straight-line series. Each series is exactly reproduced by `series_i(x) = i + 0.1 × x` (x = 0 to 10).
 
-```bash
+```csv
 x,series_01,series_02,...,series_32
 0,1.0,2.0,3.0,...,32.0
 1,1.1,2.1,3.1,...,32.1
@@ -1408,7 +1425,7 @@ python sample15/make_data.py
 
 ### Directory structure
 
-```bash
+```text
 sample15/
 ├── data.csv
 ├── make_data.py
@@ -1457,7 +1474,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1506,7 +1523,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1563,7 +1580,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1618,7 +1635,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1676,7 +1693,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1727,7 +1744,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \

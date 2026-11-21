@@ -5,7 +5,7 @@ sidebar:
   label: Supported directories
 ---
 
-This page explains the role and naming rules of the directories under `data/` that structuring processing reads and writes. The directory layout is the same as in v1. In v2, run record files are added under `data/logs/`.
+This page explains the role and naming rules of the directories under `data/` that structuring processing reads and writes. Read it when you prepare the input for a local run, or when you want to check where the output goes. The directory layout is the same as in v1. In v2, run record files are added under `data/logs/`.
 
 ## Input directories
 
@@ -37,7 +37,14 @@ To run structuring processing locally, prepare the directories like this.
 └── requirements.txt
 ```
 
-If `data/` exists in the directory that contains `main.py`, the Runner uses that `data/`. If any of `inputdata/`, `invoice/`, or `tasksupport/` sits directly at the same level as `main.py`, the Runner uses that level instead of `data/`.
+Starting from the directory where you run (the directory that contains `main.py`), the Runner decides once which directory plays the role of `data/`, in this order:
+
+1. If the directory where you run is named `data`, that directory
+2. If it contains `data/`, that `data/`
+3. If any of `inputdata/`, `invoice/`, or `tasksupport/` sits directly in it, the directory where you run itself
+4. Otherwise, `data/` under it (created if it does not exist)
+
+If you start two runs on the same `data/` at the same time, the run that starts later ends with an error (3008 `RunRootBusy`) without writing anything. Until the first run finishes writing its report, `data/` belongs to that run.
 
 ## Output directories
 
@@ -54,7 +61,7 @@ The Runner creates the following directories for each data tile before it calls 
 | `raw` | `out.raw` | Holds raw data that is shared |
 | `structured` | `out.struct` | Holds files created by structuring processing |
 | `invoice` | `out.invoice` | Holds that tile's `invoice.json` |
-| `logs` | `out.logs` | Holds logs. Not registered in the dataset |
+| `logs` | `out.logs` | Holds run records and logs. Not registered in the dataset |
 | `temp` | None | Holds temporary files. Not registered in the dataset |
 | `invoice_patch` | None | For invoice diff files. Not registered in the dataset |
 
@@ -68,15 +75,17 @@ The Runner creates the following directories for each data tile before it calls 
 
 The v2 Runner writes the following files to `data/logs/` with either entry point (`run(flow=...)` or `run(custom_dataset_function=...)`).
 
-| File | Contents |
-|---|---|
-| `run_report_<run_id>.json` | The RunReport for the run. Success or failure of each tile, the order and duration of node calls, and errors |
-| `events_<run_id>.jsonl` | A log of events during the run, one event per line. Capped at 64 MiB per run |
-| `iterations/iteration_<n>.json` | The result of each tile |
+| File | When it is written | Contents |
+|---|---|---|
+| `run_report_<run_id>.json` | Every run | The RunReport for the run. Success or failure of each tile, the order and duration of node calls, and errors |
+| `events_<run_id>.jsonl` | Every run | A log of events during the run, one event per line. Capped at 64 MiB per run |
+| `iterations/iteration_<n>.json` | When a tile is processed | The result of each tile |
+| `diagnostics_<run_id>.json` | Only on failure | At which stage, which exception occurred, and at which line of which file. Variable values are not recorded |
+| `invoice_org.json` | In SmartTable mode | A copy of the invoice as it was when the run started, so that every tile can read the original invoice |
 
-`iterations/` is emptied when the tile loop starts. `run_report_*`, `events_*`, and `job.failed` remain across runs. The v1 entry point (`run(custom_dataset_function=...)`) also writes `rdesys_<timestamp>.log`. `run(flow=...)` does not write `rdesys_*.log`.
+`iterations/` is emptied when the tile loop starts. `run_report_*`, `events_*`, and `diagnostics_*` remain across runs. The v1 entry point (`run(custom_dataset_function=...)`) also writes `rdesys_<timestamp>.log`. `run(flow=...)` does not write `rdesys_*.log`.
 
-When a run fails, the error code and message are written to `data/job.failed`. For how to read a RunReport, see [Inspecting and reproducing run results](/usage/run-reports). For the format specification, see [RunReport / events schema](/reference/run-report).
+When a run fails, the error code and message are written to `data/job.failed`. `job.failed` is written only when the status is `failed`, and a later successful run does not remove it. To check whether a `job.failed` from an earlier run is left over, look at the file's timestamp or the status in the latest RunReport. For how to read a RunReport, see [Inspecting and reproducing run results](/usage/run-reports). For the format specification, see [RunReport / events schema](/reference/run-report).
 
 ### Example directory after a run
 
@@ -117,18 +126,18 @@ This is an example of the directory after running invoice mode processing with `
 
 ### Overview
 
-In modes that create several data tiles in one registration, such as ExcelInvoice mode and MultiDataTile mode, the output of the second and later tiles goes under `data/divided/`. The Runner creates the directories for each tile, so the flow does not need to create them. The `OutputContext` passed to the flow points to that tile's directories.
+In modes that create several data tiles in one registration, such as ExcelInvoice, SmartTable, MultiDataTile, and RDEFormat, the output of the second and later tiles goes under `data/divided/`. The Runner creates the directories for each tile, so the flow does not need to create them. The `OutputContext` passed to the flow points to that tile's directories.
 
 ### Naming rules
 
 - The first tile (tile number 0) is output directly under `data/`.
 - The second and later tiles are output under `data/divided/NNNN/`. `NNNN` is the tile number zero-padded to 4 digits (for example, `0001/` or `0029/`).
-- Under `data/divided/NNNN/`, the same 12 directories as the output directories are created.
-- The input-side `inputdata/` and `invoice/`, and `tasksupport/`, are not created under `divided/`.
+- Under `data/divided/NNNN/`, the same 12 directories as the output directories are created. `invoice/` is one of them and holds that tile's `invoice.json`.
+- The input directories `inputdata/` and `tasksupport/` are not created under `divided/`.
 
 ### Example structure
 
-```shell
+```text
 data/
 ├── divided/
 │   ├── 0001/

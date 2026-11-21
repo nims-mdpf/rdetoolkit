@@ -3,7 +3,7 @@ title: rdetoolkit.workflows
 slug: rdetoolkit/workflows
 ---
 
-`rdetoolkit.workflows` provides `run()`, the entry point that runs structuring processing. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner. The former returns a `RunReport`. The latter keeps the same JSON string and exit behavior as v1. For the differences between the two entry points, see [The Runner lifecycle and where data registration modes fit](/concepts/runner) and [Migrating from v1 to v2](/migration).
+`rdetoolkit.workflows` provides `run()`, the entry point that runs structuring processing. `run(flow=...)` and `run(custom_dataset_function=...)` both go through the same Runner. The former returns a `RunReport`. The latter keeps the same JSON string and exit behavior as v1. For the differences between the two entry points, see [The Runner and the flow of a run](/concepts/runner) and [Migrating from v1 to v2](/migration).
 
 The per-mode functions of v1 (such as `invoice_mode_process`) were removed in v2.
 
@@ -11,8 +11,11 @@ The per-mode functions of v1 (such as `invoice_mode_process`) were removed in v2
 `run(flow=..., exit_on_failure=True)` is an argument added in the unreleased part of develop/v2 (#572) and is not in 2.0.0rc1 on PyPI. When it is set, a failed run exits with `SystemExit(1)` and a partially failed run with `SystemExit(2)`.
 :::
 
-:::warning[The configuration file name in the docstring]
-The `run()` docstring names `tasksupport/config.toml` as the configuration file, but the files actually read are `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml`. For the search order, see [Configuration file specification](<../03-config.mdx>).
+:::warning[Outdated text in the docstring]
+The `run()` docstring still has two statements that differ from the current behavior.
+
+- It names `tasksupport/config.toml` as the configuration file, but the files actually read are `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml`. For the search order, see [Configuration file specification](<../03-config.mdx>).
+- The mode selection order in Notes (SmartTable, Excel invoice, then `extended_mode`) is the rule of the v1 entry point `run(custom_dataset_function=...)`. In the flow entry point `run(flow=...)`, a mode set explicitly in `system.extended_mode` takes precedence, and input files that conflict with it cause a configuration error. For details, see [Registration modes](/concepts/registration-modes).
 :::
 
 ---

@@ -25,14 +25,15 @@ This page explains the role and format of the files that make up an RDE dataset 
 
 The v2 Runner and built-in nodes use these files as follows.
 
-- Before the Runner calls the flow, it validates `data/invoice/invoice.json` against `data/tasksupport/invoice.schema.json`. If validation fails, the flow is not called and the run fails with error code 4001. If either file is missing, the run fails with 4003.
+- Before the Runner calls the flow, it checks that both `data/invoice/invoice.json` and `data/tasksupport/invoice.schema.json` exist and that the schema itself is valid. If either file is missing, the run fails with 4003. If the schema is invalid, the run fails with 4001. With the flow entry point in Invoice, MultiDataTile, and RDEFormat modes, the Runner also validates the content of `invoice.json` at this point. If validation fails, the flow is not called and the run fails with 4001.
+- In ExcelInvoice and SmartTable modes, and with the v1 callback entry point, the invoice can be completed from table rows or by the callback, so the content of `invoice.json` is validated on the final invoice.
 - For each successful tile, the Runner validates that tile's `invoice/invoice.json` against `invoice.schema.json`, and its `meta/metadata.json` against the `metadata.json` format. A `metadata.json` format violation is error 4002. If a tile did not write `metadata.json`, it is not validated.
-- `metadata-def.json` is not part of the Runner's pre-run validation. To check its format, use `rdetoolkit validate metadata-def`.
+- `metadata-def.json` is not part of the Runner's pre-run validation, except when you use `meta/` columns in SmartTable mode with the flow entry point. To check its format, use `rdetoolkit validate metadata-def`.
 - The built-in node `build_meta` converts values to types according to the definitions in `metadata-def.json`, and `save_meta` writes `metadata.json`.
 
 For how to validate, see [Validation](/usage/validation). For how to use `build_meta`, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
 
-## About invoice.schema.json
+## invoice.schema.json
 
 ### Overview [#overview_1]
 
@@ -224,7 +225,7 @@ Various options related to fields can be specified using the `options` keyword. 
 | unit        | string     | Specifies the unit displayed.                                                  |
 | placeholder | object     | Placeholder set on the UI widget. Can specify both Japanese and English.       |
 
-## About invoice.json
+## invoice.json
 
 ### Overview [#overview_2]
 
@@ -302,7 +303,7 @@ This is the actual data file based on the schema defined in `invoice.schema.json
 | &ensp;&ensp;&ensp;&ensp;… | -          | -      | -    | Second and subsequent attributes.                                                                                                                                                                                                                           |
 | &ensp;&ensp;/ownerId | string     | -      | -    | ID of the sample owner.                                                                                                                                                                                                                                     |
 
-## About metadata-def.json
+## metadata-def.json
 
 ### Overview [#overview_3]
 
@@ -412,7 +413,7 @@ This file declares the names and data types of the metadata that structuring pro
 
 
 :::note
-The construction example has two attributes that are not in the table above: `originalName` and `variable`. RDE does not import `variable`. For details, see "About repeating metadata" below. In `originalName`, write the item name used in the input file. When `build_meta` cannot find a value under the definition key, it looks for a value under the `originalName` name.
+The construction example has two attributes that are not in the table above: `originalName` and `variable`. RDE does not import `variable`. For details, see "Repeating metadata" below. In `originalName`, write the item name used in the input file. When `build_meta` cannot find a value under the definition key, it looks for a value under the `originalName` name.
 :::
 
 ## metadata.json
@@ -474,7 +475,7 @@ For the `metadata-def.json` above, structuring processing outputs a `metadata.js
 | &ensp;&ensp;/1 | object     | -      | ○    | Set of metadata specific to the second measurement.                                                           |
 | &ensp;&ensp;(repeat below) | -          | -      | ○    |                                                                                                               |
 
-### About repeating metadata
+### Repeating metadata
 
 In RDE, you can define a set of metadata that differs for each measurement as repeating metadata. For each item that should be repeating metadata, add `"variable": 1` in `metadata-def.json`. The RDE system does not import the `variable` attribute itself.
 

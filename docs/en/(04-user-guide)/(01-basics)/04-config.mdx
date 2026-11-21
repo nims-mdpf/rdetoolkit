@@ -14,7 +14,7 @@ This page explains how to change the behavior of structuring processing with a c
 | Location | `data/tasksupport/` | Project root (the directory where you run `main.py`) |
 | File name | `rdeconfig.yaml`, `rdeconfig.yml`, `[tool.rdetoolkit]` in `pyproject.toml` | `rdeconfig.yaml`, `[tool.rdetoolkit]` in `pyproject.toml` |
 | Allowed sections | `system`, `multidata_tile`, `smarttable`, `traceback`, `custom` | `system`, `execution`, `provenance`, `custom`, `smarttable`, `multidata_tile` (`order` only) |
-| Unknown keys | Moved under `custom`, with a `UserWarning` | Error (1002 `ConfigLoadFailed`) |
+| Unknown top-level sections | Moved under `custom`. A `UserWarning` is issued when the name is a spelling close to a v1 section name (such as `sytem:`) | Error (1002 `ConfigLoadFailed`) |
 | Default of `on_iteration_error` | `fail_fast` | `continue` |
 | How it is loaded | Read by the v1 loader and converted to `RdeConfig` | Validated directly as `RdeConfig` |
 
@@ -54,11 +54,11 @@ system:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `extended_mode` | string | Not set (invoice mode) | Extended mode. `"MultiDataTile"` or `"rdeformat"` |
+| `extended_mode` | string | Not set | The data registration mode. For the allowed values, see the [next section](#extended_mode) |
 | `save_raw` | boolean | `false` | Copy input files to `raw/` |
 | `save_nonshared_raw` | boolean | `true` | Copy input files to `nonshared_raw/` |
 | `save_thumbnail_image` | boolean | `false` | Create a thumbnail from the image in `main_image/` |
-| `magic_variable` | boolean | `false` | Replace magic variables such as the data name in the invoice |
+| `magic_variable` | boolean | Not set | Replace magic variables (such as `${filename}`) in the invoice's data name and other fields. The behavior when not set depends on the entry point (see below) |
 | `save_invoice_to_structured` | boolean | `false` | Also save `invoice.json` to `structured/` |
 | `feature_description` | boolean | `true` | Copy metadata values marked with `_feature` into the description field |
 
@@ -66,17 +66,42 @@ If you set both `save_raw` and `save_nonshared_raw` to `true`, input files are c
 
 The Runner copies input files before it calls the flow, and creates thumbnails, replaces magic variables, and copies values into the description field after the flow succeeds. You do not need to write these steps in the flow. For details on each feature, see [What is the magic variable feature](/usage/config/magic_variable) and [What is automatic transcription to the data tile description?](/usage/structured_process/feature_description).
 
+If you do not write `magic_variable`, the v1 entry point (`run(custom_dataset_function=...)`) treats it as `false`, as in v1. The flow entry point (`run(flow=...)`) treats it as `auto` and replaces values only when `basic.dataName` or `basic.description` contains `${...}`. If you write `true`, values are always replaced; if you write `false`, they are not. For the replacement rules and errors at the flow entry point, see [What is the magic variable feature](/usage/config/magic_variable).
+
 ### extended_mode
 
-| Value | Mode |
+`extended_mode` sets which data registration mode processes the input. The values you can write depend on the configuration file format.
+
+| Value | Mode | v1 format | v2 format |
+|---|---|---|---|
+| Not set or `null` | Chosen automatically from the input (see below) | Allowed | Allowed |
+| `MultiDataTile` | MultiDataTile | Allowed | Allowed |
+| `rdeformat` | RDEFormat | Allowed | Allowed |
+| `invoice`, `excelinvoice`, `multidatatile`, `smarttable` | The corresponding mode | Not allowed (1002) | Allowed |
+| `Invoice`, `ExcelInvoice`, `SmartTableInvoice`, `RDEFormat` | The corresponding mode (legacy spelling) | Not allowed (1002) | Allowed |
+
+Values are case-sensitive, and only exact matches are accepted. In the v1 format, as in v1, you can write only `MultiDataTile` and `rdeformat`. In the v2 format, you can write the canonical names (`invoice`, `excelinvoice`, `multidatatile`, `smarttable`, `rdeformat`) and the legacy spellings. Any other value is an error (1002) when the settings are loaded, in either format.
+
+```text
+[ConfigLoadFailed] Invalid system.extended_mode. Valid names: invoice, excelinvoice, multidatatile, smarttable, rdeformat. Legacy aliases: Invoice, MultiDataTile, SmartTableInvoice, ExcelInvoice, RDEFormat.
+```
+
+If you do not write `extended_mode` (or set it to `null`), the mode is chosen from the input files. If `inputdata/` contains `smarttable_*.xlsx` (or `.csv`, `.tsv`), the mode is SmartTable. If it contains `*_excel_invoice.xlsx` (or `.xls`), the mode is ExcelInvoice. Otherwise, it is invoice mode.
+
+When you write `extended_mode`, how it is handled depends on the entry point. It is decided by which entry point you run, not by the configuration file format.
+
+| Entry point | When the mode you wrote and the input files disagree |
 |---|---|
-| Not set or `null` | invoice mode (or SmartTable or ExcelInvoice mode if the input contains such a file) |
-| `"MultiDataTile"` | MultiDataTile mode |
-| `"rdeformat"` | RDEFormat mode |
+| The flow entry point (`run(flow=...)`, `rdetoolkit run REF`) | Error (1005 `ModeInputConflict`). For example, when you write `invoice` or `MultiDataTile` but there is a `smarttable_*.csv` |
+| The v1 entry point (`run(custom_dataset_function=...)`) | As in v1, detection from the input files takes precedence, and warning W1001 (`ModeOverriddenByFileDetection`) is issued |
 
-Values are compared case-sensitively. In the v1 format, any other value (for example, `"multidatatile"`) is an error (1002). In the v2 format, any other value is not an error, and the run proceeds in invoice mode.
+The flow entry point also raises an error in these cases: 1007 (`AmbiguousModeInput`) when there are two or more files in special formats, and 1008 (`ModeInputMissing`) when you write `smarttable`, `excelinvoice`, or `rdeformat` but the matching input is missing. If you want the mode chosen automatically, do not write `extended_mode`. Writing `invoice` means "do not choose automatically; process in invoice mode."
 
-If the input contains a SmartTable file (such as `smarttable_*.xlsx`) or an ExcelInvoice file (`*_excel_invoice.xlsx`), detection from the input files takes precedence over `extended_mode`. If you set `extended_mode` explicitly but the input files select a different mode, warning W1001 (`ModeOverriddenByFileDetection`) is issued. `null` is treated the same as not set, and W1001 is not issued. For each mode, see [What are data registration modes](/usage/mode/mode).
+:::note[Differences from 2.0.0rc1]
+Validation of mode names in the v2 format, the errors (1005, 1007, 1008) for disagreeing input at the flow entry point, validation of the `execution.type_check` value, putting custom v1-format sections into `custom` without a warning, and treating an unset `magic_variable` as `auto` arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md, #705, #695, #624, #704).
+:::
+
+For details on each mode, see [What are data registration modes](/usage/mode/mode).
 
 ## Continuing when a tile fails
 
@@ -92,7 +117,7 @@ The default depends on the configuration file format.
 - With no configuration file, or with the v2 format, it is `continue`.
 - With the v1 format (a configuration file in `data/tasksupport/`), it is `fail_fast`. It becomes `continue` only when `multidata_tile.ignore_errors: true`.
 
-You cannot write the `execution` section in the v1 format. If you write `execution:` in `data/tasksupport/rdeconfig.yaml`, it is only moved to `custom.execution` with a `UserWarning`, and the setting has no effect. To continue with the remaining tiles in the v1 format, use `multidata_tile.ignore_errors: true`.
+You cannot write the `execution` section in the v1 format. If you write `execution:` in `data/tasksupport/rdeconfig.yaml`, it is only moved to `custom.execution`, like any other custom section, and the setting has no effect. Note that no warning is issued either. To continue with the remaining tiles in the v1 format, use `multidata_tile.ignore_errors: true`.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml (v1 format)"
 system:
@@ -144,7 +169,7 @@ In the v2 format, `order` is the only key you can write under `multidata_tile`. 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
 | `on_iteration_error` | `continue`, `fail_fast` | `continue` | Whether to continue with the rest when a tile fails |
-| `type_check` | `off`, `warn`, `strict` | `off` | Whether to check the arguments and return values of `@node` against type annotations. `warn` issues a warning; `strict` fails the run (3002) |
+| `type_check` | `off`, `warn`, `strict` | `off` | Whether to check the arguments and return values of `@node` against type annotations. `warn` issues a warning; `strict` fails the run (3002). Any other value (including ones with uppercase letters, such as `Strict`) is an error (1002) when the settings are loaded |
 
 ### provenance
 
@@ -196,9 +221,9 @@ YAML can interpret `off` and `on` as booleans, so put the values of `type_check`
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `custom` | `custom` | |
 | `traceback.*` | None | Ignored without a warning at the flow entry point. Used as in v1 at the v1 entry point |
-| Other top-level keys | `custom.<key>` | A `UserWarning` is issued |
+| Other top-level sections (such as `sem:` or `xps:`) | `custom.<section name>` | No warning is issued. A `UserWarning` is issued for a spelling close to a v1 section name (such as `sytem:`) and for a value that is not a mapping (such as `threshold: 0.5`) |
 
-`traceback:` can be written only in the v1 format. Writing it in a v2-format `rdeconfig.yaml` is an error (1002). For traceback settings, see [LLM/AI-friendly traceback](/usage/structured_process/traceback).
+`traceback:` can be written only in the v1 format. Writing it in a v2-format `rdeconfig.yaml` is an error (1002). For traceback settings, see [The legacy traceback feature](/usage/structured_process/traceback).
 
 ## Reading settings inside a flow
 
@@ -302,19 +327,22 @@ If you set `"extended_mode": None` in `overrides`, you can cancel the mode set i
 
 ### Overriding settings from the CLI
 
-If you pass a YAML file to `--config` of `rdetoolkit run --flow`, its contents override the configuration file found.
+If you pass a YAML file to `--config` of `rdetoolkit run`, its contents override the configuration file found. `--config` works only with the flow entry point.
 
 ```bash
-python -m rdetoolkit run --flow modules.process:pipeline --config override.yaml
+rdetoolkit run modules.process:pipeline --config override.yaml
 ```
 
 ## Creating a configuration file template
 
-`rdetoolkit gen-config` creates a v1-format `rdeconfig.yaml` template. For `--template`, you can specify `minimal` (default), `full`, `multitile`, `rdeformat`, `smarttable`, or `interactive`.
+`rdetoolkit new config` creates a v1-format `rdeconfig.yaml` template. For `--preset`, you can specify `minimal` (default), `full`, `multitile`, `rdeformat`, `smarttable`, or `interactive` (create it by answering questions; `--lang ja` for Japanese). Specify the output destination with `-o`; if omitted, it is the current directory. If a file with the same name exists, it is overwritten only when you confirm or pass `--force`.
 
 ```bash
-rdetoolkit gen-config data/tasksupport --template minimal
+rdetoolkit new config -o data/tasksupport
+rdetoolkit new config --preset multitile -o data/tasksupport
 ```
+
+The following file is created with `--preset minimal`.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -330,7 +358,17 @@ traceback: # custom traceback settings
 ```
 
 :::warning
-The file that `gen-config` creates includes a `traceback:` section. If you put it at the project root, it is read as the v2 format and causes an error (1002). Specify `data/tasksupport` as the output destination.
+The file that `new config` creates includes a `traceback:` section. If you put it at the project root, it is read as the v2 format and causes an error (1002). Specify `data/tasksupport` as the output destination.
+:::
+
+:::note[Command names in 2.0.0rc1]
+`new config` is not in 2.0.0rc1. In 2.0.0rc1, use the old command name.
+
+| 2.0.0rc1 | The next release and later |
+|---|---|
+| `rdetoolkit gen-config data/tasksupport --template minimal` | `rdetoolkit new config -o data/tasksupport --preset minimal` |
+
+For the mapping of other commands, see [CLI renames](/migration/cli-renames).
 :::
 
 ## Configuration examples
@@ -377,16 +415,16 @@ system:
 
 ### Error 1002 ConfigLoadFailed
 
-The configuration file cannot be loaded, or its contents are invalid. The message shows the key that caused it.
+The configuration file cannot be loaded, or its contents are invalid. `data/job.failed` and the error in the RunReport show the key that caused it and how to fix it (`Remediation:`). The following is the `job.failed` written when `traceback:` appears in a v2-format file.
 
-```text
-[ConfigLoadFailed] Failed to load RDE configuration: 1 validation error for RdeConfig
-traceback
-  Extra inputs are not permitted [type=extra_forbidden, input_value={'enabled': True}, input_type=dict]
+```text title="data/job.failed"
+ErrorCode=1002
+ErrorMessage=Failed to load RDE configuration: invalid fields: traceback (extra_forbidden) Remediation: Fix the reported issue in rdeconfig.yaml (or [tool.rdetoolkit] in pyproject.toml). Unknown keys are rejected: check for typos and remove settings this version does not support.
 ```
 
 - Check that a v2-format file (at the project root) has no keys that v2 lacks (such as `traceback` or `multidata_tile.ignore_errors`) and no misspelled keys.
-- In a v1-format file, check that the value of `extended_mode` is `"MultiDataTile"` or `"rdeformat"`.
+- Check the value of `extended_mode`. In the v1 format, you can write only `MultiDataTile` and `rdeformat`. In the v2 format, you can write only the values in the [table above](#extended_mode).
+- Write `execution.type_check` in lowercase as one of `off`, `warn`, or `strict`.
 - Check the YAML indentation.
 
 ```yaml
@@ -395,7 +433,7 @@ system:
   extended_mode: "MultiDataTile"
   save_raw: true
 
-# Wrong (no indentation)
+# Incorrect (no indentation)
 system:
 extended_mode: "MultiDataTile"
 save_raw: true
@@ -405,12 +443,13 @@ save_raw: true
 
 1. Check whether there is an `rdeconfig.yaml`, or a `pyproject.toml` with `[tool.rdetoolkit]`, at the project root. If there is, the settings in `data/tasksupport/` are not read.
 2. Check the file name and location. `rdeconfig.yml` at the project root is not read.
-3. Check that you have not written `execution` or `provenance` in a v1-format file. These are moved to `custom` and have no effect.
-4. In a flow that takes `config: RdeConfig`, run `print(config)` and check the values actually in use.
+3. Check that you have not written `execution` or `provenance` in a v1-format file. These are moved to `custom` without a warning and have no effect.
+4. Check that you have not misspelled a v1-format section name. A spelling such as `sytem:` is moved to `custom`, and a `UserWarning` (`Legacy configuration key 'sytem' is preserved under custom and its settings are not applied ...`) is issued.
+5. In a flow that takes `config: RdeConfig`, run `print(config)` and check the values actually in use.
 
 ## Next steps
 
 - [Configuration file specification](/reference/config): every field of `RdeConfig`
-- [The Runner lifecycle and where data registration modes fit](/concepts/runner): the flow from loading settings to the report
+- [The Runner and the run flow](/concepts/runner): the flow from loading settings to the report
 - [What are data registration modes](/usage/mode/mode)
 - [How to handle errors](/usage/structured_process/errorhandling)
