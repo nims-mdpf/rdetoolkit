@@ -7,18 +7,44 @@ This page lists the names you can import from the top level of the `rdetoolkit` 
 
 Every name in the table below is in `rdetoolkit.__all__`. `from rdetoolkit import *` also loads them.
 
-| Name | Defined in | Described on |
-| --- | --- | --- |
-| `node`, `flow` | `rdetoolkit.core.node`, `rdetoolkit.core.flow` | [rdetoolkit.core](<./02-core.md>) |
-| `as_node` | `rdetoolkit.nodes` | [rdetoolkit.nodes](<./04-nodes.mdx>) |
-| `Result`, `Success`, `Failure`, `try_result` | `rdetoolkit.result` | [rdetoolkit.result](<./11-result.md>) |
-| `DirectoryOps`, `ManagedDirectory`, `detect_encoding`, `resize_image_aspect_ratio` | Rust extension (re-exported by `rdetoolkit.core`) | [rdetoolkit.core](<./02-core.md>) |
-| `__version__` | `rdetoolkit/__init__.py` | None |
+{/* top-level-api:start */}
+| Name | Kind | Resolves to |
+|------|------|-------------|
+| `node` | v2 decorator | `rdetoolkit.core.node.node` |
+| `flow` | v2 decorator | `rdetoolkit.core.flow.flow` |
+| `as_node` | v2 adapter | `rdetoolkit.nodes.as_node` |
+| `Result` | type alias | `rdetoolkit.result.Result` |
+| `Success` | class | `rdetoolkit.result.Success` |
+| `Failure` | class | `rdetoolkit.result.Failure` |
+| `try_result` | decorator | `rdetoolkit.result.try_result` |
+| `DirectoryOps` | class (Rust extension) | `rdetoolkit.core.DirectoryOps` |
+| `ManagedDirectory` | class (Rust extension) | `rdetoolkit.core.ManagedDirectory` |
+| `detect_encoding` | function (Rust extension) | `rdetoolkit.core.detect_encoding` |
+| `resize_image_aspect_ratio` | function (Rust extension) | `rdetoolkit.core.resize_image_aspect_ratio` |
+| `workflows` | module | `rdetoolkit.workflows` |
+| `errors` | module | `rdetoolkit.errors` |
+| `exceptions` | module | `rdetoolkit.exceptions` |
+| `img2thumb` | module | `rdetoolkit.img2thumb` |
+| `invoicefile` | module | `rdetoolkit.invoicefile` |
+| `rde2util` | module | `rdetoolkit.rde2util` |
+| `rdelogger` | module | `rdetoolkit.rdelogger` |
+| `storage` | module | `rdetoolkit.storage` |
+| `traceback` | module | `rdetoolkit.traceback` |
+| `models` | module | `rdetoolkit.models` |
+| `config` | module | `rdetoolkit.config` |
+| `invoice` | module | `rdetoolkit.models.invoice` |
+| `invoice_schema` | module | `rdetoolkit.models.invoice_schema` |
+| `metadata` | module | `rdetoolkit.models.metadata` |
+| `rde2types` | module | `rdetoolkit.models.rde2types` |
+{/* top-level-api:end */}
 
-The following modules can also be accessed as attributes of the top level, and they are in `__all__` too. `rdetoolkit.invoice`, `rdetoolkit.invoice_schema`, `rdetoolkit.metadata`, and `rdetoolkit.rde2types` each point to the module of the same name under `rdetoolkit.models`. `rdetoolkit.config` always points to `rdetoolkit.config`, the package that loads configuration.
+`__version__` is also available at the top level (defined in `rdetoolkit/__init__.py`). `invoice`, `invoice_schema`, `metadata` and `rde2types` point to the modules of the same name under `rdetoolkit.models`, and `config` always points to `rdetoolkit.config`, the package that loads configuration, whatever the import order (#745).
 
-- `errors`, `exceptions`, `img2thumb`, `invoicefile`, `rde2util`, `rdelogger`, `workflows`, `storage`, `traceback`, `config`
-- `invoice`, `invoice_schema`, `metadata`, `rde2types`, `models`
+These pages describe the names:
+
+- `node`, `flow` and the four Rust extension names: [rdetoolkit.core](<./02-core.md>)
+- `as_node`: [rdetoolkit.nodes](<./04-nodes.mdx>)
+- `Result`, `Success`, `Failure`, `try_result`: [rdetoolkit.result](<./11-result.md>)
 
 :::note[Differences from 2.0.0rc1]
 In 2.0.0rc1 on PyPI, `node` and `flow` can be imported with `from rdetoolkit import node, flow`, but they are not in `rdetoolkit.__all__` (added in #637). `get_agent_guide()`, which rc1 had, has been removed (#644). The guide for AI agents is in the separately distributed Agent Skills pack ([Install the Agent Skills](/usage/agent_skills)).

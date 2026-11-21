@@ -49,7 +49,8 @@ import rdetoolkit
 _PACKAGE_DIR = Path(rdetoolkit.__file__).parent
 _STUB_PATH = _PACKAGE_DIR / "__init__.pyi"
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_DOCS = (_REPO_ROOT / "docs" / "api" / "index.en.md", _REPO_ROOT / "docs" / "api" / "index.ja.md")
+_API_PAGE = Path("(06-reference)") / "(06-api-core)" / "01-rdetoolkit.mdx"
+_DOCS = (_REPO_ROOT / "docs" / "en" / _API_PAGE, _REPO_ROOT / "docs" / _API_PAGE)
 
 # Removed by RDE-005 (#644); it must not come back through any of the four inventories.
 _RETIRED_EXPORTS = frozenset({"get_agent_guide"})
@@ -136,7 +137,7 @@ def _mypy(tmp_path: Path, source: str) -> subprocess.CompletedProcess[str]:
 
 def _docs_table_names(doc: Path) -> list[str]:
     text = doc.read_text(encoding="utf-8")
-    block = re.search(r"<!-- top-level-api:start -->(.*?)<!-- top-level-api:end -->", text, re.S)
+    block = re.search(r"\{/\* top-level-api:start \*/\}(.*?)\{/\* top-level-api:end \*/\}", text, re.S)
     assert block is not None, f"{doc} has no top-level API table"
     return re.findall(r"^\|\s*`([A-Za-z_][A-Za-z0-9_]*)`\s*\|", block.group(1), re.M)
 
@@ -414,7 +415,7 @@ def test_strict_mypy_client_rejects_misuse__tc_api637_016_017_018(
 # --- documentation inventory -----------------------------------------------------
 
 
-@pytest.mark.parametrize("doc", _DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", _DOCS, ids=lambda p: "en" if "en" in p.parts else "ja")
 def test_docs_table_lists_supported_api__tc_api637_019(doc: Path) -> None:
     """TC-API637-019: the documented top-level table is the supported inventory."""
     # Given: the documented table
@@ -424,7 +425,7 @@ def test_docs_table_lists_supported_api__tc_api637_019(doc: Path) -> None:
     assert set(names) == set(rdetoolkit.__all__) - {"__version__"}
 
 
-@pytest.mark.parametrize("doc", _DOCS, ids=lambda p: p.name)
+@pytest.mark.parametrize("doc", _DOCS, ids=lambda p: "en" if "en" in p.parts else "ja")
 def test_retired_export_stays_removed__tc_api637_020(doc: Path) -> None:
     """TC-API637-020: the retired ``get_agent_guide`` (#644) is in no inventory."""
     # Given: the runtime package, its stub and the documented table

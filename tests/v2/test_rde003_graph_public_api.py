@@ -11,7 +11,7 @@ Every lazy package attribute is classified into exactly one tier:
   lazy map. They are absent from ``__all__``, ``__dir__`` and the stub; the
   runtime attribute still resolves so existing imports keep working.
 
-The authoritative inventory is the table in ``docs/rdetoolkit/csv2graph.md``;
+The authoritative inventory is the table in ``docs/(06-reference)/(06-api-core)/12-graph.mdx``;
 the tests below tie that table, the runtime maps and the stub together.
 
 EP table:
@@ -61,7 +61,7 @@ import rdetoolkit.graph as graph_pkg
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STUB_PATH = PROJECT_ROOT / "src" / "rdetoolkit" / "graph" / "__init__.pyi"
-DOC_PATH = PROJECT_ROOT / "docs" / "rdetoolkit" / "csv2graph.md"
+DOC_PATH = PROJECT_ROOT / "docs" / "(06-reference)" / "(06-api-core)" / "12-graph.mdx"
 
 SUPPORTED = (
     "csv2graph",
@@ -180,7 +180,7 @@ def _stub_reexports() -> tuple[dict[str, tuple[str, str]], list[str]]:
 def _doc_inventory() -> dict[str, tuple[str, str]]:
     """Parse the ``| `name` | tier | `module` |`` rows between the inventory markers."""
     text = DOC_PATH.read_text(encoding="utf-8")
-    match = re.search(r"<!-- graph-export-inventory:start -->(.*?)<!-- graph-export-inventory:end -->", text, re.DOTALL)
+    match = re.search(r"\{/\* graph-export-inventory:start \*/\}(.*?)\{/\* graph-export-inventory:end \*/\}", text, re.DOTALL)
     assert match is not None, "inventory markers missing from the graph API page"
     rows: dict[str, tuple[str, str]] = {}
     for line in match.group(1).splitlines():
