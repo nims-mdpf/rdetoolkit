@@ -31,13 +31,13 @@ EP table:
         tests/v2/contract/entry_observation.py). The expectation is the same
         frozen v1 observation, compared key by key for OK (``legacy_return``
         included — this is the H1 verification point) and for USERERR; VALERR
-        follows the front-loaded-validation divergence rule (contracts.md §J2 D4).
+        follows the entry/mode-aware validation timing rule (#647).
     TC-UM-*-CB-OBS: the callback entry point's **observability** equals the flow
         entry point's (Session J1 / I8, ADR-023 decision 5). One callback calling
         one ``@node`` is compared with a ``@flow`` calling the same ``@node``:
         event-name sequence, ``node_calls`` columns, the
         ``parent_flow == RunReport.flow_id`` invariant, RunReport shape, and the
-        ``graph`` / ``report show`` / ``repro export`` surfaces (matrix columns
+        ``report trace`` / ``report show`` / ``repro export`` surfaces (matrix columns
         6/7/8/12). A negative-control cell reinstates the pre-J1 recorder-less
         invoker to prove the five cells detect the difference.
 
@@ -96,9 +96,7 @@ from rdetoolkit.types import InputPaths, InvoiceData, IterationInfo
 from tests.v2.contract.entry_observation import (
     entry_parity_view,
     observe_public_entry,
-    frontload_gap_kind,
     has_rdesys_log,
-    tree_entries,
 )
 from tests.v2.contract.fixtures import _generate
 from tests.v2.contract.frozen import frozen_observed
@@ -117,8 +115,8 @@ from tests.v2.contract.provenance_parity import (
 )
 from tests.v2.contract.flow_error_table import (
     FAILED_EXIT_CODE,
-    INVOICE_SCHEMA_INVALID_CODE,
     VALIDATION_REASON,
+    IterationRule,
     MessageRule,
     expected_cb_v2_iteration_count,
     expected_divided_indices,
@@ -202,7 +200,7 @@ def _v2_overrides(mode: str) -> dict:
     }.get(mode)
     return {
         "system": {
-            "extended_mode": extended_mode or "invoice",
+            "extended_mode": extended_mode,
             "save_raw": True,
             "save_nonshared_raw": True,
             "save_thumbnail_image": False,
@@ -404,18 +402,12 @@ def test_callback_target_user_error_matches_frozen_v1_job_failed(
     "mode",
     [pytest.param(mode, id=f"TC-UM-{_MODE_IDS[mode]}-CB-V2-VALERR") for mode in _MODES],
 )
-def test_callback_target_validation_error_is_frontloaded(
+def test_callback_target_validation_error_follows_mode_timing(
     mode: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CB-V2 VALERR cells: the invoice defect is caught before any callback runs.
-
-    This is the one deliberate divergence from v1 (contracts.md §I6-0): v1
-    reported a mode-specific downstream symptom -- and for three of five modes
-    only *after* the callback had run -- while the unified Runner validates the
-    source invoice in ``pre_validate`` and reports catalog code 4001.
-    """
+    """Callbacks may run before final validation; malformed tables fail to build."""
     # Given: the translation row and a fixture whose invoice violates its schema
     cell = flow_error_cell(mode, "valerr")
     root = tmp_path / mode
@@ -432,12 +424,17 @@ def test_callback_target_validation_error_is_frontloaded(
     assert report.status == "failed"
     job_failed = _job_failed_text(root)
     assert job_failed.splitlines()[0] == f"ErrorCode={cell.v2_code}"
-    assert VALIDATION_REASON in job_failed
+    if cell.v2_message is MessageRule.V2_VALIDATION:
+        assert VALIDATION_REASON in job_failed
+    else:
+        assert "NoneType" in job_failed
 
-    # And: no tile and therefore no user callback ever ran
+    # And: callback and tile counts reflect construction or final validation.
     assert _callback_count(root) == cell.cb_v2_callback_count
-    assert report.iterations == []
-    assert len(report.iterations) == expected_cb_v2_iteration_count(cell, 0)
+    tile_count = int(_frozen(mode, "ok")["observed"]["callback_count"])
+    assert len(report.iterations) == expected_cb_v2_iteration_count(cell, tile_count)
+    if cell.cb_v2_iterations is IterationRule.EXECUTED:
+        assert {iteration["status"] for iteration in report.iterations} == {"completed"}
 
 
 def test_callback_target_smarttable_row_material_matches_the_v1_oracle__tc_um_smt_cb_v2_rowdata(
@@ -677,53 +674,32 @@ def test_public_entry_user_error_matches_the_frozen_v1_observation(
     "mode",
     [pytest.param(mode, id=f"TC-UM-{_MODE_IDS[mode]}-CB-ENTRY-VALERR") for mode in _MODES],
 )
-def test_public_entry_validation_error_is_frontloaded(
+def test_public_entry_validation_error_follows_mode_timing(
     mode: str,
     tmp_path: Path,
 ) -> None:
-    """CB-ENTRY VALERR cells: the invoice defect is reported before tile 0 exists.
-
-    This is the one deliberate divergence of the public entry point
-    (contracts.md §J2 D4): v1 validated mid-pipeline, so it had already created
-    the twelve per-tile directories, unpacked its inputs into ``data/temp`` and
-    -- for three of five modes -- run the callback. The unified Runner validates
-    in ``pre_validate`` and reports catalog code 4001 with nothing built.
-
-    The comparison therefore pins "v2 fails EARLIER", not merely "v2 produces
-    less": the observed tree must be a strict subset of the frozen one, and every
-    missing entry must classify as a tile artifact, an unpacked input or the
-    invoice backup.
-    """
-    # Given: the frozen v1 observation of the same invalid invoice
+    """The public callback entry defers content validation in every mode (#647)."""
+    # Given: the frozen observation and the revised mode-specific translation.
     expected = _frozen(mode, "valerr")["observed"]
+    cell = flow_error_cell(mode, "valerr")
+    assert expected["callback_count"] == cell.v1_callback_count
+    assert expected["job_failed_error_code"] == f"ErrorCode={cell.v1_code}"
 
-    # When: the public v1 entry point runs on it
+    # When: the public v1 entry runs with the same malformed base invoice.
     actual = _cb_entry_observation(mode, "valerr", tmp_path / mode)
 
-    # Then: the run exits 1 having validated before any user code ran
+    # Then: the error occurs during tile construction or final validation.
     assert actual["exit_code"] == FAILED_EXIT_CODE
-    assert actual["callback_count"] == 0
+    assert actual["callback_count"] == cell.cb_v2_callback_count
     assert actual["legacy_return"] is None
-    assert actual["job_failed_error_code"] == f"ErrorCode={INVOICE_SCHEMA_INVALID_CODE}"
-    assert VALIDATION_REASON in actual["job_failed_text"]
+    assert actual["job_failed_error_code"] == f"ErrorCode={cell.v2_code}"
+    if cell.v2_message is MessageRule.V2_VALIDATION:
+        assert VALIDATION_REASON in actual["job_failed_text"]
+    else:
+        assert "NoneType" in actual["job_failed_text"]
     assert has_rdesys_log(actual)
-
-    # And: nothing but the failure marker was produced
-    assert actual["raw_sha256"] == {}
-    assert sorted(actual["artifact_sha256"]) == ["data/job.failed"]
-    assert actual["invoice_backup_exists"] is False
-    assert actual["invoice_backup"] is None
-    assert actual["invoices"] == expected["invoices"]
-
-    # And: the tree is a strict subset of v1's, missing exactly the artifacts v1
-    # built before it validated
-    observed_entries = tree_entries(entry_parity_view(actual))
-    frozen_entries = tree_entries(entry_parity_view(expected))
-    assert observed_entries < frozen_entries
-    gap = frozen_entries - observed_entries
-    unclassified = sorted(path for path in gap if frontload_gap_kind(path) is None)
-    assert unclassified == []
-    assert "tile-artifact" in {frontload_gap_kind(path) for path in gap}
+    assert "data/raw/" in actual["output_tree"]["directories"]
+    assert actual["invoice_backup_exists"] is (mode in {"excelinvoice", "multidatatile", "rdeformat"})
 
 
 def _frozen_canary(mode: str) -> dict:
@@ -830,15 +806,18 @@ def test_flow_error_cells_match_the_i6_0_translation_table(
     # And: the message follows this cell's rule
     if cell.v2_message is MessageRule.V1_VERBATIM:
         assert job_failed == expected["job_failed_text"]
-    else:
+    elif cell.v2_message is MessageRule.V2_VALIDATION:
         assert VALIDATION_REASON in job_failed
         assert cell.v2_code != cell.v1_code
+    else:
+        assert "NoneType" in job_failed
 
     # And: the flow ran exactly once per tile, or not at all
     tile_count = int(_frozen(mode, "ok")["observed"]["callback_count"])
     assert len(report.iterations) == expected_iteration_count(cell, tile_count)
     assert [iteration["status"] for iteration in report.iterations] == ["failed"] * len(report.iterations)
-    assert len(_FLOW_INVOICES) == len(report.iterations)
+    expected_calls = 0 if cell.v2_message is MessageRule.V2_PREPARATION else len(report.iterations)
+    assert len(_FLOW_INVOICES) == expected_calls
 
     # And: only the attempted tiles left a divided/ tree behind
     divided = root / "data" / "divided"
@@ -1330,7 +1309,7 @@ def _run_cb_obs(mode: str, root: Path, target: Any, monkeypatch: pytest.MonkeyPa
 
 
 def _cb_obs_cli_views(mode: str, root: Path, report_path: Path) -> tuple[str, str, set[str]]:
-    """Return the ``graph`` / ``report show`` output and the repro archive listing.
+    """Return the ``report trace`` / ``report show`` output and the repro archive listing.
 
     Both entries run with the in-memory ``oracle_config(mode)``, an override no
     file reproduces. Column 12 (amended 2026-11-09, RC1 F09): a plain
@@ -1344,7 +1323,7 @@ def _cb_obs_cli_views(mode: str, root: Path, report_path: Path) -> tuple[str, st
     from rdetoolkit.config.normalize import ConfigNormalizer  # noqa: PLC0415
 
     cli = CliRunner()
-    graph = cli.invoke(app, ["graph", str(report_path), "--format", "json"])
+    graph = cli.invoke(app, ["report", "trace", str(report_path), "--format", "json"])
     assert graph.exit_code == 0, graph.output
     show = cli.invoke(app, ["report", "show", str(report_path)])
     assert show.exit_code == 0, show.output
@@ -1357,7 +1336,7 @@ def _cb_obs_cli_views(mode: str, root: Path, report_path: Path) -> tuple[str, st
     # A v1 ``Config`` source is normalized with origin "v1" on both entries.
     override = root / "override.yaml"
     effective = ConfigNormalizer().normalize(_generate.oracle_config(mode), root=root, origin="v1")
-    override.write_text(yaml.safe_dump(effective.model_dump(mode="json")), encoding="utf-8")
+    override.write_text(yaml.safe_dump(effective.model_dump(mode="json", exclude_unset=True)), encoding="utf-8")
     export = cli.invoke(app, ["repro", "export", str(report_path), "--output", str(archive), "--config", str(override)])
     assert export.exit_code == 0, export.output
     return graph.output, show.output, archive_listing(archive, report_name=report_path.name)
@@ -1375,7 +1354,7 @@ def test_callback_observability_matches_the_flow_entry(
     """CB-OBS cells: the callback entry point is observable exactly like a flow.
 
     Columns compared (contract_matrix §2): 6 RunReport, 7 Events, 8 Provenance,
-    12 repro archive plus ``graph`` / ``report show`` usability. ``flow_id`` is
+    12 repro archive plus ``report trace`` / ``report show`` usability. ``flow_id`` is
     the one value that legitimately differs -- it identifies the callback on one
     side and the flow on the other -- and the invariant that replaces equality is
     ``parent_flow == flow_id`` on **both** sides (ruling #1).
@@ -1421,7 +1400,16 @@ def test_callback_observability_matches_the_flow_entry(
 
     # Then (column 6): the RunReport shape matches
     assert cb_report.status == "success"
-    assert report_shape(cb_report) == report_shape(flow_report)
+    cb_shape = report_shape(cb_report)
+    flow_shape = report_shape(flow_report)
+    if mode == "rdeformat":
+        # V2 freezes archive-member order; legacy filesystem order chooses a different first stem.
+        assert [item["datatile_id"] for item in flow_shape["iterations"]] == ["first", "metadata"]
+        assert flow_shape["iterations"][0]["target"] == "data/temp/0000/raw"
+        for item in (*cb_shape["iterations"], *flow_shape["iterations"]):
+            item.pop("datatile_id")
+            item.pop("target")
+    assert cb_shape == flow_shape
     assert len(cb_report.iterations) == tiles
 
     # Then (column 12): both runs are equally consumable by the CLI
@@ -1432,15 +1420,21 @@ def test_callback_observability_matches_the_flow_entry(
     assert cb_archive == flow_archive
     assert "data/logs/<RUN_REPORT>" in cb_archive
 
-    # And: ``graph`` renders the recorded calls instead of the empty placeholder
+    # And: ``report trace`` renders the recorded calls instead of the empty placeholder
     for rendered in (cb_graph, flow_graph):
         assert _CB_OBS_NODE_ID in rendered
         assert "No recorded calls" not in rendered
-    assert graph_iterations(cb_graph) == graph_iterations(flow_graph)
+    cb_graph_iterations = graph_iterations(cb_graph)
+    flow_graph_iterations = graph_iterations(flow_graph)
+    if mode == "rdeformat":
+        assert [item["datatile_id"] for item in flow_graph_iterations] == ["first", "metadata"]
+        for item in (*cb_graph_iterations, *flow_graph_iterations):
+            item.pop("datatile_id")
+    assert cb_graph_iterations == flow_graph_iterations
 
     # And: ``report show`` is non-empty and identical once the run id line is
     # dropped. It prints failed call ids only, so a successful run shows no node
-    # id there by design; ``graph`` above is what carries the node identity.
+    # id there by design; ``report trace`` above is what carries the node identity.
     assert cb_show.splitlines()[1:] == flow_show.splitlines()[1:]
     assert f"iterations: {tiles}" in cb_show
 
@@ -1453,7 +1447,7 @@ def test_callback_observability_seats_detect_the_pre_j1_behaviour__tc_um_cb_obs_
 
     Before Session J1 the callback was invoked *outside* any recorder context, so
     its ``@node`` calls were plain function calls: ``node_calls`` was empty, no
-    ``node.*`` event existed, and ``graph`` printed "No recorded calls". This cell
+    ``node.*`` event existed, and ``report trace`` printed "No recorded calls". This cell
     reinstates that behaviour through an invoker substituted at the registry
     boundary and asserts the difference is visible -- without it, the five cells
     above could be satisfied by an implementation that records nothing on either
@@ -1532,7 +1526,7 @@ def test_callback_observability_seats_detect_the_pre_j1_behaviour__tc_um_cb_obs_
     assert recorded_parent_flows(root / "data") == set()
     rendered = CliRunner().invoke(
         app,
-        ["graph", str(run_report_path(root / "data", report.run_id)), "--format", "mermaid"],
+        ["report", "trace", str(run_report_path(root / "data", report.run_id)), "--format", "mermaid"],
     )
     assert rendered.exit_code == 0, rendered.output
     assert "No recorded calls" in rendered.output

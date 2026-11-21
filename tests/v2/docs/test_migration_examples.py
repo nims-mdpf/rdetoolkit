@@ -13,6 +13,12 @@ converted flow        CLI and added entry     structured output written      TC-
 import and decorator  ``@flow(error_code=)``  Runner accepts the flow        TC-DOC-MIG-EP-004
 ``load_run_config``   tasksupport + override  override and settings kept     TC-600-DOC-001
 custom field cast     label-keyed row         keys resolved, values cast     GA603-DOC
+external converter    exit 0, Path argument   output written, result kept    GA630-DOC
+default_value.csv     defaults + measured     measured wins in build_meta    629-DOC
+ProcessingError       missing input file      3007 with cause and guidance   634-DOC
+artifact logger       shared logger in flow   file holds the block lines     GA631-DOC
+template settings     v1 section vs v2 custom same custom, no warning        624-DOC
+raw copy edit         zip and meta inputs     members stored, meta removed   GA623-DOC
 ====================  ======================  =============================  ====================
 
 BV table
@@ -71,6 +77,13 @@ EXECUTED = {
     "load-run-config",
     "ga572-main",
     "ga603-custom-fields",
+    "ga630-run-program",
+    "read-key-values",
+    "processing-error",
+    "ga631-artifact-logger",
+    "ga623-raw-copy",
+    "template-settings-v1",
+    "template-settings-v2",
 }
 V1_CALLBACK = "def dataset(srcpaths, resource_paths):\n    pass\n"
 _CODE_RE = re.compile(r"^```.*?^```[ \t]*$|`[^`\n]+`|\{/\*.*?\*/\}", re.DOTALL | re.MULTILINE)
@@ -206,7 +219,7 @@ def test_load_run_config_example_executes__tc_600_doc_001(language: Language, tm
     report = namespace["report"]
     assert isinstance(config, RdeConfig)
     assert isinstance(report, RunReport)
-    assert config.system.extended_mode == "MultiDataTile"
+    assert config.system.extended_mode == "multidatatile"
     assert "extended_mode" in config.system.model_fields_set
     assert config.system.save_raw is True
     assert config.custom == {"label": "retained"}
@@ -222,6 +235,100 @@ def test_custom_fields_example_executes__ga603_doc(language: Language) -> None:
     exec(_doc(language, "ga603-custom-fields").code, namespace)  # noqa: S102
     # Then: its own assertion ran on the cast invoice
     assert namespace["invoice"].raw["custom"] == {"measured_date": "2023-07-19", "cycles": 12}  # type: ignore[attr-defined]
+
+
+@LANGUAGES
+def test_run_program_example_executes__ga630_doc(language: Language) -> None:
+    """GA630-DOC: the documented external converter example runs."""
+    # Given: the documented run_program example
+    namespace: dict[str, object] = {}
+    # When: executing it as ordinary Python
+    exec(_doc(language, "ga630-run-program").code, namespace)  # noqa: S102
+    # Then: its own assertions ran on the converter result
+    assert namespace["result"].returncode == 0  # type: ignore[attr-defined]
+
+
+@LANGUAGES
+def test_read_key_values_example_executes__629_doc(language: Language, tmp_path: Path) -> None:
+    """629-DOC: tasksupport defaults and measured values reach build_meta."""
+    from types import SimpleNamespace
+
+    # Given: a tasksupport directory with default_value.csv and metadata-def.json
+    tasksupport = tmp_path / "tasksupport"
+    tasksupport.mkdir()
+    (tasksupport / "default_value.csv").write_text("key,value\norigin,experiments\ncount,3\n", encoding="utf-8")
+    (tasksupport / "metadata-def.json").write_text(
+        '{"origin": {"name": {"ja": "由来", "en": "origin"}, "schema": {"type": "string"}},'
+        ' "count": {"name": {"ja": "回数", "en": "count"}, "schema": {"type": "integer"}}}',
+        encoding="utf-8",
+    )
+    namespace: dict[str, object] = {"paths": SimpleNamespace(tasksupport=tasksupport), "measured": {"count": "5"}}
+    # When: executing the documented example
+    exec(_doc(language, "read-key-values").code, namespace)  # noqa: S102
+    # Then: defaults fill the metadata and measured values override them
+    assert namespace["metadata"].custom == {"origin": "experiments", "count": 5}  # type: ignore[attr-defined]
+
+
+@LANGUAGES
+def test_processing_error_example_executes__634_doc(language: Language, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """634-DOC: the documented ProcessingError replaces a missing-file exception."""
+    from rdetoolkit.exceptions import ProcessingError
+
+    # Given: a working directory without the documented input file
+    monkeypatch.chdir(tmp_path)
+    namespace: dict[str, object] = {}
+    # When: executing the documented example
+    exec(_doc(language, "processing-error").code, namespace)  # noqa: S102
+    # Then: the caught error is the 3007 ProcessingError with the documented guidance
+    caught = namespace["caught"]
+    assert isinstance(caught, ProcessingError)
+    assert caught.remediation == "Check that the file is in inputdata."
+
+
+@LANGUAGES
+def test_artifact_logger_example_executes__ga631_doc(language: Language) -> None:
+    """GA631-DOC: the documented artifact_logger flow writes the tile log in v1 format."""
+    # Given: the documented artifact_logger example
+    namespace: dict[str, object] = {"__name__": "ga631_doc_example"}
+    # When: executing it as ordinary Python
+    exec(_doc(language, "ga631-artifact-logger").code, namespace)  # noqa: S102
+    # Then: its own assertion ran on the two logged lines
+    assert namespace["lines"] is not None
+    assert len(namespace["lines"]) == 2  # type: ignore[arg-type]
+
+
+@LANGUAGES
+def test_raw_copy_example_executes__ga623_doc(language: Language) -> None:
+    """GA623-DOC: the documented raw-copy example replaces and removes the Runner's copies."""
+    # Given: the documented remove_raw_copy / replace_raw_copy example
+    namespace: dict[str, object] = {}
+    # When: executing it as ordinary Python
+    exec(_doc(language, "ga623-raw-copy").code, namespace)  # noqa: S102
+    # Then: its own assertion ran on the stored raw files
+    assert namespace["stored"] == ["image.tif"]
+
+
+@LANGUAGES
+def test_template_settings_examples_are_equivalent__624_doc(language: Language, tmp_path: Path) -> None:
+    """624-DOC: the v1 section and the v2 ``custom:`` form give one ``config.custom``."""
+    import warnings
+
+    from rdetoolkit.runner.config_loader import load_config
+
+    # Given: the v1 example in tasksupport and the v2 example at a project root
+    v1_root, v2_root = tmp_path / "v1", tmp_path / "v2"
+    (v1_root / "data" / "tasksupport").mkdir(parents=True)
+    (v1_root / "data" / "tasksupport" / "rdeconfig.yaml").write_text(_doc(language, "template-settings-v1").code, encoding="utf-8")
+    v2_root.mkdir()
+    (v2_root / "rdeconfig.yaml").write_text(_doc(language, "template-settings-v2").code, encoding="utf-8")
+    # When: the Runner discovers each configuration with warnings as errors
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        v1 = load_config(v1_root, data_root=v1_root / "data")
+        v2 = load_config(v2_root, data_root=v2_root / "data")
+    # Then: the documented lookup works and both forms agree
+    assert v1.custom["sem"]["magnification_key"] == "Mag"
+    assert v1.custom == v2.custom
 
 
 def test_every_migration_fence_is_executed__tc_doc_mig_bv_001() -> None:

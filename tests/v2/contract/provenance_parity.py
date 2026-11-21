@@ -31,6 +31,9 @@ NODE_EVENT_NAMES = ("node.started", "node.completed", "node.failed")
 #: recorded ``@node`` call and succeeds.
 SINGLE_NODE_TILE_EVENTS = (
     "iteration.started",
+    # #689: the in-flight pair is emitted live, before the call-log replay.
+    "node.invocation_started",
+    "node.invocation_finished",
     "node.started",
     "node.completed",
     "iteration.completed",
@@ -177,7 +180,7 @@ def graph_iterations(rendered: str) -> list[dict[str, Any]]:
     every other rendered field is a contract.
 
     Args:
-        rendered: Standard output of ``rdetoolkit graph --format json``.
+        rendered: Standard output of ``rdetoolkit report trace --format json``.
 
     Returns:
         The iteration objects, each ``node_calls`` entry without ``duration_ms``.

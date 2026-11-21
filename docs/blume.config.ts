@@ -12,7 +12,16 @@ export default defineConfig({
   content: {
     root: ".",
     include: ["**/*.{md,mdx}"],
-    exclude: ["node_modules/**", "dist/**", "public/**", "overrides/**"],
+    exclude: [
+      "node_modules/**",
+      "dist/**",
+      "public/**",
+      "overrides/**",
+      "usage/**",
+      "development/**",
+      "ga_debuggability_contract.md",
+      "v2_architecture.md",
+    ],
   },
   deployment: {
     site: "https://nims-mdpf.github.io",

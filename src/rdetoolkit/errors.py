@@ -299,133 +299,140 @@ def write_job_errorlog_file(code: int, message: str, *, filename: str = "job.fai
     """
     from rdetoolkit.rde2util import StorageDir
 
-    with open(
-        os.path.join(StorageDir.get_datadir(False), filename),
-        "w",
-        encoding="utf_8",
-    ) as f:
+    _write_job_failed_marker(os.path.join(StorageDir.get_datadir(False), filename), code, message)
+
+
+def _write_job_failed_marker(path: str | os.PathLike[str], code: int, message: str) -> None:
+    """Write the RDE job-failure marker to an explicit destination.
+
+    The format is exactly two newline-terminated UTF-8 lines,
+    ``ErrorCode=<code>`` and ``ErrorMessage=<message>``. The text-mode
+    ``open`` call is v1's own, so the bytes (including newline translation)
+    match what ``write_job_errorlog_file`` has always produced. Callers own
+    the destination: the v2 finalizer passes ``<data_root>/job.failed``, and
+    the v1 wrapper passes its legacy ``StorageDir`` location.
+
+    Args:
+        path: Marker file to create or overwrite; its parent must exist.
+        code: Integer error code.
+        message: Error message text.
+    """
+    with open(path, "w", encoding="utf_8") as f:
         f.write(f"ErrorCode={code}\n")
         f.write(f"ErrorMessage={message}\n")
 
 
 # ---------------------------------------------------------------------------
-# v2 Error Hierarchy (append-only below this line)
+# v2 Error Hierarchy (Design §9.2)
 # ---------------------------------------------------------------------------
+# The pre-GA draft taxonomy (string ``ErrorCode`` E001-E025, ``RdeGraphError``,
+# ``RdeCompileError``, ``RdeIOError``, ``UnconnectedInputError`` and the
+# ``E_CYCLE``-style constants) belonged to the retired Trace/Compile design and
+# was removed before GA (issue #646). It never shipped in a v1 release. Those
+# identifiers must never be reintroduced with a new meaning.
 
-import enum
 from typing import Any as _Any
 
 
-class ErrorCode(enum.Enum):
-    """Machine-readable error codes for rdetoolkit v2.
-
-    Ranges:
-        E001-E005: Graph/DAG errors
-        E006-E010: Compilation errors
-        E011-E015: Execution errors
-        E016-E020: Configuration errors
-        E021-E025: I/O errors
-    """
-
-    E001 = "E001"  # DAG cycle detected
-    E002 = "E002"  # Node not found in DAG
-    E003 = "E003"  # Duplicate node ID
-    E004 = "E004"  # Invalid edge (port mismatch)
-    E005 = "E005"  # Unconnected node
-    E006 = "E006"  # Type mismatch in compilation
-    E007 = "E007"  # Ambiguous dependency
-    E008 = "E008"  # Missing required input
-    E009 = "E009"  # Compile validation failed
-    E010 = "E010"  # Warnings treated as errors
-    E011 = "E011"  # Node execution failed
-    E012 = "E012"  # Unconnected input at runtime
-    E013 = "E013"  # DI resolution failed
-    E014 = "E014"  # Execution timeout
-    E015 = "E015"  # Iteration error
-    E016 = "E016"  # Invalid configuration
-    E017 = "E017"  # Missing configuration key
-    E018 = "E018"  # Invalid mode
-    E019 = "E019"  # Schema validation failed
-    E020 = "E020"  # Config file not found
-    E021 = "E021"  # File not found
-    E022 = "E022"  # File read error
-    E023 = "E023"  # File write error
-    E024 = "E024"  # Directory creation error
-    E025 = "E025"  # Path resolution error
-
-
 class RdeError(Exception):
-    """Base exception for rdetoolkit v2 with machine-readable error codes.
+    """Base exception for rdetoolkit v2.
+
+    The canonical form carries an int ``code`` from ``ERROR_CATALOG`` and its
+    stable ``name``. A string ``code`` is still accepted at runtime (pre-GA
+    tolerance); its display name then defaults to the code itself.
+
+    Args:
+        code: Catalogued int error code (e.g. ``3001``).
+        message: Human-readable error description.
+        name: Stable error name. Defaults to the catalog name for a catalogued
+            int code, ``E{code}`` for an uncatalogued int code, or the code
+            itself for a string code.
+        detail: Optional structured context about the error.
 
     Attributes:
-        code: Error code string (e.g. 'E001').
+        code: The error code as passed.
+        name: The resolved stable error name.
         message: Human-readable error description.
-        detail: Optional additional context about the error.
+        detail: Optional structured context, or None.
     """
 
-    def __init__(self, *, code: str, message: str, detail: dict[str, _Any] | None = None) -> None:
+    code: int | str
+    name: str
+    message: str
+    detail: dict[str, _Any] | None
+
+    def __init__(
+        self,
+        *,
+        code: int | str,
+        message: str,
+        name: str | None = None,
+        detail: dict[str, _Any] | None = None,
+    ) -> None:
+        error_name = _coerce_error_name(code, name)
         self.code = code
+        self.name = error_name
         self.message = message
         self.detail = detail
-        super().__init__(f"[{code}] {message}")
+        super().__init__(f"[{error_name}] {message}")
 
     def to_dict(self) -> dict[str, _Any]:
-        """Serialize error to a dictionary.
+        """Serialize the error to a dictionary.
 
         Returns:
-            Dictionary with code, message, and optional detail.
+            Dictionary with ``code``, ``name`` and ``message``, plus ``detail``
+            when it is not None.
         """
-        d: dict[str, _Any] = {"code": self.code, "message": self.message}
+        error_dict: dict[str, _Any] = {"code": self.code, "name": self.name, "message": self.message}
         if self.detail is not None:
-            d["detail"] = self.detail
-        return d
-
-
-class RdeGraphError(RdeError):
-    """Error related to DAG graph operations (E001-E005)."""
-
-
-class RdeCompileError(RdeError):
-    """Error related to DAG compilation (E006-E010)."""
+            error_dict["detail"] = self.detail
+        return error_dict
 
 
 class RdeExecutionError(RdeError):
-    """Error related to node execution (E011-E015)."""
+    """Execution error for v2 3xxx codes.
+
+    Preserves the Python ``__cause__`` chain when raised with ``from``.
+
+    Args:
+        code: Catalogued int error code (e.g. ``3001``).
+        message: Human-readable error description.
+        name: Stable error name; see ``RdeError``.
+        detail: Optional structured context about the error.
+        call_id: Call-log identifier of the failing node call, if any.
+
+    Attributes:
+        call_id: Call-log identifier of the failing node call, or None.
+    """
+
+    call_id: str | None
+
+    def __init__(
+        self,
+        *,
+        code: int | str,
+        message: str,
+        name: str | None = None,
+        detail: dict[str, _Any] | None = None,
+        call_id: str | None = None,
+    ) -> None:
+        self.call_id = call_id
+        super().__init__(code=code, name=name, message=message, detail=detail)
 
 
 class RdeConfigError(RdeError):
-    """Error related to configuration (E016-E020)."""
+    """Configuration or usage error for v2 1xxx codes."""
 
 
-class RdeIOError(RdeError):
-    """Error related to I/O operations (E021-E025)."""
-
-
-class UnconnectedInputError(RdeExecutionError):
-    """Raised when DI resolution cannot find a value for a node input parameter.
-
-    This means the parameter has no upstream DAG edge result and does not match
-    a Runner reserved type by both name AND type.
-
-    Attributes:
-        node_id: The node whose input could not be resolved.
-        param_name: The parameter that has no source.
-        param_type: The declared type of the unresolved parameter.
-    """
-
-    def __init__(self, node_id: str, param_name: str, param_type: type | None = None) -> None:
-        self.node_id = node_id
-        self.param_name = param_name
-        self.param_type = param_type
-        type_info = f" (type: {param_type.__name__})" if param_type is not None else ""
-        super().__init__(
-            code=ErrorCode.E012.value,
-            message=(
-                f"Cannot resolve input '{param_name}'{type_info} for node '{node_id}': "
-                f"no DAG edge result and not a reserved type"
-            ),
-            detail={"node_id": node_id, "param_name": param_name, "param_type": str(param_type)},
-        )
+def _coerce_error_name(code: int | str, name: str | None) -> str:
+    if name is not None:
+        return name
+    if isinstance(code, int):
+        catalog_entry = ERROR_CATALOG.get(code)
+        if catalog_entry is not None:
+            return catalog_entry.name
+        return f"E{code}"
+    return code
 
 
 # ---------------------------------------------------------------------------
@@ -595,7 +602,7 @@ ERROR_CATALOG: dict[int, ErrorDef] = {
     2102: ErrorDef(
         name="TemplateSlotSignatureMismatch",
         message_template="Template slot signature mismatch: {slot_name}",
-        remediation="Match the slot's declared signature (parameter names and type annotations); see 'rdetoolkit templates describe <name>'.",
+        remediation="Match the slot's declared signature (parameter names and type annotations); see 'rdetoolkit skeletons show <name>'.",
     ),
     2103: ErrorDef(
         name="TemplateFinalOverride",
@@ -655,85 +662,6 @@ WARNING_CATALOG: dict[int, WarningDef] = {
         message_template="Template slot or hook uses hidden self state: {qualified_name}.{attribute_name}",
     ),
 }
-
-E_CYCLE = "E_CYCLE"
-E_UNCONNECTED_INPUT = "E_UNCONNECTED_INPUT"
-E_DUPLICATE_ID = "E_DUPLICATE_ID"
-E_AMBIGUOUS_DEPENDENCY = "E_AMBIGUOUS_DEPENDENCY"
-
-ErrorCode.__doc__ = (
-    "Deprecated legacy v2 draft error codes. 廃番、Design §9 参照. "
-    "Use ERROR_CATALOG int codes instead."
-)
-
-
-def _coerce_error_name(code: int | str, name: str | None) -> str:
-    if name is not None:
-        return name
-    if isinstance(code, int):
-        catalog_entry = ERROR_CATALOG.get(code)
-        if catalog_entry is not None:
-            return catalog_entry.name
-        return f"E{code}"
-    return code
-
-
-def _rde_error_init(
-    self: RdeError,
-    *,
-    code: int | str,
-    message: str,
-    name: str | None = None,
-    detail: dict[str, _Any] | None = None,
-) -> None:
-    error_name = _coerce_error_name(code, name)
-    error_self: _Any = self
-    error_self.code = code
-    error_self.name = error_name
-    error_self.message = message
-    error_self.detail = detail
-    Exception.__init__(self, f"[{error_name}] {message}")
-
-
-def _rde_error_to_dict(self: RdeError) -> dict[str, _Any]:
-    error_self: _Any = self
-    error_dict: dict[str, _Any] = {
-        "code": error_self.code,
-        "name": error_self.name,
-        "message": error_self.message,
-    }
-    detail = error_self.detail
-    if detail is not None:
-        error_dict["detail"] = detail
-    return error_dict
-
-
-def _rde_execution_error_init(
-    self: RdeExecutionError,
-    *,
-    code: int | str,
-    message: str,
-    name: str | None = None,
-    detail: dict[str, _Any] | None = None,
-    call_id: str | None = None,
-) -> None:
-    error_self: _Any = self
-    error_self.call_id = call_id
-    _rde_error_init(self, code=code, name=name, message=message, detail=detail)
-
-
-RdeError.__doc__ = (
-    "Base exception for rdetoolkit v2. "
-    "The canonical v2 form carries code: int and name: str; legacy string codes remain accepted."
-)
-RdeError.__init__ = _rde_error_init  # type: ignore[method-assign]
-RdeError.to_dict = _rde_error_to_dict  # type: ignore[method-assign]
-RdeExecutionError.__init__ = _rde_execution_error_init  # type: ignore[assignment, method-assign]
-RdeExecutionError.__doc__ = (
-    "Execution error for v2 3xxx codes. Preserves Python __cause__ when raised with 'from'."
-)
-RdeConfigError.__doc__ = "Configuration or usage error for v2 1xxx codes."
-
 
 ERROR_CATALOG[3004] = ErrorDef(
     name="RunInterrupted",
@@ -801,4 +729,268 @@ ERROR_CATALOG[1004] = ErrorDef(
     name="InvalidMetadataMatchMode",
     message_template="Unsupported metadata source matching mode: {mode}",
     remediation="Pass match='key', match='original_name' or match='both' to build_meta().",
+)
+
+
+ERROR_CATALOG[3007] = ErrorDef(
+    name="ProcessingFailed",
+    message_template="{message}",
+    remediation=(
+        "The structured-processing code reported that it could not process this input. "
+        "Follow the reported message, fix the input data or settings it names, then rerun."
+    ),
+)
+
+_PROCESSING_FAILED_CODE = 3007
+
+
+class ProcessingError(RdeExecutionError):
+    """A processing failure reported by structured-processing code (#634).
+
+    Raise it when the input cannot be processed and the user should be told
+    what went wrong and what to do about it. The caller chooses no error code:
+    the Runner publishes it as the catalogued ``3007 ProcessingFailed`` with
+    ``message`` and ``remediation`` in ``RunReport``, the iteration log and
+    ``job.failed``. Chain the underlying exception with ``raise ... from exc``
+    to keep it traceable. ``@flow(error_code=..., error_message=...)`` and the
+    deprecated ``catch_exception_with_message`` do not remap this error.
+
+    Args:
+        message: What went wrong, written for the person who submitted the data.
+        remediation: What to do next. Defaults to the catalog 3007 guidance.
+
+    Raises:
+        TypeError: If ``message`` or ``remediation`` is not a ``str``.
+        ValueError: If ``message`` or ``remediation`` is empty or blank.
+
+    Example:
+        ```python
+        from rdetoolkit.exceptions import ProcessingError
+
+        if not path.exists():
+            raise ProcessingError(
+                "Input file was not found.",
+                remediation="Verify the input file location.",
+            )
+        ```
+    """
+
+    name: str
+    remediation: str
+
+    def __init__(self, message: str, *, remediation: str | None = None) -> None:
+        definition = ERROR_CATALOG[_PROCESSING_FAILED_CODE]
+        super().__init__(code=_PROCESSING_FAILED_CODE, name=definition.name, message=_required_text("message", message))
+        self.remediation = definition.remediation if remediation is None else _required_text("remediation", remediation)
+
+    def to_dict(self) -> dict[str, _Any]:
+        """Serialize the error, including its remediation.
+
+        Returns:
+            Dictionary with code, name, message and remediation.
+        """
+        return {**super().to_dict(), "remediation": self.remediation}
+
+
+def _required_text(field: str, value: object) -> str:
+    if not isinstance(value, str):
+        msg = f"ProcessingError {field} must be a str, got {type(value).__name__}"
+        raise TypeError(msg)
+    if not value.strip():
+        msg = f"ProcessingError {field} must not be empty"
+        raise ValueError(msg)
+    return value
+
+
+import warnings as _warnings
+
+
+def _catch_exception_with_message(
+    *,
+    error_message: str | None = None,
+    error_code: int | None = None,
+    eobj: Any | None = None,
+    verbose: bool = False,
+) -> Callable:
+    """Warning-free form of ``catch_exception_with_message`` for rdetoolkit's own use.
+
+    Identical to the v1 behavior except that a ``ProcessingError`` propagates
+    unchanged: it already states its message and remediation, and wrapping it
+    into a ``StructuredError`` would discard both (#634).
+    """
+
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        def wrapper(*args, **kwargs) -> None:
+            try:
+                return func(*args, **kwargs)
+            except ProcessingError:
+                raise
+            except Exception as e:
+                _emsg = e.emsg if hasattr(e, "emsg") else error_message
+                _ecode = e.ecode if hasattr(e, "ecode") else error_code
+                _eobj = e.eobj if hasattr(e, "eobj") else eobj
+                raise handle_exception(e, error_message=_emsg, error_code=_ecode, eobj=_eobj, verbose=verbose) from e
+
+        return wrapper
+
+    return decorator
+
+
+# Rebinds the v1 name defined at the top of this module, which stays in place
+# because this file is append-only.
+def catch_exception_with_message(  # type: ignore[no-redef]  # noqa: F811
+    *,
+    error_message: str | None = None,
+    error_code: int | None = None,
+    eobj: Any | None = None,
+    verbose: bool = False,
+) -> Callable:
+    """A decorator that catches exceptions and re-raises a StructuredError with a customized message and error code.
+
+    Deprecated since v2: raise ``ProcessingError`` for failures the user should
+    see and let other exceptions reach the Runner. Applying the decorator emits
+    a ``DeprecationWarning``; it keeps working and is not removed in v2.
+
+    An exception raised in the decorated function is re-raised as a
+    StructuredError carrying the exception's own ``emsg``/``ecode``/``eobj``
+    when it has them, else the decorator's ``error_message``/``error_code``/
+    ``eobj``. A ``ProcessingError`` propagates unchanged. ``verbose`` controls
+    whether the original traceback is also written to stderr.
+
+    Args:
+        error_message (Optional[str]): Customized message to be used in case of an error. Defaults to None.
+        error_code (Optional[int]): Error code to be used in case of an error. Defaults to None.
+        eobj (Optional[Any]): Additional object to include in the error. Defaults to None.
+        verbose (bool): If set to True, provides detailed error messages. Defaults to False.
+
+    Returns:
+        Callable: A function decorator that provides customized error handling on exception occurrence.
+    """
+    _warnings.warn(
+        "catch_exception_with_message is deprecated: raise rdetoolkit.exceptions.ProcessingError "
+        "for failures the user should see, and let other exceptions reach the Runner.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return _catch_exception_with_message(error_message=error_message, error_code=error_code, eobj=eobj, verbose=verbose)
+
+
+ERROR_CATALOG[2007] = ErrorDef(
+    name="DuplicateFlowId",
+    message_template=(
+        "Duplicate flow id registered: {flow_id} is already owned by "
+        "{registered_source_location}; rejected {rejected_source_location}"
+    ),
+    remediation=(
+        "Give one of the flows a different explicit id via @flow(id=...), or rename or move one "
+        "of the functions. Flow ids are never replaced: a module that defines a flow cannot be "
+        "re-executed (importlib.reload, re-running a notebook cell) in the same process, so "
+        "restart the interpreter instead."
+    ),
+)
+
+
+ERROR_CATALOG[1005] = ErrorDef(
+    name="ModeInputConflict",
+    message_template="Configured registration mode conflicts with input evidence: {reason}",
+    remediation="Remove the conflicting special input or explicitly request its matching mode. Omit extended_mode for automatic selection.",
+)
+ERROR_CATALOG[1007] = ErrorDef(
+    name="AmbiguousModeInput",
+    message_template="Registration input is ambiguous: {reason}",
+    remediation="Provide one special table/workbook and an unambiguous archive with unique safe member names.",
+)
+ERROR_CATALOG[1008] = ErrorDef(
+    name="ModeInputMissing",
+    message_template="Registration mode input is missing or unreadable: {reason}",
+    remediation="Provide the matching SmartTable, Excel invoice, or RDEFormat ZIP input, then validate again.",
+)
+
+
+ERROR_CATALOG[1006] = ErrorDef(
+    name="InvalidArtifactStagePlan",
+    message_template="Invalid artifact-stage plan: {reason}",
+    remediation=(
+        "Use each supported stage at most once: thumbnail, structured, magic, description. "
+        "Place description after every other selected stage."
+    ),
+)
+
+
+ERROR_CATALOG[4005] = ErrorDef(
+    name="SmartTableMappingInvalid",
+    message_template="SmartTable mapping failed at row {row}, column {column}: {reason}",
+    remediation="Correct the indicated mapping header or cell type using invoice.schema.json and metadata-def.json, then validate the complete table again.",
+)
+
+
+ERROR_CATALOG[4006] = ErrorDef(
+    name="InputPlanningFailed",
+    message_template="Input grouping cannot be planned: {reason}",
+    remediation="Check workbook rows and archive member names; use unique relative paths and safe ZIP entries.",
+)
+
+
+ERROR_CATALOG[4009] = ErrorDef(
+    name="InvalidMagicExpression",
+    message_template="Invalid v2 magic-variable expression: {reason}",
+    remediation=(
+        "Use filename, invoice:basic/custom:field, invoice:sample:names, or metadata:constant:key "
+        "inside ${...}; use $${...} for a literal. Check the reported character offset and parser limits."
+    ),
+)
+
+ERROR_CATALOG[4010] = ErrorDef(
+    name="MissingMagicSource",
+    message_template="A requested interpolation source is unavailable or invalid: {reason}",
+    remediation="Provide the requested invoice/metadata field or exactly one raw file for filename; use custom.interpolation.missing=omit only for intentionally absent values.",
+)
+
+ERROR_CATALOG[4007] = ErrorDef(
+    name="InvalidMagicOutput",
+    message_template="Interpolation produced an invalid invoice field: {reason}",
+    remediation="Correct the source or template so each output satisfies the invoice schema, length limits, and dataName character rules. The invoice has not been replaced.",
+)
+
+ERROR_CATALOG[4008] = ErrorDef(
+    name="InvalidMappingRule",
+    message_template="A rule mapping destination is invalid: {reason}",
+    remediation="Use nonempty dotted object paths without overlapping parent/child destinations or scalar ancestors.",
+)
+
+WARNING_CATALOG[1102] = WarningDef(
+    name="InterpolationDiagnostic",
+    message_template="Interpolation stage diagnostic: {reason}",
+)
+
+
+ERROR_CATALOG[3008] = ErrorDef(
+    name="RunRootBusy",
+    message_template="The run was refused before writing anything: {reason}.",
+    remediation=(
+        "Wait for the other run on this data root to finish, or give each concurrent run "
+        "its own data root. Nothing of the refused run was written."
+    ),
+)
+
+
+# --- invoice custom-field helpers (#621): raised by rdetoolkit.nodes.invoice as
+#     StructuredError(ecode=<code>), so a flow-level error_code does not remap them ---
+ERROR_CATALOG[4011] = ErrorDef(
+    name="InvoiceCustomKeyUndefined",
+    message_template="Field 'custom.{key}' is not defined in invoice.schema.json.",
+    remediation="Add the field to invoice.schema.json, or fix the key passed to set_custom_fields().",
+)
+
+ERROR_CATALOG[4012] = ErrorDef(
+    name="InvoiceCustomLabelUnknown",
+    message_template="Label '{label}' does not match any custom field label in invoice.schema.json.",
+    remediation="Check the spreadsheet header against label.ja / label.en in invoice.schema.json, or pass lang= to resolve_custom_key().",
+)
+
+ERROR_CATALOG[4013] = ErrorDef(
+    name="InvoiceCustomLabelAmbiguous",
+    message_template="Label '{label}' matches more than one custom field in invoice.schema.json: {keys}.",
+    remediation="Make the labels unique in invoice.schema.json, or pass lang= to resolve_custom_key() to restrict the match.",
 )

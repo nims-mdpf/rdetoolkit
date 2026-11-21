@@ -55,8 +55,21 @@ _EXPECTED_BUILTIN_NODE_SUFFIXES = (
     "save_invoice",
     "save_text",
     "save_figure",
+    "save_html_figure",
     "read_excel_fills",
     "set_custom_fields",
+    "run_program",
+    "render_png",
+    "read_key_values",
+    "artifact_logger",
+    "read_lines",
+    "detect_encoding",
+    "list_excel_sheets",
+    "copy_file",
+    "save_image",
+    "describe_features",
+    "remove_raw_copy",
+    "replace_raw_copy",
 )
 
 

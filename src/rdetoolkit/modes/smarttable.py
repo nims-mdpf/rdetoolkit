@@ -15,7 +15,6 @@ import pandas as pd
 
 from rdetoolkit._interrupt import is_run_interrupted
 from rdetoolkit.domain.invoice import load_invoice
-from rdetoolkit.domain.invoice_service import invoice_source_for
 from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.fileops import readf_json, writef_json
 from rdetoolkit.models.invoice_schema import InvoiceSchemaJson
@@ -82,7 +81,9 @@ class SmartTableModeHandler:
         tiles = create_common_tiles(self.kind, context)
         if context.config is None or not context.config.smarttable.save_table_file:
             return tiles
-        return _with_early_exit_tile(tiles, invoice_org=invoice_source_for(self.kind, data_root=context.data_root))
+        # v1 seeds the EarlyExit tile from data/invoice/invoice.json as earlier
+        # tiles left it, not from the run's invoice_org backup (#525).
+        return _with_early_exit_tile(tiles, invoice_org=context.data_root / "invoice" / "invoice.json")
 
     def raw_copy_strategy(self, plan: ExecutionPlan) -> RawCopyStrategy | None:
         """Return no mode-specific raw copy strategy.
@@ -129,6 +130,7 @@ def _with_early_exit_tile(tiles: Iterable[TilePlan], *, invoice_org: Path) -> It
                 table=table,
                 invoice_dir=tile.out.invoice,
                 invoice_org=invoice_org,
+                schema_path=tile.paths.tasksupport / "invoice.schema.json",
             ),
         )
 
@@ -146,7 +148,7 @@ def _original_smarttable_file(rawfiles: tuple[Path, ...]) -> Path | None:
     return None
 
 
-def _early_exit_invoice(*, table: Path, invoice_dir: Path, invoice_org: Path) -> TilePreparation:
+def _early_exit_invoice(*, table: Path, invoice_dir: Path, invoice_org: Path, schema_path: Path) -> TilePreparation:
     """Publish the EarlyExit invoice of the original SmartTable tile.
 
     v1 rewrites ``basic.dataName`` of the tile's own ``invoice.json`` and
@@ -161,6 +163,8 @@ def _early_exit_invoice(*, table: Path, invoice_dir: Path, invoice_org: Path) ->
         table: Original SmartTable file registered as this tile's raw input.
         invoice_dir: This tile's invoice directory.
         invoice_org: The run-level source invoice v1 seeds the tile from.
+        schema_path: ``invoice.schema.json`` the returned invoice carries, as
+            every injected invoice does (#620).
 
     Returns:
         The published tile invoice. The EarlyExit tile has no SmartTable row,
@@ -173,7 +177,7 @@ def _early_exit_invoice(*, table: Path, invoice_dir: Path, invoice_org: Path) ->
     invoice_data = readf_json(invoice_path)
     invoice_data["basic"]["dataName"] = table.name
     writef_json(invoice_path, invoice_data)
-    return TilePreparation(invoice=load_invoice(invoice_path))
+    return TilePreparation(invoice=load_invoice(invoice_path, schema_path=schema_path))
 
 
 class SmartTableInvoiceBuilder:

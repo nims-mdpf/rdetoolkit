@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
-import warnings
 from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
-from rdetoolkit.errors import ERROR_CATALOG, write_job_errorlog_file
+from rdetoolkit.errors import ERROR_CATALOG, ProcessingError, _write_job_failed_marker
 from rdetoolkit.exceptions import StructuredError
+from rdetoolkit.report.failure import FailureDiagnostic, diagnostics_document, diagnostics_filename
 from rdetoolkit.report.run_report import RunReport
 from rdetoolkit.types import RdeConfig
 
@@ -57,6 +58,30 @@ def structured_error_record(exc: BaseException | None) -> dict[str, Any] | None:
     return {"code": code, "name": PASSTHROUGH_ERROR_NAME, "message": message}
 
 
+def processing_error_record(exc: BaseException | None) -> dict[str, Any] | None:
+    """Return the error record for a user-raised ``ProcessingError`` (#634).
+
+    Framework errors embed their catalog remediation in ``message`` when they
+    are raised; a ``ProcessingError`` carries the user's message and
+    remediation separately, so the published message is composed here. Both
+    halves reach ``job.failed``, whose only text field is the message.
+
+    Args:
+        exc: Candidate exception, typically a raised error or its ``__cause__``.
+
+    Returns:
+        The 3007 record, or ``None`` when ``exc`` is not a ``ProcessingError``.
+    """
+    if not isinstance(exc, ProcessingError):
+        return None
+    return {
+        "code": exc.code,
+        "name": exc.name,
+        "message": f"{exc.message} Remediation: {exc.remediation}",
+        "remediation": exc.remediation,
+    }
+
+
 class RunFinalizer:
     """Persist the final report through the single Runner-owned finalization path."""
 
@@ -84,8 +109,11 @@ class RunFinalizer:
 def finalize(report: RunReport, config: RdeConfig, *, data_root: Path) -> None:
     """Persist the run report and write ``job.failed`` for failed runs.
 
-    The ``job.failed`` file is delegated to v1 ``write_job_errorlog_file`` so
-    the RDE platform format stays owned by the existing public API.
+    The marker goes to ``data_root / "job.failed"`` through the format
+    primitive shared with v1 ``write_job_errorlog_file``, so the bytes are
+    identical. The v1 wrapper itself is not called: it resolves its filename
+    through the deprecated ``StorageDir.get_datadir``, while the destination
+    here is the Runner's already-resolved data root (issue #645).
 
     Args:
         report: Run report produced by the Runner.
@@ -98,12 +126,7 @@ def finalize(report: RunReport, config: RdeConfig, *, data_root: Path) -> None:
         code, message = _failure_error(report)
         failure_path = (data_root / "job.failed").resolve()
         failure_path.parent.mkdir(parents=True, exist_ok=True)
-        with warnings.catch_warnings():
-            # The v1 writer joins an absolute filename onto the deprecated
-            # ``StorageDir.get_datadir``, which only contributes a warning the
-            # user cannot act on; the path itself is fully resolved here.
-            warnings.filterwarnings("ignore", message="get_datadir is deprecated", category=DeprecationWarning)
-            write_job_errorlog_file(code, message, filename=str(failure_path))
+        _write_job_failed_marker(failure_path, code, message)
 
 
 def write_run_report(report: RunReport, *, data_root: Path) -> None:
@@ -124,6 +147,37 @@ def write_run_report(report: RunReport, *, data_root: Path) -> None:
     logs_dir.mkdir(parents=True, exist_ok=True)
     report_path = logs_dir / f"run_report_{report.run_id}.json"
     atomic_write_text(report_path, report.to_json())
+
+
+def write_failure_diagnostics(
+    diagnostics: list[FailureDiagnostic],
+    *,
+    run_id: str,
+    run_status: str,
+    data_root: Path,
+    truncated: bool = False,
+) -> Path:
+    """Write the run's failure-diagnostics sidecar below ``<data root>/logs`` (#686).
+
+    The sidecar is a separately versioned document, so the run report keeps
+    its v2 shape. It is written atomically like the run report.
+
+    Args:
+        diagnostics: Diagnostics in the order they happened.
+        run_id: Run identifier, which names the file.
+        run_status: Final ``RunReport.status``.
+        data_root: The run's single resolved data root.
+        truncated: Diagnostics were dropped before this call.
+
+    Returns:
+        The written ``logs/diagnostics_<run_id>.json``.
+    """
+    logs_dir = data_root / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    path = logs_dir / diagnostics_filename(run_id)
+    document = diagnostics_document(diagnostics, run_id=run_id, run_status=run_status, truncated=truncated)
+    atomic_write_text(path, json.dumps(document, ensure_ascii=False, indent=2))
+    return path
 
 
 def atomic_write_text(path: Path, text: str) -> None:
