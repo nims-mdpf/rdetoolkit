@@ -606,7 +606,7 @@ class Runner:
 
         A template that rewrites ``inputdata/`` (splitting a concatenated
         instrument file, building a SmartTable CSV and its zip) could only do
-        so in ``main.py`` before ``workflows.run``, so ``rdetoolkit run --flow``
+        so in ``main.py`` before ``workflows.run``, so ``rdetoolkit run REF``
         silently ran the unprepared inputs (#573). The Runner now calls
         ``@flow(prepare=...)`` itself, between config load and mode resolution,
         for every v2 entry. The v1 callback entry declares no preparation.
