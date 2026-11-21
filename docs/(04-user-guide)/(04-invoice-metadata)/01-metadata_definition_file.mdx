@@ -23,17 +23,17 @@ slug: usage/metadata_definition_file
 
 ## 構造化処理の中での扱い
 
-v2 の Runner と組込ノードは、これらのファイルを次のように使います。
+v2 の Runner と組込ノードはこれらのファイルを次のように使います。
 
 - Runner は flow を呼ぶ前に、`data/invoice/invoice.json` と `data/tasksupport/invoice.schema.json` が揃っているか、スキーマ自体が正しいかを検証します。どちらかのファイルがないときは 4003、スキーマが不正なときは 4001 で失敗します。flow 入口の Invoice、MultiDataTile、RDEFormat モードでは、このときに `invoice.json` の内容も検証し、違反があれば flow を呼ばずに 4001 で失敗します。
 - ExcelInvoice と SmartTable モード、および v1 のコールバック入口では、送り状を表の行やコールバックで完成させることがあるため、`invoice.json` の内容は最終的な送り状で検証します。
 - Runner は成功したタイルごとに、そのタイルの `invoice/invoice.json` を `invoice.schema.json` で、`meta/metadata.json` を `metadata.json` の書式で検証します。`metadata.json` の書式違反は 4002 になります。タイルが `metadata.json` を書かなかった場合は検証しません。
 - `metadata-def.json` は、flow 入口の SmartTable モードで `meta/` 列を使う場合を除き、Runner の実行前の検証には含まれません。書式を確かめるには `rdetoolkit validate metadata-def` を使います。
-- 組込ノード `build_meta` は、`metadata-def.json` の定義に従って値を型変換し、`save_meta` が `metadata.json` を書きます。
+- 組込ノード `build_meta` は `metadata-def.json` の定義に従って値を型変換し、`save_meta` が `metadata.json` を書きます。
 
 検証の方法は[バリデーション機能](/usage/validation)を、`build_meta` の使い方は[組込ノードで読み書きする](/usage/builtin-nodes)を参照してください。
 
-## invoice.schema.json について
+## invoice.schema.json
 
 ### 概要
 
@@ -186,7 +186,7 @@ v2 の Runner と組込ノードは、これらのファイルを次のように
 
 ### invoice.schema.jsonで利用可能なスキーマキーワード一覧
 
-項目の値に関する制約として指定可能なスキーマキーワードを下表に示す。
+項目の値に関する制約として指定できるスキーマキーワードを下表に示します。
 
 | type                 | キーワード       | 値の型     | 説明                                                                               | 値の制約                           |
 | -------------------- | ---------------- | ---------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
@@ -204,7 +204,7 @@ v2 の Runner と組込ノードは、これらのファイルを次のように
 
 ### invoice.schema.jsonで利用可能なフォーマット一覧
 
-スキーマキーワードformatが取り得る値を下表に示す。
+スキーマキーワードformatが取り得る値を下表に示します。
 
 | type     | キーワード                                                                     |
 | -------- | ------------------------------------------------------------------------------ |
@@ -214,9 +214,9 @@ v2 の Runner と組込ノードは、これらのファイルを次のように
 | uuid     | UUID。URN形式ではなく素のUUID                                                  |
 | markdown | Markdown形式の文字列。このフォーマットはJSONスキーマの標準仕様には存在しない。 |
 
-### invoice.schema.jsonのオプションについて
+### invoice.schema.jsonのオプション
 
-項目に関する各種のオプションはoptionsキーワードによって指定できる。オプションとして指定可能なキーワードを下表に示す。
+項目に関する各種のオプションはoptionsキーワードで指定できます。オプションとして指定できるキーワードを下表に示します。
 
 | キーワード  | 値の型  | 説明                                                                         |
 | ----------- | ------- | ---------------------------------------------------------------------------- |
@@ -225,7 +225,7 @@ v2 の Runner と組込ノードは、これらのファイルを次のように
 | unit        | string  | 単位の表示内容を指定する。                                                   |
 | placeholder | object  | 画面部品に設定するプレイスホルダ。日本語と英語を指定できる。                 |
 
-## invoice.json について
+## invoice.json
 
 ### 概要
 
@@ -303,7 +303,7 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | &ensp;&ensp;&ensp;&ensp;…                    | -          | -            | -    | 2番目以降の属性。                                                                                                                                                              |
 | &ensp;&ensp;/ownerId                         | string     | -            | -    | 試料管理者のID。                                                                                                                                                               |
 
-## metadata-def.json について
+## metadata-def.json
 
 ### 概要
 
@@ -413,7 +413,7 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 
 
 :::note
-構築例の `originalName` と `variable` は、上の表にない属性です。`variable` は RDE には取り込まれません。詳しくは後述の「繰り返しメタデータについて」を参照してください。`originalName` には、入力ファイルでの項目名を書きます。`build_meta` は、定義キーで値が見つからないときに `originalName` の名前で値を探します。
+構築例の `originalName` と `variable` は上の表にない属性です。`variable` は RDE には取り込まれません。詳しくは後述の「繰り返しメタデータ」を参照してください。`originalName` には入力ファイルでの項目名を書きます。`build_meta` は定義キーで値が見つからないときに `originalName` の名前で値を探します。
 :::
 
 ## metadata.json
@@ -476,11 +476,11 @@ invoice.schema.jsonで定義されたスキーマに基づく実際のデータ�
 | &ensp;&ensp;/1                             | object     | -            | ○    | 2番目の計測に固有なメタデータの集合。                                                |
 | &ensp;&ensp;(以下繰り返し)                 | -          | -            | ○    |                                                                                      |
 
-### 繰り返しメタデータについて
+### 繰り返しメタデータ
 
-RDE では、計測ごとに異なるメタデータの組を繰り返しメタデータとして定義できます。繰り返しメタデータにする項目には、`metadata-def.json` で `"variable": 1` を追加してください。RDE のシステムは `variable` 属性そのものは取り込みません。
+RDE では計測ごとに異なるメタデータの組を繰り返しメタデータとして定義できます。繰り返しメタデータにする項目には、`metadata-def.json` で `"variable": 1` を追加してください。RDE のシステムは `variable` 属性そのものは取り込みません。
 
-`metadata-def.json` で `"variable": 1` を指定した項目は、`metadata.json` の `variable` 配列に出力されます。`build_meta` では、繰り返す値を `repeated=` に列として渡します。
+`metadata-def.json` で `"variable": 1` を指定した項目は、`metadata.json` の `variable` 配列に出力されます。`build_meta` では繰り返す値を `repeated=` に列として渡します。
 
 ```python
 from pathlib import Path
@@ -507,7 +507,7 @@ meta = build_meta(
 
 ## catalog.schema.json
 
-データカタログのスキーマファイル。スキーマの形式はJSON Schemaの標準仕様に準拠します。
+データカタログのスキーマファイルです。スキーマの形式はJSON Schemaの標準仕様に準拠します。
 
 ### catalog.schema.json構築例
 
@@ -654,7 +654,7 @@ meta = build_meta(
 
 ### catalog.schema.jsonで利用可能なスキーマキーワード一覧
 
-項目の値に関する制約として指定可能なスキーマキーワードを下表に示す。
+項目の値に関する制約として指定できるスキーマキーワードを下表に示します。
 
 | type                 | キーワード       | 値の型     | 説明                                                                               | 値の制約                           |
 | -------------------- | ---------------- | ---------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
@@ -670,9 +670,9 @@ meta = build_meta(
 |                      | pattern          | string     | 正規表現で指定したパターンを持つことを宣言する。                                   | 開発言語に依存しないパターンに限定 |
 |                      | format           | string     | 文字列のフォーマットを指定。指定可能な値は`フォーマット一覧`を参照のこと。         |                                    |
 
-### catalog.schema.jsonのオプションについて
+### catalog.schema.jsonのオプション
 
-項目に関する各種のオプションはoptionsキーワードによって指定できる。オプションとして指定可能なキーワードを下表に示す。
+項目に関する各種のオプションはoptionsキーワードで指定できます。オプションとして指定できるキーワードを下表に示します。
 
 | キーワード  | 値の型  | 説明                                                                         |
 | ----------- | ------- | ---------------------------------------------------------------------------- |

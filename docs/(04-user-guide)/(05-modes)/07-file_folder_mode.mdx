@@ -21,9 +21,9 @@ ExcelInvoice モードには、Excel の 1 行に 1 ファイルを対応させ�
 
 ## モードの決まり方
 
-どちらのモードで動くかは、zip の中身ではなく、ExcelInvoice ファイルの A 列の見出しで決まります。A 列の 2 行目が `data_file_names`、3 行目が `name` ならファイルモード、それ以外 (3 行目が `data_folder`) ならフォルダモードです。
+どちらのモードで動くかは、zip の中身ではなく ExcelInvoice ファイルの A 列の見出しで決まります。A 列の 2 行目が `data_file_names`、3 行目が `name` ならファイルモード、それ以外 (3 行目が `data_folder`) ならフォルダモードです。
 
-この見出しは、雛形を作るときの `rdetoolkit new excelinvoice` の `-m` で決まります。
+この見出しは雛形を作るときの `rdetoolkit new excelinvoice` の `-m` で決まります。
 
 ```shell
 # ファイルモードの雛形 (既定)
@@ -136,7 +136,7 @@ data/
 
 ## flow での扱い
 
-どちらのモードでも、`@flow` 関数の書き方は変わりません。Runner がタイルごとに `@flow` 関数を呼び、そのタイルのファイルを `paths.rawfiles` に入れて渡します。v1 の構造化処理のように `data/divided` を自分で走査する必要はありません。
+どちらのモードでも `@flow` 関数の書き方は変わりません。Runner がタイルごとに `@flow` 関数を呼び、そのタイルのファイルを `paths.rawfiles` に入れて渡します。v1 の構造化処理のように `data/divided` を自分で走査する必要はありません。
 
 ファイルモードでは `rawfiles` の要素は 1 つです。フォルダモードでは、フォルダ内のファイルが名前順に入るため、拡張子などで目的のファイルを選びます。
 

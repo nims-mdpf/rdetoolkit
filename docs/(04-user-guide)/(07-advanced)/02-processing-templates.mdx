@@ -12,7 +12,7 @@ slug: usage/processing-templates
 Python では、処理スケルトンは `rdetoolkit.templates.ProcessingTemplate` を継承したクラスとして書きます。骨格は `__flow__` メソッドで、Runner はこれを通常の `@flow` と同じように実行します。スロットとフック(既定の実装を持ち、必要なときだけ上書きするメソッド)は `@node` として登録されるので、呼び出しは実行記録に残ります。コマンドでは `rdetoolkit skeletons` と `rdetoolkit new processing` を使います。設計上の位置づけは [処理スケルトンと段階的な書き方](/concepts/templates) で説明しています。
 
 :::note[rdetoolkit 本体には処理スケルトンが含まれていません]
-rdetoolkit 本体は仕組みだけを提供し、装置や手法ごとの処理スケルトンは同梱していません。処理スケルトンは、プロジェクト内のモジュールか、`rdetoolkit.plugins` エントリポイントを持つパッケージから読み込みます。使える処理スケルトンがなければ、通常の `@flow` で処理を書いてください。
+rdetoolkit 本体は仕組みだけを提供し、装置や手法ごとの処理スケルトンは同梱していません。処理スケルトンはプロジェクト内のモジュールか、`rdetoolkit.plugins` エントリポイントを持つパッケージから読み込みます。使える処理スケルトンがなければ、通常の `@flow` で処理を書いてください。
 :::
 
 :::note[2.0.0rc1 との違い]
@@ -31,7 +31,7 @@ rdetoolkit 本体は仕組みだけを提供し、装置や手法ごとの処理
 
 ## 処理スケルトンを使う
 
-ここでは、後の「処理スケルトンを作る」で書く `instrument_template.py` がカレントディレクトリにあるものとして説明します。
+ここでは後の「処理スケルトンを作る」で書く `instrument_template.py` がカレントディレクトリにあるものとして説明します。
 
 ### 1. 処理スケルトンを探す
 
@@ -126,7 +126,7 @@ Remediation: rerun with --force to overwrite them, or pass -o with another direc
 
 ### 3. スロットを実装する
 
-生成された `processing.py` のスロットを実装します。引数の名前と型注釈は、処理スケルトンで宣言されたものと一致させる必要があります。
+生成された `processing.py` のスロットを実装します。引数の名前と型注釈は処理スケルトンで宣言されたものと一致させる必要があります。
 
 ```python title="processing.py"
 """Generated ProcessingTemplate implementation."""
@@ -144,11 +144,11 @@ class InstrumentProcessing(InstrumentTemplate):
         return read_csv_with_header(paths.rawfiles[0])
 ```
 
-スロットは、値を引数と戻り値で受け渡す、ただの関数として書きます。`self.df` のようにインスタンスに値を保存して別のスロットから読む書き方は避けてください。`rdetoolkit nodes lint` が警告 W1101(`TemplateSelfStateUsage`)で知らせます。
+スロットは値を引数と戻り値で受け渡すただの関数として書きます。`self.df` のようにインスタンスに値を保存して別のスロットから読む書き方は避けてください。`rdetoolkit nodes lint` が警告 W1101(`TemplateSelfStateUsage`)で知らせます。
 
 ### 4. 実行する
 
-`data/` を持つディレクトリで、`rdetoolkit run` にクラスを渡して実行します。`rdetoolkit run` には、処理スケルトンを継承したクラスを渡せます。Runner はそのクラスを引数なしで生成し、`__flow__` を flow として実行します。生成された `main.py` があるので、`python main.py` でも実行できます。
+`data/` を持つディレクトリで、`rdetoolkit run` にクラスを渡して実行します。`rdetoolkit run` には処理スケルトンを継承したクラスを渡せます。Runner はそのクラスを引数なしで生成し、`__flow__` を flow として実行します。生成された `main.py` があるので、`python main.py` でも実行できます。
 
 ```bash
 rdetoolkit run processing:InstrumentProcessing
@@ -178,7 +178,7 @@ flowchart TB
 
 スロット `read` の中で呼んだ組込ノード `read_csv_with_header` が 1 番、スロット自身が 2 番として記録されています。
 
-テストでは、クラスを flow の代わりに `rde_runner.run(flow=InstrumentProcessing, project=...)` へ渡せます。書き方は [構造化処理のテスト](/usage/testing) を参照してください。
+テストではクラスを flow の代わりに `rde_runner.run(flow=InstrumentProcessing, project=...)` へ渡せます。書き方は [構造化処理のテスト](/usage/testing) を参照してください。
 
 ## 処理スケルトンを作る
 
@@ -215,19 +215,19 @@ class InstrumentTemplate(ProcessingTemplate):
         plot_lines(df, out, "data.png")
 ```
 
-処理スケルトンには、次の 3 種類のメソッドを書きます。
+処理スケルトンには次の 3 種類のメソッドを書きます。
 
 - スロット: `@slot` を付けたメソッド。利用者が必ず実装します。docstring は `skeletons show` に表示されます。
 - フック: `@slot` を付けない公開メソッド(名前が `_` で始まらないもの)。既定の実装を持ち、利用者は必要なときだけ上書きします。
 - `__flow__`: 処理の流れ。予約型(`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo`)は、通常の `@flow` と同じく型注釈で注入されます。`typing.final` を付けて、利用者が上書きしないことを示します。
 
-スロットの入出力には、装置や分野に固有の型(例では `pd.DataFrame`)を使えます。`skeletons show` は、スロットの型のうち標準ライブラリと `rdetoolkit.types` 以外のものを `domain_types` に表示します。
+スロットの入出力には装置や分野に固有の型(例では `pd.DataFrame`)を使えます。`skeletons show` はスロットの型のうち標準ライブラリと `rdetoolkit.types` 以外のものを `domain_types` に表示します。
 
 利用者のクラスは引数なしで生成されるため、引数を必要とする `__init__` は書けません。パラメータは `config.custom` から受け取ってください。
 
 ### 継承の制約とエラー
 
-利用者のクラスは、クラスを定義した時点(モジュールの import 時)に検査されます。違反すると `RdeRegistryError` が送出されます。
+利用者のクラスはクラスを定義した時点(モジュールの import 時)に検査されます。違反すると `RdeRegistryError` が送出されます。
 
 | コード | 名前 | 発生する条件 |
 |---|---|---|
@@ -251,7 +251,7 @@ TemplateSlotSignatureMismatch (E2102): Template slot signature mismatch: read; e
 
 ### プラグインとして配布する
 
-処理スケルトンをパッケージとして配布する場合は、`pyproject.toml` に `rdetoolkit.plugins` グループのエントリポイントを書きます。値には、処理スケルトンを定義したモジュールを指定します。
+処理スケルトンをパッケージとして配布する場合は、`pyproject.toml` に `rdetoolkit.plugins` グループのエントリポイントを書きます。値には処理スケルトンを定義したモジュールを指定します。
 
 ```toml title="pyproject.toml"
 [project]
@@ -262,7 +262,7 @@ version = "0.1.0"
 demo = "rdetoolkit_demo"
 ```
 
-パッケージをインストールすると、`--module` を付けなくても `skeletons list` や `new processing` から見つかるようになります。読み込みに失敗したプラグインは、標準エラーに警告を出して読み飛ばされます。
+パッケージをインストールすると、`--module` を付けなくても `skeletons list` や `new processing` から見つかるようになります。読み込みに失敗したプラグインは読み飛ばされ、標準エラーに警告が出ます。
 
 プラグインは処理スケルトンのほかに、ノードとファイル形式の宣言も提供できます。ファイル形式は、モジュールに `rdetoolkit.plugin.FormatHandler` のタプル `FORMAT_HANDLERS` を置いて宣言し、`rdetoolkit formats list` で確認します。
 

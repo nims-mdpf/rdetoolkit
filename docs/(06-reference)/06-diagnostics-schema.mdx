@@ -15,7 +15,7 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 | 失敗診断ファイル | 失敗した実行の Runner(`data/logs/diagnostics_<run_id>.json`) | `rdetoolkit.failure-diagnostics` | なし(このページの表) |
 | 登録の説明 | `run REF --validate-only --explain --format json` | `https://nims-mdpf.github.io/rdetoolkit/schemas/registration-explain-v1.json` | [`src/rdetoolkit/static/registration-explain.schema.json`](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/src/rdetoolkit/static/registration-explain.schema.json) |
 
-どの形式も `schema_version` は `"1"` です。読む側は、まず `schema_version` と `format` を確かめてください。同じ版の中で知らないキーが増えていても、無視してかまいません。
+どの形式も `schema_version` は `"1"` です。読む側はまず `schema_version` と `format` を確かめてください。同じバージョンの中で知らないキーが増えていても、無視してかまいません。
 
 :::note[2.0.0rc1 にない機能]
 このページの 3 つの形式と、それを出すコマンド(`doctor`、`report diagnose`、`report explain`、`repro inspect`、`nodes lint --json`、`run --explain`)は、develop/v2 の未リリース分で追加されました。PyPI の 2.0.0rc1 にはありません。
@@ -53,7 +53,7 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 | --- | --- | --- | --- |
 | `schema_version` | str | はい | `"1"` |
 | `format` | str | はい | `"rdetoolkit.diagnostics"` |
-| `producer` | object | はい | 出力を書いたツール。`name`(`"rdetoolkit"`)と `version`(インストールされている版) |
+| `producer` | object | はい | 出力を書いたツール。`name`(`"rdetoolkit"`)と `version`(インストールされているバージョン) |
 | `command` | str | はい | 出力したコマンド。`"nodes lint"`、`"doctor"`、`"report diagnose"`、`"report explain"`、`"repro inspect"` |
 | `status` | str | はい | エラーの指摘が 1 件でもあれば `"failed"`、警告があれば `"warning"`、それ以外は `"passed"`。診断の結果であり、終了コードはコマンドごとに決まります([CLI リファレンス](/reference/cli)) |
 | `diagnostics` | list | はい | 指摘の配列(下の表)。`subject`、`name` の順に並びます。最大 200 件 |
@@ -76,7 +76,7 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 
 ### 出力しない情報
 
-共通形式の JSON には、例外のメッセージ、トレースバック、ローカル変数、環境変数、引数のプレビュー(`repr`)、invoice や入力ファイルの値、設定の値をコピーしません。研究データや認証情報が含まれるおそれがあるためです。これらを出力するオプションもありません。
+共通形式の JSON には例外のメッセージ、トレースバック、ローカル変数、環境変数、引数のプレビュー(`repr`)、invoice や入力ファイルの値、設定の値をコピーしません。研究データや認証情報が含まれるおそれがあるためです。これらを出力するオプションもありません。
 
 出力するのは、ノード・flow・call の ID、モジュール名、run ID、プロジェクトまたはレポートからの相対パスです。これらからプロジェクトの内容が推測できる場合もあるので、組織の外に共有する前に内容を確かめてください。どのコマンドもネットワークには何も送りません。
 
@@ -89,7 +89,7 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 | 入力の大きさ | `report diagnose` はレポートを 16 MiB まで読みます(超えると終了コード 3)。64 MiB を超える詳細ファイルやイベントログは読まずに `truncated` の印を付けます |
 | 出力の大きさ | `diagnostics`、`failures`、`evidence.iterations` はそれぞれ先頭の 200 件まで。切り詰めたときは `truncated` が `true` です。`status` と終了コードはすべての指摘から決まります |
 
-これらの規則は、標準出力の JSON だけに当てはまります。標準エラー出力、`report show`・`report trace`・`report explain` のテキスト出力、RunReport やログ(失敗診断ファイルを含む)、`job.failed`、`repro export` のアーカイブには、生の文やパスが入ります。
+これらの規則は標準出力の JSON だけに当てはまります。標準エラー出力、`report show`・`report trace`・`report explain` のテキスト出力、RunReport やログ(失敗診断ファイルを含む)、`job.failed`、`repro export` のアーカイブには、生の文やパスが入ります。
 
 ### コマンドごとに加わるキー
 
@@ -121,18 +121,18 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 | `remediation` | str | カタログの対処法 |
 | `source` | str | `"report"` |
 
-`evidence` は、レポートの隣にあるファイルの状態を示すだけで、失敗を増やすことはありません。
+`evidence` はレポートの隣にあるファイルの状態を示すだけで、失敗を増やすことはありません。
 
 | キー | 説明 |
 | --- | --- |
-| `evidence.iterations[].iteration_detail` | `path`(`iterations/iteration_<index>.json`)、`state`、`flags`。`state` は、`schema_version` が `"1"` で `run_id` と `iteration_index` がレポートと一致するときだけ `verified`。ほかに `missing`、`corrupt`、`unverified`(版が付く前のファイル)、`unsupported`、`mismatched`(別の実行のファイル)、`truncated` |
+| `evidence.iterations[].iteration_detail` | `path`(`iterations/iteration_<index>.json`)、`state`、`flags`。`state` は、`schema_version` が `"1"` で `run_id` と `iteration_index` がレポートと一致するときだけ `verified`。ほかに `missing`、`corrupt`、`unverified`(バージョンが付く前のファイル)、`unsupported`、`mismatched`(別の実行のファイル)、`truncated` |
 | `evidence.events` | `path`(`events_<run_id>.jsonl`)、`flags`、`verified_records`(この実行のものと確かめたレコードの数)。`run.completed` がなければ `incomplete`、W1002 があれば `truncated` の印 |
 
 どの印も、`SupportingEvidenceMismatched` のような `SupportingEvidence<印>` という名前の警告として `diagnostics` にも入ります。
 
 ### report explain の説明
 
-`report explain --format json` の `explanations` の各要素は、失敗 1 件の説明です。成功した実行では空です。
+`report explain --format json` の `explanations` の各要素は失敗 1 件の説明です。成功した実行では空です。
 
 | キー | 説明 |
 | --- | --- |
@@ -150,7 +150,7 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 
 ## 失敗診断ファイル
 
-失敗を記録した実行では、Runner が RunReport の隣に `data/logs/diagnostics_<run_id>.json` を書きます。各失敗がどの段階のどこで起きたかを示すファイルで、`report explain` がこれを読みます。失敗のない実行では書きません。RunReport の形式(`schema_version` `"2"`)は変わらず、このファイルは別の版を持つ別の文書です。
+失敗を記録した実行では、Runner が RunReport の隣に `data/logs/diagnostics_<run_id>.json` を書きます。各失敗がどの段階のどこで起きたかを示すファイルで、`report explain` がこれを読みます。失敗のない実行では書きません。RunReport の形式(`schema_version` `"2"`)は変わらず、このファイルは別のバージョンを持つ別の文書です。
 
 ```json title="diagnostics_<run_id>.json の例(フレームは一部)"
 {
@@ -235,15 +235,15 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 
 ### プライバシーと上限
 
-フレームは `file`、`line`、`function` だけを記録します。ローカル変数、ソースコードの行、引数の値、環境変数、入力データは書きません。ファイルのパスは、プロジェクトからの相対パスか、そのファイルを含む `sys.path` のエントリからの相対パス(`rdetoolkit/...` など)です。どちらにも当てはまらないファイルは `<external>/<ファイル名>` と書くので、絶対パスは記録されません。
+フレームは `file`、`line`、`function` だけを記録します。ローカル変数、ソースコードの行、引数の値、環境変数、入力データは書きません。ファイルのパスはプロジェクトからの相対パスか、そのファイルを含む `sys.path` のエントリからの相対パス(`rdetoolkit/...` など)です。どちらにも当てはまらないファイルは `<external>/<ファイル名>` と書くので、絶対パスは記録されません。
 
-例外のメッセージは、送出されたとおりに 1 件あたり 2000 文字まで保存します。RunReport や `job.failed` にも同じ文が入っているためです。メッセージは書き換えないので、利用者のコードやライブラリが入れたパスなどの値が含まれることがあります。組織の外に共有する前に内容を確かめてください。
+例外のメッセージは送出されたとおりに 1 件あたり 2000 文字まで保存します。RunReport や `job.failed` にも同じ文が入っているためです。メッセージは書き換えないので、利用者のコードやライブラリが入れたパスなどの値が含まれることがあります。組織の外に共有する前に内容を確かめてください。
 
-上限は、診断が 200 件、例外ごとのフレームが内側から 64 個(`frames_truncated`)、連鎖が 8 個(`causes_truncated`)です。このファイルを書けなかった場合でも、実行の状態、終了コード、RunReport、`job.failed` は変わらず、診断ファイルがない旨を 1 行だけ標準エラー出力に書きます。
+上限は診断が 200 件、例外ごとのフレームが内側から 64 個(`frames_truncated`)、連鎖が 8 個(`causes_truncated`)です。このファイルを書けなかった場合でも、実行の状態、終了コード、RunReport、`job.failed` は変わらず、診断ファイルがない旨を 1 行だけ標準エラー出力に書きます。
 
 ## 登録の説明の形式
 
-`rdetoolkit run REF --validate-only --explain --format json` は、今の入力でどう登録されるかを説明する JSON を 1 つ出します。flow のモジュールは import せず、`prepare=` も flow も呼ばず、何も書きません。キーを並べ替えて出すので、同じ入力なら毎回同じバイト列になります。形式は [`registration-explain.schema.json`](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/src/rdetoolkit/static/registration-explain.schema.json) で定義しています。この JSON は診断の共通形式ではありません。
+`rdetoolkit run REF --validate-only --explain --format json` は今の入力でどう登録されるかを説明する JSON を 1 つ出します。flow のモジュールは import せず、`prepare=` も flow も呼ばず、何も書きません。キーを並べ替えて出すので、同じ入力なら毎回同じバイト列になります。形式は [`registration-explain.schema.json`](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/src/rdetoolkit/static/registration-explain.schema.json) で定義しています。この JSON は診断の共通形式ではありません。
 
 ### 成功したとき(status が success)
 
@@ -276,9 +276,9 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 | `ambiguous` | 特殊な入力が 2 つ以上あったか |
 | `warning_codes` | 出る警告のコード(v1 コールバック入口の W1001 なら `1001`) |
 
-`tiles` の各要素は、`index`、`input_names`(タイルの入力ファイル名)、`source_row`(SmartTable や ExcelInvoice の行。なければ `null`)、`invoice_origin`(タイルの invoice の元)、`output_paths`(出力先のディレクトリ)、`invokes_flow`(flow を呼ぶか)、`stages` を持ちます。
+`tiles` の各要素は `index`、`input_names`(タイルの入力ファイル名)、`source_row`(SmartTable や ExcelInvoice の行。なければ `null`)、`invoice_origin`(タイルの invoice の元)、`output_paths`(出力先のディレクトリ)、`invokes_flow`(flow を呼ぶか)、`stages` を持ちます。
 
-`graph_preview` のファイルごとの `status` は、`detected`(reader を 1 つに決められた)、`ambiguous`(候補とその確信度・根拠を示す)、`unreadable`(空か読めない)、`skipped`(SmartTable、ExcelInvoice、RDEFormat のアーカイブの中の入力など、実行時にだけ展開されるもの)です。列名とセルの値は出しません。`ambiguous` のファイルは、`csv_format=<id>` か `--csv-format <id>` で reader を指定してください。
+`graph_preview` のファイルごとの `status` は `detected`(reader を 1 つに決められた)、`ambiguous`(候補とその確信度・根拠を示す)、`unreadable`(空か読めない)、`skipped`(SmartTable、ExcelInvoice、RDEFormat のアーカイブの中の入力など、実行時にだけ展開されるもの)です。列名とセルの値は出しません。`ambiguous` のファイルは `csv_format=<id>` か `--csv-format <id>` で reader を指定してください。
 
 ### 失敗したとき(status が failed)
 

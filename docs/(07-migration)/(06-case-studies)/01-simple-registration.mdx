@@ -7,12 +7,12 @@ sidebar:
 
 入力を解析せずに登録するテンプレートを、素の `@flow` と小さな自前ノードに書き直した事例です。解析が無くても v1 には暗黙の規則があり、それを棚卸しして移す手順を示します。v1 のテンプレートは [nims-mdpf/RDE_SIMPLE_REGISTRATION](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION) にあります。
 
-:::note[記録した版]
+:::note[記録したバージョン]
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後の修正(#589、#590)については [置き換え事例](/migration/cases) を参照してください。この事例は metadata.json を JSON として比べているので、`save_meta` のインデントの変更は比較の結果に影響しません。
 :::
 
-:::note[必要な rdetoolkit の版]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
+:::note[必要な rdetoolkit のバージョン]
+この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
 
 - 組込ノード `build_meta`
 - `workflows.run(..., exit_on_failure=True)`
@@ -153,7 +153,7 @@ def _publish(source: Path, out: OutputContext, kind: str) -> None:
 ## 書き直しの手順
 
 1. 棚卸し: v1 の `modules/` を読み、棚卸しの表を作りました。特に次の 3 点を確かめました。
-   - 代表画像の規則は、画像のリストではなく、保存済みの raw のコピーを見ている。
+   - 代表画像の規則は画像のリストではなく保存済みの raw のコピーを見ている。
    - invoice の控えを取る時点。
    - 画像の変換規則。
 2. パッケージ作成: v1 の `modules/` は残したまま、新しいパッケージ `simplereg_v2/`(`pipeline.py` と `nodes.py`)を作りました。依存するもの(python-magic、pdf2image、cairosvg と、システムの libmagic、poppler、cairo)は v1 と同じです。
@@ -186,16 +186,16 @@ end-to-end のテストの要点:
   - `custom.main_image` に画像以外の入力ファイルの名前を書くと、そのファイルが代表画像として扱われ、Pillow での変換で失敗します。
   - MultiDataTile で、指定した名前がそのタイルに無ければ、先頭の画像を使います。
 - invoice の控えを取る時点: `structured/invoice_org.json` は magic variable の置換前の invoice になります(MultiDataTile では `dataName` が `${filename}` のまま)。v2 でも、フローが呼ばれる時点の `out.invoice / "invoice.json"` は置換前の内容で、v1 とバイト単位で一致しました。
-- 組込ノードでできる範囲(記録した版):
+- 組込ノードでできる範囲(記録したバージョン):
   - `to_png` は other_image にしか書けず([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))、Pillow で読める形式だけを扱います。
   - `save_main_image` は main_image にしか書けません。
   - other_image にそのまま複製するノード(#599)と、PDF / SVG を画像にするノードはありません。
-  - 足りない箇所は、`out.write_bytes(kind, filename, data)` を使う小さな自前ノードで補います。
+  - 足りない箇所は `out.write_bytes(kind, filename, data)` を使う小さな自前ノードで補います。
   - 記録の後に、`to_png(..., kind=...)`、任意の出力先へ複製する `copy_file`(#599)、PDF / SVG を PNG にする `render_png`(#627)が追加されました。これらに置き換えての比較は取り直していません。
 - JSON を「そのまま」残す場合: `save_json` は内容を書き直すので、元のファイルとバイト単位では一致しません。複製が目的なら、バイト列をそのまま書きます。
 - エラーコード: v1 にデコレータが無いテンプレートに `@flow(error_code=...)` を付けると、挙動が変わります。v1 と同じに保つなら素の `@flow` にし、999 → 3001 の変化だけを受け入れます。
 - 失敗時のメッセージ: v2 はフローに渡される入力のパス(`paths.rawfiles`、`data/inputdata/` 側)を読みます。そのため、例外メッセージに含まれるパスが v1(`data/nonshared_raw/` 側)と違います。コードは同じです。
-- `os.environ["LC_CTYPE"]` の設定は、SVG の中の日本語のために v1 から引き継ぎました。プロセス全体に効く点は v1 と同じです。
+- `os.environ["LC_CTYPE"]` の設定は SVG の中の日本語のために v1 から引き継ぎました。プロセス全体に効く点は v1 と同じです。
 
 ## 検証
 
@@ -208,7 +208,7 @@ end-to-end のテストの要点:
 - main_image / other_image / thumbnail の画像名
 - 終了コードと job.failed の ErrorCode
 
-入力はすべてテンプレートに同梱のサンプル(dt0001)を使いました。失敗系だけは、テキストファイルを `broken.tif` という名前で置いた入力を作りました。
+入力はすべてテンプレートに同梱のサンプル(dt0001)を使いました。失敗系だけはテキストファイルを `broken.tif` という名前で置いた入力を作りました。
 
 | ケース | 入力 | 結果 |
 |---|---|---|
@@ -232,5 +232,5 @@ end-to-end のテストの要点:
 - 組込ノードは、出力先の種類と形式が合う箇所にだけ使います。合わない箇所は `out.write_bytes` を使う小さな `@node` で補い、フローでは分岐を普通の `if` 文で書きます。
 - 設定で変わる分岐(`save_raw` / `save_nonshared_raw` など)は、ノードの中で設定を読みません。フローで `config` から取り出し、引数で渡します。こうするとノード単体のテストが書きやすくなります。
 - v1 にエラーデコレータが無ければ、v2 でも `error_code` を付けません。v1 と違うコードを出したいときは、移行とは別の変更として扱います。
-- バイト単位で残したいファイルは、JSON を書き直すノードを通さず、そのまま複製します。
+- バイト単位で残したいファイルは JSON を書き直すノードを通さず、そのまま複製します。
 - ノード単体のテストに加えて、テンプレートのサンプルで実際の Runner を通すテストを 1 本置きます。こうするとモードごとの配置(タイルの分割、サムネイル)まで確かめられます。

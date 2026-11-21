@@ -49,7 +49,7 @@ def pipeline(
 
 同じ予約型を 2 つ以上の引数に書くと、E2006(`DuplicateReservedTypeAnnotation`)になります。`rdetoolkit nodes lint` でも事前に検出できます。flow の引数の注入は `rdetoolkit doctor --ref <モジュール>:<関数>` で、実行の前に確かめられます。
 
-E2003 と E2006 は、各タイルで flow を呼ぶ直前に判定されます。この場合、flow は一度も呼ばれず、すべてのタイルが失敗として記録され、実行全体は `failed` になります。
+E2003 と E2006 は各タイルで flow を呼ぶ直前に判定されます。この場合、flow は一度も呼ばれず、すべてのタイルが失敗として記録され、実行全体は `failed` になります。
 
 ## `@node` には注入しない
 
@@ -121,7 +121,7 @@ Runner が正規化した設定です。次のセクションを持ちます。
 | `custom` | ユーザーが自由に使う値 |
 | `smarttable` | SmartTable の設定(`save_table_file`) |
 
-`RdeConfig` とその下のモデルは、未知のキーを受け付けません。キーの書き間違いは、設定を読み込んだ時点でエラーになります。flow に固有のパラメータは `config.custom` に置いて、`config.custom.get("normalize", True)` のように読みます。設定ファイルの書き方は [設定ファイル](/user-guide/config) を参照してください。
+`RdeConfig` とその下のモデルは未知のキーを受け付けません。キーの書き間違いは設定を読み込んだ時点でエラーになります。flow に固有のパラメータは `config.custom` に置いて、`config.custom.get("normalize", True)` のように読みます。設定ファイルの書き方は [設定ファイル](/user-guide/config) を参照してください。
 
 ## `InvoiceData`
 

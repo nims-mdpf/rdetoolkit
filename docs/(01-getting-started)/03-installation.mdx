@@ -36,13 +36,13 @@ pip install --pre rdetoolkit
 
 </CodeGroup>
 
-版を固定する場合は、版番号を指定します。
+バージョンを固定する場合は、バージョン番号を指定します。
 
 ```bash
 pip install "rdetoolkit==2.0.0rc1"
 ```
 
-構造化処理の `requirements.txt` にも同じ指定を書きます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit の版(`rdetoolkit==2.0.0rc1` など)が書き込まれます。
+構造化処理の `requirements.txt` にも同じ指定を書きます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit のバージョン(`rdetoolkit==2.0.0rc1` など)が書き込まれます。
 
 ## 開発版をインストールする
 
@@ -52,11 +52,11 @@ pip install "rdetoolkit==2.0.0rc1"
 pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
 ```
 
-RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。開発版も、`rdetoolkit version` では `2.0.0rc1` と表示されます。
+RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。開発版も `rdetoolkit version` では `2.0.0rc1` と表示されます。
 
 ## 追加機能を含めてインストールする
 
-一部の機能は、追加の依存パッケージ(extras)を入れたときだけ使えます。使う機能の名前を角括弧で指定します。
+一部の機能は追加の依存パッケージ(extras)を入れたときだけ使えます。使う機能の名前を角括弧で指定します。
 
 | extra | 入るもの | 使う機能 | 2.0.0rc1 |
 |---|---|---|---|
@@ -74,11 +74,11 @@ pip install --pre "rdetoolkit[minio,plotly]"
 
 ## AI エージェント用の Agent Skills は別に入手する
 
-Claude Code や Codex などのコーディングエージェントに v2 の書き方を教える Agent Skills は、pip でインストールするパッケージには含まれません。リリースごとに `rdetoolkit-skills-<version>.zip` として GitHub Release に添付され、インストールした RDEToolKit と同じ版のパックだけを使えます。2.0.0rc1 のリリースにはパックが添付されていません。入手と導入の手順は[Agent Skills を導入する](/usage/agent_skills)で説明します。
+Claude Code や Codex などのコーディングエージェントに v2 の書き方を教える Agent Skills は、pip でインストールするパッケージには含まれません。リリースごとに `rdetoolkit-skills-<version>.zip` として GitHub Release に添付され、インストールした RDEToolKit と同じバージョンのパックだけを使えます。2.0.0rc1 のリリースにはパックが添付されていません。入手と導入の手順は[Agent Skills を導入する](/usage/agent_skills)で説明します。
 
 ## インストールを確認する
 
-`rdetoolkit version` で版を表示します。
+`rdetoolkit version` でバージョンを表示します。
 
 ```bash
 rdetoolkit version

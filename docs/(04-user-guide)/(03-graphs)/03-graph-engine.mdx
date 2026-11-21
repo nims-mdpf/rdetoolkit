@@ -25,7 +25,7 @@ sidebar:
 
 ## まず 1 枚描いてみる
 
-`render_graph` には、描くデータ、何を描くかを表す `GraphSpec`、どこに書き出すかを表す `OutputSpec` を渡します。次の flow は、入力の CSV から電圧と電流のグラフを作ります。
+`render_graph` には、描くデータ、何を描くかを表す `GraphSpec`、どこに書き出すかを表す `OutputSpec` を渡します。次の flow は入力の CSV から電圧と電流のグラフを作ります。
 
 ```python title="modules/graph.py"
 from rdetoolkit import flow
@@ -107,9 +107,9 @@ individual iv_current_(a).png
 | `png`、`svg`、`pdf` | 可 | 可 | Matplotlib |
 | `html` | 可 | 不可 | Plotly(任意依存) |
 
-これ以外の組み合わせは、何かを書き込む前に `UnsupportedFormatError` になります。Plotly がない環境で HTML を頼むと、やはり書き込む前に `RendererUnavailableError` になります。これは `ImportError` の一種で、`pip install "rdetoolkit[plotly]"` を案内します。
+これ以外の組み合わせは何かを書き込む前に `UnsupportedFormatError` になります。Plotly がない環境で HTML を頼むと、やはり書き込む前に `RendererUnavailableError` になります。これは `ImportError` の一種で、`pip install "rdetoolkit[plotly]"` を案内します。
 
-グラフエンジンは、プロセス全体の Matplotlib の `rcParams` を変えず、描いた図は閉じます。以前の全体スタイルが必要なら、`apply_matplotlib_config()` を自分で呼んでください。
+グラフエンジンはプロセス全体の Matplotlib の `rcParams` を変えず、描いた図は閉じます。以前の全体スタイルが必要なら、`apply_matplotlib_config()` を自分で呼んでください。
 
 ## 表の読み取りと形式の自動判定
 
@@ -138,28 +138,28 @@ candidate standard (0.95)
   - delimiter ',' gives 2 fields on every sampled line
 ```
 
-`csv2graph` と `rdetoolkit plot` の既定の形式は、従来どおり `standard` です。
+`csv2graph` と `rdetoolkit plot` の既定の形式は従来どおり `standard` です。
 
 ### 読み取りをプラグインとして配布する
 
-パッケージは、エントリーポイントのグループ `rdetoolkit.graph.readers` で読み取りを公開できます。エントリーポイントの名前が読み取りの ID になります。値は `TableReader` のインスタンスか、引数なしで呼ぶとそれを返すもの(読み取りのクラスを含む)です。クラスの生成が失敗するときや引数が必要なときは、エントリーポイント名を含む `ReaderPluginError` になります。
+パッケージはエントリーポイントのグループ `rdetoolkit.graph.readers` で読み取りを公開できます。エントリーポイントの名前が読み取りの ID になります。値は `TableReader` のインスタンスか、引数なしで呼ぶとそれを返すもの(読み取りのクラスを含む)です。クラスの生成が失敗するときや引数が必要なときは、エントリーポイント名を含む `ReaderPluginError` になります。
 
 ```toml title="pyproject.toml"
 [project.entry-points."rdetoolkit.graph.readers"]
 "vendor.instrument" = "vendor_pkg.readers:READER"
 ```
 
-エントリーポイントは、読み取りを探すとき(`discover_readers()`)にだけ列挙します。`rdetoolkit` を import しただけでは読み込みません。組み込みの読み取り、`"auto"`、ほかのエントリーポイントと ID が重なると、どちらも選ばずに `DuplicateReaderError` になります。`readers=` で渡したレジストリは常に優先されます。
+エントリーポイントは読み取りを探すとき(`discover_readers()`)にだけ列挙します。`rdetoolkit` を import しただけでは読み込みません。組み込みの読み取り、`"auto"`、ほかのエントリーポイントと ID が重なると、どちらも選ばずに `DuplicateReaderError` になります。`readers=` で渡したレジストリは常に優先されます。
 
 ## 例: 独自形式のファイルを読む
 
-次のスクリプトは、架空の `.instrument` 形式の読み取りを定義し、`ReaderRegistry` に登録して、`render_graph` でファイルを描きます。`reader="auto"` のもとでは、拡張子 `.instrument` を名乗るこの読み取りが選ばれます。
+次のスクリプトは架空の `.instrument` 形式の読み取りを定義し、`ReaderRegistry` に登録して、`render_graph` でファイルを描きます。`reader="auto"` のもとでは、拡張子 `.instrument` を名乗るこの読み取りが選ばれます。
 
 <include meta='title="docs/usage/structured_process/graph_engine_samples/custom_reader.py"'>/usage/structured_process/graph_engine_samples/custom_reader.py</include>
 
 ## 例: 描画エンジンを差し替える
 
-次のスクリプトは、Matplotlib を使わずに図ごとに小さな SVG を書く描画エンジンを定義し、`RendererRegistry` で差し込みます。成果物は、その形式と図の種類を `RendererCapabilities` で宣言している最初の描画エンジンに渡ります。どの描画エンジンも宣言していない形式は `UnsupportedFormatError` になります。
+次のスクリプトは Matplotlib を使わずに図ごとに小さな SVG を書く描画エンジンを定義し、`RendererRegistry` で差し込みます。成果物はその形式と図の種類を `RendererCapabilities` で宣言している最初の描画エンジンに渡ります。どの描画エンジンも宣言していない形式は `UnsupportedFormatError` になります。
 
 <include meta='title="docs/usage/structured_process/graph_engine_samples/custom_renderer.py"'>/usage/structured_process/graph_engine_samples/custom_renderer.py</include>
 
@@ -182,17 +182,17 @@ candidate standard (0.95)
 
 ### 2 軸のグラフには対応していません
 
-第 2 の y 軸を持つグラフ(dual axis)には対応していません。`mode="dual_axis"` は `PlotRequestError`(`reason="invalid_mode"`)、`PlotMode.DUAL_AXIS` や `y2_axis` を含む設定を描こうとすると `PlotRequestError`(`reason="dual_axis_unsupported"`)になります。単位の違う系列を見せたいときは、`unit_policy="split"`、系列ごとの図(`layout="individual"`)、または Matplotlib の `Axes.twinx()` で自分で図を作って組込ノード `save_figure` で保存する方法を使ってください。
+第 2 の y 軸を持つグラフ(dual axis)には対応していません。`mode="dual_axis"` は `PlotRequestError`(`reason="invalid_mode"`)になり、`PlotMode.DUAL_AXIS` や `y2_axis` を含む設定を描こうとすると `PlotRequestError`(`reason="dual_axis_unsupported"`)になります。単位の違う系列を見せたいときは、`unit_policy="split"`、系列ごとの図(`layout="individual"`)、または Matplotlib の `Axes.twinx()` で自分で図を作って組込ノード `save_figure` で保存する方法を使ってください。
 
 ## ファイル名の決まり方
 
-系列ごとの図のファイル名は、最初の図を描く前に全系列の分を確保します。大文字と小文字、空白、Unicode の正規化の違いしかない 2 つの系列には、どちらにも系列 ID を付け(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、`filename_collision` の診断を残します。列名の `/`、`\`、`..` は `_` に置き換えます。1 回の呼び出しの中で、成果物どうしが上書きし合うことはありません。
+系列ごとの図のファイル名は最初の図を描く前に全系列の分を確保します。大文字と小文字、空白、Unicode の正規化の違いしかない 2 つの系列には、どちらにも系列 ID を付け(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、`filename_collision` の診断を残します。列名の `/`、`\`、`..` は `_` に置き換えます。1 回の呼び出しの中で、成果物どうしが上書きし合うことはありません。
 
 ## マニフェスト
 
 `GraphResult.artifacts` は、書いたファイル(またはメモリ上の図)ごとの `Artifact` を計画の順に並べたものです。図の ID、種類、役割、形式、描画エンジン、系列 ID、ラベル、パス、`replaced_existing`(既存のファイルを上書きしたか)を持ちます。
 
-`GraphResult.manifest()` と `manifest_json()` は、同じ情報を版付きの文書として返します。パスはファイル名だけ、キーの順序は固定で、判定の結果は構造化したオブジェクトになります。そのため、同じ依頼なら出力先のディレクトリが違ってもマニフェストは同じになります。エンジン自身はマニフェストをファイルに書きません。必要なら `manifest_json()` の結果を自分で保存してください。
+`GraphResult.manifest()` と `manifest_json()` は同じ情報をバージョン付きの文書として返します。パスはファイル名だけ、キーの順序は固定で、判定の結果は構造化したオブジェクトになります。そのため、同じ依頼なら出力先のディレクトリが違ってもマニフェストは同じになります。エンジン自身はマニフェストをファイルに書きません。必要なら `manifest_json()` の結果を自分で保存してください。
 
 ## 次のステップ
 

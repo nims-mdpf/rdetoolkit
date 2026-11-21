@@ -3,11 +3,11 @@ title: v1 から v2 への移行
 slug: migration
 ---
 
-このページは、v1 で書いた構造化処理を v2 で動かしたい方のための入口です。何がそのまま使え、何がなくなったかと、移行の進め方を説明します。内容は develop/v2 の最新版に合わせています。PyPI の 2.0.0rc1 にまだ入っていないものは、各ページで「次版」と示します。
+このページは v1 で書いた構造化処理を v2 で動かしたい方のための入口です。何がそのまま使え、何がなくなったかと、移行の進め方を説明します。内容は develop/v2 の最新版に合わせています。PyPI の 2.0.0rc1 にまだ入っていないものは、各ページで「次版」と示します。
 
-v2 では v1 の実行経路(反復ループとモード別の処理)を削除し、どの入口も 1 つの Runner を通るようにしました。それでも v1 の入口 `workflows.run(custom_dataset_function=...)` は残っています。入口、成果物、終了の仕方という v1 の約束(契約)も変わりません。この契約は、v1.7.1 の動作から凍結したスナップショットとの比較テストで守っています。
+v2 では v1 の実行経路(反復ループとモード別の処理)を削除し、どの入口も 1 つの Runner を通るようにしました。それでも v1 の入口 `workflows.run(custom_dataset_function=...)` は残っています。入口、成果物、終了の仕方という v1 の約束(契約)も変わりません。この契約は v1.7.1 の動作から凍結したスナップショットとの比較テストで守っています。
 
-## まず決めること: v1 の入口のまま使うか、flow に書き換えるか
+## v1 の入口のまま使うか flow に書き換えるか
 
 最初に決めるのは、v1 の入口のまま使い続けるか、flow デコレータ(`@flow`)を付けた関数に書き換えるかです。
 
@@ -51,7 +51,7 @@ Claude Code などのコーディングエージェントを使う場合は、[A
 - `rdetoolkit.errors.handle_and_exit_on_structured_error`
 - `rdetoolkit.models.result.WorkflowResultManager`
 
-`RdeOutputResourcePath` の `smarttable_rowfile=` 引数も、v1.7 と同じく `smarttable_rawfile` への非推奨の別名です。
+`RdeOutputResourcePath` の `smarttable_rowfile=` 引数も v1.7 と同じく `smarttable_rawfile` への非推奨の別名です。
 
 デコレータ `catch_exception_with_message` も非推奨になりました(次版)。付けた時点で `DeprecationWarning` が出ますが、動作は変わらず、v2 では削除しません。置き換え方は [エラーコードの指定](/migration/api-mapping#error-codes) を参照してください。
 

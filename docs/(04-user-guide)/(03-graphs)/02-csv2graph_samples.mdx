@@ -150,7 +150,7 @@ rdetoolkit plot sample2/data.csv \
 - `no_individual=True`, `--no-individual` : 個別グラフは作らずオーバーレイ画像だけを作成します。
 - `--logy` / `logy=True`: Y 軸を対数スケールで描画します。
 
-> 今回はサンプルとして存在しませんが、X軸を対数スケールで描画する時は、`--logx` / `logx=True`を使用します。
+> 今回のサンプルにはありませんが、X軸を対数スケールで描画するときは、`--logx` / `logx=True`を使用します。
 
 ## サンプル3: 軸反転（X/Y）
 
@@ -246,8 +246,8 @@ rdetoolkit plot 'sample3/data.csv' --invert-y --no-individual
 
 ### オプションの説明
 
-- `invert_x=True`, `--invert-x` : 出力画像の X 軸は左右反転します。
-- `invert_y=True`, `--invert-y` : 出力画像の Y 軸は上下反転します。
+- `invert_x=True`, `--invert-x` : 出力画像の X 軸が左右反転します。
+- `invert_y=True`, `--invert-y` : 出力画像の Y 軸が上下反転します。
 - `no_individual=True` : 個別グラフは作らずオーバーレイ画像だけを作成します。
 
 ## サンプル4: 複数ペアの系列をオーバーレイ
@@ -643,7 +643,7 @@ XRD データで `--grid` を有効にし、読み取りやすさを高めるサ
 
 ### データの概要
 
-サンプル:XRD 強度データを使って、グリッド線表示オプションを紹介します。
+XRD 強度データを使って、グリッド線表示オプションを紹介します。
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -709,7 +709,7 @@ XRD データで `--xlim` と `--ylim` を指定してピーク付近だけを�
 
 ### データの概要
 
-サンプル:XRD 強度データを使って、表示範囲を `--xlim` / `--ylim` で絞り込む方法を紹介します。
+XRD 強度データを使って、表示範囲を `--xlim` / `--ylim` で絞り込む方法を紹介します。
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -772,9 +772,9 @@ rdetoolkit plot sample10/data.csv \
 - `--ylim <min> <max>`, `ylim=(<min>, <max>)` : Y 軸の表示範囲を指定します（単位は縦軸の列と同じ）。例では 180〜240 counts の強度のみを表示。
 - `--no-individual` : 個別グラフを生成せず、オーバーレイ画像のみ出力します。
 
-表示範囲を絞ることで、ピーク付近の詳細を拡大表示したり、ノイズを除いた視認性を高めたりできます。
+表示範囲を絞ることで、ピーク付近の詳細を拡大表示したり、ノイズを除いて視認性を高めたりできます。
 
-片側だけを固定することもできます。Python では範囲の片方を `None` にし、CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` を使います。次の例は、X 軸の下限を 15 にし、上限は自動のままにします。同じ軸で `--xlim` と `--xmin` を一緒に指定すると、使い方の誤り(終了コード 2)になります。
+片側だけを固定することもできます。Python では範囲の片方を `None` にし、CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` を使います。次の例は X 軸の下限を 15 にし、上限は自動のままにします。同じ軸で `--xlim` と `--xmin` を一緒に指定すると、使い方の誤り(終了コード 2)になります。
 
 <CodeGroup>
 
@@ -798,7 +798,7 @@ rdetoolkit plot sample10/data.csv --xmin 15 --no-individual
 
 ### データの概要
 
-サンプル:XRD 強度データを使って、代表画像と個別画像を別ディレクトリに保存する方法を紹介します。
+XRD 強度データを使って、代表画像と個別画像を別ディレクトリに保存する方法を紹介します。
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -881,7 +881,7 @@ sample11/
 
 ### データの概要
 
-サンプル:XRD 強度データを使って、Plotly によるインタラクティブ HTML を有効にする `--html` オプションを紹介します。
+XRD 強度データを使って、Plotly によるインタラクティブ HTML を有効にする `--html` オプションを紹介します。
 
 ```csv
 2theta (deg),Intensity (counts)
@@ -960,7 +960,7 @@ Aborted!
 
 ## サンプル13: 凡例配置ポリシー（legend_policy）の使い分け
 
-12系列・3系列のダミーデータを使い、`legend_policy` の各値（`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`）で凡例の配置がどう変わるかを比較するサンプルです。オプションの詳細は [csvをグラフ化する](/usage/structured_process/csv2graph) の「凡例配置ポリシー」セクションを参照してください。
+12系列・3系列のダミーデータを使い、`legend_policy` の各値（`legacy` / `auto` / `inside` / `outside_right` / `outside_bottom` / `hide`）で凡例の配置がどう変わるかを比較するサンプルです。オプションの詳細は [CSV をグラフにする](/usage/structured_process/csv2graph) の「凡例配置ポリシー」セクションを参照してください。
 
 `outside_right` / `outside_bottom` では、プロット領域を縮小して凡例スペースを作るのではなく、凡例のサイズに応じてキャンバス側が拡張されます。系列数が多くてもグラフ本体の描画サイズは維持されます。
 

@@ -5,7 +5,7 @@ slug: tutorials/testing
 
 このチュートリアルでは、[v2 で構造化処理を 1 から作る](/tutorials/first-flow) で書いた `pipeline` と `summarize` に pytest のテストを付けます。テストを書いたことがない人でも、ノード単体のテストから、本物の Runner を通したテストまでを順に書けるようにするページです。
 
-前のチュートリアルを最後まで終えた `my-first-flow/container/` から始めます。このページの出力は、develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際に pytest を実行して得たものです。
+前のチュートリアルを最後まで終えた `my-first-flow/container/` から始めます。このページの出力は develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際に pytest を実行して得たものです。
 
 :::warning[PyPI の 2.0.0rc1 では動きません]
 前のチュートリアルと同じく、2.0.0rc1 の次のリリースに入る機能を使います。このページに関係するものでは、フィクスチャ `rde_runner`、`rdetoolkit test` コマンド、extra `rdetoolkit[testing]`、`run_flow` の `data_root=` 引数が 2.0.0rc1 にはありません。`make_input_paths(files=...)` が `rawfiles` を埋める動作と、範囲外の名前をエラーコード 1003 で拒否する動作も、2.0.0rc1 の後に入った変更です。
@@ -13,7 +13,7 @@ slug: tutorials/testing
 
 ## テストの 3 つの段階
 
-テストは、確かめる範囲で 3 つの段階に分けられます。確かめたいことを満たす、いちばん小さい段階を選んでください。ほとんどのテストは段階 1 と 2 で書けます。
+テストは確かめる範囲で 3 つの段階に分けられます。確かめたいことを満たす、いちばん小さい段階を選んでください。ほとんどのテストは段階 1 と 2 で書けます。
 
 | 段階 | 対象 | 方法 | このページ |
 |---|---|---|---|
@@ -21,7 +21,7 @@ slug: tutorials/testing
 | 2 | flow | 入力と出力先を自分で用意して直接呼ぶ | 手順 3 |
 | 3 | Runner を含む全体 | `rde_runner` でプロジェクトの複製を本物の Runner で実行する | 手順 4、5 |
 
-段階 3 では、登録モードの判定、invoice の検証、`job.failed` の書き出しまで含めて確かめられます。
+段階 3 では登録モードの判定、invoice の検証、`job.failed` の書き出しまで含めて確かめられます。
 
 ## 1. 準備する
 
@@ -37,7 +37,7 @@ rdetoolkit と pytest が入っていれば、rdetoolkit の pytest プラグイ
 
 ## 2. ノードを直接呼ぶ
 
-`@node` を付けた関数は、Runner の外でも普通の関数として呼べます。`tests/test_pipeline.py` を作り、`summarize` を直接呼ぶテストを書きます。このページで使う import は、ここでまとめて先頭に書いておきます。
+`@node` を付けた関数は Runner の外でも普通の関数として呼べます。`tests/test_pipeline.py` を作り、`summarize` を直接呼ぶテストを書きます。このページで使う import はここでまとめて先頭に書いておきます。
 
 {/* test: test-node */}
 ```python title="container/tests/test_pipeline.py"
@@ -161,7 +161,7 @@ def test_fixture_dir_tree_has_no_metadata_def(tmp_path):
 
 ## 6. テストを実行する
 
-`container/` で `rdetoolkit test` を実行します。`rdetoolkit test` は、引数をそのまま `python -m pytest` に渡すだけのコマンドです。`python -m pytest` と同じく、カレントディレクトリが import の検索パスに入るので、`from main import ...` が解決できます。
+`container/` で `rdetoolkit test` を実行します。`rdetoolkit test` は引数をそのまま `python -m pytest` に渡すだけのコマンドです。`python -m pytest` と同じく、カレントディレクトリが import の検索パスに入るので、`from main import ...` が解決できます。
 
 {/* test: run-pytest */}
 ```bash
@@ -183,7 +183,7 @@ tests/test_pipeline.py::test_fixture_dir_tree_has_no_metadata_def
 6 passed, 5 warnings in 0.98s
 ```
 
-6 件すべて成功します。警告は、Runner を通すテストで出る jsonschema の `DeprecationWarning` です。jsonschema 4.25.1 の環境で確認しました。rdetoolkit に同梱されているスキーマの `$schema` の書き方に対する警告で、テストの結果には影響しません。
+6 件すべて成功します。警告は Runner を通すテストで出る jsonschema の `DeprecationWarning` です。jsonschema 4.25.1 の環境で確認しました。rdetoolkit に同梱されているスキーマの `$schema` の書き方に対する警告で、テストの結果には影響しません。
 
 `rde_runner` を使ったテストが失敗すると、pytest の失敗出力の後に `rdetoolkit: retained runs` という節が付きます。そこに、複製した data ルート、RunReport、失敗診断ファイル、`job.failed` の場所が出るので、失敗した実行の記録をそのまま調べられます。調べ方は [失敗した実行の原因を調べる](/tutorials/debugging) で説明します。
 

@@ -5,7 +5,7 @@ sidebar:
   label: 従来のトレースバック機能
 ---
 
-このページは、v1 から引き継いだトレースバックの機能(`handle_exception`、`CompactTraceFormatter`、`SecretsSanitizer`、`TRACE_VERBOSE` / `TRACE_FORMAT` の環境変数)が v2 でどう扱われるかを説明します。v1 の構造化処理でこれらを使っている方と、失敗の情報を AI エージェントやスクリプトに渡したい方が対象です。
+このページは v1 から引き継いだトレースバックの機能(`handle_exception`、`CompactTraceFormatter`、`SecretsSanitizer`、`TRACE_VERBOSE` / `TRACE_FORMAT` の環境変数)が v2 でどう扱われるかを説明します。v1 の構造化処理でこれらを使っている方と、失敗の情報を AI エージェントやスクリプトに渡したい方が対象です。
 
 要点は次の 3 つです。
 
@@ -17,11 +17,11 @@ sidebar:
 rdetoolkit report diagnose data/logs/run_report_<run_id>.json --json
 ```
 
-`report diagnose --json` は、失敗したタイル、ノードと call の id、エラーコード、対処法を、決まった形の JSON で出力します。例外のメッセージ、ソースの行、ローカル変数、環境変数の値、入力ファイルのパスはコピーしません。形式と制限は [診断コマンドで原因を調べる](/usage/diagnostics) を参照してください。
+`report diagnose --json` は失敗したタイル、ノードと call の id、エラーコード、対処法を、決まった形の JSON で出力します。例外のメッセージ、ソースの行、ローカル変数、環境変数の値、入力ファイルのパスはコピーしません。形式と制限は [診断コマンドで原因を調べる](/usage/diagnostics) を参照してください。
 
 ## 互換性の一覧
 
-次の v1 の機能は、v2 でもそのまま使えます。変わったのは、`<STACKTRACE>` のコンパクト形式を「AI エージェントに渡す主な形式」として勧めるのをやめた点だけです。
+次の v1 の機能は v2 でもそのまま使えます。変わったのは、`<STACKTRACE>` のコンパクト形式を「AI エージェントに渡す主な形式」として勧めるのをやめた点だけです。
 
 | 機能 | v2 での扱い | 保たれる動作 |
 | --- | --- | --- |
@@ -36,13 +36,13 @@ rdetoolkit report diagnose data/logs/run_report_<run_id>.json --json
 
 ## どこで出力され、どこで出力されないか
 
-v1 形式の入口では、v1.7.1 と同じフォーマッタ、設定、優先順位でトレースバックを出力します。コールバックの中の失敗だけでなく、設定の読み込み、モードの判定、送り状や出力の検証など、コールバックの外の失敗でも、`job.failed` に書かれるエラーのトレースバックを出力します。
+v1 形式の入口では v1.7.1 と同じフォーマッタ、設定、優先順位でトレースバックを出力します。コールバックの中の失敗だけでなく、設定の読み込み、モードの判定、送り状や出力の検証など、コールバックの外の失敗でも、`job.failed` に書かれるエラーのトレースバックを出力します。
 
 v1 形式の入口で素の例外が起きた場合、トレースバックのいちばん外側の例外は、ユーザーの例外から連鎖した `TileExecutionError` になります。メッセージは `[NodeExecutionFailed] Dataset callback <モジュール>.<関数> failed (<例外の型>): <例外の文>` の形です。v1.7.1 では `StructuredError: Unexpected error in <mode> mode: ...` でした。
 
-v2 の flow の入口(`workflows.run(flow=...)`、`rdetoolkit run REF`)は、このトレースバックを出力しません。`TRACE_VERBOSE` を設定しても同じです。失敗の詳細は、RunReport の `iterations[].stacktrace`、失敗の診断ファイル `data/logs/diagnostics_<run_id>.json`、`rdetoolkit report explain` で確かめます([診断コマンドで原因を調べる](/usage/diagnostics))。
+v2 の flow の入口(`workflows.run(flow=...)`、`rdetoolkit run REF`)は、このトレースバックを出力しません。`TRACE_VERBOSE` を設定しても同じです。失敗の詳細は RunReport の `iterations[].stacktrace`、失敗の診断ファイル `data/logs/diagnostics_<run_id>.json`、`rdetoolkit report explain` で確かめます([診断コマンドで原因を調べる](/usage/diagnostics))。
 
-設定ファイルの `traceback:` セクションの扱いは、設定ファイルの形式で変わります。
+設定ファイルの `traceback:` セクションの扱いは設定ファイルの形式で変わります。
 
 | 設定ファイル | `traceback:` の扱い |
 | --- | --- |
@@ -51,7 +51,7 @@ v2 の flow の入口(`workflows.run(flow=...)`、`rdetoolkit run REF`)は、こ
 
 ## ローカルで調べるときの設定
 
-コンパクト形式は既定で無効です。`TracebackSettings()` の既定値は、`enabled=False`、`format="duplex"`、`include_context=False`、`include_locals=False`、`include_env=False`、ローカル変数の値ごとの上限 `max_locals_size=512`(UTF-8 のバイト数)です。プログラムや設定ファイルで明示した設定は、環境変数より優先されます。
+コンパクト形式は既定で無効です。`TracebackSettings()` の既定値は `enabled=False`、`format="duplex"`、`include_context=False`、`include_locals=False`、`include_env=False`、ローカル変数の値ごとの上限 `max_locals_size=512`(UTF-8 のバイト数)です。プログラムや設定ファイルで明示した設定は、環境変数より優先されます。
 
 | 環境変数 | 意味 |
 | --- | --- |
@@ -95,7 +95,7 @@ RC frame="F0" hint="Invalid input data"
 
 `CFG` 行は実際に使われた設定、`E` 行は例外、`F` 行は呼び出しのフレーム、`RC` 行は原因の手がかりです。`RC` はフレームと例外の文からの推定で、原因を突き止めたものではありません。必要なときは、ローカルで Python の例外の連鎖を確かめてください。
 
-v1 形式の設定ファイルでは、次のように書きます。
+v1 形式の設定ファイルでは次のように書きます。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 traceback:
@@ -108,7 +108,7 @@ traceback:
 
 ## マスキングでできないこと
 
-`SecretsSanitizer` は、値を表示する前に変数の名前を照合し、`password` や `token` のような名前の変数の値を隠します。照合するのは名前だけです。次のものは隠せません。
+`SecretsSanitizer` は値を表示する前に変数の名前を照合し、`password` や `token` のような名前の変数の値を隠します。照合するのは名前だけです。次のものは隠せません。
 
 - 一般的な名前の変数の中に入れ子になった認証情報
 - 例外のメッセージ、ソースの行、ファイル名
@@ -116,7 +116,7 @@ traceback:
 
 正規表現とサイズの上限は、情報が出てしまうのを一部減らす補助にすぎません。研究データ、認証情報、個人情報が取り除かれたことの証明にはなりません。ソースの行とローカル変数を両方とも無効にしても、例外のメッセージやファイル名に含まれる情報は残ります。
 
-詳しいトレースバックや `rdetoolkit repro export` の zip は、中身を確かめるまで手元に置いてください。外部に渡すときは `report diagnose --json` を優先し、ファイルの構成が必要なら `rdetoolkit repro export --manifest-only` を使います。`--manifest-only` の zip もダイジェストやサイズから既知のファイルを特定されることがあるので、匿名とは限りません。どちらの zip も、外部のサービスへ自動で添付しないでください。
+詳しいトレースバックや `rdetoolkit repro export` の zip は、中身を確かめるまで手元に置いてください。外部に渡すときは `report diagnose --json` を優先し、ファイルの構成が必要なら `rdetoolkit repro export --manifest-only` を使います。`--manifest-only` の zip もダイジェストやサイズから既知のファイルを特定されることがあるので、匿名とは限りません。どちらの zip も外部のサービスへ自動で添付しないでください。
 
 ## 関連ドキュメント
 

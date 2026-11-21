@@ -7,7 +7,7 @@ sidebar:
 
 このページでは、v1 で書いた構造化処理を、AI コーディングエージェントと `rdetoolkit-v1-migration` Skill を使って v2 に移行する手順を説明します。どのコマンドで何が分かり、何が分からないか、人がどこで判断するかを順に示します。
 
-移行の全体像と v1・v2 の対応は [v1 から v2 への移行](/migration) に、`migrate` コマンドの詳しい使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。このページは、その作業をエージェントに任せるときの進め方です。
+移行の全体像と v1・v2 の対応は [v1 から v2 への移行](/migration) に、`migrate` コマンドの詳しい使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。このページはその作業をエージェントに任せるときの進め方です。
 
 :::note[前提]
 プロジェクトに Agent Skills パックが入っていることが前提です。導入方法は [Agent Skills を導入する](/usage/agent_skills)を参照してください。Skills パックは 2.0.0rc1 にはなく、次のリリースから提供されます。移行の作業はすべて手元で完結し、外部の LLM サービスや API キーは要りません。
@@ -15,7 +15,7 @@ sidebar:
 
 ## 移行が終わったと言える条件
 
-移行用の Skill は、エージェントに次の考え方で作業させます。
+移行用の Skill はエージェントに次の考え方で作業させます。
 
 > A successful source rewrite is not a migration; only matching artifacts and outcomes on representative inputs are.
 >
@@ -38,15 +38,15 @@ v1 互換のまま動かす形は v2 でも正式にサポートされていて�
 
 ### 1. v1 の結果を記録する
 
-最初に、変更する前の v1 の処理で結果を記録します。これが、あとで v2 の結果と比べる基準(ベースライン)になります。
+最初に、変更する前の v1 の処理で結果を記録します。これがあとで v2 の結果と比べる基準(ベースライン)になります。
 
-- ソースのリビジョン、インストールした rdetoolkit の版、設定ファイル、データ登録モード、入力ファイルのチェックサムを記録する。
+- ソースのリビジョン、インストールした rdetoolkit のバージョン、設定ファイル、データ登録モード、入力ファイルのチェックサムを記録する。
 - 実データのコピーを使って、変更前の v1 の処理を実行する。`data/` 全体と終了コードを保存する(例: `v1/data`)。
 - 対応しているモードごとに、わざと壊した入力のケースも用意する。複数のタイルを処理するモードでは、2 つ目以降のタイルで失敗するケースも用意する。
 
 ### 2. 書き換えが必要な箇所を調べる
 
-`migrate check` は、v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。
+`migrate check` は v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。
 
 ```bash
 rdetoolkit migrate check legacy.py
@@ -59,7 +59,7 @@ legacy.py:18: custom_dataset_function keyword
 
 ### 3. 変換結果をプレビューする
 
-`migrate apply` は、`custom_dataset_function` のコールバックを v2 の `@flow` に変換します。既定はプレビューで、何も書き込みません。
+`migrate apply` は `custom_dataset_function` のコールバックを v2 の `@flow` に変換します。既定はプレビューで、何も書き込みません。
 
 ```bash
 rdetoolkit migrate apply legacy.py -o migrated
@@ -84,13 +84,13 @@ rdetoolkit migrate apply legacy.py -o migrated --no-dry-run
 Converted 1 of 1 file(s) to migrated
 ```
 
-出力先は、入力の外にある新しいディレクトリだけです。既に存在するディレクトリや入力の内側を指定すると、終了コード 3 で拒否されます。入力のファイルが書き換えられることはありません。
+出力先は入力の外にある新しいディレクトリだけです。既に存在するディレクトリや入力の内側を指定すると、終了コード 3 で拒否されます。入力のファイルが書き換えられることはありません。
 
 `migrate apply` の終了コード 0 は、変換器が動いたという意味でしかありません。変換結果が正しいことは意味しません。すべての指摘と `TODO(rdetoolkit-migrate)` を読んでから、変換後の処理を実行してください。
 
 ### 5. 変換後の処理を見直す
 
-変換器は、コールバックを `pipeline(paths: InputPaths, out: OutputContext)` という `@flow` に改名し、v1 の入口の呼び出しを削除します。次のような場合は自動で変換しきれないので、人かエージェントが手で直します。Skill は、これらの場合に作業を止めて確認を求めるようエージェントに指示しています。
+変換器はコールバックを `pipeline(paths: InputPaths, out: OutputContext)` という `@flow` に改名し、v1 の入口の呼び出しを削除します。次のような場合は自動で変換しきれないので、人かエージェントが手で直します。Skill はこれらの場合に作業を止めて確認を求めるようエージェントに指示しています。
 
 - コールバックが別のモジュールから import されている、動的に選ばれている(`globals`、`getattr`、辞書による振り分け)、インスタンスのメソッドである、lambda やラップ・別名で渡されている。
 - ハンドラが v1 のパスの束をまるごと受け取っている。
@@ -99,7 +99,7 @@ Converted 1 of 1 file(s) to migrated
 
 ユーザーが定義した `StructuredError` のエラーコードとメッセージ、データの形式、自明でない処理の中身は、比較で等価性を示せない限り書き換えさせないでください。
 
-エラー時の方針にも違いがあります。v1 の入口は、最初に失敗したタイルで止まります(`multidata_tile.ignore_errors` を設定した場合を除く)。v2 の flow は、既定で `execution.on_iteration_error: continue` となり、失敗したタイルのあとも残りのタイルを処理します。v1 と同じ動きにするには、`rdeconfig.yaml` で `fail_fast` を指定します。一部のタイルだけ失敗する新しい動き(partial)を選ぶかどうかは、人が決めます。
+エラー時の方針にも違いがあります。v1 の入口は最初に失敗したタイルで止まります(`multidata_tile.ignore_errors` を設定した場合を除く)。v2 の flow は既定で `execution.on_iteration_error: continue` となり、失敗したタイルのあとも残りのタイルを処理します。v1 と同じ動きにするには、`rdeconfig.yaml` で `fail_fast` を指定します。一部のタイルだけ失敗する新しい動き(partial)を選ぶかどうかは、人が決めます。
 
 ### 6. 同じ入力で v2 の処理を実行して比べる
 
@@ -154,13 +154,13 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/compare_artifacts.py v1/da
 - すべての代表的な入力と、使っているすべてのエラー方針で、成果物と成否が一致した。
 - 一致しなかった箇所のそれぞれについて、期待する出力を人が別に確認済みである。
 
-それ以外の場合は、変更前の v1 のソース(または v1 互換のまま動かす形)で運用を続けます。v1 に戻すとは、ベースラインの方を使い続けると決めることで、ファイルを削除することではありません。失敗した候補は、原因を調べるために残しておきます。
+それ以外の場合は、変更前の v1 のソース(または v1 互換のまま動かす形)で運用を続けます。v1 に戻すとは、ベースラインの方を使い続けると決めることで、ファイルを削除することではありません。失敗した候補は原因を調べるために残しておきます。
 
-判断の記録として、版、チェックサム、入出力のパス、書き出しに同意したこと、指摘とその対処、実行したコマンドと結果、run report、違いごとの確認理由を手元に残します。
+判断の記録として、バージョン、チェックサム、入出力のパス、書き出しに同意したこと、指摘とその対処、実行したコマンドと結果、run report、違いごとの確認理由を手元に残します。
 
 ## 補助スクリプトが示すことと示さないこと
 
-移行用の Skill には、3 つの補助スクリプトが入っています。どれも結果を JSON か pytest の出力で示し、外部のサービスには接続しません。
+移行用の Skill には 3 つの補助スクリプトが入っています。どれも結果を JSON か pytest の出力で示し、外部のサービスには接続しません。
 
 | スクリプト | 示すこと | 示さないこと |
 |---|---|---|
@@ -170,7 +170,7 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/compare_artifacts.py v1/da
 
 ### 練習として流れ全体を動かす
 
-`exercise_migration.py` は、Skill に同梱した見本の v1 コールバックを使って、移行の手順全体を 1 回で実行します。正常な入力と失敗する入力の 2 ケースについて、v1 の入口、変換後の flow、組み込みノードで書き直した flow の 3 つを実行し、成果物と成否を比べます。`--work-dir` には、まだ存在しないディレクトリを指定します。rdetoolkit を入れた Python で実行してください。
+`exercise_migration.py` は、Skill に同梱した見本の v1 コールバックを使って、移行の手順全体を 1 回で実行します。正常な入力と失敗する入力の 2 ケースについて、v1 の入口、変換後の flow、組み込みノードで書き直した flow の 3 つを実行し、成果物と成否を比べます。`--work-dir` にはまだ存在しないディレクトリを指定します。rdetoolkit を入れた Python で実行してください。
 
 ```bash
 python .claude/skills/rdetoolkit-v1-migration/scripts/exercise_migration.py --work-dir migration-exercise

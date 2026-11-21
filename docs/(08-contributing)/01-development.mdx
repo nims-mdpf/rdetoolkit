@@ -11,61 +11,61 @@ sidebar:
 
 ## 目的
 
-このセクションでは、RDEToolKitプロジェクトへの貢献方法と開発環境の構築について説明します。バグ修正、新機能の追加、ドキュメントの改善など、様々な形での貢献を歓迎します。
+このセクションではRDEToolKitプロジェクトへの貢献方法と開発環境の構築について説明します。バグ修正、新機能の追加、ドキュメントの改善など、様々な形での貢献を歓迎します。
 
 ## 貢献の種類
 
 ### コード貢献
 
-- **バグ修正**: 既存の問題の解決
-- **新機能開発**: 機能追加と拡張
-- **パフォーマンス改善**: 処理速度とメモリ使用量の最適化
-- **テストの追加**: カバレッジの向上
+- バグ修正: 既存の問題の解決
+- 新機能開発: 機能追加と拡張
+- パフォーマンス改善: 処理速度とメモリ使用量の最適化
+- テストの追加: カバレッジの向上
 
 ### ドキュメント貢献
 
-- **ドキュメントの改善**: 既存ドキュメントの品質向上
-- **翻訳**: 多言語対応の拡充
-- **チュートリアルの作成**: 学習リソースの充実
+- ドキュメントの改善: 既存ドキュメントの品質向上
+- 翻訳: 多言語対応の拡充
+- チュートリアルの作成: 学習リソースの充実
 
 ### コミュニティ貢献
 
-- **バグ報告**: 問題の発見と報告
-- **機能要望**: 新機能の提案
-- **質問への回答**: コミュニティサポート
+- バグ報告: 問題の発見と報告
+- 機能要望: 新機能の提案
+- 質問への回答: コミュニティサポート
 
 ## 開発環境の構築
 
 ### 前提条件
 
-- **Python**: 3.10以上
-- **Git**: バージョン管理
-- **uv**: パッケージ管理ツール
+- Python: 3.10以上
+- Git: バージョン管理
+- uv: パッケージ管理ツール
 
 ### セットアップ手順
 
-1. **リポジトリのクローン**
+1. リポジトリのクローン
    ```bash title="terminal"
    git clone https://github.com/nims-mdpf/rdetoolkit.git
    cd rdetoolkit
    ```
 
-2. **uvのインストール**
+2. uvのインストール
    ```bash title="terminal"
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
 
-3. **依存関係のインストール**
+3. 依存関係のインストール
    ```bash title="terminal"
    uv sync
    ```
 
-4. **開発環境の有効化**
+4. 開発環境の有効化
    ```bash title="terminal"
    source .venv/bin/activate
    ```
 
-5. **pre-commitの設定**
+5. pre-commitの設定
    ```bash title="terminal"
    pre-commit install
    ```
@@ -74,23 +74,23 @@ sidebar:
 
 ### ブランチ戦略
 
-- **main**: 安定版のメインブランチ
-- **feature/**: 新機能開発用ブランチ
-- **bugfix/**: バグ修正用ブランチ
-- **docs/**: ドキュメント更新用ブランチ
+- main: 安定版のメインブランチ
+- feature/: 新機能開発用ブランチ
+- bugfix/: バグ修正用ブランチ
+- docs/: ドキュメント更新用ブランチ
 
 ### 開発手順
 
-1. **Issueの作成または確認**
+1. Issueの作成または確認
    - 作業内容をGitHub Issuesで明確化
    - 既存のIssueがあるか確認
 
-2. **ブランチの作成**
+2. ブランチの作成
    ```bash title="terminal"
    git checkout -b feature/your-feature-name
    ```
 
-3. **開発とテスト**
+3. 開発とテスト
    ```bash title="terminal"
    # コードの変更
    # テストの実行
@@ -103,14 +103,14 @@ sidebar:
    uv run ruff format src/
    ```
 
-4. **コミットとプッシュ**
+4. コミットとプッシュ
    ```bash title="terminal"
    git add .
    git commit -m "feat: add new feature description"
    git push origin feature/your-feature-name
    ```
 
-5. **プルリクエストの作成**
+5. プルリクエストの作成
    - GitHub上でプルリクエストを作成
    - 詳細な説明とテスト結果を記載
 
@@ -118,9 +118,9 @@ sidebar:
 
 ### Python スタイル
 
-- **PEP 8**: Python標準のスタイルガイドに準拠
-- **型ヒント**: 全ての関数に型注釈を追加
-- **docstring**: Google形式のdocstringを使用
+- PEP 8: Python標準のスタイルガイドに準拠
+- 型ヒント: 全ての関数に型注釈を追加
+- docstring: Google形式のdocstringを使用
 
 ```python title="example_function.py"
 def process_data(
@@ -183,50 +183,50 @@ class TestToKelvin:
 
 ### 自動チェック
 
-- **pre-commit**: コミット前の自動チェック
-- **GitHub Actions**: CI/CDパイプライン
-- **codecov**: テストカバレッジの測定
+- pre-commit: コミット前の自動チェック
+- GitHub Actions: CI/CDパイプライン
+- codecov: テストカバレッジの測定
 
 ### チェック項目
 
-- **リント**: flake8, pylint
-- **フォーマット**: black, isort
-- **型チェック**: mypy
-- **テスト**: pytest
-- **セキュリティ**: bandit
+- リント: flake8, pylint
+- フォーマット: black, isort
+- 型チェック: mypy
+- テスト: pytest
+- セキュリティ: bandit
 
 ## リリースプロセス
 
 ### バージョニング
 
-セマンティックバージョニング（SemVer）を採用：
+セマンティックバージョニング（SemVer）を採用しています。
 
-- **MAJOR**: 破壊的変更
-- **MINOR**: 後方互換性のある機能追加
-- **PATCH**: 後方互換性のあるバグ修正
+- MAJOR: 破壊的変更
+- MINOR: 後方互換性のある機能追加
+- PATCH: 後方互換性のあるバグ修正
 
 ### リリース手順
 
-1. **変更ログの更新**
-2. **バージョン番号の更新**
-3. **タグの作成**
-4. **PyPIへの公開**
-5. **GitHub Releaseの作成**
+1. 変更ログの更新
+2. バージョン番号の更新
+3. タグの作成
+4. PyPIへの公開
+5. GitHub Releaseの作成
 
 ## コミュニティガイドライン
 
 ### コミュニケーション
 
-- **GitHub Issues**: バグ報告と機能要望
-- **GitHub Discussions**: 質問と議論
-- **Pull Request**: コードレビューと議論
+- GitHub Issues: バグ報告と機能要望
+- GitHub Discussions: 質問と議論
+- Pull Request: コードレビューと議論
 
 ### 行動規範
 
-- **尊重**: 全ての参加者を尊重する
-- **建設的**: 建設的なフィードバックを提供する
-- **協力的**: チームワークを重視する
-- **包括的**: 多様性を歓迎する
+- 尊重: 全ての参加者を尊重する
+- 建設的: 建設的なフィードバックを提供する
+- 協力的: チームワークを重視する
+- 包括的: 多様性を歓迎する
 
 ## 次のステップ
 

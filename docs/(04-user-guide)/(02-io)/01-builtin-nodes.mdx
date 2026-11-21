@@ -5,7 +5,7 @@ slug: usage/builtin-nodes
 
 このページでは、`rdetoolkit.nodes` が提供する組込ノードで、入力ファイルを読み、構造化データ・送り状・メタデータ・画像・グラフを保存する方法を説明します。flow を書き始めた人が「この処理は自分で書く必要があるか」を調べるときに読んでください。
 
-組込ノードは `@node` を付けた普通の関数です。flow から呼ぶと、呼び出しが実行記録(コールログ)に残ります。保存するノードは、出力先を表す `OutputContext`(引数名は `out`)と、ディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。どれも `from rdetoolkit.nodes import ...` で読み込めます。
+組込ノードは `@node` を付けた普通の関数です。flow から呼ぶと、呼び出しが実行記録(コールログ)に残ります。保存するノードは出力先を表す `OutputContext`(引数名は `out`)と、ディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。どれも `from rdetoolkit.nodes import ...` で読み込めます。
 
 :::note[2.0.0rc1 で使えるノード]
 このページは develop/v2 の最新のコードに合わせています。2.0.0rc1 にあるのは `read_text`、`read_csv_with_header`、`read_excel`、`unzip_inputs`、`save_csv`、`save_json`、`parse_invoice_meta`、`save_meta`、`to_png`、`to_jpeg`、`make_thumbnail`、`save_main_image`、`copy_raw`、`plot_lines`、`plot_scatter` と `as_node` だけで、使えるのは位置引数だけの基本の呼び出し(たとえば `save_csv(df, out, "data.csv")`)です。それ以外のノードとキーワード引数は、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
@@ -26,11 +26,11 @@ slug: usage/builtin-nodes
 | [ログファイルを残す](#ログファイルを残す) | `artifact_logger`(と `ArtifactLogger`) | `structured/`(`kind` で変えられる) |
 | [v1 のクラスを使う](#v1-のクラスをノードにする) | `as_node` | なし |
 
-`kind` に指定できる値は、`OutputContext` のフィールド名(`"struct"`、`"meta"`、`"main_image"`、`"other_image"`、`"thumbnail"`、`"attachment"`、`"nonshared_raw"`、`"raw"`、`"invoice"`、`"logs"`)です。各ディレクトリの役割は[ディレクトリパスのアクセス](/usage/structured_process/rdepath)を参照してください。
+`kind` に指定できる値は `OutputContext` のフィールド名(`"struct"`、`"meta"`、`"main_image"`、`"other_image"`、`"thumbnail"`、`"attachment"`、`"nonshared_raw"`、`"raw"`、`"invoice"`、`"logs"`)です。各ディレクトリの役割は[ディレクトリパスのアクセス](/usage/structured_process/rdepath)を参照してください。
 
 ## 入力ファイルを読む
 
-入力ファイルは、`inputdata/` を探すのではなく `paths.rawfiles` から取り出します。`rawfiles` には、現在のデータタイルで処理するファイルだけが入っています。
+入力ファイルは `inputdata/` を探すのではなく `paths.rawfiles` から取り出します。`rawfiles` には、現在のデータタイルで処理するファイルだけが入っています。
 
 ### テキストを読む
 
@@ -71,9 +71,9 @@ df = read_csv_with_header(paths.rawfiles[0], skiprows=3, sep="\t", encoding="cp9
 
 ### JSON とキー・値の表を読む
 
-`read_json(path)` は、文字コードを判定して JSON を読み、デコードした値を返します。
+`read_json(path)` は文字コードを判定して JSON を読み、デコードした値を返します。
 
-`read_key_values(path, *, key="key", value="value", encoding=None, missing_ok=False)` は、`tasksupport/default_value.csv` のような 2 列の CSV を辞書で返します。既定の引数では、v1 の `rde2util.get_default_values(path)` と同じ結果になります。値はすべて文字列のままです。`missing_ok=True` を指定すると、ファイルがないときに空の辞書を返します。測定値と合わせて `build_meta` に渡す使い方を想定しています。
+`read_key_values(path, *, key="key", value="value", encoding=None, missing_ok=False)` は、`tasksupport/default_value.csv` のような 2 列の CSV を辞書で返します。既定の引数では v1 の `rde2util.get_default_values(path)` と同じ結果になります。値はすべて文字列のままです。`missing_ok=True` を指定すると、ファイルがないときに空の辞書を返します。測定値と合わせて `build_meta` に渡す使い方を想定しています。
 
 ```python
 from rdetoolkit.nodes import build_meta, read_json, read_key_values
@@ -93,7 +93,7 @@ meta = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-def.js
 
 `read_excel` の `sheet_name` には、シート名、0 から数えた位置、それらのリスト、`None`(すべてのシート)を指定できます。1 つのシートなら `DataFrame`、リストか `None` なら、シート名(リストの場合は指定した値)をキーにした辞書を返します。
 
-`list_excel_sheets` の位置は、そのまま `read_excel` の `sheet_name` に使えます。名前の一部でシートを探すときに便利です。
+`list_excel_sheets` の位置はそのまま `read_excel` の `sheet_name` に使えます。名前の一部でシートを探すときに便利です。
 
 ```python
 from rdetoolkit.nodes import list_excel_sheets, read_excel
@@ -103,7 +103,7 @@ df = read_excel(path, sheet_name=sheet, header=1, usecols="A:D")
 sheets = read_excel(path, sheet_name=None)  # {"raw": DataFrame, "summary": DataFrame, ...}
 ```
 
-`read_excel_fills` は、セルの色で行を選ぶ処理に使います。`read_excel` と同じ `sheet_name`、`header`、`skiprows`、`nrows` を指定すると、`DataFrame` の行と同じ数の値が返るので、そのまま列として追加できます。色は ARGB の 16 進文字列、テーマ色なら `"theme:<n>"`、塗りつぶしがなければ `None` です。`column` には列の文字(`"A"`)か、0 から数えた位置を指定します。
+`read_excel_fills` はセルの色で行を選ぶ処理に使います。`read_excel` と同じ `sheet_name`、`header`、`skiprows`、`nrows` を指定すると、`DataFrame` の行と同じ数の値が返るので、そのまま列として追加できます。色は ARGB の 16 進文字列、テーマ色なら `"theme:<n>"`、塗りつぶしがなければ `None` です。`column` には列の文字(`"A"`)か、0 から数えた位置を指定します。
 
 ```python
 from rdetoolkit.nodes import read_excel, read_excel_fills
@@ -150,7 +150,7 @@ with tempfile.TemporaryDirectory() as tmp:
 | `quoting` | `csv.QUOTE_MINIMAL`、`csv.QUOTE_ALL`、`csv.QUOTE_NONNUMERIC`、`csv.QUOTE_NONE` のどれか |
 | `lineterminator` | 改行文字。`None` は OS の既定 |
 
-`preamble` は、`#title` や `#dimension` のような、グラフエンジンが読むメタデータの行をファイルの先頭に書くときに使います。
+`preamble` は `#title` や `#dimension` のような、グラフエンジンが読むメタデータの行をファイルの先頭に書くときに使います。
 
 ```python
 import csv
@@ -163,7 +163,7 @@ save_csv(df, out, "signal.csv", preamble=[["#title", "Signal"], ["#dimension", "
 save_csv(df, out, "for_excel.csv", encoding="utf-8-sig", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
 ```
 
-3 つ目の呼び出しは、次のファイルを書きます。
+3 つ目の呼び出しは次のファイルを書きます。
 
 ```csv
 #title,Signal
@@ -193,7 +193,7 @@ save_text("measured by A\n", out, "note.txt", kind="attachment")
 
 ## 送り状を書き換える
 
-送り状(invoice)は、データの登録時に入力される情報(`invoice.json`)です。flow では `InvoiceData` を引数で受け取ると、現在のタイルの送り状が渡されます。
+送り状(invoice)はデータの登録時に入力される情報(`invoice.json`)です。flow では `InvoiceData` を引数で受け取ると、現在のタイルの送り状が渡されます。
 
 ### 書き換えた送り状を保存する
 
@@ -212,13 +212,13 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_invoice(invoice, out)
 ```
 
-`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`paths.invoice_org`)は読み取り専用の入力として扱ってください。後続のタイルに値を引き継ぐために `invoice_org` へ書き込む使い方はサポートしていません(#603)。タイルごとの値は、そのタイルの flow の中で求めます。
+`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`paths.invoice_org`)は読み取り専用の入力として扱ってください。後続のタイルに値を引き継ぐために `invoice_org` へ書き込む使い方はサポートしていません(#603)。タイルごとの値はそのタイルの flow の中で求めます。
 
 ### custom の値をスキーマの型に合わせて入れる
 
 `set_custom_fields(invoice, updates, *, schema=None, cast=True, keep_empty_strings=False)` は、送り状の `custom` の値を `invoice.schema.json` の `type` と `format` に合わせて変換し、新しい `InvoiceData` を返します。v1 の `castval` / `_assign_invoice_val` に当たるノードです。元の `invoice` は変更しません。
 
-- `integer` は、`"12 mm"` のような単位付きの文字列と、`3.0` のような整数値の float を整数にします。`number` は、整数として読める値は整数に、それ以外は float にします。
+- `integer` は `"12 mm"` のような単位付きの文字列と、`3.0` のような整数値の float を整数にします。`number` は、整数として読める値は整数に、それ以外は float にします。
 - `boolean` は文字列の `"true"` / `"false"`(大文字小文字と前後の空白は無視)を真偽値にします。
 - format が `date` / `date-time` / `time` の `string` は、日付として解釈して `2023-07-19` / ISO 8601 / `13:04:05` の形にします。それ以外の `string` は値をそのまま入れます。
 - `None`、NaN、`NaT`、`pd.NA` は、どの型でも `None` として入れます。
@@ -254,7 +254,7 @@ def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> Non
 }
 ```
 
-変換の規則の一覧と v1 との違いは、[v1 → v2 API 対応表](/migration/api-mapping)と[v1 と結果が変わるケース](/migration/differences)にあります。
+変換の規則の一覧と v1 との違いは[v1 → v2 API 対応表](/migration/api-mapping)と[v1 と結果が変わるケース](/migration/differences)にあります。
 
 ### メタデータを説明欄に書き足す
 
@@ -262,7 +262,7 @@ def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> Non
 
 ## メタデータを保存する
 
-メタデータは、計測ファイルから取り出して `meta/metadata.json` に保存する値です。どの値をどの型で保存するかは `metadata-def.json` で決めます。
+メタデータは計測ファイルから取り出して `meta/metadata.json` に保存する値です。どの値をどの型で保存するかは `metadata-def.json` で決めます。
 
 ### build_meta と save_meta
 
@@ -289,11 +289,11 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 - `"variable": 1` の項目にスカラー値を渡すと、繰り返しメタデータの 1 行になります。
 - 定義に合わない値は `StructuredError` になります。
 
-`save_meta` は、v1 の `Meta.writefile` と同じ 4 スペースのインデントで書きます。`Metadata.basic` は `metadata.json` に書きません。
+`save_meta` は v1 の `Meta.writefile` と同じ 4 スペースのインデントで書きます。`Metadata.basic` は `metadata.json` に書きません。
 
 ### 値のキーと originalName
 
-`values` のキーには、定義キーと、定義の `originalName` のどちらも使えます。`match` で照合の規則を選べます。
+`values` のキーには定義キーと、定義の `originalName` のどちらも使えます。`match` で照合の規則を選べます。
 
 | `match` | 規則 |
 |---|---|
@@ -305,7 +305,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ### 繰り返しメタデータ
 
-`"variable": 1` の項目の値は、`repeated=` に列として渡します。列ごとに長さが違ってもかまいません。
+`"variable": 1` の項目の値は `repeated=` に列として渡します。列ごとに長さが違ってもかまいません。
 
 ```python
 meta = build_meta(
@@ -317,7 +317,7 @@ meta = build_meta(
 
 ### 空文字の扱い
 
-文字列は、空かどうかを判定する前に前後の空白を取り除きます。空文字と空白だけの文字列は、次の規則で扱います。
+文字列は空かどうかを判定する前に前後の空白を取り除きます。空文字と空白だけの文字列は、次の規則で扱います。
 
 | スキーマの型 | 既定 | `keep_empty_strings=True` |
 |---|---|---|
@@ -326,7 +326,7 @@ meta = build_meta(
 
 ### 定義を絞り込んで渡す
 
-第 2 引数には、`metadata-def.json` のパスの代わりに定義の辞書も渡せます。共有の定義から一部の項目だけを使いたいとき、一時ファイルを作らずに済みます。
+第 2 引数には `metadata-def.json` のパスの代わりに定義の辞書も渡せます。共有の定義から一部の項目だけを使いたいとき、一時ファイルを作らずに済みます。
 
 ```python
 from rdetoolkit.nodes import build_meta, read_json
@@ -388,7 +388,7 @@ copy_file(png_path, out, "photo.png", kind="other_image")
 pip install "rdetoolkit[render]"
 ```
 
-`save_image` は、解析で作った重ね描きの画像やマスクを保存するときに使います。配列の形は `(H, W)`(グレースケール)、`(H, W, 3)`、`(H, W, 4)` で、`bool` の配列は 1 ビットの画像になります。OpenCV(`cv2.imread` など)の配列は BGR の順なので、`channel_order="bgr"` を指定すると `cv2.imwrite` と同じ色で保存されます。形式はファイル名の拡張子(`.png`、`.jpg`、`.tif` など)で決まります。
+`save_image` は解析で作った重ね描きの画像やマスクを保存するときに使います。配列の形は `(H, W)`(グレースケール)、`(H, W, 3)`、`(H, W, 4)` で、`bool` の配列は 1 ビットの画像になります。OpenCV(`cv2.imread` など)の配列は BGR の順なので、`channel_order="bgr"` を指定すると `cv2.imwrite` と同じ色で保存されます。形式はファイル名の拡張子(`.png`、`.jpg`、`.tif` など)で決まります。
 
 ```python
 import numpy as np
@@ -498,7 +498,7 @@ save_html_figure(fig, out, "graph.html")
 
 ### v1 と同じ画像にする
 
-`plot_lines` と `save_figure` は、既定で余白を詰めて(`bbox_inches="tight"`)保存します。v1 で書いた画像とピクセル単位で合わせたい場合は、v1 の保存方法に合わせて次のように指定します。
+`plot_lines` と `save_figure` は既定で余白を詰めて(`bbox_inches="tight"`)保存します。v1 で書いた画像とピクセル単位で合わせたい場合は、v1 の保存方法に合わせて次のように指定します。
 
 | v1 の保存方法 | v2 の指定 |
 |---|---|
@@ -537,7 +537,7 @@ def pipeline(paths: InputPaths, out: OutputContext, config: RdeConfig) -> None:
         replace_raw_copy(out, config, archive.name, members)
 ```
 
-`replace_raw_copy` は、各メンバーをその名前で raw ディレクトリにコピーしてから、`filename` のコピーを取り除きます。アーカイブの中のサブディレクトリの構成は保ちません。名前の同じメンバーが 2 つあると `ValueError`、ほかのファイルを上書きすることになると `FileExistsError` になります。
+`replace_raw_copy` は各メンバーをその名前で raw ディレクトリにコピーしてから、`filename` のコピーを取り除きます。アーカイブの中のサブディレクトリの構成は保ちません。名前の同じメンバーが 2 つあると `ValueError`、ほかのファイルを上書きすることになると `FileExistsError` になります。
 
 ## 外部プログラムを実行する
 
@@ -568,7 +568,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ### Windows のプログラムを wine で動かす
 
-`wine=True` はプログラムを `wine` で実行し、`Path` の引数を Windows 形式のパスに変換します。`wine="auto"` は、Windows 以外のときだけそうします。`-OutputFolder:<path>` のように文字列の中にパスを埋め込むときは、`to_wine_path(path)` で変換してから組み立ててください。Windows 以外では、絶対パスは `Z:` ドライブ(ホストのルート)の下に置かれ、区切りが `\` になります。
+`wine=True` はプログラムを `wine` で実行し、`Path` の引数を Windows 形式のパスに変換します。`wine="auto"` は Windows 以外のときだけそうします。`-OutputFolder:<path>` のように文字列の中にパスを埋め込むときは、`to_wine_path(path)` で変換してから組み立ててください。Windows 以外では、絶対パスは `Z:` ドライブ(ホストのルート)の下に置かれ、区切りが `\` になります。
 
 ```python
 from rdetoolkit.nodes import run_program, to_wine_path
@@ -604,7 +604,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## 組込ノードを調べる
 
-`rdetoolkit nodes list` は、登録されているノードの ID を一覧表示します。`rdetoolkit nodes show <ID>` は、ノードの引数、戻り値、タグ、版を表示します。
+`rdetoolkit nodes list` は登録されているノードの ID を一覧表示します。`rdetoolkit nodes show <ID>` はノードの引数、戻り値、タグ、バージョンを表示します。
 
 ```bash
 rdetoolkit nodes list

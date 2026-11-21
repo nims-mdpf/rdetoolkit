@@ -15,19 +15,19 @@ sidebar:
 |---|---|
 | `rdetoolkit csv2graph data.csv` | `rdetoolkit plot data.csv` |
 
-詳細な実行例は[csv2graph サンプル集](/usage/structured_process/csv2graph_samples)を参照してください。`csv2graph` の土台になっている仕様起点の API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン、`OutputContextSink`、成果物のマニフェスト)は[グラフエンジンで描く](/usage/structured_process/graph_engine)を参照してください。
+詳細な実行例は[csv2graph サンプル集](/usage/structured_process/csv2graph_samples)を参照してください。`csv2graph` が内部で使っている、何を描くかを仕様オブジェクトで指定する API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン、`OutputContextSink`、成果物のマニフェスト)は[グラフエンジンで描く](/usage/structured_process/graph_engine)を参照してください。
 
 > 2.0.0rc1 では、コマンド名は `csv2graph` のままです。`rdetoolkit plot`、`--csv-format auto`、`--detect`、`--xmin` などの片側の範囲指定は、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
 
 ## 主な機能
 
-- **多様なCSVフォーマット対応**: 標準CSV、転置CSV、ヘッダー無しCSV、メタデータ行付きCSVに対応し、形式の自動判定もできる
-- **柔軟なプロットモード**: 統合プロット（overlay）と個別プロット（individual）
-- **Direction機能**: Charge/Discharge/Restなどの状態変化を色分けして可視化
-- **表示制御**: グリッド表示、軸反転、軸範囲指定、ログスケール
-- **ヘッダ名の自動humanize**: snake_caseのヘッダを自動的にTitle Caseに変換
-- **凡例制御**: 凡例項目数制限、凡例位置指定、追加情報表示
-- **出力形式**: PNG画像（デフォルト）、インタラクティブHTML（オプション）
+- 多様なCSVフォーマット対応: 標準CSV、転置CSV、ヘッダー無しCSV、メタデータ行付きCSVに対応し、形式の自動判定もできる
+- 柔軟なプロットモード: 統合プロット（overlay）と個別プロット（individual）
+- Direction機能: Charge/Discharge/Restなどの状態変化を色分けして可視化
+- 表示制御: グリッド表示、軸反転、軸範囲指定、ログスケール
+- ヘッダ名の自動humanize: snake_caseのヘッダを自動的にTitle Caseに変換
+- 凡例制御: 凡例項目数制限、凡例位置指定、追加情報表示
+- 出力形式: PNG画像（デフォルト）、インタラクティブHTML（オプション）
 
 ## 構造化処理への組み込み
 
@@ -42,7 +42,7 @@ csv2graph(
 )
 ```
 
-`@flow` の中では、出力先に `OutputContext` のパスを渡します。
+`@flow` の中では出力先に `OutputContext` のパスを渡します。
 
 ```python title="main.py"
 from pathlib import Path
@@ -104,8 +104,8 @@ Y2,20,25,30
 ### meta_block・auto・インストール済みの読み取り
 
 - `csv_format="meta_block"` は、先頭に `#` で始まるメタデータ行があり、その後にヘッダー行が続くファイルを読みます。組込ノード `save_csv` の `preamble=` で書いたファイルがこの形です。
-- `csv_format="auto"`(CLI では `--csv-format auto`)は、ファイルの先頭(最大 64 KiB・50 行)を読み取り専用で調べ、形式・文字コード・区切り文字を判定します。確信が持てないファイルは推測せずに `AmbiguousFormatError` になり、メッセージに候補とその根拠、対処方法(形式を明示する)が示されます。空のファイルは `InvalidCSVFormatError` です。
-- `csv_format` には、エントリーポイント `rdetoolkit.graph.readers` でインストールされた読み取りの ID も指定できます([グラフエンジンで描く](/usage/structured_process/graph_engine)を参照)。
+- `csv_format="auto"`(CLI では `--csv-format auto`)は、ファイルの先頭(最大 64 KiB・50 行)を読み取り専用で調べ、形式・文字コード・区切り文字を判定します。判定に確信が持てないファイルでは、推測せずに `AmbiguousFormatError` になり、メッセージに候補とその根拠、対処方法(形式を明示する)が示されます。空のファイルは `InvalidCSVFormatError` です。
+- `csv_format` にはエントリーポイント `rdetoolkit.graph.readers` でインストールされた読み取りの ID も指定できます([グラフエンジンで描く](/usage/structured_process/graph_engine)を参照)。
 - `rdetoolkit plot data.csv --detect` は、`auto` の判定結果(選ばれる読み取り、根拠、列名、行数)を表示し、描画せずに終了します。
 
 既定は従来どおり `standard` です。
@@ -121,8 +121,8 @@ rdetoolkit plot data.csv --csv-format auto
 
 すべての系列を1つのグラフに重ね合わせて表示します。デフォルトモードです。
 
-- **代表画像**: 全系列を統合した画像を常に生成
-- **個別画像**: 複数のY系列が指定されている場合のみ自動生成。単一系列ではデフォルトで出力されません（`no_individual=False` を明示すると常に生成）。
+- 代表画像: 全系列を統合した画像を常に生成
+- 個別画像: 複数のY系列が指定されている場合のみ自動生成。単一系列ではデフォルトで出力されません（`no_individual=False` を明示すると常に生成）。
 
 ### individual（個別プロット）
 
@@ -215,7 +215,7 @@ csv2graph(
 )
 ```
 
-片側だけの指定もできます。`xlim=(0, None)` は下限だけを固定し、上限は自動のままです(`ylim=(None, 10)` は上限だけを固定します)。CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` でそれぞれ片側だけを指定できます。同じ軸で `--xlim` / `--ylim` と併用すると使い方の誤り(終了コード 2)です。逆順の範囲(`min > max`)は軸を反転します。有限でない値、等しい上下限、対数軸での 0 以下の値は、何かを書き込む前に `PlotRequestError`(`reason="invalid_axis_limits"`)になります。HTML 出力にも同じ範囲が適用されます。
+片側だけの指定もできます。`xlim=(0, None)` は下限だけを固定し、上限は自動のままです(`ylim=(None, 10)` は上限だけを固定します)。CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` でそれぞれ片側だけを指定できます。同じ軸で `--xlim` / `--ylim` と併用するのは使い方の誤り(終了コード 2)です。逆順の範囲(`min > max`)は軸を反転します。有限でない値、等しい上下限、対数軸での 0 以下の値は、何かを書き込む前に `PlotRequestError`(`reason="invalid_axis_limits"`)になります。HTML 出力にも同じ範囲が適用されます。
 
 ```python
 csv2graph("data.csv", xlim=(0, None))   # X軸は 0 から、上限は自動
@@ -239,12 +239,12 @@ csv2graph(
 
 ## 目盛りラベルの表記形式
 
-プロットする値が桁数の大きく異なる範囲にまたがると、matplotlibのデフォルト目盛りは軸の上端付近に小さなオフセット表記（例: `x10^-5`）を表示することがあり、見た目上誤解を招く場合があります。csv2graphでは、明示的に設定されていない軸に対して、読みやすい目盛りフォーマット（主目盛りを最大6本に制限し、オフセット表記のフォントサイズを目盛りラベルと揃える）を自動的に適用します。
+プロットする値が桁数の大きく異なる範囲にまたがると、matplotlibのデフォルト目盛りは軸の上端付近に小さなオフセット表記（例: `x10^-5`）を表示することがあり、見た目上誤解を招く場合があります。csv2graphでは明示的に設定されていない軸に対して、読みやすい目盛りフォーマット（主目盛りを最大6本に制限し、オフセット表記のフォントサイズを目盛りラベルと揃える）を自動的に適用します。
 
 より細かく制御したい場合は`x_tick_format` / `y_tick_format`を指定します。
 
 - `auto`（デフォルト）: 値が10のべき乗で`-3`〜`4`の範囲を超えた場合のみ、自動的に`x10^n`表記に切り替えます。
-- `plain`: 常にプレーン表記（非科学的記数法）の数値を表示します。
+- `plain`: 常にプレーン表記（科学的記数法を使わない表記）の数値を表示します。
 - `sci`: 常に科学的記数法（`x10^n`）で表示します。
 - `eng`: SI接頭辞のようなサフィックスを付けた工学表記（例: `3.6 M`）で表示します。
 
@@ -259,7 +259,7 @@ csv2graph(
 rdetoolkit plot data.csv --y-tick-format eng
 ```
 
-軸ラベルは、CSVヘッダから求めたラベルに単位を付けて作られます。ヘッダ `Voltage (V)` からは `Voltage (V)` が作られ、単位が二重に付くことはありません。`plot_from_dataframe` の `x_label` / `y_label` で軸ラベルを指定した場合は、その文字列がそのまま表示されます。CSVヘッダから軸ラベルや単位がどのように導出されるかについては、後述の「ヘッダ名の自動変換」セクションを参照してください。
+軸ラベルはCSVヘッダから求めたラベルに単位を付けて作られます。ヘッダ `Voltage (V)` からは `Voltage (V)` が作られ、単位が二重に付くことはありません。`plot_from_dataframe` の `x_label` / `y_label` で軸ラベルを指定した場合は、その文字列がそのまま表示されます。CSVヘッダから軸ラベルや単位がどのように導出されるかについては、後述の「ヘッダ名の自動変換」セクションを参照してください。
 
 ## ヘッダ名の自動変換
 
@@ -272,7 +272,7 @@ CSVヘッダがsnake_case形式の場合、軸ラベルや凡例では自動的�
 | `cycle_number` | `Cycle Number` |
 | `discharge_capacity` | `Discharge Capacity` |
 
-単位表記も保持されます：
+単位表記も保持されます。
 - `battery_voltage (V)` → `Battery Voltage (V)`
 
 ## 列指定
@@ -316,7 +316,7 @@ csv2graph(
 ### 個別プロットのスキップ
 
 単一系列のCSVでは、デフォルトで統合プロットのみが生成されます。
-複数系列でも個別プロットを抑止したい場合：
+複数系列でも個別プロットを抑止したい場合は、次のようにします。
 
 ```python
 csv2graph("data.csv", no_individual=True)
@@ -408,7 +408,7 @@ csv2graph(
 
 `legend_policy` に未対応の値を渡すと `ValueError` が送出されます。
 
-`legend_policy` のデフォルトは `"legacy"` のため、明示的に指定しない限り既存コードの動作に影響はない。
+`legend_policy` のデフォルトは `"legacy"` のため、明示的に指定しない限り既存コードの動作に影響はありません。
 
 ## Python実行例
 
@@ -726,13 +726,13 @@ rdetoolkit plot data.csv \
 
 #### overlay モード
 
-- **統合プロット**: `{title}.png` または `{name}.png`
-- **個別プロット**: `{title}_{series}.png` または `{name}_{series}.png`
-- **HTML出力**: `{title}.html` または `{name}.html`（`html=True`の場合）
+- 統合プロット: `{title}.png` または `{name}.png`
+- 個別プロット: `{title}_{series}.png` または `{name}_{series}.png`
+- HTML出力: `{title}.html` または `{name}.html`（`html=True`の場合）
 
 #### individual モード
 
-- **個別プロット**: `{title}_{series}.png` または `{name}_{series}.png`
+- 個別プロット: `{title}_{series}.png` または `{name}_{series}.png`
 
 ### ディレクトリ構造
 
@@ -750,8 +750,8 @@ html_output_dir/          # csv2graph() ではデフォルトでCSVと同じ場�
 
 ### 出力形式
 
-- **PNG画像**: Matplotlib による静的なラスター画像
-- **HTML**: Plotly によるインタラクティブグラフ（要Plotlyインストール）
+- PNG画像: Matplotlib による静的なラスター画像
+- HTML: Plotly によるインタラクティブグラフ（要Plotlyインストール）
 
 ### セキュリティ
 
@@ -763,18 +763,18 @@ html_output_dir/          # csv2graph() ではデフォルトでCSVと同じ場�
 
 ### よくあるエラー
 
-- **`ColumnNotFoundError`**: 指定された列が存在しない
-- **`ValueError`**: X列とY列の設定が不整合
-- **`ImportError`**: `html=True`だがPlotlyがインストールされていない
-- **`PlotRequestError`**（`reason="invalid_mode"`）: `mode` が `"overlay"` / `"individual"` 以外（`"dual_axis"` を含む）
-- **`PlotRequestError`**（`reason="dual_axis_unsupported"`）: `PlotMode.DUAL_AXIS` または `y2_axis` を含む `PlotConfig` を描画した（2軸プロットは非対応）
-- **`PlotRequestError`**（`reason="contradictory_switches"`）: `mode="individual"` と `no_individual=True` を同時に指定した
-- **`PlotRequestError`**（`reason="invalid_axis_limits"`）: 有限でない値、等しい上下限、対数軸での 0 以下の値
-- **`AmbiguousFormatError`**（`InvalidCSVFormatError` かつ `ValueError`）: `csv_format="auto"` で形式を決められなかった。メッセージに候補とその根拠が示されます
+- `ColumnNotFoundError`: 指定された列が存在しない
+- `ValueError`: X列とY列の設定が不整合
+- `ImportError`: `html=True`だがPlotlyがインストールされていない
+- `PlotRequestError`（`reason="invalid_mode"`）: `mode` が `"overlay"` / `"individual"` 以外（`"dual_axis"` を含む）
+- `PlotRequestError`（`reason="dual_axis_unsupported"`）: `PlotMode.DUAL_AXIS` または `y2_axis` を含む `PlotConfig` を描画した（2軸プロットは非対応）
+- `PlotRequestError`（`reason="contradictory_switches"`）: `mode="individual"` と `no_individual=True` を同時に指定した
+- `PlotRequestError`（`reason="invalid_axis_limits"`）: 有限でない値、等しい上下限、対数軸での 0 以下の値
+- `AmbiguousFormatError`（`InvalidCSVFormatError` かつ `ValueError`）: `csv_format="auto"` で形式を決められなかった。メッセージに候補とその根拠が示されます
 
 `PlotRequestError` は `PlotConfigError` であり、同時に `ValueError` でもあります。これらのエラーはすべて、ファイルやディレクトリを作る前に発生します。
 
-個別プロットのファイル名は、最初の図を描く前に全系列分が確保されます。大文字小文字・空白・Unicode 正規化の違いしかない 2 つの系列には、どちらにも系列 ID が付き(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、`GraphUserWarning` が出るため、1 回の実行の中で図が互いを上書きすることはありません。
+個別プロットのファイル名は、最初の図を描く前に全系列分が確保されます。大文字小文字・空白・Unicode 正規化の違いしかない 2 つの系列には、どちらにも系列 ID が付くため(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、1 回の実行の中で図が互いを上書きすることはありません。このとき `GraphUserWarning` が出ます。
 
 ### 推奨事項
 

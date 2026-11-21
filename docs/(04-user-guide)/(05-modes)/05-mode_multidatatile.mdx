@@ -26,21 +26,21 @@ MultiDataTile モードは、送り状 (Web 上の登録画面) 1 つで複数�
 
 `system.extended_mode` で MultiDataTile モードを指定します。値は大文字と小文字を区別します。書ける綴りは設定ファイルの形式で異なります。
 
-v1 形式の設定（`data/tasksupport/rdeconfig.yaml`）では、`MultiDataTile` と書きます。v1 形式では小文字の `multidatatile` は書けず、設定エラーになります。
+v1 形式の設定（`data/tasksupport/rdeconfig.yaml`）では `MultiDataTile` と書きます。v1 形式では小文字の `multidatatile` は書けず、設定エラーになります。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
   extended_mode: "MultiDataTile"
 ```
 
-v2 形式の設定（プロジェクト直下の `rdeconfig.yaml`）では、正式名の `multidatatile` と書きます。旧名の `MultiDataTile` も使えます。
+v2 形式の設定（プロジェクト直下の `rdeconfig.yaml`）では正式名の `multidatatile` と書きます。旧名の `MultiDataTile` も使えます。
 
 ```yaml title="rdeconfig.yaml (プロジェクト直下)"
 system:
   extended_mode: multidatatile
 ```
 
-flow 入口では、MultiDataTile を指定したまま `inputdata` に `smarttable_*` や `*_excel_invoice.xlsx` を置くと、エラー 1005（`ModeInputConflict`）で止まります。v1 のコールバック入口では、そのファイルのモードが優先され、警告 W1001 が出ます。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を、モードの決まり方は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
+flow 入口では、MultiDataTile を指定したまま `inputdata` に `smarttable_*` や `*_excel_invoice.xlsx` を置くと、エラー 1005（`ModeInputConflict`）で止まります。v1 のコールバック入口ではそのファイルのモードが優先され、警告 W1001 が出ます。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を、モードの決まり方は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## flow の書き方
 
@@ -110,7 +110,7 @@ data/
 
 ## タイルの順序
 
-既定では、入力ファイルをパスの文字列順に並べてタイルに割り当てます。`inputdata` が空の場合は、入力ファイルのないタイルが 1 つ作られます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
+既定では入力ファイルをパスの文字列順に並べてタイルに割り当てます。`inputdata` が空の場合は、入力ファイルのないタイルが 1 つ作られます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
 
 v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合、その処理のタイルはディレクトリの列挙順でした。v2 に書き直すときに同じ順序が必要なら、`multidata_tile.order: filesystem` を設定します(#597)。
 
@@ -137,7 +137,7 @@ MultiDataTile モードは複数のタイルを順に処理するため、途中
 - `continue`: 失敗したタイルを記録して、残りのタイルの処理を続けます。
 - `fail_fast`: 最初に失敗したタイルで実行を止めます。
 
-### 既定値は設定ファイルの形式で決まります
+### 設定ファイルの形式ごとの既定値
 
 flow 入口 (`run(flow=...)`) での `on_iteration_error` の既定値は `continue` です。ただし、v1 形式の設定ファイル `data/tasksupport/rdeconfig.yaml` (`rdeconfig.yml`、`pyproject.toml` も同じ) を読み込んだ場合は、`fail_fast` から始まります。v1 形式の設定を v2 の設定に変換するとき、v1 と同じ即時停止を初期値にするためです。
 
@@ -150,7 +150,7 @@ flow 入口 (`run(flow=...)`) での `on_iteration_error` の既定値は `conti
 
 実際の RDE 構造化処理は `data/tasksupport/rdeconfig.yaml` を持つことが多いため、多くの場合は `fail_fast` が実効値になります。どちらで動くかを確実にしたい場合は、値を明示してください。
 
-v1 形式の設定では、`multidata_tile.ignore_errors` で指定します。
+v1 形式の設定では `multidata_tile.ignore_errors` で指定します。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -159,7 +159,7 @@ multidata_tile:
   ignore_errors: true   # continue。false なら fail_fast
 ```
 
-v2 形式の設定では、`execution.on_iteration_error` で指定します。v2 形式の設定に `multidata_tile.ignore_errors` を書くと、未知のキーとして設定エラー (1002) になります。v2 形式の `multidata_tile` に書けるのは `order` だけです。
+v2 形式の設定では `execution.on_iteration_error` で指定します。v2 形式の設定に `multidata_tile.ignore_errors` を書くと、未知のキーとして設定エラー (1002) になります。v2 形式の `multidata_tile` に書けるのは `order` だけです。
 
 ```yaml title="rdeconfig.yaml (プロジェクト直下)"
 system:

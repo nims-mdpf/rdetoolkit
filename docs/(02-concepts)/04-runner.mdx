@@ -5,7 +5,7 @@ sidebar:
   label: Runner と実行の流れ
 ---
 
-RDE の構造化処理に必要な手続き(設定の読み込み、モードの決定、検証、タイルの反復、`job.failed` の出力など)は、すべて Runner が受け持ちます。利用者の flow は、その中の 1 ステップとしてタイルごとに 1 回呼ばれる関数です。このページでは、Runner が 1 回の実行で何をどの順に行うかと、実行の結果がどう決まるかを説明します。
+RDE の構造化処理に必要な手続き(設定の読み込み、モードの決定、検証、タイルの反復、`job.failed` の出力など)は、すべて Runner が受け持ちます。利用者の flow はその中の 1 ステップとしてタイルごとに 1 回呼ばれる関数です。このページでは、Runner が 1 回の実行で何をどの順に行うかと、実行の結果がどう決まるかを説明します。
 
 ## どの入口も同じ Runner を通る
 
@@ -40,7 +40,7 @@ flowchart TD
 4. 事前検証: `invoice/invoice.json` と `tasksupport/invoice.schema.json` が存在することを確かめ、スキーマ自体を検証します。どちらかのファイルがなければ E4003(`RequiredArtifactMissing`)です。flow の入口の invoice・MultiDataTile・RDEFormat モードでは、送り状の内容もここでスキーマと照合します(違反は E4001)。
 5. タイルごとの反復: モードに応じて入力をタイルに分け、タイルごとに flow を呼びます。開始時に `data/logs/iterations/` を空にします。
 6. 事後検証: 成功したタイルについて、タイルの `invoice.json` をスキーマで検証し、`metadata.json` があればメタデータ定義と照合します。
-7. 確定: `data/logs/run_report_<run_id>.json` を書き、実行全体が `failed` なら `data/job.failed` を書きます。失敗した実行では、失敗診断ファイル `data/logs/diagnostics_<run_id>.json` も書きます。
+7. 確定: `data/logs/run_report_<run_id>.json` を書き、実行全体が `failed` なら `data/job.failed` を書きます。失敗した実行では失敗診断ファイル `data/logs/diagnostics_<run_id>.json` も書きます。
 
 1 から 6 のどこかで失敗した場合も、7 で失敗の RunReport と `job.failed` が書かれます。失敗した段階は失敗診断ファイルの `phase`(`config_load`、`mode_resolution`、`pre_validate`、`node_execution`、`post_validate` など)に記録され、`rdetoolkit report explain` で確かめられます。
 
@@ -54,7 +54,7 @@ ExcelInvoice と SmartTable では、送り状の内容を表の行で補える�
 
 ## 1 タイルの中で起きること
 
-タイルは、flow を 1 回呼ぶ単位です。Runner はタイルごとに `InputPaths` と `OutputContext` をそのタイル用に作って渡すので、flow は「1 タイル分の処理」として書けます。何番目のタイルかが必要なときだけ、`IterationInfo` の引数を書いてください。
+タイルは flow を 1 回呼ぶ単位です。Runner はタイルごとに `InputPaths` と `OutputContext` をそのタイル用に作って渡すので、flow は「1 タイル分の処理」として書けます。何番目のタイルかが必要なときだけ、`IterationInfo` の引数を書いてください。
 
 ```mermaid
 flowchart TD

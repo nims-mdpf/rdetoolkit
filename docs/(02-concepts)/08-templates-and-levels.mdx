@@ -5,7 +5,7 @@ sidebar:
   label: 処理スケルトン
 ---
 
-v2 では、必要になるまで上の段階の概念を知らなくても使えるように、使い方を 5 つのレベルに分けています。処理スケルトンは、そのうちレベル 1 とレベル 4 を支える仕組みです。このページでは、各レベルで書くものと、処理スケルトンの考え方を説明します。
+v2 では、必要になるまで上の段階の概念を知らなくても使えるように、使い方を 5 つのレベルに分けています。処理スケルトンはそのうちレベル 1 とレベル 4 を支える仕組みです。このページでは、各レベルで書くものと、処理スケルトンの考え方を説明します。
 
 処理スケルトンは、Python ではクラス `ProcessingTemplate` とデコレータ `@slot` で書き、コマンドでは `rdetoolkit skeletons` と `rdetoolkit new processing` で扱います。このマニュアルでは、仕組みを「処理スケルトン」、Python のクラスを `ProcessingTemplate` と呼びます。
 
@@ -29,7 +29,7 @@ rdetoolkit 本体には処理スケルトンが含まれていません。何も
 
 処理スケルトンは「配線済みの flow と、利用者が埋める穴(slot)」の組です。処理の骨格(どの順で読み、変換し、保存するか)は処理スケルトンの作者が持ち、利用者は slot のメソッドだけを書きます。
 
-処理スケルトンの作者は、`ProcessingTemplate` を直接継承した骨格クラスを書きます。
+処理スケルトンの作者は `ProcessingTemplate` を直接継承した骨格クラスを書きます。
 
 ```python title="instrument_template.py"
 from typing import final
@@ -71,7 +71,7 @@ class MyInstrument(InstrumentTemplate):
 
 ## 継承を安全にする制約
 
-処理スケルトンは継承を使いますが、継承によくある問題(基底クラスの変更で壊れる、`self` に状態が溜まる)を避けるため、次の制約があります。1 から 5 は、クラスを定義した時点(モジュールの import 時)に検査され、違反するとその場でエラーになります。実行して初めて `AttributeError` で失敗する、ということはありません。
+処理スケルトンは継承を使いますが、継承によくある問題(基底クラスの変更で動かなくなる、`self` に状態が溜まる)を避けるため、次の制約があります。1 から 5 はクラスを定義した時点(モジュールの import 時)に検査され、違反するとその場でエラーになります。実行して初めて `AttributeError` で失敗する、ということはありません。
 
 1. 利用者のクラスが `__flow__` を定義すると E2103(`TemplateFinalOverride`)です。骨格は上書きできません。
 2. 利用者のクラスをさらに継承すると E2104(`TemplateDeepInheritance`)です。継承は「`ProcessingTemplate` → 骨格 → 利用者のクラス」の 2 段までです。
@@ -85,11 +85,11 @@ class MyInstrument(InstrumentTemplate):
 
 ## 処理スケルトンは flow の別の書き方
 
-処理スケルトンは、別の実行モデルを持ちません。Runner から見ると flow の一種です。
+処理スケルトンは別の実行モデルを持ちません。Runner から見ると flow の一種です。
 
 - `run(flow=MyInstrument)` または `rdetoolkit run modules.my_instrument:MyInstrument` で、クラスをそのまま渡して実行します。
 - Runner はクラスのインスタンスを作り、`__flow__` を flow として呼びます。予約型の注入は `__flow__` のシグネチャに対して、普通の flow と同じ規則で行われます。
-- slot と hook は、利用者のクラスを定義した時点でノードとして登録されます。ノード id は `モジュール名.クラス名.メソッド名`(例: `modules.my_instrument.MyInstrument.read`)で、`template` タグが付きます。コールログにも普通のノードと同じ形で記録されます。
+- slot と hook は利用者のクラスを定義した時点でノードとして登録されます。ノード id は `モジュール名.クラス名.メソッド名`(例: `modules.my_instrument.MyInstrument.read`)で、`template` タグが付きます。コールログにも普通のノードと同じ形で記録されます。
 - RunReport の `flow_id` は `モジュール名.クラス名` です。
 
 ## 処理スケルトンを探し、雛形を作る

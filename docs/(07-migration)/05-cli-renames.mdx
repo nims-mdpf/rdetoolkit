@@ -3,7 +3,7 @@ title: CLI コマンド名の変更
 slug: migration/cli-renames
 ---
 
-このページは、v2.0 で名前が変わった `rdetoolkit` のコマンドと、その置き換え先の一覧です。スクリプト、CI の定義、Dockerfile、README に v1 や 2.0.0rc1 のコマンドを書いている方が対象です。
+このページは v2.0 で名前が変わった `rdetoolkit` のコマンドと、その置き換え先の一覧です。スクリプト、CI の定義、Dockerfile、README に v1 や 2.0.0rc1 のコマンドを書いている方が対象です。
 
 v2.0 では、CLI が `rdetoolkit <名詞> <動詞>` の形に整理されました(#616)。名前が変わったコマンドは、由来によって扱いが 2 通りに分かれます。
 
@@ -13,7 +13,7 @@ v2.0 では、CLI が `rdetoolkit <名詞> <動詞>` の形に整理されまし
 どちらの場合も、早めに新しい名前へ書き換えてください。`rdetoolkit migrate check` を使うと、書き換えが必要な箇所を探せます([古いコマンド名を探す](#find-old-names))。
 
 :::note[2.0.0rc1 を使っている場合]
-この一覧の新しい名前は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では、表の「旧」の列の名前を使ってください。
+この一覧の新しい名前は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では表の「旧」の列の名前を使ってください。
 :::
 
 ## 旧名と新名の対応表
@@ -36,13 +36,13 @@ v2.0 では、CLI が `rdetoolkit <名詞> <動詞>` の形に整理されまし
 
 `gen-config` は、オプションの名前も変わります。出力先は位置引数ではなく `-o` で、雛形の種類は `--template` ではなく `--preset` で、上書きの許可は `--overwrite` ではなく `--force` で指定します。
 
-v1.6.0 で追加された `agent-guide` コマンドは、名前を変えずに削除しました。代わりのコマンドはありません。AI エージェント向けの手引きは、別配布の [Agent Skills](/usage/agent_skills) で提供します。
+v1.6.0 で追加された `agent-guide` コマンドは、名前を変えずに削除しました。代わりのコマンドはありません。AI エージェント向けの手引きは別配布の [Agent Skills](/usage/agent_skills) で提供します。
 
-`rdetoolkit init` と `rdetoolkit validate` は、名前もオプションも変わりません。
+`rdetoolkit init` と `rdetoolkit validate` は名前もオプションも変わりません。
 
 ## 非推奨の別名を実行したときの表示
 
-v1 の名前で実行すると、処理の前に標準エラー出力へ 2 行が出ます。1 行目は `Warning: '<旧コマンド>' is deprecated and will be removed in rdetoolkit v2.1.` という警告です。2 行目は `Remediation: use '<新コマンド>' instead ...` で、置き換え先を示します。処理の内容と終了コードは、新しいコマンドと同じです。
+v1 の名前で実行すると、処理の前に標準エラー出力へ 2 行が出ます。1 行目は `Warning: '<旧コマンド>' is deprecated and will be removed in rdetoolkit v2.1.` という警告です。2 行目は `Remediation: use '<新コマンド>' instead ...` で、置き換え先を示します。処理の内容と終了コードは新しいコマンドと同じです。
 
 CI のログにこの警告が出ていたら、そのジョブの定義を書き換える合図です。
 
@@ -60,9 +60,9 @@ CI のログにこの警告が出ていたら、そのジョブの定義を書�
 rdetoolkit migrate check .
 ```
 
-見つかった箇所は、1 か所につき 1 行で `<ファイル>:<行>: renamed CLI command '<旧>' -> use '<新>'` の形で表示されます。v1 の `templates/` ディレクトリが残っている場合も、`<ディレクトリ>/templates: legacy templates/ directory; rename it to template/ (migrate apply does this)` と報告します。何も見つからなくても、見つかっても、終了コードは 0 です。
+見つかった箇所は 1 か所につき 1 行で `<ファイル>:<行>: renamed CLI command '<旧>' -> use '<新>'` の形で表示されます。v1 の `templates/` ディレクトリが残っている場合も、`<ディレクトリ>/templates: legacy templates/ directory; rename it to template/ (migrate apply does this)` と報告します。何も見つからなくても、見つかっても、終了コードは 0 です。
 
-`migrate check` は報告するだけで、ファイルを書き換えません。`rdetoolkit migrate apply` も、コマンド名の書き換えはしません。見つかった行は、上の対応表を見ながら手で直してください。`migrate check` と `migrate apply` の使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。
+`migrate check` は報告するだけで、ファイルを書き換えません。`rdetoolkit migrate apply` もコマンド名の書き換えはしません。見つかった行は上の対応表を見ながら手で直してください。`migrate check` と `migrate apply` の使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。
 
 ## 次のステップ
 

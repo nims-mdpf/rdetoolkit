@@ -8,15 +8,15 @@ sidebar:
 走査電子顕微鏡(SEM)のテンプレートを v2 に書き直した事例です。v1 のファクトリによる形式の振り分けを、1 つの `@flow` の中の関数の辞書に置き換えます。v1 が Runner の raw コピーを加工していた挙動の扱いも示します。v1 のテンプレートは [nims-mdpf/RDE_SEM](https://github.com/nims-mdpf/RDE_SEM) にあります。
 
 :::warning[検証した範囲]
-v1 の出力と比べたのは `tiff_exif`(ZEISS と Thermo Fisher の TIFF)だけです。入力には、公開されていない別テンプレートのデータを使いました。`jeol_maiml`、`jeol_fe`、SmartTable は、合成した入力で参考として確かめただけで、正式な比較ケースはありません。
+v1 の出力と比べたのは `tiff_exif`(ZEISS と Thermo Fisher の TIFF)だけです。入力には公開されていない別テンプレートのデータを使いました。`jeol_maiml`、`jeol_fe`、SmartTable は合成した入力で参考として確かめただけで、正式な比較ケースはありません。
 :::
 
-:::note[記録した版と、その後の修正]
+:::note[記録したバージョンとその後の修正]
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_meta` の既定のインデントが 4 になりました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit の版]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
+:::note[必要な rdetoolkit のバージョン]
+この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
 
 - 組込ノード `build_meta`
 - 組込ノード `read_json`
@@ -97,8 +97,8 @@ workflows.run(flow=pipeline, exit_on_failure=True)
 | `resource_paths.raw` / `nonshared_raw` を glob して先頭を取る | `paths.rawfiles`(そのタイルの入力) | tiff_exif と jeol_maiml。jeol_fe は v1 と同じく raw コピーを使う |
 | `read_from_json_file(resource_paths.invoice / "invoice.json")` | `invoice: InvoiceData` の `invoice.raw` | 書き換えは写しに対して行い、`save_invoice(..., out)` で保存する |
 | `Meta(metadata-def)` + `MetaParser.save_meta` | `with_metadef_defaults` → `build_meta(values, metadef_path)` → `save_meta(meta, out)` | default の補完は v1 テンプレート独自の処理なので自前ノードにした |
-| `json.dump(..., indent=4)` で `resource_paths.struct` に書く | 自前ノード `save_tif_info`(`out.write_bytes("struct", ...)`) | 記録した版の `save_json` には indent の指定が無かった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `indent=` / `ensure_ascii=` がある |
-| `img.save(main_image/<stem>.png)` | 自前ノード `save_main_png` | 記録した版の `to_png` は other_image にしか書けなかった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `kind="main_image"` を指定できる |
+| `json.dump(..., indent=4)` で `resource_paths.struct` に書く | 自前ノード `save_tif_info`(`out.write_bytes("struct", ...)`) | 記録したバージョンの `save_json` には indent の指定が無かった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `indent=` / `ensure_ascii=` がある |
+| `img.save(main_image/<stem>.png)` | 自前ノード `save_main_png` | 記録したバージョンの `to_png` は other_image にしか書けなかった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `kind="main_image"` を指定できる |
 
 抜粋の import(rdetoolkit の名前だけを示します。`PROCESSORS`、`sem_manufacturer`、`select_tif` などは書き直しの `sem_native/` の名前です):
 
@@ -171,7 +171,7 @@ def _save_metadata(values: dict, tasksupport: Path, out: OutputContext) -> None:
     save_meta(build_meta(with_metadef_defaults(values, read_json(metadef_path)), metadef_path), out)
 ```
 
-組込ノードに無い出力形式は、`out` の低水準ヘルパーで書きます。
+組込ノードに無い出力形式は `out` の低水準ヘルパーで書きます。
 
 ```python
 # v2 sem_native/nodes.py
@@ -197,19 +197,19 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 
 ## つまずきやすい点
 
-- `save_json` の indent: 記録した版の `save_json` には `indent=` / `ensure_ascii=` の指定がありませんでした([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。v1 とバイト単位で一致させる JSON は、`json.dumps` と `out.write_bytes(kind, name, bytes)` で書きました。記録の後に `indent=` / `ensure_ascii=` が追加されましたが、置き換えての比較は取り直していません。
-- TIFF から `main_image` への PNG: 記録した版の `to_png` は `other_image` にしか書けませんでした(#599)。Pillow で変換して `out.write_bytes("main_image", ...)` で書きました。記録の後に、`to_png(path, out, name, kind="main_image")` で代表画像に書けるようになりました。PNG ファイルをそのまま置くだけなら `save_main_image` を使えます(jeol_fe の png)。
-- metadata.json のインデント: 記録した版の `save_meta` は 2 スペースで書き、v1 の `Meta.writefile` は 4 スペースで書くので、JSON として比較しました。現在の `save_meta` は既定で 4 スペースで書き、v1 の `Meta.writefile` とバイト単位でそろう仕様です([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。値は `build_meta` が v1 と同じく空文字を除外するので一致します。
-- v1 独自の default 補完: v1 テンプレートの `MetaParser.save_meta` は、metadata-def の `default` を値として補っていました。これは rdetoolkit の機能ではありません。見落とすと値が欠けるので、自前ノードに移します。
+- `save_json` の indent: 記録したバージョンの `save_json` には `indent=` / `ensure_ascii=` の指定がありませんでした([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。v1 とバイト単位で一致させる JSON は、`json.dumps` と `out.write_bytes(kind, name, bytes)` で書きました。記録の後に `indent=` / `ensure_ascii=` が追加されましたが、置き換えての比較は取り直していません。
+- TIFF から `main_image` への PNG: 記録したバージョンの `to_png` は `other_image` にしか書けませんでした(#599)。Pillow で変換して `out.write_bytes("main_image", ...)` で書きました。記録の後に、`to_png(path, out, name, kind="main_image")` で代表画像に書けるようになりました。PNG ファイルをそのまま置くだけなら `save_main_image` を使えます(jeol_fe の png)。
+- metadata.json のインデント: 記録したバージョンの `save_meta` は 2 スペースで書き、v1 の `Meta.writefile` は 4 スペースで書くので、JSON として比較しました。現在の `save_meta` は既定で 4 スペースで書き、v1 の `Meta.writefile` とバイト単位でそろう仕様です([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。値は `build_meta` が v1 と同じく空文字を除外するので一致します。
+- v1 独自の default 補完: v1 テンプレートの `MetaParser.save_meta` は metadata-def の `default` を値として補っていました。これは rdetoolkit の機能ではありません。見落とすと値が欠けるので、自前ノードに移します。
 - `@flow(error_code=)` と `StructuredError`: v1 デコレータは、テンプレートが投げた `StructuredError` のコード(既定 1)とメッセージをそのまま保っていました。現在の `@flow(error_code=50, error_message=...)` も同じで、`StructuredError` は自分のコードとメッセージを保ち、それ以外の例外だけが 50 と固定メッセージになります。
   - 記録の時点では、`StructuredError` も 50 と固定メッセージに置き換わっていました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)、その後修正)。そのため、jeol_fe の検証エラー(txt に対応する画像が無い、など)は v1 が ErrorCode 1、v2 が 50 でした。
   - 現在のコードでは、このエラーも v1 と同じ 1 になるはずです。比較ケースが無いので確かめていません。
 - job.failed のメッセージ: v1 は `Error: ` を前に付けていましたが、`@flow(error_message=)` では付きません。
-- テンプレート独自の設定セクション: `sem:` は `config.custom["sem"]` で読めます。記録した版では実行のたびに `UserWarning`(`Legacy configuration key 'sem' is preserved under custom.`)が出ていましたが、現在は警告を出しません([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。どちらの版でも動作には影響しません。
-- 入力の取り方: v1 は入力を `inputdata/` からではなく、Runner がコピーした `raw/` / `nonshared_raw/` から glob で取っていました。
+- テンプレート独自の設定セクション: `sem:` は `config.custom["sem"]` で読めます。記録したバージョンでは実行のたびに `UserWarning`(`Legacy configuration key 'sem' is preserved under custom.`)が出ていましたが、現在は警告を出しません([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。どちらのバージョンでも動作には影響しません。
+- 入力の取り方: v1 は入力を `inputdata/` からではなく Runner がコピーした `raw/` / `nonshared_raw/` から glob で取っていました。
   - tiff_exif と jeol_maiml は `paths.rawfiles`(そのタイルの入力)に変えました。検証したケースでは結果は同じです。
   - jeol_fe だけは、v1 が raw コピー内の zip をメンバーに置き換えて登録データの形を変えていました。この挙動を保つため、raw コピーを直接扱います。
-- raw コピーの加工: 記録した版には、Runner が作った raw コピーを置き換える API がありませんでした。自前ノードで `out.nonshared_raw` / `out.raw` に展開し、zip を削除しました。
+- raw コピーの加工: 記録したバージョンには、Runner が作った raw コピーを置き換える API がありませんでした。自前ノードで `out.nonshared_raw` / `out.raw` に展開し、zip を削除しました。
   - 記録の後に、組込ノード `replace_raw_copy(out, config, filename, members)` が追加されました([#623](https://github.com/nims-mdpf/rdetoolkit/issues/623))。メンバーをファイル名で(サブディレクトリを保たずに)コピーしてから元のコピーを消します。置き換えての比較は取り直していません。
   - `unzip_inputs` は使いませんでした。`unzip_inputs` は Shift-JIS のファイル名を常に修復しますが([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))、v1 は修復しない `zipfile.extractall` を使っていたためです。
 - 元テンプレートの挙動の再現(どれも v1 と同じ結果になるように再現しました):
@@ -220,7 +220,7 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 
 ## 検証
 
-比較の基準は、v1(rdetoolkit 1.7.1)で同じ入力を処理した出力です。比べた項目は次のとおりです。
+比較の基準は v1(rdetoolkit 1.7.1)で同じ入力を処理した出力です。比べた項目は次のとおりです。
 
 - ファイル集合と `divided/` の構成
 - `invoice.json`
@@ -232,7 +232,7 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 使った入力:
 
 - RDE_SEM のリポジトリは測定データを公開していません(tryout の説明に「入力する測定データ(RAWデータ)は提供していません」とあります)。テンプレートのテストが期待する `inputdata/` もコミットされていません。
-- TIFF には、公開されていない別テンプレートのデータを使いました。ファイル名は、テンプレートのテストが期待する名前(`CrossBeam550_自動_1.tif`、`CrossBeam550_手動_1.tif`、`CrossBeam1540EsB_1.tif`、`Helios 5_1.tif`、`HeliosG4.tif`)にしました。
+- TIFF には公開されていない別テンプレートのデータを使いました。ファイル名はテンプレートのテストが期待する名前(`CrossBeam550_自動_1.tif`、`CrossBeam550_手動_1.tif`、`CrossBeam1540EsB_1.tif`、`Helios 5_1.tif`、`HeliosG4.tif`)にしました。
 - invoice は `tryout/invoice_sample.json`、tasksupport は `templates/<形式>/tasksupport` を使いました。
 
 | ケース | 入力 | 結果 |
@@ -244,7 +244,7 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 
 - 一致の内訳:
   - `tif_info.json` と `invoice.json` はバイト単位で一致しました。
-  - `metadata.json` は JSON として一致しました(記録した版ではインデントだけが違いました)。
+  - `metadata.json` は JSON として一致しました(記録したバージョンではインデントだけが違いました)。
   - 画像名とファイル集合も一致しました。
   - v1 の入口のまま v2 で実行した場合も、4 ケースとも一致しました。
 - 許容した差分: ありません。
@@ -258,5 +258,5 @@ def save_tif_info(exif: Mapping[str, Any], out: OutputContext, filename: str = "
 - 形式やメーカーによる振り分けは、`@flow` の中の辞書と普通の関数呼び出しで書けます。v1 の factory クラスは不要になります。
 - v1 テンプレートが自前で行っていた後処理(metadata-def の default 補完、indent 4 の JSON など)は rdetoolkit の機能ではありません。棚卸しの表に書き出して、自前ノードとして残します。
 - 組込ノードに出力先やオプションが無いときは、`out.write_bytes(kind, filename, bytes)` で書きます。出力はすべて `out` 経由にそろえます。
-- v1 で `error_code` 付きのデコレータを使っていて、内側で `StructuredError` を投げるテンプレートは、失敗ケースの ErrorCode を必ず比較します。現在の `@flow(error_code=)` は v1 と同じく内側のコードを保ちますが、記録した版では上書きしていたので、古い版で取った比較結果は取り直します。
+- v1 で `error_code` 付きのデコレータを使っていて、内側で `StructuredError` を投げるテンプレートは、失敗ケースの ErrorCode を必ず比較します。現在の `@flow(error_code=)` は v1 と同じく内側のコードを保ちますが、記録したバージョンでは上書きしていたので、古いバージョンで取った比較結果は取り直します。
 - v1 が Runner の raw コピーを読んだり加工したりしていないか確認します。入力は `paths.rawfiles` から取るのが基本です。登録データの形を変えていた場合だけ、その挙動を明示的に再現します。

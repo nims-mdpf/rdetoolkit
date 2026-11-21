@@ -3,7 +3,7 @@ title: API リファレンス
 slug: api
 ---
 
-RDEToolKit v2 の公開 API を、モジュールごとに一覧できます。各モジュールのページは、冒頭の短い説明と、ソースコードの docstring から生成した関数・クラスの仕様でできています。生成部分は docstring の原文どおり英語です。
+RDEToolKit v2 の公開 API を、モジュールごとに一覧できます。各モジュールのページは冒頭の短い説明と、ソースコードの docstring から生成した関数・クラスの仕様でできています。生成部分は docstring の原文どおり英語です。
 
 ## ページの読み方
 
@@ -18,7 +18,7 @@ RDEToolKit v2 の公開 API を、モジュールごとに一覧できます。�
 
 ## どこから読むか
 
-v2 で新しく書く構造化処理は、[v2 コア API](<./(06-api-core)/02-core.md>) の `@flow` / `@node`、[予約型](<./(06-api-core)/03-types.md>)、[組込ノード](<./(06-api-core)/04-nodes.mdx>) を中心に使います。v1 から続くモジュールは、v1 入口 `run(custom_dataset_function=...)` で書かれた既存の構造化処理と、flow の中から v1 の部品を呼ぶ場合に使います。
+v2 で新しく書く構造化処理は、[v2 コア API](<./(06-api-core)/02-core.md>) の `@flow` / `@node`、[予約型](<./(06-api-core)/03-types.md>)、[組込ノード](<./(06-api-core)/04-nodes.mdx>) を中心に使います。v1 から続くモジュールは、v1 の入口 `run(custom_dataset_function=...)` で書かれた既存の構造化処理と、flow の中から v1 の部品を呼ぶ場合に使います。
 
 v1 の API と v2 の API の対応は [v1 → v2 API 対応表](/migration/api-mapping) にまとめています。
 
@@ -79,7 +79,7 @@ v2 のリリース候補版にだけあった `rdetoolkit.get_agent_guide()` と
 - [rdetoolkit.models.invoice_schema](<./(09-api-models)/03-invoice_schema.md>): invoice.schema.json のモデル
 - [rdetoolkit.models.metadata](<./(09-api-models)/04-metadata.md>): metadata.json のモデル
 - [rdetoolkit.models.rde2types](<./(09-api-models)/05-rde2types.md>): v1 のパス型(`RdeInputDirPaths`、`RdeOutputResourcePath` ほか)
-- [rdetoolkit.models.result](<./(09-api-models)/06-result.md>): v1 入口が返す実行ステータスのモデル
+- [rdetoolkit.models.result](<./(09-api-models)/06-result.md>): v1 の入口が返す実行ステータスのモデル
 - [rdetoolkit.models.reports](<./(09-api-models)/07-report.md>): `rdetoolkit package` のレポート項目モデル
 
 ### コマンド実装

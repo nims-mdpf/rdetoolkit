@@ -5,7 +5,7 @@ slug: tutorials/debugging
 
 このチュートリアルでは、構造化処理をわざと失敗させ、rdetoolkit が残す記録から原因の行までたどります。実行が失敗したときに、どのファイルとどのコマンドから見ればよいかを知りたい人のためのページです。
 
-[v2 で構造化処理を 1 から作る](/tutorials/first-flow) と [flow とノードをテストする](/tutorials/testing) を終えた `my-first-flow/container/` から始めます。このページの出力は、develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際にコマンドを実行して得たものです。
+[v2 で構造化処理を 1 から作る](/tutorials/first-flow) と [flow とノードをテストする](/tutorials/testing) を終えた `my-first-flow/container/` から始めます。このページの出力は develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際にコマンドを実行して得たものです。
 
 :::warning[PyPI の 2.0.0rc1 では動きません]
 `rdetoolkit report diagnose`、`rdetoolkit report explain`、失敗診断ファイル `logs/diagnostics_<run_id>.json`、`@flow` の `error_code=` / `error_message=` 引数は、2.0.0rc1 の次のリリースに入る機能です。
@@ -21,7 +21,7 @@ slug: tutorials/debugging
 | `data/logs/run_report_<run_id>.json` | 実行全体の結果。失敗したタイルとノード、エラーの内容 | 構造化処理の作者 |
 | `data/logs/diagnostics_<run_id>.json` | 失敗診断ファイル。失敗した段階、例外の連鎖、ソースの位置。失敗した実行だけが書く | 構造化処理の作者、ツール |
 
-この記録を、次の順に読むと原因にたどり着きやすくなります。
+この記録を次の順に読むと原因にたどり着きやすくなります。
 
 1. `job.failed` でエラーコードとメッセージを見る
 2. `rdetoolkit report diagnose` で、どのタイルのどのノードで失敗したかを見る
@@ -59,7 +59,7 @@ ErrorCode=3001
 ErrorMessage=Node execution failed for call main.summarize#3: 'temperature_K' Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-1 行目がエラーコード、2 行目がメッセージです。`3001` は、ノードや flow の中で Python の例外が起きたことを表します。メッセージには、失敗した呼び出し `main.summarize#3`(3 番目に呼ばれたノード `main.summarize`)と、元の例外の内容 `'temperature_K'` が入ります。`Remediation:` の後は対処の手順です。rdetoolkit が出すエラーには、すべて対処の手順が付いています。コードの意味は [エラーコードの考え方](/concepts/error-codes) で説明しています。
+1 行目がエラーコード、2 行目がメッセージです。`3001` はノードや flow の中で Python の例外が起きたことを表します。メッセージには、失敗した呼び出し `main.summarize#3`(3 番目に呼ばれたノード `main.summarize`)と、元の例外の内容 `'temperature_K'` が入ります。`Remediation:` の後は対処の手順です。rdetoolkit が出すエラーには、すべて対処の手順が付いています。コードの意味は [エラーコードの考え方](/concepts/error-codes) で説明しています。
 
 ## 3. report diagnose で失敗した場所を知る
 
@@ -77,13 +77,13 @@ iteration 0: main.summarize#3: NodeExecutionFailed (3001)
   Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-`iteration 0` はタイル 0、`main.summarize#3` は失敗した呼び出しです。`report diagnose` は、例外の文やトレースバックを表示しません。そのため出力を他の人や AI エージェントにそのまま渡せます。`--json` を付けると機械が読みやすい JSON で出力します。
+`iteration 0` はタイル 0、`main.summarize#3` は失敗した呼び出しです。`report diagnose` は例外の文やトレースバックを表示しません。そのため出力を他の人や AI エージェントにそのまま渡せます。`--json` を付けると機械が読みやすい JSON で出力します。
 
 `report diagnose` は、実行が失敗していても終了コード 0 で終わります。CI で失敗を検出したいときは `--fail-on-error` を付けると、失敗があったときに終了コード 1 になります。
 
 ## 4. report explain で原因の行を知る
 
-`rdetoolkit report explain` は、失敗した段階、例外の種類、ソースの位置、理由を表示します。
+`rdetoolkit report explain` は失敗した段階、例外の種類、ソースの位置、理由を表示します。
 
 {/* test: report-explain */}
 ```bash
@@ -120,7 +120,7 @@ files:
 - `iteration: 0 (input: sample)`: 入力 `sample` のタイルで失敗しました。
 - `exception: KeyError` と `reason: KeyError: 'temperature_K'`: 存在しない列 `temperature_K` を読もうとしました。
 
-`location` は、例外が最後に通ったソースの位置です。この例では pandas の内部になっています(行番号は pandas の版で変わります)。自分のコードのどの行かを知るには、`--full-traceback` を付けて、記録されたすべての位置を表示します。ここでは自分のファイル `main.py` の行だけを取り出します。
+`location` は例外が最後に通ったソースの位置です。この例では pandas の内部になっています(行番号は pandas のバージョンで変わります)。自分のコードのどの行かを知るには、`--full-traceback` を付けて、記録されたすべての位置を表示します。ここでは自分のファイル `main.py` の行だけを取り出します。
 
 {/* test: explain-own-frames */}
 ```bash
@@ -243,7 +243,7 @@ ErrorMessage=入力 CSV を処理できません (KeyError: 'temperature_K')
 実行は成功しましたが、`data/job.failed` は前回の失敗の内容のまま残っています。
 
 :::warning[成功した再実行は job.failed を消しません]
-`job.failed` は、実行が失敗したときに書かれるだけで、成功した実行は削除しません。手元で直しては再実行を繰り返すときは、`job.failed` があるかどうかで結果を判断しないでください。最新の `run_report_<run_id>.json` の `status` を見るか、実行の前に `data/job.failed` を削除します。失敗したタイルが書いた途中の出力も、同じく残ります。
+`job.failed` は実行が失敗したときに書かれるだけで、成功した実行では削除されません。手元で直しては再実行を繰り返すときは、`job.failed` があるかどうかで結果を判断しないでください。最新の `run_report_<run_id>.json` の `status` を見るか、実行の前に `data/job.failed` を削除します。失敗したタイルが書いた途中の出力も、同じく残ります。
 :::
 
 {/* test: remove-job-failed */}

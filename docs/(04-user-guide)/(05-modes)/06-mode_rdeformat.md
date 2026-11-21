@@ -140,7 +140,7 @@ if __name__ == "__main__":
         raise SystemExit(1)
 ```
 
-zip に含めた `meta/metadata.json` は、flow の実行後に `metadata-def.json` に照らして検証されます。形式が正しくない場合は `ErrorCode=4002` (`MetadataDefinitionInvalid`) で失敗します。
+zip に含めた `meta/metadata.json` は flow の実行後に `metadata-def.json` に照らして検証されます。形式が正しくない場合は `ErrorCode=4002` (`MetadataDefinitionInvalid`) で失敗します。
 
 ## よくあるエラーや質問
 

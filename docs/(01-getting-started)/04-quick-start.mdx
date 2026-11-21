@@ -51,7 +51,7 @@ Check the folder: /home/user/my-rde-project
 Done!
 ```
 
-構造化処理の本体は `container/` の中に作られます。`template/` と `input/` は、このページでは使いません。
+構造化処理の本体は `container/` の中に作られます。`template/` と `input/` はこのページでは使いません。
 
 ```text
 container
@@ -82,7 +82,7 @@ import rdetoolkit
 rdetoolkit.workflows.run()
 ```
 
-この内容を、次の `@flow` 関数に書き換えます。
+この内容を次の `@flow` 関数に書き換えます。
 
 ```python title="container/main.py"
 from rdetoolkit import flow, workflows
@@ -135,7 +135,7 @@ doctor: passed (data root: data, mode: invoice)
 Static preflight only: the flow was not executed, so a passing doctor does not prove that processing succeeds.
 ```
 
-どのモードが選ばれ、どの入力が何番目のタイルになるかは、`run` に `--validate-only --explain` を付けると表示されます。この確認は何もファイルを書きません。
+どのモードが選ばれ、どの入力が何番目のタイルになるかは、`run` に `--validate-only --explain` を付けると表示されます。この確認ではファイルは何も書かれません。
 
 ```bash
 rdetoolkit run main:pipeline --validate-only --explain
@@ -181,7 +181,7 @@ angle,intensity,intensity_norm
 11.0,240,0.5
 ```
 
-`data/` の中は次のようになります。入力ファイルは、既定の設定で `nonshared_raw/` にコピーされます。
+`data/` の中は次のようになります。入力ファイルは既定の設定で `nonshared_raw/` にコピーされます。
 
 ```text
 data

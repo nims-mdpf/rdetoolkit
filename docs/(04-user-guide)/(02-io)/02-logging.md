@@ -33,7 +33,7 @@ flow 入口 (`workflows.run(flow=...)`、`rdetoolkit run REF`) では `rdesys_*.
 ### 実行をまたいだときの扱い
 
 - `job.failed`、`run_report_*.json`、`events_*.jsonl`、`diagnostics_*.json` は実行をまたいで残ります。実行ごとに別のファイルになるので、前の実行の記録とは混ざりません。
-- `iterations/` は、タイルの処理を始めるときに空にされます。中身は最後の実行のものだけです。
+- `iterations/` はタイルの処理を始めるときに空にされます。中身は最後の実行のものだけです。
 
 ### イベントログの中身
 
@@ -45,7 +45,7 @@ flow 入口 (`workflows.run(flow=...)`、`rdetoolkit run REF`) では `rdesys_*.
 {"schema_version": "1", "run_id": "2bbcf9cb...", "name": "node.invocation_started", "timestamp": 1795226480.82, "node_id": "rdetoolkit.nodes.io.read_lines", "payload": {"invocation_id": "inv-3", "iteration_index": 0}}
 ```
 
-`node.invocation_started` は、ノードの本体を呼ぶ直前にファイルへ書き出されます。そのため、プロセスが途中で止められても、どのノードの途中だったかがイベントログに残ります。
+`node.invocation_started` はノードの本体を呼ぶ直前にファイルへ書き出されます。そのため、プロセスが途中で止められても、どのノードの途中だったかがイベントログに残ります。
 
 `events_<run_id>.jsonl` は 1 実行あたり 64 MiB が上限です。上限を超えると警告 W1002 (`EventsLogTruncated`) を 1 回記録し、それ以降はノード単位のイベントだけを省きます。実行単位とタイル単位のイベントと警告は残ります。
 
@@ -88,7 +88,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `mode` | `"a"` | `"a"` は既存のファイルに追記する(v1 と同じ)。`"w"` は最初の記録でファイルを空にする |
 | `encoding` | `"utf-8"` | ファイルの文字コード |
 
-ファイルに書かれるのは、`with` ブロックの中で記録したログだけです。ブロックを出るとファイルのハンドラーは外れるので、同じロガーを使う別のタイルのログが混ざることはありません。ブロックの中で例外が起きた場合も、例外の処理中に記録した ERROR のログまではファイルに書かれます。呼び出しは、ほかのノードと同じく実行記録に残ります。
+ファイルに書かれるのは、`with` ブロックの中で記録したログだけです。ブロックを出るとファイルのハンドラーは外れるので、同じロガーを使う別のタイルのログが混ざることはありません。ブロックの中で例外が起きた場合も、例外の処理中に記録した ERROR のログまではファイルに書かれます。呼び出しはほかのノードと同じく実行記録に残ります。
 
 ## `get_logger` の振る舞い
 
@@ -105,7 +105,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## get_logger で最小構成のログを書き出す
 
-次の例は、`data/logs/structured_process.log` に INFO 以上のメッセージを記録します。
+次の例は `data/logs/structured_process.log` に INFO 以上のメッセージを記録します。
 
 ```python
 import logging
@@ -193,7 +193,7 @@ A. `get_logger` がディレクトリを作ります。ファイルは最初の�
 A. `artifact_logger` を使ってください。タイルの出力ディレクトリに書くので、データと一緒に登録されます。`get_logger` で `data/logs/` に書いたログは登録されません。
 
 **Q. flow 入口で `rdesys_*.log` がないのはなぜですか。**
-A. flow 入口では、実行の記録を `run_report_*.json` と `events_*.jsonl` に書き出すためです。`rdesys_*.log` は v1 入口だけが書き出します。
+A. flow 入口では実行の記録を `run_report_*.json` と `events_*.jsonl` に書き出すためです。`rdesys_*.log` は v1 入口だけが書き出します。
 
 ## 次のステップ
 

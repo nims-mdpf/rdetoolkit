@@ -3,9 +3,9 @@ title: v1 → v2 API 対応表
 slug: migration/api-mapping
 ---
 
-このページは、v1 の構造化処理で使っていた API ごとに、v2 の flow でどう書くかを引くための対応表です。v1 の入口 `run(custom_dataset_function=...)` を使い続ける場合は、この表の書き換えは要りません。
+このページは v1 の構造化処理で使っていた API ごとに、v2 の flow でどう書くかを引くための対応表です。v1 の入口 `run(custom_dataset_function=...)` を使い続ける場合は、この表の書き換えは要りません。
 
-表の「rc1」列は、PyPI の 2.0.0rc1 で使えるかどうかを示します。「次版」は develop/v2 にあり、2.0.0rc1 の次のリリースに入るものです。rc1 の列は、2.0.0rc1 のソースと比べて確かめました。
+表の「rc1」列は PyPI の 2.0.0rc1 で使えるかどうかを示します。「次版」は develop/v2 にあり、2.0.0rc1 の次のリリースに入るものです。rc1 の列は 2.0.0rc1 のソースと比べて確かめました。
 
 ## 入口とコールバック
 
@@ -34,14 +34,14 @@ flow に注入できる型は `InputPaths`、`OutputContext`、`RdeConfig`、`In
 
 ### 実行前に入力を準備する: `prepare=`
 
-v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換えるものがあります。連結された装置ファイルを分ける、SmartTable の CSV や ZIP を作る、といった処理です。v2 では、この処理を flow デコレータの `prepare=prepare_inputs` として宣言します(次版、#573)。シグネチャは `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None` です。
+v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換えるものがあります。連結された装置ファイルを分ける、SmartTable の CSV や ZIP を作る、といった処理です。v2 ではこの処理を flow デコレータの `prepare=prepare_inputs` として宣言します(次版、#573)。シグネチャは `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None` です。
 
 - Runner は設定を読み込んだ後、モードを決める前に 1 回だけ呼びます。そのため `workflows.run(flow=...)` でも `rdetoolkit run <pkg.mod:flow>` でも、準備後の入力でモードが決まります。宣言しない場合、`rdetoolkit run` は準備前のファイルでモードを判定します。
 - `--validate-only` でも実行されます。事前チェックは本番と同じモードで検証しますが、`inputdata/` を変更することがあります。
-- 再実行や `rdetoolkit repro` では、準備済みの入力に対してもう一度呼ばれます。何度呼んでも結果が変わらないように書いてください。
+- 再実行や `rdetoolkit repro` では準備済みの入力に対してもう一度呼ばれます。何度呼んでも結果が変わらないように書いてください。
 - 渡される設定は複製なので、変更しても実行には影響しません。
 - 実行は `prepare.started` / `prepare.completed` / `prepare.failed` のイベントとして記録されます。
-- flow の `error_code` / `error_message` は、本体と同じく prepare の失敗にも適用されます。指定がなければ、通常の例外はタイルの処理の前に 3001 で失敗します。`StructuredError` はそのコードとメッセージを保ちます。
+- flow の `error_code` / `error_message` は本体と同じく prepare の失敗にも適用されます。指定がなければ、通常の例外はタイルの処理の前に 3001 で失敗します。`StructuredError` はそのコードとメッセージを保ちます。
 - prepare が実行されるのは Runner が実行する flow だけです。入れ子の flow の `prepare` は実行されず、flow を直接呼び出したときも実行されません。
 
 ## 入力パス: `RdeInputDirPaths` と `rawfiles`
@@ -58,7 +58,7 @@ v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換
 | `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | ○ | 専用のフィールドはない |
 | `resource_paths.smarttable_row_data` | なし | | flow には渡されない |
 
-`InputPaths` のパスは、v1 と同じく作業ディレクトリからの相対パスです。
+`InputPaths` のパスは v1 と同じく作業ディレクトリからの相対パスです。
 
 ## 出力先: `RdeOutputResourcePath` → `OutputContext`
 
@@ -74,7 +74,7 @@ v1 にあって `OutputContext` にないものは次のとおりです。
 | `resource_paths.invoice_patch` | なし | |
 | `resource_paths.rawfiles` など入力側のもの | `InputPaths` | 上の表を参照 |
 
-出力ファイルは、なるべく `rdetoolkit.nodes` の組込ノードで書きます。組込ノードで扱えない形式は、`out.path_for(kind, filename)` でパスを得て自分で書くか、`out.write_bytes(kind, filename, content)` でバイト列を書きます。`kind` には上の 10 個の名前を文字列で渡します。`filename` はディレクトリを含まないファイル名に限られます。
+出力ファイルはなるべく `rdetoolkit.nodes` の組込ノードで書きます。組込ノードで扱えない形式は、`out.path_for(kind, filename)` でパスを得て自分で書くか、`out.write_bytes(kind, filename, content)` でバイト列を書きます。`kind` には上の 10 個の名前を文字列で渡します。`filename` はディレクトリを含まないファイル名に限られます。
 
 `OutputContext` は直接作れません。テストでは `rdetoolkit.testing.make_output_context(tmp_path)` かフィクスチャ `rde_out` を使います。
 
@@ -125,7 +125,7 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 | `rdelogger.get_logger(name, file_path=...)` で処理ログをファイルに書く | `with artifact_logger(out, filename, name=...):` | 次版 | 下の「処理ログをタイルの成果物にする」を参照 |
 | Runner がコピーした `raw/` / `nonshared_raw/` のファイルを消す・差し替える | `remove_raw_copy` / `replace_raw_copy` | 次版 | 下の「Runner の raw コピーを消す・差し替える」を参照 |
 
-`save_csv` の `preamble=` には、表の前に書く `#title` / `#legend` などのヘッダー行を渡します。ヘッダー行は行ごとにフィールドの数が違ってよく、表と同じ CSV の形式で書かれます。そのまま書く文字列も渡せます。`blank_line_after_preamble=True` で、ヘッダー行と表の間に空行を 1 行入れます。
+`save_csv` の `preamble=` には表の前に書く `#title` / `#legend` などのヘッダー行を渡します。ヘッダー行は行ごとにフィールドの数が違ってよく、表と同じ CSV の形式で書かれます。そのまま書く文字列も渡せます。`blank_line_after_preamble=True` で、ヘッダー行と表の間に空行を 1 行入れます。
 
 :::note[`describe_features` と Runner の説明欄の追記]
 `describe_features(invoice, metadata, metadef_path)` は、Runner の `feature_description` と同じ書式で `basic.description` に追記した送り状を返します。その結果を `save_invoice` で保存する場合は、同じ行が 2 回追記されないよう、`rdeconfig.yaml` の `system.feature_description` を `false` にしてください。
@@ -147,7 +147,7 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 | 長さの違う複数の系列を 1 枚に重ねる | `plot_lines([df1, df2], ...)` | 次版 | データフレームのリストで渡せる。`pd.concat(axis=1)` でまとめる必要はない |
 | plotly の `fig.to_html()` をファイルに書く | `save_html_figure(fig, out, name)` | 次版 | 下の注意を参照 |
 
-`plot_lines` は、x/y の列または列のペアを指定できます。列のペアは `(x, y, label)` でも指定でき、`labels=` で全系列の凡例名を指定することもできます。データフレームのリストを渡すと、x/y の指定は各データフレームに適用され、`labels=` はデータフレームの順に並んだ全系列に名前を付けます。`grid=True` でグリッドを描きます。軸ラベルの文字サイズは、`label_fontsize` を指定しない限り matplotlib の rcParams に従います。
+`plot_lines` は、x/y の列または列のペアを指定できます。列のペアは `(x, y, label)` でも指定でき、`labels=` で全系列の凡例名を指定することもできます。データフレームのリストを渡すと、x/y の指定は各データフレームに適用され、`labels=` はデータフレームの順に並んだ全系列に名前を付けます。`grid=True` でグリッドを描きます。軸ラベルの文字サイズは `label_fontsize` を指定しない限り matplotlib の rcParams に従います。
 
 :::warning[v1 と同じ画像を出したい場合]
 `plot_lines` と `save_figure` は、既定で余白を詰めた(tight な)範囲で画像を保存します。v1 の `fig.savefig(path)` と同じ画像にするには `bbox_inches=None` を、`savefig(path, bbox_inches="tight", pad_inches=0)` と同じ画像にするには `pad_inches=0` を指定してください。
@@ -155,7 +155,7 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 
 `render_png` は、拡張子が `.pdf` ならそのページを `dpi` で描画し、`.svg` / `.svgz` なら SVG 自身の大きさで描画します。それ以外は `to_png` と同じく Pillow で PNG に変換します。既定の出力先は `main_image` で、既定値(1 ページ目、350 dpi)は v1 の simple-registration テンプレートと同じです。PDF と SVG には `pip install 'rdetoolkit[render]'` が必要で、SVG にはさらに Cairo のシステムライブラリが必要です。入っていない場合は、必要な extra とライブラリの名前を示す `ImportError` になります。PDF の描画には v1 の pdf2image(poppler)ではなく pypdfium2 を使うため、画素単位では v1 と一致しないことがあります。
 
-`save_html_figure(fig, out, "chart.html")` は、plotly の Figure を `plotly.io.to_html` で書き出します。既定の出力先は `structured/` で、plotly.js は既定で CDN から読み込みます(`include_plotlyjs=`、`full_html=`、`kind=` で変更できます)。グラフの `<div>` の id は、plotly のランダムな値ではなく、ファイル名の英数字の部分とファイル名の短いハッシュから決まります(例: `plotly-chart-3e67baf8`)。そのため毎回同じファイルになり、別のファイルの断片(`full_html=False`)を 1 ページに並べても id は重なりません。`div_id=` で指定することもできます。plotly はオプションの `rdetoolkit[plotly]` で入れ、ノードを実行したときにだけ import されます。
+`save_html_figure(fig, out, "chart.html")` は、plotly の Figure を `plotly.io.to_html` で書き出します。既定の出力先は `structured/` で、plotly.js は既定で CDN から読み込みます(`include_plotlyjs=`、`full_html=`、`kind=` で変更できます)。グラフの `<div>` の id は plotly のランダムな値ではなく、ファイル名の英数字の部分とファイル名の短いハッシュから決まります(例: `plotly-chart-3e67baf8`)。そのため毎回同じファイルになり、別のファイルの断片(`full_html=False`)を 1 ページに並べても id は重なりません。`div_id=` で指定することもできます。plotly はオプションの `rdetoolkit[plotly]` で入れ、ノードを実行したときにだけ import されます。
 
 組込ノードの一覧と引数は [組込ノード](/usage/builtin-nodes) にあります。
 
@@ -163,7 +163,7 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 
 v1 のテンプレートが `subprocess.run` で行っていた外部の変換プログラムの実行には、`run_program(args, ...)` を使います(次版、#630)。
 
-- 変換プログラムは、`out.struct` や `out.logs` など、引数で渡したディレクトリに書き込みます。
+- 変換プログラムは `out.struct` や `out.logs` など、引数で渡したディレクトリに書き込みます。
 - 標準出力と標準エラー出力は取り込まれ、`CompletedProgram`(`args`、`returncode`、`stdout`、`stderr`、秒単位の `duration`)として返ります。
 - 0 以外の終了コード、起動できないプログラム、`timeout` の超過は、ErrorCode 3001 ではなく、`error_code`(既定 1)の `StructuredError` になります。既定のメッセージはコマンドライン、終了コード、実行時間、標準エラー出力の末尾の行を含み、`error_message` を指定するとそれに置き換わります。
 - コマンドラインと結果はログにも出力されます。`env` は、引き継いだ環境変数に追加されます。
@@ -287,13 +287,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
 `build_meta` は metadata-def.json に従って、キーの絞り込み、型の変換、定義の順への並べ替え、単位(`$Key` による参照を含む)の付与を行います。`save_meta` は v1 の `Meta.writefile` と同じ 4 スペースのインデントで `meta/metadata.json` を書きます(`indent=` で変えられます)。
 
-値のキーには、定義キーと `originalName` のどちらも使えます。v1 の `Meta.assign_vals` と同じく、両方がある場合は定義キーを優先し、`originalName` は定義キーがないときだけ参照します。定義キーが値 `None` で存在する場合は、`originalName` を参照せずにその項目を除外します。この規則は `match=` 引数で変えられます。
+値のキーには定義キーと `originalName` のどちらも使えます。v1 の `Meta.assign_vals` と同じく、両方がある場合は定義キーを優先し、`originalName` は定義キーがないときだけ参照します。定義キーが値 `None` で存在する場合は、`originalName` を参照せずにその項目を除外します。この規則は `match=` 引数で変えられます。
 
 - `match="both"`(既定): 上の優先規則。
 - `match="key"`: 定義キーだけを使い、別名を照合しない。
 - `match="original_name"`: 宣言された `originalName` だけを使う。`originalName` が未指定または `null` の定義は、定義キーを使う。
 
-第 2 引数には、ファイルのパスの代わりに定義の辞書(Mapping)も渡せます。共有の定義をメモリ上で絞り込んで渡せるので、一時ファイルは要りません。
+第 2 引数にはファイルのパスの代わりに定義の辞書(Mapping)も渡せます。共有の定義をメモリ上で絞り込んで渡せるので、一時ファイルは要りません。
 
 空文字列の扱いは v1 と異なります。`build_meta` は文字列の前後の空白を除いてから空かどうかを判定し、空の値を次のように扱います。
 
@@ -302,7 +302,7 @@ with tempfile.TemporaryDirectory() as tmp:
 | `string` | 値を除外する | format が許す場合に `""` を保持する |
 | `number`、`integer`、`boolean` | 型変換の前に除外する | `StructuredError`(`ecode=1`) |
 
-繰り返しの値にも同じ規則を適用し、行の位置は保ちます。空でない不正な値は、どちらの設定でも型変換のエラーになります。v1 の `Meta.assign_vals` と `parse_invoice_meta` の規則は変わらず、空白だけの数値・整数・真偽値は従来どおり型変換のエラーになります。
+繰り返しの値にも同じ規則を適用し、行の位置は保ちます。空でない不正な値はどちらの設定でも型変換のエラーになります。v1 の `Meta.assign_vals` と `parse_invoice_meta` の規則は変わらず、空白だけの数値・整数・真偽値は従来どおり型変換のエラーになります。
 
 ## invoice の custom の値: `castval` → `set_custom_fields`
 
@@ -327,7 +327,7 @@ format のない `string` の項目は、文字列以外の値も v1 の `castva
 スキーマを引く範囲とエラーは次のとおりです。
 
 - flow に注入される invoice は、すべてのモードで `tasksupport/invoice.schema.json` を持ちます(#620)。そのため `schema=` は省略でき、別のスキーマで変換するときだけ辞書かパスを渡します。スキーマがない invoice では `ValueError` になります。
-- スキーマにないキーは、コード 4011(`InvoiceCustomKeyUndefined`)の `StructuredError` になります(#621)。
+- スキーマにないキーはコード 4011(`InvoiceCustomKeyUndefined`)の `StructuredError` になります(#621)。
 - 型に合わない値(`"true"` / `"false"` 以外の文字列を `boolean` に渡した場合も含む)は、v1 と同じメッセージの `StructuredError`(コード 1)になります。
 - `cast=False` を指定すると、値を変換せずに格納し、スキーマも読みません(スキーマにないキーも受け付けます)。
 - 結果は `save_invoice(invoice, out)` でタイルの `invoice.json` に保存します。
@@ -394,7 +394,7 @@ flow からは `config.custom["sem"]["magnification_key"]` で参照します。
 - `sytem:` のように v1 のセクション名に近い名前のセクションは、似ているセクション名を示す警告を出します。その設定は `custom` に保持され、適用されません。
 - v1 の入口のコールバックには、v1 と同じく `custom:` セクションが `srcpaths.config.custom` として、独自のトップレベルのキーはそのまま `srcpaths.config` の属性として渡されます(#586)。
 
-プロジェクト直下の `rdeconfig.yaml` と `pyproject.toml` の `[tool.rdetoolkit]` は v2 形式で、未知のトップレベルのセクションを設定エラー(1002)にします。そのため `sytem:` のような打ち間違いは、ここで失敗します。プロジェクト直下の `rdeconfig.yaml` では、同じ設定を `custom:` の下に書きます。
+プロジェクト直下の `rdeconfig.yaml` と `pyproject.toml` の `[tool.rdetoolkit]` は v2 形式で、未知のトップレベルのセクションを設定エラー(1002)にします。そのため `sytem:` のような打ち間違いは、ここで失敗します。プロジェクト直下の `rdeconfig.yaml` では同じ設定を `custom:` の下に書きます。
 
 {/* test: template-settings-v2 */}
 ```yaml
@@ -406,7 +406,7 @@ custom:
 
 ### main.py で設定を読み込み、一部を変える
 
-`main.py` で設定を読み込み、一部だけ変えて実行するには `rdetoolkit.runner.load_run_config` を使います(次版)。Runner と同じ順序で設定ファイルを探し、`overrides` を再帰的にマージした `RdeConfig` を返します。次の例は、tasksupport の他の値を保ったまま、モードだけを変えます。
+`main.py` で設定を読み込み、一部だけ変えて実行するには `rdetoolkit.runner.load_run_config` を使います(次版)。Runner と同じ順序で設定ファイルを探し、`overrides` を再帰的にマージした `RdeConfig` を返します。次の例は tasksupport の他の値を保ったまま、モードだけを変えます。
 
 {/* test: load-run-config */}
 ```python title="main.py"
@@ -426,7 +426,7 @@ if report.status != "success":
     raise SystemExit(1)
 ```
 
-`load_run_config(root=None, *, overrides=None)` の `root` には、プロジェクトのルートか data ルートを渡します(省略時はカレントディレクトリ)。探す順は、プロジェクト直下の `rdeconfig.yaml`、`pyproject.toml`、data ルートの `tasksupport/` の `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` です。`run(flow=..., config=...)` に `RdeConfig` オブジェクトを渡すと、そのオブジェクト全体が設定として使われ、設定ファイルは読まれません。辞書を渡した場合は、見つかった設定ファイルの上に重ねてマージされます。
+`load_run_config(root=None, *, overrides=None)` の `root` にはプロジェクトのルートか data ルートを渡します(省略時はカレントディレクトリ)。探す順は、プロジェクト直下の `rdeconfig.yaml`、`pyproject.toml`、data ルートの `tasksupport/` の `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` です。`run(flow=..., config=...)` に `RdeConfig` オブジェクトを渡すと、そのオブジェクト全体が設定として使われ、設定ファイルは読まれません。辞書を渡した場合は、見つかった設定ファイルの上に重ねてマージされます。
 
 ## エラーコードの指定 [#error-codes]
 
@@ -465,7 +465,7 @@ v1 の `catch_exception_with_message` を書き換えるときは、`error_code=
 
 `catch_exception_with_message` は非推奨になりました(次版)。デコレータを付けた時点で `DeprecationWarning` が出ます。動作は変わらず、v2 では削除しません。
 
-`ErrorCode` を v1 と同じ値に保つ必要がなければ、利用者に伝えたい失敗を `ProcessingError(message, remediation=...)` で送出します。エラーコードは指定しません。Runner が 3007(`ProcessingFailed`)として `RunReport`、反復のログ、`job.failed` に書き込み、メッセージの後ろに `Remediation: <対処法>` を付けます。`remediation` を省略すると、カタログの既定の文になります。`raise ... from exc` で元の例外を残せます。`ValueError` などの通常の例外は、これまでどおり 3001 です。次の例は、ファイルが見つからないときの `FileNotFoundError` を `ProcessingError` に置き換えます。
+`ErrorCode` を v1 と同じ値に保つ必要がなければ、利用者に伝えたい失敗を `ProcessingError(message, remediation=...)` で送出します。エラーコードは指定しません。Runner が 3007(`ProcessingFailed`)として `RunReport`、反復のログ、`job.failed` に書き込み、メッセージの後ろに `Remediation: <対処法>` を付けます。`remediation` を省略すると、カタログの既定の文になります。`raise ... from exc` で元の例外を残せます。`ValueError` などの通常の例外はこれまでどおり 3001 です。次の例は、ファイルが見つからないときの `FileNotFoundError` を `ProcessingError` に置き換えます。
 
 {/* test: processing-error */}
 ```python

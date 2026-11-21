@@ -13,7 +13,7 @@ slug: usage/testing
 
 ## テストの 3 つの段階
 
-テストは、Runner を動かすかどうかで 3 つの段階に分けられます。確かめたい範囲を満たす、いちばん小さい段階を選んでください。
+テストは Runner を動かすかどうかで 3 つの段階に分けられます。確かめたい範囲を満たす、いちばん小さい段階を選んでください。
 
 | 段階 | 使うもの | Runner を動かすか | 向いている用途 |
 |---|---|---|---|
@@ -42,7 +42,7 @@ rdetoolkit の pytest プラグインは `pytest11` エントリポイントで�
 | `rde_runner` | `RdeTestRunner` | プロジェクトを複製して本物の Runner で実行する。後述 |
 | `rde_run` | `RdeTestResult` | `rde_case` マーカーで宣言したケースを実行した結果。後述 |
 
-以降の例は、[v2 で構造化処理を 1 から作る](/tutorials/first-flow) の `container/` を前提にしています。`main.py` に flow `pipeline` があり(`@flow` に `error_code` は付けていません)、テストは `container/tests/` に置きます。`tests/cases/<名前>/` は、テストケースごとに `data/inputdata/`、`data/invoice/`、`data/tasksupport/` を置いたディレクトリです。
+以降の例は [v2 で構造化処理を 1 から作る](/tutorials/first-flow) の `container/` を前提にしています。`main.py` に flow `pipeline` があり(`@flow` に `error_code` は付けていません)、テストは `container/tests/` に置きます。`tests/cases/<名前>/` は、テストケースごとに `data/inputdata/`、`data/invoice/`、`data/tasksupport/` を置いたディレクトリです。
 
 ## rde_runner でプロジェクトを本物の Runner で実行する
 
@@ -143,7 +143,7 @@ def test_outputs(rde_runner):
 
 JSON の値は厳密に比べます。`1`、`1.0`、`true` は別の値として扱い、`null` とキーがないことも区別します。`assert_tree` の `ignore=` には `"logs/*"` のような `fnmatch` のパターンを書きます。書いたもの以外は無視しません。
 
-読み込み用のメソッド `read_bytes`、`read_text`、`read_json`、`read_csv`(行は `{列名: セル}` の辞書、セルは文字列)は、既定では 16 MiB を超えるファイルを拒否します。`max_bytes=None` で上限をなくせます。大きな CSV は `iter_csv` で 1 行ずつ読めます。見出し行に同じ列名が 2 回出る CSV は、行を辞書にすると片方の値しか残らないので、`read_csv`、`iter_csv`、`assert_csv_rows` が拒否します。そうした CSV は、列の位置でセルを比べる `assert_snapshot` で比べてください。
+読み込み用のメソッド `read_bytes`、`read_text`、`read_json`、`read_csv`(行は `{列名: セル}` の辞書、セルは文字列)は、既定では 16 MiB を超えるファイルを拒否します。`max_bytes=None` で上限をなくせます。大きな CSV は `iter_csv` で 1 行ずつ読めます。見出し行に同じ列名が 2 回出る CSV は、行を辞書にすると片方の値しか残らないので、`read_csv`、`iter_csv`、`assert_csv_rows` が拒否します。そうした CSV は列の位置でセルを比べる `assert_snapshot` で比べてください。
 
 同じ関数は `rdetoolkit.testing.assertions.<名前>(run, ...)` の形でも呼べます。
 
@@ -221,7 +221,7 @@ def test_measurements(rde_run, label):
     ...
 ```
 
-普通の `pytest.mark.parametrize` の引数も、デコレータで付けたケースと組み合わせられます。各項目が、それぞれの複製でケースを実行します。
+普通の `pytest.mark.parametrize` の引数もデコレータで付けたケースと組み合わせられます。各項目がそれぞれの複製でケースを実行します。
 
 ## ゴールデンスナップショットと比べる
 
@@ -271,11 +271,11 @@ rdetoolkit test --rde-update-snapshots
 
 ### 公開してよいものだけを保存する
 
-ゴールデンファイルは、ふつうリポジトリにコミットされて公開されます。そのため次の制限があります。
+ゴールデンファイルはふつうリポジトリにコミットされて公開されます。そのため次の制限があります。
 
 - `inputdata/`、`raw/`、`nonshared_raw/` のスナップショットは、`allow_raw=True` を渡さない限り拒否します。
 - 無視したフィールドはプレースホルダとして書かれるので、実行 ID や時刻はゴールデンファイルに残りません。
-- シンボリックリンクは、出力側とゴールデン側のどちらでも拒否します。
+- シンボリックリンクは出力側とゴールデン側のどちらでも拒否します。
 - `max_bytes`(既定 16 MiB)を超えるファイルも拒否します。
 
 共有してよいものだけをスナップショットにしてください。
@@ -321,7 +321,7 @@ AssertionError: output contract failed: rde_check 'temperature.below-300' (test_
 - チェックは、本物の Runner で実行した後、テストが指定した場所でだけ実行されます。どこにも登録されず、本番の実行から呼ばれることはありません。
 - `rde_case` では、`expect_status` を満たしたときにチェックを実行し、失敗したチェックをすべて報告します。状態が期待と違うときはそれを報告し、チェックを実行しなかったことを示します。
 - チェックが失敗しても、pytest のテストが失敗するだけです。実行の `RunReport.status` や `job.failed` は変わりません。
-- 値を返すチェック(例: `return all(...)`)は失敗として扱います。`assert` の書き忘れが黙って通ることはありません。
+- 値を返すチェック(例: `return all(...)`)は失敗として扱います。`assert` の書き忘れが気づかないうちに通ることはありません。
 
 不正なデータをチェックが見つけることを確かめるには、失敗を明示的に期待します。
 
@@ -393,7 +393,7 @@ def test_regression_f5d4038620cb4731934fa40598f61e83(rde_run: RdeTestResult) -> 
     assert rde_run.status == "success"
 ```
 
-テスト関数の名前には実行 ID が入ります。生成されたテストは、次の順に仕上げてください。
+テスト関数の名前には実行 ID が入ります。生成されたテストは次の順に仕上げてください。
 
 1. 何も直さずに実行します。`expect_status` は直した後の振る舞いである `success` なので、不具合が残っている間はテストが失敗します。記録した失敗が、そのまま正解として扱われることはありません。失敗するのが正しい振る舞いだと確かめた場合にだけ、`--expect-status failed` を指定して生成し直します。
 2. flow を直し、テストが通るまで実行し直します。
@@ -404,7 +404,7 @@ def test_regression_f5d4038620cb4731934fa40598f61e83(rde_run: RdeTestResult) -> 
 
 ## pytest がない環境で使う
 
-`rdetoolkit.testing` を import しても、pytest は import されません。`RdeTestRunner` と `RdeTestResult` のメソッドは、pytest のない普通のスクリプトでも使えます。pytest が必要なのは `rde_case(...)` だけで、pytest がない環境で呼ぶと、理由を示す `ImportError` を送出します。
+`rdetoolkit.testing` を import しても、pytest は import されません。`RdeTestRunner` と `RdeTestResult` のメソッドは pytest のない普通のスクリプトでも使えます。pytest が必要なのは `rde_case(...)` だけで、pytest がない環境で呼ぶと、理由を示す `ImportError` を送出します。
 
 ## 以前からある補助関数
 

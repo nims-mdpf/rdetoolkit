@@ -31,13 +31,13 @@ assert scale([1.0, 2.0]) == [2.0, 4.0]   # 普通の関数として呼べる
 
 ノードは pytest から直接呼んでテストできます。Runner や入力ファイルを用意する必要はありません。
 
-`@node` を付けない補助関数も、flow の中で普通に使えます。ただしコールログには現れません。記録に残したい処理、再利用したい処理だけを `@node` にしてください。
+`@node` を付けない補助関数も flow の中で普通に使えます。ただしコールログには現れません。記録に残したい処理、再利用したい処理だけを `@node` にしてください。
 
 組込ノード(`rdetoolkit.nodes`)も同じ `@node` で作られた普通の関数で、特別な扱いはありません。コールログには `rdetoolkit.nodes.io.read_csv_with_header` のように、ほかのノードと同じ形式の id で記録されます。
 
 ### ノード id
 
-ノード id は、`@node(id="...")` で指定した値か、指定がなければ `モジュール名.関数の qualname` です。
+ノード id は `@node(id="...")` で指定した値か、指定がなければ `モジュール名.関数の qualname` です。
 
 ```python
 import pandas as pd
@@ -113,7 +113,7 @@ assert label_even([1, 2, 3, 4]) == ["sample-2", "sample-4"]
 
 予約型の注入が起きるのは、Runner が flow を呼ぶときだけです。`run(flow=pipeline)` または `rdetoolkit run main:pipeline` で実行すると、Runner はタイルごとに flow のシグネチャを調べ、型注釈が予約型の引数に値を渡します。規則は [予約型と依存性注入](/concepts/reserved-types) で説明します。
 
-flow の id は、`@flow(id="...")` で指定した値か、指定がなければ `モジュール名.関数の qualname` です。この id が RunReport の `flow_id` になります。
+flow の id は `@flow(id="...")` で指定した値か、指定がなければ `モジュール名.関数の qualname` です。この id が RunReport の `flow_id` になります。
 
 別の flow がすでに使っている id で登録すると、デコレータが評価された時点で E2007(`DuplicateFlowId`)になります。メッセージには重複した id と、両方の定義場所が出ます。
 
@@ -146,7 +146,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_all(df, out)          # out を明示的に渡す
 ```
 
-内側の flow で呼ばれたノードも、同じ実行のコールログに記録されます。そのときの記録の `parent_flow` は、内側の flow の id です。
+内側の flow で呼ばれたノードも、同じ実行のコールログに記録されます。そのときの記録の `parent_flow` は内側の flow の id です。
 
 ### 入力の前処理を宣言する
 
@@ -209,7 +209,7 @@ ErrorCode=7
 ErrorMessage=Cannot read sample: header row is missing
 ```
 
-- メッセージには、例外の文字列を表す `{error}` と、例外クラス名を表す `{error_type}` を埋め込めます。それ以外の波括弧は文字どおり残ります。
+- メッセージには例外の文字列を表す `{error}` と、例外クラス名を表す `{error_type}` を埋め込めます。それ以外の波括弧は文字どおり残ります。
 - `error_code` だけを指定すると、元の例外のメッセージが使われます。`error_message` だけを指定すると、コードは 3001 になります。
 - 本体が `StructuredError` または `ProcessingError` を送出した場合は、指定に関係なく、その例外自身のコードとメッセージが使われます。`ProcessingError` は常に 3007 です。
 - この変換は Runner 経由の実行だけで起きます。flow を直接呼んだときは、元の例外がそのまま送出されます。
@@ -233,7 +233,7 @@ read_legacy = as_node(LegacyReader(), method="read", id="docs.migration.legacy_r
 assert read_legacy("sample.txt") == "SAMPLE.TXT"
 ```
 
-`as_node` は `@node` と同じ登録と記録の仕組みを使うだけで、特別な機能はありません。`id` を省くと `モジュール名.クラス名.メソッド名` になります。新しく書く処理は、関数と `@node` で書いてください。移行の手順は [移行ガイド](/migration) を参照してください。
+`as_node` は `@node` と同じ登録と記録の仕組みを使うだけで、特別な機能はありません。`id` を省くと `モジュール名.クラス名.メソッド名` になります。新しく書く処理は関数と `@node` で書いてください。移行の手順は [移行ガイド](/migration) を参照してください。
 
 ## 次に読むページ
 

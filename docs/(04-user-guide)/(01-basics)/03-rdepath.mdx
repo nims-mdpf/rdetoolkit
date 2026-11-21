@@ -5,7 +5,7 @@ sidebar:
   label: ディレクトリパスのアクセス
 ---
 
-このページでは、flow の中で入力ファイルの場所と出力先のパスを得る方法を説明します。v2 では、入力側のパスを `InputPaths`、出力側のパスを `OutputContext` で受け取ります。どちらも flow の引数に型注釈を書くだけで、Runner がデータタイルごとに渡します。
+このページでは、flow の中で入力ファイルの場所と出力先のパスを得る方法を説明します。v2 では入力側のパスを `InputPaths`、出力側のパスを `OutputContext` で受け取ります。どちらも flow の引数に型注釈を書くだけで、Runner がデータタイルごとに渡します。
 
 ## 基本形
 
@@ -26,7 +26,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## InputPaths: 入力側のパス
 
-`InputPaths` は、現在のデータタイルの入力側のパスをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.InputPaths`)。
+`InputPaths` は現在のデータタイルの入力側のパスをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.InputPaths`)。
 
 | フィールド | 型 | 内容 |
 |---|---|---|
@@ -38,13 +38,13 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `invoice_org` | `Path \| None` | 実行を始めたときの元の送り状。場所はモードで違う(下記)。読み取り専用の入力で、処理中に書き込むことはサポートしません |
 | `raw` | `Path \| None` | モードによって設定される補助的なフィールド。入力ファイルには `rawfiles` を使ってください |
 
-処理する入力ファイルは、`inputdata` を検索するのではなく `rawfiles` から取り出してください。`rawfiles` には、データ登録モードに従ってタイルごとに振り分けられたファイルだけが入っています。たとえばマルチデータタイルモードでは、1 つのタイルの `rawfiles` には 1 つのファイルだけが入ります。
+処理する入力ファイルは `inputdata` を検索するのではなく `rawfiles` から取り出してください。`rawfiles` には、データ登録モードに従ってタイルごとに振り分けられたファイルだけが入っています。たとえばマルチデータタイルモードでは、1 つのタイルの `rawfiles` には 1 つのファイルだけが入ります。
 
 SmartTable モードでは、行から作られた CSV は `rawfiles` に含まれません。行の CSV が必要なときは `smarttable_rawfile` を使います。
 
 ### 元の送り状(invoice_org)の場所
 
-複数のタイルを作るモードでは、各タイルの `invoice.json` は元の送り状に行ごとの値を加えて作られます。`invoice_org` は、その元になる、実行を始めたときの送り状を指します。
+複数のタイルを作るモードでは、各タイルの `invoice.json` は元の送り状に行ごとの値を加えて作られます。`invoice_org` はその元になる、実行を始めたときの送り状を指します。
 
 | モード | `invoice_org` |
 |---|---|
@@ -52,9 +52,9 @@ SmartTable モードでは、行から作られた CSV は `rawfiles` に含ま�
 | ExcelInvoice、MultiDataTile、RDEFormat | `data/temp/invoice_org.json`(実行の始めに Runner が写しを作る) |
 | SmartTable | `data/logs/invoice_org.json`(実行の始めに Runner が写しを作る) |
 
-SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行の値を加えた送り状で上書きします。写しを `data/logs/` に置くので、後のタイルからも元の送り状を読めます。`data/temp/` には SmartTable がアップロードされた ZIP を展開するため、写しを置きません。v1 の SmartTable は `data/invoice/invoice.json` を渡し、写しを作りませんでした。この違いは意図したものです(#525)。
+SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行の値を加えた送り状で上書きします。写しを `data/logs/` に置くので、後のタイルからも元の送り状を読めます。`data/temp/` にはアップロードされた ZIP を SmartTable が展開するため、写しを置きません。v1 の SmartTable は `data/invoice/invoice.json` を渡し、写しを作りませんでした。この違いは意図したものです(#525)。
 
-`InputPaths` のパスは、カレントディレクトリからの相対パスです。v1 と同じ表記なので、入力パスを含むエラーメッセージも v1 と同じになります。
+`InputPaths` のパスはカレントディレクトリからの相対パスです。v1 と同じ表記なので、入力パスを含むエラーメッセージも v1 と同じになります。
 
 :::note[2.0.0rc1 との違い]
 `invoice_org` フィールド、SmartTable の `data/logs/invoice_org.json`、入力パスがカレントディレクトリからの相対パスになる動作は、2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
@@ -85,7 +85,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## OutputContext: 出力側のパス
 
-`OutputContext` は、現在のデータタイルの出力先ディレクトリをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.OutputContext`)。複数のタイルを作るモードの 2 つ目以降のタイルでは、各フィールドが `data/divided/NNNN/` の下を指します。
+`OutputContext` は現在のデータタイルの出力先ディレクトリをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.OutputContext`)。複数のタイルを作るモードの 2 つ目以降のタイルでは、各フィールドが `data/divided/NNNN/` の下を指します。
 
 | フィールド | ディレクトリ | 用途 |
 |---|---|---|
@@ -117,7 +117,7 @@ save_json({"count": 3}, out, "summary.json")  # structured/summary.json
 
 ### path_for でパスを得る
 
-`out.path_for(kind, filename)` は、`kind` で指定したディレクトリの下のファイルパスを返します。`kind` には上の表のフィールド名(`"struct"`、`"main_image"` など)を文字列で指定します。ファイルは作らず、パスを返すだけです。
+`out.path_for(kind, filename)` は `kind` で指定したディレクトリの下のファイルパスを返します。`kind` には上の表のフィールド名(`"struct"`、`"main_image"` など)を文字列で指定します。ファイルは作らず、パスを返すだけです。
 
 外部のライブラリが自分でファイルを書く場合は、`path_for` で得たパスをそのライブラリに渡します。
 
@@ -133,7 +133,7 @@ def save_excel(df: pd.DataFrame, out: OutputContext, filename: str) -> None:
     df.to_excel(out.path_for("struct", filename), index=False)
 ```
 
-`@node` を付けた関数は、Runner から引数を受け取りません。`out` は flow から引数として明示的に渡します。
+`@node` を付けた関数は Runner から引数を受け取りません。`out` は flow から引数として明示的に渡します。
 
 ### write_bytes でバイト列を書く
 
@@ -165,7 +165,7 @@ ValueError: filename must be a simple basename without path components: '../a.cs
 
 ### 一時ファイル
 
-`OutputContext` には、v1 の `resource_paths.temp` に当たるフィールドがありません。作業用のファイルには、Python 標準の `tempfile` を使ってください。
+`OutputContext` には v1 の `resource_paths.temp` に当たるフィールドがありません。作業用のファイルには Python 標準の `tempfile` を使ってください。
 
 ```python
 import tempfile

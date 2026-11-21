@@ -24,7 +24,7 @@ Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使いま
 
 ### flow 入口
 
-`run(flow=...)` と `rdetoolkit run REF` は、カレントディレクトリをプロジェクトのルートとして次の順に探し、最初に見つかったものだけを使います。複数のファイルを併合することはありません。
+`run(flow=...)` と `rdetoolkit run REF` はカレントディレクトリをプロジェクトのルートとして次の順に探し、最初に見つかったものだけを使います。複数のファイルを併合することはありません。
 
 1. `<ルート>/rdeconfig.yaml`(v2 形式)
 2. `<ルート>/pyproject.toml` の `[tool.rdetoolkit]`(v2 形式)。ファイルがあってもこの表がなければ飛ばします
@@ -46,7 +46,7 @@ Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使いま
 - マッピング(dict)と `--config` の YAML は、探索で見つかった設定に再帰的にマージされます。マッピングの値が優先します。
 - 設定オブジェクト(`Config` または `RdeConfig`)は、設定ファイルを読まずにそのまま設定の全体として使われます。
 
-`rdetoolkit.runner.load_run_config(root, overrides=...)` は、flow 入口と同じ探索とマージをして、実行に使われる `RdeConfig` を返します。
+`rdetoolkit.runner.load_run_config(root, overrides=...)` は flow 入口と同じ探索とマージをして、実行に使われる `RdeConfig` を返します。
 
 ## v2 形式(RdeConfig)
 
@@ -77,7 +77,7 @@ custom:
 
 #### extended_mode に書ける値
 
-`extended_mode` には、次の正式名か旧名を、大文字小文字まで正確に書きます。それ以外の値(`multitile` や `Smarttable` など)は 1002 `ConfigLoadFailed` になり、メッセージに正式名と旧名の一覧が入ります。
+`extended_mode` には次の正式名か旧名を、大文字小文字まで正確に書きます。それ以外の値(`multitile` や `Smarttable` など)は 1002 `ConfigLoadFailed` になり、メッセージに正式名と旧名の一覧が入ります。
 
 | モード | 正式名 | 旧名(完全一致なら受け付ける) |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ v2 形式の `multidata_tile` には `order` しか書けません。タイル�
 
 マジック変数は、invoice の文字列に `${filename}` などの式を書き、実行時に値で置き換える機能です。flow 入口では補間仕様バージョン 1 が適用され、v1 コールバック入口は従来の挙動を保ちます。書ける式と展開の規則は [マジック変数](/usage/config/magic_variable) を参照してください。
 
-flow 入口での動作は、`system.magic_variable` と `custom.interpolation` の組み合わせで決まります。
+flow 入口での動作は `system.magic_variable` と `custom.interpolation` の組み合わせで決まります。
 
 | 設定 | 補間のポリシー |
 | --- | --- |
@@ -171,7 +171,7 @@ custom:
 
 v1 コールバック入口では、`system.magic_variable` の既定値は `false` で、`true` のときだけ `${filename}` などを置き換えます。`custom.interpolation` は使いません。
 
-設定のダイジェストは、`magic_variable` を省略した場合と `false` を明示した場合を区別します。
+設定のダイジェストは `magic_variable` を省略した場合と `false` を明示した場合を区別します。
 
 ## v1 形式(Config)
 

@@ -5,7 +5,7 @@ sidebar:
   label: 実行記録
 ---
 
-v2 の Runner は、実行のたびに「何が起きたか」をファイルに残します。中心になるのは `@node` の呼び出しを 1 件ずつ記録したコールログで、RunReport とイベントログはそこから作られます。失敗した実行では、原因を調べるための失敗診断ファイルも書かれます。このページでは、各記録の中身と、どの記録を何に使うかを説明します。
+v2 の Runner は実行のたびに「何が起きたか」をファイルに残します。中心になるのは `@node` の呼び出しを 1 件ずつ記録したコールログで、RunReport とイベントログはそこから作られます。失敗した実行では原因を調べるための失敗診断ファイルも書かれます。このページでは、各記録の中身と、どの記録を何に使うかを説明します。
 
 記録は実行を制御しません。flow とノードの動きは、記録があってもなくても同じです。
 
@@ -16,7 +16,7 @@ v2 の Runner は、実行のたびに「何が起きたか」をファイルに
 | `data/logs/run_report_<run_id>.json` | 実行全体の結果(RunReport) | 残る |
 | `data/logs/events_<run_id>.jsonl` | 実行中のイベントを 1 行 1 件で並べたもの | 残る |
 | `data/logs/iterations/iteration_<n>.json` | タイル `n` のコールログの全項目 | 次の実行の反復開始時に消える |
-| `data/logs/diagnostics_<run_id>.json` | 失敗した段階と例外の連鎖(失敗診断ファイル) | 残る。失敗した実行だけが書く |
+| `data/logs/diagnostics_<run_id>.json` | 失敗した段階と例外の連鎖(失敗診断ファイル) | 残る。失敗した実行でだけ書かれる |
 | `data/job.failed` | RDE 基盤に渡す失敗の通知 | 実行が `failed` のときだけ書かれる |
 
 `<run_id>` は実行ごとに振られる 32 桁の 16 進文字列です。`rdetoolkit run` は、同じ RunReport を標準出力にも JSON で出します。flow の入口は `rdesys_*.log` を書きません。`data/logs/` の下は v1 の成果物契約の対象外です。
@@ -54,7 +54,7 @@ Runner の実行中に `@node` が呼ばれると、呼び出し 1 件につき 
 
 `parent_flow` は、普通の flow なら RunReport の `flow_id` と同じ値です。flow の中から別の flow を呼んだ場合、内側の flow で呼ばれたノードの `parent_flow` は内側の flow の id になります。処理スケルトン(`ProcessingTemplate`)の実行では、slot と hook の記録の `parent_flow` は `null` です(`__flow__` は `@flow` を通らないため。RunReport の `flow_id` はクラスの `モジュール名.クラス名` です)。
 
-型の要約(`inputs` と `outputs` の各要素)は、型名 `type_name` と、値の `repr` の先頭部分 `repr_head` を持ちます。`repr_head` は既定で先頭 80 文字を残します。値の中身を残したくないときは、v2 形式の設定(プロジェクト直下の `rdeconfig.yaml` など)で切れます。v1 形式の `data/tasksupport/rdeconfig.yaml` に書いた `provenance` は Runner の設定にならず、`custom` の下に入ります。
+型の要約(`inputs` と `outputs` の各要素)は、型名 `type_name` と、値の `repr` の先頭部分 `repr_head` を持ちます。`repr_head` は既定で先頭 80 文字を残します。値の中身を残したくないときは、v2 形式の設定(プロジェクト直下の `rdeconfig.yaml` など)で無効にできます。v1 形式の `data/tasksupport/rdeconfig.yaml` に書いた `provenance` は Runner の設定にならず、`custom` の下に入ります。
 
 ```yaml
 provenance:
@@ -68,7 +68,7 @@ provenance:
 
 | フィールド | 中身 |
 |---|---|
-| `schema_version` | このファイルの形式の版。現在は `"1"` |
+| `schema_version` | このファイルの形式のバージョン。現在は `"1"` |
 | `run_id` | このファイルを書いた実行の id |
 | `iteration_index` | タイルの番号 |
 | `status` | `completed` または `failed` |
@@ -118,7 +118,7 @@ RunReport は実行全体の結果です。`run(flow=...)` の戻り値であり
 
 | フィールド | 中身 |
 |------------|------|
-| `schema_version` | スキーマの版。現在は `"2"` |
+| `schema_version` | スキーマのバージョン。現在は `"2"` |
 | `run_id` | 実行 id |
 | `status` | `success`、`partial`、`failed` のいずれか |
 | `flow_id` | 実行した flow の id |
@@ -146,7 +146,7 @@ RunReport は実行全体の結果です。`run(flow=...)` の戻り値であり
 
 `rdetoolkit run` は、この値を終了コードにします。引数の誤りや flow が見つからないときは、使い方の誤りとして終了コード 3 で終わります。
 
-Python の API では、`RunReport.exit_code` で同じ値を読めます(JSON には含まれません)。`run(flow=..., exit_on_failure=True)` を使うと、`failed` と `partial` のときに同じ終了コードでプロセスを終えます。
+Python の API では `RunReport.exit_code` で同じ値を読めます(JSON には含まれません)。`run(flow=..., exit_on_failure=True)` を使うと、`failed` と `partial` のときに同じ終了コードでプロセスを終えます。
 
 :::note[2.0.0rc1 には含まれません]
 `RunReport.exit_code` と `exit_on_failure` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。2.0.0rc1 では `report.status` を見て判断してください。
@@ -157,7 +157,7 @@ Python の API では、`RunReport.exit_code` で同じ値を読めます(JSON �
 `config_digest` は、実際に使った設定をキーの順に並べ、空白なしの UTF-8 JSON にしたものの sha256 です。YAML のキーの順序を入れ替えても値は変わりません。リストの順序と値の型は区別されます。
 
 :::note[2.0.0rc1 との互換性]
-`config_digest` の計算方法は 2.0.0rc1 の後に変わりました。2.0.0rc1 が書いた RunReport のダイジェストは今の値と一致しないので、`rdetoolkit repro export` はその RunReport を拒否します(終了コード 3)。同じ設定でも、新しい版で再実行して RunReport を作り直してください。
+`config_digest` の計算方法は 2.0.0rc1 の後に変わりました。2.0.0rc1 が書いた RunReport のダイジェストは今の値と一致しないので、`rdetoolkit repro export` はその RunReport を拒否します(終了コード 3)。同じ設定でも、新しいバージョンで再実行して RunReport を作り直してください。
 :::
 
 ## イベントログ
@@ -192,11 +192,11 @@ Python の API では、`RunReport.exit_code` で同じ値を読めます(JSON �
 
 イベントログには 1 実行あたり 64 MiB の上限があります。上限を超えそうになると、Runner は W1002(`EventsLogTruncated`)の `warning` を 1 回だけ書き、標準エラーにも 1 行出します。それ以降、その実行の `node.` で始まるイベントは書かれません。`run.*`、`prepare.*`、`iteration.*`、`warning` のイベントは書き続けるので、実行の大まかな流れは残ります。
 
-RunReport はイベントログから作られるのではありません。Runner が持つタイルの結果とコールログから作られます。イベントログは観察用の出力で、書き込みに失敗しても RunReport は変わりません。
+RunReport はイベントログからではなく Runner が持つタイルの結果とコールログから作られます。イベントログは観察用の出力で、書き込みに失敗しても RunReport は変わりません。
 
 ## 失敗診断ファイル
 
-失敗した実行だけが、RunReport の隣に `data/logs/diagnostics_<run_id>.json` を書きます。RunReport が「何が失敗したか」を記録するのに対し、このファイルは「どの段階で、どの例外が、どのソースの行で起きたか」を記録します。
+失敗した実行でだけ、RunReport の隣に `data/logs/diagnostics_<run_id>.json` が書かれます。RunReport が「何が失敗したか」を記録するのに対し、このファイルは「どの段階で、どの例外が、どのソースの行で起きたか」を記録します。
 
 | 記録する内容 | 例 |
 |---|---|

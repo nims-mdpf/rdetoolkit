@@ -5,9 +5,9 @@ sidebar:
   label: CLI の使い方
 ---
 
-このページは、`rdetoolkit` コマンドを「やりたいこと」の順に紹介します。プロジェクトを作る、構造化処理を実行する、結果を調べる、提出用にまとめる、といった作業ごとに、使うコマンドと短い例を示します。各コマンドのすべての引数・オプション・終了コードは [CLI リファレンス](/reference/cli) にまとめています。
+このページは `rdetoolkit` コマンドを「やりたいこと」の順に紹介します。プロジェクトを作る、構造化処理を実行する、結果を調べる、提出用にまとめる、といった作業ごとに、使うコマンドと短い例を示します。各コマンドのすべての引数・オプション・終了コードは [CLI リファレンス](/reference/cli) にまとめています。
 
-コマンドは `rdetoolkit <名詞> <動詞>` の形です(例: `rdetoolkit new config`、`rdetoolkit report show`)。ふつうのプロジェクトでは、次の順に使います。
+コマンドは `rdetoolkit <名詞> <動詞>` の形です(例: `rdetoolkit new config`、`rdetoolkit report show`)。ふつうのプロジェクトでは次の順に使います。
 
 ```bash
 rdetoolkit init                                   # プロジェクトのひな形を作る
@@ -19,12 +19,12 @@ rdetoolkit package -s container -o rde_submission.zip  # 提出用の zip を作
 `rdetoolkit` と `python -m rdetoolkit` は同じように動きます。Windows では `py -m rdetoolkit` とも書けます。どの形でも、カレントディレクトリのモジュール(`main.py` や `modules/`)を import できます。
 
 :::note[2.0.0rc1 を使っている場合]
-このページは develop/v2 の最新のコマンド体系を説明しています。PyPI の 2.0.0rc1 は再編前の版なので、いくつかのコマンドの名前が違い、`doctor`、`test`、`report diagnose`、`report explain`、`repro inspect`、`repro to-pytest` はありません。旧名と新名の対応は [CLI コマンド名の変更](/migration/cli-renames) にあります。また 2.0.0rc1 のインストール済み `rdetoolkit` コマンドはカレントディレクトリのモジュールを import できないため、`python -m rdetoolkit` で実行してください。
+このページは develop/v2 の最新のコマンド体系を説明しています。PyPI の 2.0.0rc1 は再編前のバージョンなので、いくつかのコマンドの名前が違い、`doctor`、`test`、`report diagnose`、`report explain`、`repro inspect`、`repro to-pytest` はありません。旧名と新名の対応は [CLI コマンド名の変更](/migration/cli-renames) にあります。また 2.0.0rc1 のインストール済み `rdetoolkit` コマンドはカレントディレクトリのモジュールを import できないため、`python -m rdetoolkit` で実行してください。
 :::
 
 ## ヘルプと終了コードの読み方
 
-`rdetoolkit --help` は、コマンドを作業の段階ごとのパネル(Scaffold、Generate、Validate、Run、Inspect、Package、Migrate、Info)に分けて表示します。各コマンドの `--help`(例: `rdetoolkit run --help`)には、入力、出力と副作用、例、終了コード、関連コマンドが載っています。手元のバージョンの正確な仕様は `--help` で確かめてください。
+`rdetoolkit --help` はコマンドを作業の段階ごとのパネル(Scaffold、Generate、Validate、Run、Inspect、Package、Migrate、Info)に分けて表示します。各コマンドの `--help`(例: `rdetoolkit run --help`)には、入力、出力と副作用、例、終了コード、関連コマンドが載っています。手元のバージョンの正確な仕様は `--help` で確かめてください。
 
 終了コードは、どのコマンドも同じ意味で使います。
 
@@ -43,7 +43,7 @@ v1 の名前(設定ファイルや送り状を作るコマンド、CSV のグラ
 
 ### init でひな形を作る
 
-`init` は、カレントディレクトリに構造化処理のひな形を作ります。すでにあるファイルは上書きせず、`Skip: ... already exists.` と表示して残します。
+`init` はカレントディレクトリに構造化処理のひな形を作ります。すでにあるファイルは上書きせず、`Skip: ... already exists.` と表示して残します。
 
 ```bash
 rdetoolkit init
@@ -81,7 +81,7 @@ rdetoolkit init
 
 ### new で設定ファイルや送り状を作る
 
-`new` は、プロジェクトで使うファイルを生成します。
+`new` はプロジェクトで使うファイルを生成します。
 
 | コマンド | 作るもの |
 | --- | --- |
@@ -106,7 +106,7 @@ rdetoolkit new excelinvoice data/tasksupport/invoice.schema.json -o sample_excel
 
 ### run で flow を実行する
 
-`run` は、構造化処理を Runner で実行します。`container/` のように `data/` を含むディレクトリで実行してください。Runner は `data/inputdata`、`data/invoice`、`data/tasksupport` を読み、設定ファイルを探して、すべてのタイルを処理します。
+`run` は構造化処理を Runner で実行します。`container/` のように `data/` を含むディレクトリで実行してください。Runner は `data/inputdata`、`data/invoice`、`data/tasksupport` を読み、設定ファイルを探して、すべてのタイルを処理します。
 
 実行する flow は `REF` という引数で、`パッケージ.モジュール:関数名` の形で指定します。`@flow` を付けた関数のほか、`ProcessingTemplate` のサブクラスも指定できます。
 
@@ -114,7 +114,7 @@ rdetoolkit new excelinvoice data/tasksupport/invoice.schema.json -o sample_excel
 rdetoolkit run modules.flows:pipeline
 ```
 
-実行すると、RunReport(実行全体の結果)の JSON を標準出力に書き、同じ内容を `data/logs/run_report_<run_id>.json` に保存します。失敗したときは `data/job.failed` も書きます。終了コードは、全タイル成功で 0、失敗で 1、一部のタイルだけ失敗で 2、`REF` が不正で flow を読み込めないときは 3 です。
+実行すると、RunReport(実行全体の結果)の JSON を標準出力に書き、同じ内容を `data/logs/run_report_<run_id>.json` に保存します。失敗したときは `data/job.failed` も書きます。終了コードは全タイル成功で 0、失敗で 1、一部のタイルだけ失敗で 2、`REF` が不正で flow を読み込めないときは 3 です。
 
 設定を一時的に変えたいときは、上書き用の YAML を `--config` で渡します。見つかった設定ファイルの上に、キーごとに重ねて適用されます。
 
@@ -167,7 +167,7 @@ v2.0.x では `--legacy` を省いても `::` の形なら v1 のコールバッ
 
 ### report で実行レポートを読む
 
-`report` は、`run` が書いた `data/logs/run_report_<run_id>.json` を読みます。目的に応じて 4 つのサブコマンドを使い分けます。
+`report` は `run` が書いた `data/logs/run_report_<run_id>.json` を読みます。目的に応じて 4 つのサブコマンドを使い分けます。
 
 | コマンド | 分かること |
 | --- | --- |
@@ -182,11 +182,11 @@ rdetoolkit report trace data/logs/run_report_<run_id>.json --format html > trace
 rdetoolkit report explain data/logs/run_report_<run_id>.json
 ```
 
-`report diagnose` と `report explain` は、実行が失敗していても、レポートを読めれば終了コード 0 です。CI で失敗を検出したいときは `report diagnose --fail-on-error` を使うと、失敗の記録があれば 1 で終わります。出力例は [実行結果を確認・再現する](/usage/run-reports) と [診断コマンドで原因を調べる](/usage/diagnostics) にあります。
+`report diagnose` と `report explain` は、実行が失敗していても、レポートを読めれば終了コード 0 です。CI で失敗を検出したいときは `report diagnose --fail-on-error` を使います。失敗の記録があれば 1 で終わります。出力例は [実行結果を確認・再現する](/usage/run-reports) と [診断コマンドで原因を調べる](/usage/diagnostics) にあります。
 
 ### 登録されたノードや flow を調べる
 
-次のコマンドは、Python のプロセスに登録されているものを一覧・表示します。プロジェクトのモジュールは `--module <モジュール名>` で先に import します(複数回指定できます)。`--json` で JSON を出力します。
+次のコマンドは Python のプロセスに登録されているものを一覧にしたり表示したりします。プロジェクトのモジュールは `--module <モジュール名>` で先に import します(複数回指定できます)。`--json` で JSON を出力します。
 
 | コマンド | 表示するもの |
 | --- | --- |
@@ -218,7 +218,7 @@ source_location: modules.flows:count_rows
 
 ### validate で送り状とスキーマを検証する
 
-`validate` は、送り状(invoice)、送り状のスキーマ、メタデータ定義、メタデータを検証します。サブコマンドは `invoice-schema`、`metadata-def`、`invoice`、`metadata`、`all` の 5 つです。`validate all` は、`init` で作ったプロジェクトのルート(`container/`、`template/`、`input/` を含むディレクトリ)で実行し、標準の場所にあるファイルをまとめて検証します。
+`validate` は送り状(invoice)、送り状のスキーマ、メタデータ定義、メタデータを検証します。サブコマンドは `invoice-schema`、`metadata-def`、`invoice`、`metadata`、`all` の 5 つです。`validate all` は、`init` で作ったプロジェクトのルート(`container/`、`template/`、`input/` を含むディレクトリ)で実行し、標準の場所にあるファイルをまとめて検証します。
 
 ```bash
 rdetoolkit validate all --strict --require-files
@@ -229,7 +229,7 @@ rdetoolkit validate invoice data/invoice/invoice.json --schema data/tasksupport/
 
 ### doctor で実行できるかを点検する
 
-`doctor` は、実行する前に、入力ファイル、設定、モード、送り状とメタデータ定義をまとめて点検します。`container/` のような `data/` を含むディレクトリで実行します。flow も `prepare=` も呼ばず、プロジェクトには何も書きません。
+`doctor` は実行する前に、入力ファイル、設定、モード、送り状とメタデータ定義をまとめて点検します。`container/` のような `data/` を含むディレクトリで実行します。flow も `prepare=` も呼ばず、プロジェクトには何も書きません。
 
 ```bash
 rdetoolkit doctor
@@ -256,7 +256,7 @@ rdetoolkit test tests/ -x
 
 ### package で提出用の zip を作る
 
-`package` は、`-s` で指定したディレクトリ(ふつうは `container/`)を zip にまとめ、同じ名前の `.md` に点検レポートを書きます。点検レポートには、`Dockerfile` と `requirements.txt` の有無、外部への通信を行うコード、セキュリティ上の注意が必要なコードが載ります。`.*`、`venv`、`.venv`、`site-packages` は既定で除外されます。
+`package` は `-s` で指定したディレクトリ(ふつうは `container/`)を zip にまとめ、同じ名前の `.md` に点検レポートを書きます。点検レポートには、`Dockerfile` と `requirements.txt` の有無、外部への通信を行うコード、セキュリティ上の注意が必要なコードが載ります。`.*`、`venv`、`.venv`、`site-packages` は既定で除外されます。
 
 ```bash
 rdetoolkit package -s container -o rde_submission.zip
@@ -266,7 +266,7 @@ rdetoolkit package -s container -o rde_submission.zip
 
 ### repro で実行を書き出して再現する
 
-`repro` は、終わった実行を zip に書き出し、別の場所で同じ入力と設定のまま実行し直せるようにします。
+`repro` は終わった実行を zip に書き出し、別の場所で同じ入力と設定のまま実行し直せるようにします。
 
 | コマンド | 役割 |
 | --- | --- |
@@ -284,7 +284,7 @@ rdetoolkit repro import repro.zip restored
 
 ## CSV からグラフを描く
 
-`plot` は、CSV ファイルからグラフの画像を作ります。`--csv-format auto` を付けるとファイルの形式を自動で判定し、`--detect` を付けると判定結果だけを表示して終わります。
+`plot` は CSV ファイルからグラフの画像を作ります。`--csv-format auto` を付けるとファイルの形式を自動で判定し、`--detect` を付けると判定結果だけを表示して終わります。
 
 ```bash
 rdetoolkit plot data/inputdata/sample.csv -o plots --title 'sample'
@@ -295,7 +295,7 @@ rdetoolkit plot data/inputdata/sample.csv --csv-format auto --detect
 
 ## v1 のコードを移行する
 
-`migrate check` は、v2 への移行で書き換えが必要な箇所を `パス:行: 内容` の形で 1 行ずつ表示します。ファイルは変更しません。Python のコードに加えて、シェルスクリプトや CI の定義、`Dockerfile` に残っている古いコマンド名も見つけます。
+`migrate check` は v2 への移行で書き換えが必要な箇所を `パス:行: 内容` の形で 1 行ずつ表示します。ファイルは変更しません。Python のコードに加えて、シェルスクリプトや CI の定義、`Dockerfile` に残っている古いコマンド名も見つけます。
 
 ```bash
 rdetoolkit migrate check container
@@ -305,7 +305,7 @@ rdetoolkit migrate check container
 container/main_v1.py:8: custom_dataset_function keyword
 ```
 
-`migrate apply` は、v1 のコールバックを v2 の flow に変換します。既定は変換結果の表示だけで、`--no-dry-run` を付けると `-o` で指定したディレクトリに書き出します。元のファイルは変更しません。
+`migrate apply` は v1 のコールバックを v2 の flow に変換します。既定は変換結果の表示だけで、`--no-dry-run` を付けると `-o` で指定したディレクトリに書き出します。元のファイルは変更しません。
 
 ```bash
 rdetoolkit migrate apply container --no-dry-run -o container_v2

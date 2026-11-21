@@ -52,7 +52,7 @@ flow 入口の Invoice モードで `invoice.json` がスキーマに違反し�
 flow 入口でマジック変数が有効なとき、`${...}` を含む `basic.dataName` / `basic.description` については、1 の時点で値の形（`pattern`、`maxLength` など）の検査を置換の後に回します。必須項目と型は 1 の時点で検査します。詳しくは[マジック変数](/usage/config/magic_variable)を参照してください。
 :::
 
-`metadata-def.json` は、Runner の実行時の検証には含まれません（flow 入口の SmartTable モードで `meta/` 列を使う場合を除きます）。`metadata-def.json` を確かめるには、後述の `rdetoolkit validate metadata-def` を使ってください。
+`metadata-def.json` は Runner の実行時の検証には含まれません（flow 入口の SmartTable モードで `meta/` 列を使う場合を除きます）。`metadata-def.json` を確かめるには、後述の `rdetoolkit validate metadata-def` を使ってください。
 
 ## flow を呼ばずに事前検証する
 
@@ -89,7 +89,7 @@ Validation failed: Error in validating invoice.json:
 | `metadata` | `metadata.json` を検証する。`--schema` に `metadata-def.json` を指定する |
 | `all` | プロジェクト内の標準の場所にあるファイルを探して、まとめて検証する |
 
-`all` は、`rdetoolkit init` が作るプロジェクトの構成を前提に、次のファイルを探して、見つかったものを検証します。
+`all` は `rdetoolkit init` が作るプロジェクトの構成を前提に、次のファイルを探して、見つかったものを検証します。
 
 - `container/data/tasksupport/invoice.schema.json`
 - `container/data/tasksupport/metadata-def.json`
@@ -142,7 +142,7 @@ Warnings:
      Message: templates/tasksupport/ is deprecated and was read because template/tasksupport/ does not exist. Run 'rdetoolkit migrate apply' to rename templates/ to template/.
 ```
 
-この警告は、`--strict` を付けたときだけ失敗(終了コード 1)になります。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。手で `templates/` を `template/` に改名してもかまいません。`--require-files` を付けても、この警告だけでは「検証したファイル」に数えません。
+この警告は `--strict` を付けたときだけ失敗(終了コード 1)になります。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。手で `templates/` を `template/` に改名してもかまいません。`--require-files` を付けても、この警告だけでは「検証したファイル」に数えません。
 
 ### 終了コード
 
@@ -154,7 +154,7 @@ Warnings:
 
 ### 使用例
 
-スキーマの検証に成功した場合(終了コード 0):
+スキーマの検証に成功した場合(終了コード 0)
 
 ```bash
 $ rdetoolkit validate invoice-schema container/data/tasksupport/invoice.schema.json
@@ -164,7 +164,7 @@ $ echo $?
 0
 ```
 
-送り状がスキーマに違反している場合(終了コード 1):
+送り状がスキーマに違反している場合(終了コード 1)
 
 ```bash
 $ rdetoolkit validate invoice container/data/invoice/invoice.json --schema container/data/tasksupport/invoice.schema.json
@@ -179,7 +179,7 @@ $ echo $?
 1
 ```
 
-ファイルがない場合(終了コード 2):
+ファイルがない場合(終了コード 2)
 
 ```bash
 $ rdetoolkit validate invoice-schema /nonexistent/schema.json
@@ -194,20 +194,20 @@ $ echo $?
 2
 ```
 
-メタデータの検証:
+メタデータの検証
 
 ```bash
 rdetoolkit validate metadata-def container/data/tasksupport/metadata-def.json
 rdetoolkit validate metadata container/data/meta/metadata.json --schema container/data/tasksupport/metadata-def.json
 ```
 
-プロジェクト全体の検証:
+プロジェクト全体の検証
 
 ```bash
 rdetoolkit validate all ./rde-project
 ```
 
-表示されるパスは、実際には絶対パスになります。
+表示されるパスは実際には絶対パスになります。
 
 ### CI での使用例
 
@@ -245,7 +245,7 @@ validate:
     - rdetoolkit validate all ./rde-project --strict --require-files
 ```
 
-`pip install rdetoolkit` は v1 系の最新版をインストールします。v2 系を使うには `--pre` を付けるか、版を指定してください。詳しくは[インストール](/installation)を参照してください。
+`pip install rdetoolkit` は v1 系の最新版をインストールします。v2 系を使うには `--pre` を付けるか、バージョンを指定してください。詳しくは[インストール](/installation)を参照してください。
 
 ## Python から検証する
 
@@ -260,7 +260,7 @@ validate:
 
 ### invoice.schema.json と invoice.json の検証
 
-`InvoiceValidator` は、作成時に `invoice.schema.json` 自体を検証し、`validate()` で送り状を検証します。スキーマ自体の検証は、ファイル名が `invoice.schema.json` のときに行われます。
+`InvoiceValidator` は作成時に `invoice.schema.json` 自体を検証し、`validate()` で送り状を検証します。スキーマ自体の検証は、ファイル名が `invoice.schema.json` のときに行われます。
 
 ```python title="validate_invoice.py"
 import json
@@ -373,7 +373,7 @@ Validation Errors in invoice.schema.json. Please correct the following fields
    Context: Input should be 'custom' or 'sample'
 ```
 
-この例は、`required` に `custom` と `sample` 以外の値が書かれていることを示しています。よくある誤りは、`properties` に `sample` を定義しているのに `required` に含めていないものです。
+この例は `required` に `custom` と `sample` 以外の値が書かれていることを示しています。よくある誤りは `properties` に `sample` を定義しているのに `required` に含めていないものです。
 
 ```json title="問題のあるスキーマ"
 {

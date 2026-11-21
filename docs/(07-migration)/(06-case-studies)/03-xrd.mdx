@@ -7,12 +7,12 @@ sidebar:
 
 X 線回折(XRD)のテンプレートを v2 に書き直した事例です。v1 がインスタンス変数に持っていた領域ごとの状態を、ノードの引数と戻り値に置き換えます。`Meta` の暗黙の対応付けと invoice のキャストも明示的なノードに移します。v1 のテンプレートは [nims-mdpf/RDE_XRD](https://github.com/nims-mdpf/RDE_XRD) にあります。
 
-:::note[記録した版と、その後の修正]
+:::note[記録したバージョンとその後の修正]
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` / `plot_lines` の余白の指定、`build_meta` の対応付けの文書化が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。また、invoice の custom の値を schema でキャストする `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit の版]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
+:::note[必要な rdetoolkit のバージョン]
+この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
 
 - 組込ノード `build_meta`
 - 組込ノード `read_json`
@@ -106,8 +106,8 @@ workflows.run(flow=pipeline, exit_on_failure=True)
 | `dataframe.to_csv(struct/<stem>.csv, index=False)` | `save_csv(data, out, name)` | 既定は `index=False` |
 | rasx のメンバーを `struct/` に書く | `save_text(..., out, name, kind="struct")` | — |
 | `plt.subplots()` + `fig.savefig()` | `plot_lines(df, out, name, x=, y=, title=, yscale=, legend=False, figsize=(6.4, 4.8), dpi=100, kind=)` | v1 の matplotlib の既定値に合わせる |
-| 2 領域の重ね描き | 自前の `Figure` + `save_figure(fig, out, name, kind="main_image")` | 記録した版の `plot_lines` は DataFrame を 1 つしか受け取らなかった。現在はデータフレームのリストを渡せる([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626)) |
-| `px.line(...).to_html()` をファイルに書く | 自前ノード `save_plotly_html` + `save_text` | 記録した版には対話的なグラフの組込ノードが無かった。現在は `save_html_figure` がある([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625)) |
+| 2 領域の重ね描き | 自前の `Figure` + `save_figure(fig, out, name, kind="main_image")` | 記録したバージョンの `plot_lines` は DataFrame を 1 つしか受け取らなかった。現在はデータフレームのリストを渡せる([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626)) |
+| `px.line(...).to_html()` をファイルに書く | 自前ノード `save_plotly_html` + `save_text` | 記録したバージョンには対話的なグラフの組込ノードが無かった。現在は `save_html_figure` がある([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625)) |
 | `overwrite_invoicefile_for_dpfterm` + `InvoiceFile(invoice_org).overwrite(...)` | `cast_invoice_custom` → `set_invoice_custom` → `save_invoice(obj, out)` | タイルの invoice だけに書く(「つまずきやすい点」を参照) |
 | `Meta(metadata_def)` + `assign_vals` + `writefile` | `build_meta(map_metadef_keys(const, metadef), metadef_path, repeated=...)` + `save_meta` | — |
 
@@ -183,9 +183,9 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
    - rasx の XML スキーマは v1 から移しました(194 行)。
 3. ノード化:
    - v1 では状態をインスタンス変数に持っていました。領域をまたぐ `self` のメタデータの蓄積、領域数、ファイル名の番号付けです。
-   - これを、`merge_meta` が新しい値を返す形と、`region_file_name(stem, suffix, index, count)` に変えました。
+   - これを `merge_meta` が新しい値を返す形と、`region_file_name(stem, suffix, index, count)` に変えました。
 4. main.py: `workflows.run(flow=pipeline, exit_on_failure=True)` だけにしました。
-5. テスト: ノードごとの単体テスト(`rdetoolkit.testing.make_output_context`)と、Runner を通した 2 本で、計 25 件が通ります。2 本は、uxd で測定日を書く経路と、壊れた rasx の ErrorCode 1 です。`rdetoolkit nodes lint` で違反 0 件を確認しました。
+5. テスト: ノードごとの単体テスト(`rdetoolkit.testing.make_output_context`)と、Runner を通した 2 本で、計 25 件が通ります。2 本は uxd で測定日を書く経路と、壊れた rasx の ErrorCode 1 です。`rdetoolkit nodes lint` で違反 0 件を確認しました。
 6. 比較: 5 ケースを v1 の出力と比べました(「検証」を参照)。
 7. 差分の解消:
    - metadata のキー: `Meta` は metadata-def のキーが無いとき `originalName` で値を探します。この対応付けと `$Key` 形式の単位の元値を、`map_metadef_keys` で明示的に作りました。
@@ -194,28 +194,28 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 
 ## つまずきやすい点
 
-- `Meta` の暗黙の対応付け: v1 の `rde2util.Meta` は、metadata-def のキーに値が無いと `originalName` の名前で探します。
-  - 記録した版では、`build_meta` の同様の対応付けが文書化されておらず、優先順位も v1 と違うことがありました。そのため、値の辞書を `map_metadef_keys` で metadata-def のキーに作り直してから `build_meta` に渡しました。
-  - 現在の `build_meta` は、既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ規則を使うと文書化されています。定義のキーを先に見て、そのキーが入力に無いときだけ `originalName` を見ます。`match="key"` / `"original_name"` で規則を選べます([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`map_metadef_keys` を通さずに済むかは確かめていません。
-- invoice の値のキャスト: v1 の `overwrite_invoicefile_for_dpfterm` は、invoice.schema の型と format で値をキャストしていました。記録した版には、invoice の custom の値を schema でキャストする公開 API がありませんでした。そこで自前ノード `cast_invoice_custom`(dateutil で `date` / `date-time` / `time` に整形)を作りました。
+- `Meta` の暗黙の対応付け: v1 の `rde2util.Meta` は metadata-def のキーに値が無いと `originalName` の名前で探します。
+  - 記録したバージョンでは、`build_meta` の同様の対応付けが文書化されておらず、優先順位も v1 と違うことがありました。そのため、値の辞書を `map_metadef_keys` で metadata-def のキーに作り直してから `build_meta` に渡しました。
+  - 現在の `build_meta` は既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ規則を使うと文書化されています。定義のキーを先に見て、そのキーが入力に無いときだけ `originalName` を見ます。`match="key"` / `"original_name"` で規則を選べます([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`map_metadef_keys` を通さずに済むかは確かめていません。
+- invoice の値のキャスト: v1 の `overwrite_invoicefile_for_dpfterm` は invoice.schema の型と format で値をキャストしていました。記録したバージョンには、invoice の custom の値を schema でキャストする公開 API がありませんでした。そこで自前ノード `cast_invoice_custom`(dateutil で `date` / `date-time` / `time` に整形)を作りました。
   - 記録の後に、組込ノード `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。文字列の日付は v1 の `castval` と同じ dateutil の変換で整形します。`cast_invoice_custom` を `set_custom_fields` に置き換えての比較は取り直していません。
-- invoice_org への書き込み: v1 は測定日を、実行全体で使う invoice_org に書いてから、タイルの invoice にコピーしていました。v2 の `paths.invoice_org` は読み取り専用として扱い、`save_invoice(obj, out)` でタイルの invoice だけに書きます。
+- invoice_org への書き込み: v1 は測定日を実行全体で使う invoice_org に書いてから、タイルの invoice にコピーしていました。v2 の `paths.invoice_org` は読み取り専用として扱い、`save_invoice(obj, out)` でタイルの invoice だけに書きます。
   - invoice モードでは結果は同じです。
   - MultiDataTile や ExcelInvoice では、v1 は 1 タイル目の日付が後のタイルに引き継がれます。この書き直しはこれを再現しません(比較ケースはありません)。記録の後に、実行全体の invoice への書き込みは v2 でサポートしない使い方として文書化されました(#603。[v1 と結果が変わるケース](/migration/differences))。
-- 2 領域の重ね描き: 記録した版の `plot_lines` は DataFrame を 1 つしか受け取りませんでした。x の値が違う 2 領域を重ねるために、自前の `matplotlib.figure.Figure` を作って `save_figure` で保存しました。記録の後に、`plot_lines` はデータフレームのリストを受け取るようになりました(#626)。置き換えての比較は取り直していません。
+- 2 領域の重ね描き: 記録したバージョンの `plot_lines` は DataFrame を 1 つしか受け取りませんでした。x の値が違う 2 領域を重ねるために、自前の `matplotlib.figure.Figure` を作って `save_figure` で保存しました。記録の後に、`plot_lines` はデータフレームのリストを受け取るようになりました(#626)。置き換えての比較は取り直していません。
 - 図の見た目: `plot_lines` には、v1 で使っていた軸の書式(`ScalarFormatter(useMathText=True)`)やフォントの指定がありません。このため画素単位では v1 と一致せず、比較は画像名で行いました。
-  - 記録した版の `save_figure` / `plot_lines` は `bbox_inches="tight"` 固定でした。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。軸の書式の違いは残ります。
+  - 記録したバージョンの `save_figure` / `plot_lines` は `bbox_inches="tight"` 固定でした。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。軸の書式の違いは残ります。
 - エンコーディング: `read_text` は v1 と同じ判定規則を使います。テンプレートの `test.TXT` は日本語のヘッダーを含みますが、v1 も v2 も ISO-8859-15 と判定します。メタデータの文字化けも含めて v1 と同じ結果になります。
 - エラーメッセージのパス: v2 がフローに渡すパスはカレントディレクトリからの相対パスなので、メッセージ中のパスは v1 と同じになります([#567](https://github.com/nims-mdpf/rdetoolkit/issues/567) で修正済み)。
 - `@flow(error_code=1)`: 本体で送出した `StructuredError` は自分のコードを保ち、それ以外の例外が 1 になります。v1 の引数無しのデコレータと同じ扱いです(記録の時点では内側のコードも 1 に置き換わっていましたが、[#589](https://github.com/nims-mdpf/rdetoolkit/issues/589) で修正されました)。このテンプレートは内側のコードも 1 なので、どちらでも結果は同じです。
 - 元テンプレートの挙動の再現(どれも v1 と同じになるよう再現しました):
   - rasx のメンバーは、拡張子がちょうど `.rasx` のときだけ保存します(`.RASX` では保存しない)。
-  - uxd の日時は、タイムゾーンの無い時刻をコンテナのローカルタイムゾーンから UTC に変換します。このため、実行環境によっては日付が 1 日ずれます。
+  - uxd の日時はタイムゾーンの無い時刻をコンテナのローカルタイムゾーンから UTC に変換します。このため、実行環境によっては日付が 1 日ずれます。
   - `filename_mapping_rule: true` は v1 で呼ばれていないので、効果がありません。
 
 ## 検証
 
-比較の基準は、v1(rdetoolkit 1.7.1)で同じ入力を処理した出力です。比べた項目は次のとおりです。
+比較の基準は v1(rdetoolkit 1.7.1)で同じ入力を処理した出力です。比べた項目は次のとおりです。
 
 - ファイル集合
 - `invoice.json`
@@ -224,7 +224,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 - 画像名
 - `job.failed` の ErrorCode
 
-使った入力は、テンプレートに同梱のテストデータです。
+使った入力はテンプレートに同梱のテストデータです。
 
 - `container/tests/inputdata/` の `test.ras`、`test.rasx`、`test.TXT`、`test.uxd`、`test_empty.rasx`
 - invoice は `tryout/invoice_sample.json`
@@ -240,7 +240,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 
 - 一致の内訳:
   - CSV と invoice.json はバイト単位で一致しました。
-  - metadata.json は JSON として一致しました。記録した版の `save_meta` は 2 スペース、v1 は 4 スペースで書いたためです。現在の `save_meta` は既定で 4 スペースで書くので、バイト単位でもそろう見込みですが、取り直していません。
+  - metadata.json は JSON として一致しました。記録したバージョンの `save_meta` は 2 スペース、v1 は 4 スペースで書いたためです。現在の `save_meta` は既定で 4 スペースで書くので、バイト単位でもそろう見込みですが、取り直していません。
   - 画像名は一致しました。
 - HTML の差(テンプレートの性質):
   - `structured/<stem>.html` は、plotly が実行のたびにランダムな div id(UUID)を振るので、毎回内容が変わります。v1 を 2 回実行しても互いに異なります。
@@ -253,7 +253,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
   - 2 領域の .ras、`main_image_setting: log`、空白区切りの TXT。
   - MultiDataTile / ExcelInvoice。
   - SmartTable(`fsmarttable*.csv` と API トークンが必要)。
-  - 2 領域と log は、同梱データを加工した入力で v1 と同じ出力になることを参考として確かめました。正式な比較ケースではありません。
+  - 2 領域と log は同梱データを加工した入力で v1 と同じ出力になることを参考として確かめました。正式な比較ケースではありません。
 
 ## 他のテンプレートに応用するときのポイント
 

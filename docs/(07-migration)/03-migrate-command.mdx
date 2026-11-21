@@ -10,7 +10,7 @@ sidebar:
 - `migrate check`: 移行が必要な箇所を一覧にします。読み取り専用です。
 - `migrate apply`: コールバックを flow 関数に変換し、v1 の `templates/` ディレクトリを `template/` に改名します。既定は dry-run で、変換結果を表示するだけです。
 
-どちらも入力ファイルを書き換えません。このページの出力は、develop/v2 ブランチの開発版で実際に実行して得たものです(絶対パスは短くしています)。
+どちらも入力ファイルを書き換えません。このページの出力は develop/v2 ブランチの開発版で実際に実行して得たものです(絶対パスは短くしています)。
 
 ## 例に使う v1 のコード
 
@@ -100,7 +100,7 @@ pass
 - 機械的に判断できない箇所は、ファイルの先頭に `# TODO(rdetoolkit-migrate): ...` として残ります。上の例では、`srcpaths` と `resource_paths` がそのまま `TextHandler().process` に渡されているので、受け取る側のコードを確認するよう求めています。
 
 :::note[2.0.0rc1 との違い]
-上の出力は 2.0.0rc1 の次のリリースに入る版のものです。2.0.0rc1 の `migrate apply` で同じファイルを変換すると、変換後のコードは構文木から組み立て直されるため、コメントや空行、文字列の引用符が元のとおりには残りません。この例では `TODO(rdetoolkit-migrate)` の行と、入口を削除したことを知らせるメッセージも出ません。また 2.0.0rc1 では、書き出し先は `-o` ではなく `--out` で指定し、変換後の flow は `run --flow legacy:pipeline` の形で実行します。古いコマンド名と `templates/` の検出もありません。
+上の出力は 2.0.0rc1 の次のリリースに入るバージョンのものです。2.0.0rc1 の `migrate apply` で同じファイルを変換すると、変換後のコードは構文木から組み立て直されるため、コメントや空行、文字列の引用符が元のとおりには残りません。この例では `TODO(rdetoolkit-migrate)` の行と、入口を削除したことを知らせるメッセージも出ません。また 2.0.0rc1 では、書き出し先は `-o` ではなく `--out` で指定し、変換後の flow は `run --flow legacy:pipeline` の形で実行します。古いコマンド名と `templates/` の検出もありません。
 :::
 
 `TextHandler.process` の中の `srcpaths.inputdata` と `resource_paths.struct` は、`InputPaths` と `OutputContext` にも同じ名前であるので、この例ではそのまま動きます。
@@ -181,7 +181,7 @@ TODO がない場合でも、生成されたコードのテストを書き、出
 GA(2.0.1)から、`rdetoolkit init` は `templates/tasksupport/` ではなく `template/tasksupport/` を作ります(#615)。作られるディレクトリ(`container/`、`input/`、`template/`)は、すべて単数形です。v1 で作ったプロジェクトには `templates/tasksupport/` が残っているので、次の手順で改名します。
 
 1. プロジェクトのルートに対して `rdetoolkit migrate check <project>` を実行します。`templates/` が残っていれば、`<project>/templates: legacy templates/ directory; ...` と報告されます。
-2. `rdetoolkit migrate apply <project>` を実行します。dry-run では、Python の変換結果と並べて、`templates` から `template` への移動(`directory rename`)を表示します。
+2. `rdetoolkit migrate apply <project>` を実行します。dry-run では Python の変換結果と並べて、`templates` から `template` への移動(`directory rename`)を表示します。
 3. 内容を確かめたら、`rdetoolkit migrate apply <project> --no-dry-run` で書き出します。出力先(`-o`、省略時は `<project>_migrated`)に `template/` が作られ、`Renamed templates/ to template/ in <出力先>` と表示されます。入力のディレクトリは変わりません。
 
 改名について、次の点に注意してください。

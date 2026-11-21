@@ -29,7 +29,7 @@ v2 形式の設定に `system.extended_mode: invoice` と明示すると、自�
 
 ## flow の書き方
 
-`inputdata` に置いたファイルは、すべて同じタイルの `paths.rawfiles` に入ります。ファイルが 2 つあれば、`rawfiles` の要素も 2 つです。zip は展開せず、zip ファイルそのものが `rawfiles` に入ります。ファイルごとに別のデータとして登録したい場合は [MultiDataTile モード](/usage/mode/mode_multidatatile)を使ってください。
+`inputdata` に置いたファイルはすべて同じタイルの `paths.rawfiles` に入ります。ファイルが 2 つあれば、`rawfiles` の要素も 2 つです。zip は展開せず、zip ファイルそのものが `rawfiles` に入ります。ファイルごとに別のデータとして登録したい場合は [MultiDataTile モード](/usage/mode/mode_multidatatile)を使ってください。
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -51,7 +51,7 @@ if __name__ == "__main__":
         raise SystemExit(1)
 ```
 
-`out.struct` などの出力先は `data/structured/` のように `data/` 直下のディレクトリを指します。Invoice モードには `divided/` は作られません。
+`out.struct` などの出力先は `data/structured/` のように `data/` 直下のディレクトリを指します。Invoice モードでは `divided/` は作られません。
 
 ## ディレクトリ構造
 
@@ -102,7 +102,7 @@ data
 
 入力ファイルのコピー先は設定で変わります。既定では `system.save_nonshared_raw` が `true`、`system.save_raw` が `false` のため、`nonshared_raw/` にコピーされます。
 
-`logs/` の 3 種類のファイルは、どちらの入口でも実行ごとに書き出されます。`events_<run_id>.jsonl` はイベントログ、`run_report_<run_id>.json` は実行結果の RunReport、`iterations/` はタイルごとの結果です。v1 入口 (`run(custom_dataset_function=...)`) で実行した場合は、これに加えて `rdesys_<タイムスタンプ>.log` も作られます。詳しくは[ログ出力](/usage/logging)を参照してください。
+`logs/` の 3 種類のファイルはどちらの入口でも実行ごとに書き出されます。`events_<run_id>.jsonl` はイベントログ、`run_report_<run_id>.json` は実行結果の RunReport、`iterations/` はタイルごとの結果です。v1 入口 (`run(custom_dataset_function=...)`) で実行した場合は、これに加えて `rdesys_<タイムスタンプ>.log` も作られます。詳しくは[ログ出力](/usage/logging)を参照してください。
 
 ## v1 入口で変わらないこと
 

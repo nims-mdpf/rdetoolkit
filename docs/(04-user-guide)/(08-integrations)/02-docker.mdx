@@ -41,7 +41,7 @@ RDE のデータセットテンプレートによっては、`template/` に `ca
 
 ## Dockerfileの作成
 
-`container/Dockerfile`を作成します。以下は基本的なDockerfileの例です：
+`container/Dockerfile`を作成します。以下は基本的なDockerfileの例です。
 
 ```dockerfile title="container/Dockerfile"
 FROM python:3.11.9
@@ -60,7 +60,7 @@ COPY modules/ /app/modules/
 使用するDockerイメージや各種実行文は、各プロジェクトの要件に応じて自由に変更してください。
 :::
 
-`requirements.txt` には rdetoolkit の版を書いておきます。版を書かないと、v1 系の最新版が入ります。
+`requirements.txt` には rdetoolkit のバージョンを書いておきます。バージョンを書かないと、v1 系の最新版が入ります。
 
 ```text title="container/requirements.txt"
 rdetoolkit==2.0.0rc1
@@ -68,7 +68,7 @@ rdetoolkit==2.0.0rc1
 
 ## main.py の作成
 
-コンテナの終了コードで処理の成否が分かるように、`main.py` で RunReport の `status` を終了コードに反映させます。`workflows.run(flow=...)` は既定では、失敗しても例外を送出せず、終了コードも変えません。
+コンテナの終了コードで処理の成否が分かるように、`main.py` で RunReport の `status` を終了コードに反映させます。`workflows.run(flow=...)` は既定では失敗しても例外を送出せず、終了コードも変えません。
 
 ```python title="container/main.py"
 from rdetoolkit import workflows
@@ -83,7 +83,7 @@ if __name__ == "__main__":
         raise SystemExit(2)
 ```
 
-`pipeline` は `container/modules/processing.py` に書いた `@flow` 関数です。終了コードは、成功で 0、失敗で 1、一部のタイルだけ失敗した場合に 2 になります。どの場合も、`data/job.failed`（失敗時）と `data/logs/run_report_<run_id>.json` は終了前に書き出されます。
+`pipeline` は `container/modules/processing.py` に書いた `@flow` 関数です。終了コードは成功で 0、失敗で 1、一部のタイルだけ失敗した場合に 2 になります。どの場合も、`data/job.failed`（失敗時）と `data/logs/run_report_<run_id>.json` は終了前に書き出されます。
 
 :::note[exit_on_failure は 2.0.0rc1 の次のリリースから]
 develop/v2 では、上の判定を `workflows.run(flow=pipeline, exit_on_failure=True)` の1行で書けます（失敗で 1、一部失敗で 2 で終了します）。CHANGELOG_v2 の Unreleased にあり、2.0.0rc1 にはありません。
@@ -99,7 +99,7 @@ v1 形式の `workflows.run(custom_dataset_function=...)` を使う `main.py` �
 
 ### 基本的なビルド
 
-`Dockerfile`が配置されているディレクトリに移動して、docker buildコマンドを実行します：
+`Dockerfile`が配置されているディレクトリに移動して、docker buildコマンドを実行します。
 
 ```bash title="イメージビルド"
 # 基本コマンド
@@ -116,7 +116,7 @@ docker build -t sample_tif:v1 .
 
 ### プロキシ環境での対応
 
-プロキシ環境下でビルドする場合は、以下のオプションを追加してください：
+プロキシ環境下でビルドする場合は、以下のオプションを追加してください。
 
 ```bash title="プロキシ環境でのビルド"
 docker build -t sample_tif:v1 \
@@ -127,11 +127,11 @@ docker build -t sample_tif:v1 \
 
 ## pipコマンドエラーの対処法
 
-pipコマンドでSSL証明書エラーが発生する場合の対処法：
+pipコマンドでSSL証明書エラーが発生する場合の対処法です。
 
 ### pip.confファイルの作成
 
-Dockerfileと同じ階層に`pip.conf`ファイルを作成します：
+Dockerfileと同じ階層に`pip.conf`ファイルを作成します。
 
 ```ini title="pip.conf"
 [install]
@@ -143,7 +143,7 @@ trusted-host =
 
 ### Dockerfileの修正
 
-pip.confを使用するようにDockerfileを修正します：
+pip.confを使用するようにDockerfileを修正します。
 
 ```dockerfile title="修正後のDockerfile"
 FROM python:3.11
@@ -163,7 +163,7 @@ COPY modules/ /app/modules/
 
 ### 基本的な実行方法
 
-ビルドしたイメージを実行するには、`docker run`コマンドを使用します：
+ビルドしたイメージを実行するには、`docker run`コマンドを使用します。
 
 ```bash title="コンテナ実行"
 # 基本コマンド
@@ -185,7 +185,7 @@ docker run -it -v ${HOME}/sample_tif/container/data:/app2/data --name "sample_ti
 
 ### データボリュームのマウント
 
-構造化処理をテストするため、入力ファイルのディレクトリをマウントします：
+構造化処理をテストするため、入力ファイルのディレクトリをマウントします。
 
 ```bash title="データマウント例"
 docker run -it \
@@ -198,7 +198,7 @@ docker run -it \
 
 ## コンテナ内でのプログラム実行
 
-コンテナが起動したら、開発したプログラムを実行します：
+コンテナが起動したら、開発したプログラムを実行します。
 
 ```bash title="プログラム実行"
 # 作業ディレクトリに移動
@@ -242,7 +242,7 @@ docker rm sample_tifv1
 
 ### マルチステージビルド
 
-本番環境では、マルチステージビルドを使用してイメージサイズを最適化できます：
+本番環境では、マルチステージビルドを使用してイメージサイズを最適化できます。
 
 ```dockerfile title="マルチステージDockerfile"
 # ビルドステージ
@@ -262,7 +262,7 @@ ENV PATH=/root/.local/bin:$PATH
 
 ### .dockerignoreファイル
 
-不要なファイルをビルドコンテキストから除外します：
+不要なファイルをビルドコンテキストから除外します。
 
 ```text title=".dockerignore"
 .git

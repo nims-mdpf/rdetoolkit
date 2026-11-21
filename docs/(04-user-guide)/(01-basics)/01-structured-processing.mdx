@@ -11,7 +11,7 @@ sidebar:
 
 RDE(Research Data Express)は、研究データを決まった形式で登録し、共有するためのプラットフォームです。装置が出力するファイルの形式は装置ごとに違うため、RDE に登録するには、ファイルを読んで決まった形に整える処理が必要です。この処理を構造化処理と呼びます。
 
-構造化処理は、1 回の登録で次のことを行います。
+構造化処理は 1 回の登録で次のことを行います。
 
 - 入力されたファイル(`data/inputdata/`)と送り状(invoice。登録フォームに入力された情報、`data/invoice/invoice.json`)を読む
 - 計測データを CSV などの構造化データに変換して `structured/` に保存する
@@ -28,11 +28,11 @@ graph LR
     B --> F[raw/ の入力の写し]
 ```
 
-RDEToolKit は、この構造化処理を Python で書くためのライブラリです。
+RDEToolKit はこの構造化処理を Python で書くためのライブラリです。
 
 ## v2 では Runner と flow で役割を分ける
 
-v2 では、RDE の決まった手順を Runner が受け持ち、利用者はデータに固有の処理だけを `@flow` を付けた関数に書きます。flow は、1 つのデータタイル(RDE に登録されるデータの単位。以下、タイル)を処理する普通の Python 関数です。`if`、`for`、f-string は普通の Python と同じように使えます。
+v2 では、RDE の決まった手順を Runner が受け持ち、利用者はデータに固有の処理だけを `@flow` を付けた関数に書きます。flow は 1 つのデータタイル(RDE に登録されるデータの単位。以下、タイル)を処理する普通の Python 関数です。`if`、`for`、f-string は普通の Python と同じように使えます。
 
 Runner は 1 回の実行で次の順に処理します。
 
@@ -42,7 +42,7 @@ Runner は 1 回の実行で次の順に処理します。
 4. `invoice.json` を `invoice.schema.json` で検証します。違反があれば flow は呼ばれません。
 5. タイルごとに、次の処理を繰り返します。
    1. 出力ディレクトリを作り、設定に従って入力ファイルを `raw/` や `nonshared_raw/` にコピーします。
-   2. flow を 1 回呼びます。flow の中の `@node` の呼び出しは、実行記録(コールログ)に残ります。
+   2. flow を 1 回呼びます。flow の中の `@node` の呼び出しは実行記録(コールログ)に残ります。
    3. flow が成功したタイルについて、サムネイル画像の作成、マジック変数の置換、説明欄への転記などを設定に従って行います。
 6. 各タイルの `invoice.json` と `metadata.json` を検証します。
 7. 実行結果を `data/logs/run_report_<run_id>.json` に書き出します。失敗した場合は、`data/job.failed` と、原因を調べるための `data/logs/diagnostics_<run_id>.json` も書き出します。
@@ -65,7 +65,7 @@ flowchart TD
 
 ### flow の基本形
 
-flow は、受け取りたい値を型注釈で宣言した関数です。Runner は型注釈を見て、タイルごとの入力パス(`InputPaths`)や出力先(`OutputContext`)などを引数に渡します。
+flow は受け取りたい値を型注釈で宣言した関数です。Runner は型注釈を見て、タイルごとの入力パス(`InputPaths`)や出力先(`OutputContext`)などを引数に渡します。
 
 ```python title="modules/process.py"
 from rdetoolkit import flow
@@ -83,18 +83,18 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ### flow を実行する方法
 
-書いた flow は、次のどちらかで Runner に渡します。
+書いた flow は次のどちらかで Runner に渡します。
 
 | 方法 | 書き方 | 使う場面 |
 |---|---|---|
 | `main.py` から呼ぶ | `workflows.run(flow=pipeline, exit_on_failure=True)` | RDE に提出する構造化処理の入口 |
 | コマンドで呼ぶ | `rdetoolkit run modules.process:pipeline` | ローカルでの確認。RunReport が JSON で表示される |
 
-v1 で書いた `workflows.run(custom_dataset_function=...)` の処理も、v2 でそのまま動きます。どちらで書くかは[登録モードの考え方](/concepts/registration-modes)を参照してください。
+v1 で書いた `workflows.run(custom_dataset_function=...)` の処理も v2 でそのまま動きます。どちらで書くかは[登録モードの考え方](/concepts/registration-modes)を参照してください。
 
 ## データ登録モード
 
-RDEToolKit は、入力の形に応じて 5 つのデータ登録モードを持ちます。モードは、1 回の登録で何個のタイルを作り、各タイルにどの入力ファイルを割り当てるかを決めます。
+RDEToolKit は入力の形に応じて 5 つのデータ登録モードを持ちます。モードは 1 回の登録で何個のタイルを作り、各タイルにどの入力ファイルを割り当てるかを決めます。
 
 | モード | 選ばれる条件 | 1 つのタイル |
 |---|---|---|
@@ -108,7 +108,7 @@ RDEToolKit は、入力の形に応じて 5 つのデータ登録モードを持
 
 ## ディレクトリ構造
 
-構造化処理は、決まったディレクトリ構成を前提にしています。
+構造化処理は決まったディレクトリ構成を前提にしています。
 
 ```text
 data/
@@ -134,7 +134,7 @@ data/
 
 ### データ利用に関する謝辞
 
-このページで使用するサンプルデータおよび関連する技術情報は、国立研究開発法人物質・材料研究機構（NIMS）の「NIMS Materials Data Conversion Tools (M-DaC)」プロジェクトから提供されています。M-DaCプロジェクトは、計測機器メーカーとの協力により開発された、実験データの効率的な収集と高付加価値化を目的とした技術開発の成果です。
+このページで使用するサンプルデータおよび関連する技術情報は、国立研究開発法人物質・材料研究機構（NIMS）の「NIMS Materials Data Conversion Tools (M-DaC)」プロジェクトから提供されています。M-DaCプロジェクトは計測機器メーカーとの協力により開発された、実験データの効率的な収集と高付加価値化を目的とした技術開発の成果です。
 
 謝辞：
 
@@ -144,13 +144,13 @@ data/
 - ライセンス: MIT License
 - 引用: H. Nagao, S. Matsunami, M. Suzuki, and H. Yoshikawa: "NIMS Materials Data Conversion Tools (M-DaC) ver 1.1"
 
-このプロジェクトの成果を活用することで、実際の研究現場で使用されているデータ形式に基づいた実践的な学習が可能になります。NIMSおよび関連するすべての研究者・技術者の皆様に深く感謝いたします。
+このプロジェクトの成果を使うことで、実際の研究現場で使用されているデータ形式に基づいた実践的な学習ができます。NIMSおよび関連するすべての研究者・技術者の皆様に深く感謝いたします。
 
-### RASファイルについて
+### RASファイル
 
 #### データ形式の特徴
 
-RASファイル（Rigaku）は、Rigaku社のX線回折装置SmartLabなどから出力される標準的なデータ形式です。以下の特徴があります：
+RASファイルはRigaku社のX線回折装置SmartLabなどから出力される標準的なデータ形式で、以下の特徴があります。
 
 - ASCII形式: テキストベースのファイル形式で、人間が読める形式
 - 構造化されたメタデータ: 測定条件、装置設定、サンプル情報などが体系的に記録
@@ -204,7 +204,7 @@ RDE にデータを登録するには、次の 2 つのファイルが必要で�
 - `invoice.schema.json`: 試料情報(合成条件など)や計測条件など、実験ごとに決まって記録する情報の入力フォームを定義します。
 - `metadata-def.json`: 計測装置が出力したファイルから自動で抽出するメタデータを定義します。
 
-これらのファイルは、NIMS が提供するツールで作成できます。ローカルで構造化処理を開発するための `invoice.json` も同じツールで作成できます。
+これらのファイルは NIMS が提供するツールで作成できます。ローカルで構造化処理を開発するための `invoice.json` も同じツールで作成できます。
 
 - [nims-mdpf/RDE_datasettemplate-schemafile-make-tool - GitHub](https://github.com/nims-mdpf/RDE_datasettemplate-schemafile-make-tool)
 
@@ -879,7 +879,7 @@ RDE にデータを登録するには、次の 2 つのファイルが必要で�
 
 #### 登録フォームをカスタマイズする(invoice.schema.json)
 
-invoice.schema.jsonを変更することで、登録フォームをカスタマイズできます。今回は、測定温度をデータ登録時に手入力で登録できるようにカスタマイズします。以下は、`invoice.schema.json`の一部例です。
+invoice.schema.jsonを変更することで、登録フォームをカスタマイズできます。今回は測定温度をデータ登録時に手入力で登録できるようにカスタマイズします。以下は`invoice.schema.json`の一部の例です。
 
 もしローカル環境で、カスタマイズした入力フォームを確認したい場合、以下のドキュメントを参照してください。
 
@@ -1164,7 +1164,7 @@ if __name__ == "__main__":
 
 ### flow を書く
 
-`container/modules/xrd.py` に、RAS ファイルを処理する flow を書きます。多くの構造化処理は、次の 4 つの処理でできています。
+`container/modules/xrd.py` に、RAS ファイルを処理する flow を書きます。多くの構造化処理は次の 4 つの処理でできています。
 
 | 処理 | 内容 | 使うもの |
 |---|---|---|
@@ -1226,7 +1226,7 @@ def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 #### Step2: メタデータを保存する
 
-`build_meta` は、抽出した値を `metadata-def.json` の定義に照らし、定義にあるキーだけを型変換して取り出します。`save_meta` は、その結果を `meta/metadata.json` に書きます。
+`build_meta` は抽出した値を `metadata-def.json` の定義に照らし、定義にあるキーだけを型変換して取り出します。`save_meta` はその結果を `meta/metadata.json` に書きます。
 
 ```python title="container/modules/xrd.py(flow の部分)"
 from rdetoolkit.nodes import build_meta, read_text, save_meta
@@ -1407,7 +1407,7 @@ cd container
 rdetoolkit run modules.xrd:xrd_pipeline
 ```
 
-`rdetoolkit run` は、カレントディレクトリを import できる場所に加えてから `modules.xrd` を読み込みます。2.0.0rc1 では `python3 -m rdetoolkit run modules.xrd:xrd_pipeline` の形で実行してください。
+`rdetoolkit run` はカレントディレクトリを import できる場所に加えてから `modules.xrd` を読み込みます。2.0.0rc1 では `python3 -m rdetoolkit run modules.xrd:xrd_pipeline` の形で実行してください。
 
 ### エラーが発生したときは
 

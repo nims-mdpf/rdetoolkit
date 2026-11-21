@@ -29,26 +29,26 @@ rdetoolkit の Skills パックには、次の 5 つの Skill が入っていま
 
 ## Skills が Python パッケージに入っていない理由
 
-Skills パックは、`pip install rdetoolkit` で入る wheel や sdist には含まれません。Skills はエージェント向けの文書で、実行時のコードではないからです。wheel や sdist に Skills が混ざっていないことは、リリース前の CI で検査されています。CLI にも Skills を入れたり表示したりするコマンドはありません。
+Skills パックは `pip install rdetoolkit` で入る wheel や sdist には含まれません。Skills はエージェント向けの文書で、実行時のコードではないからです。wheel や sdist に Skills が混ざっていないことは、リリース前の CI で検査されています。CLI にも Skills を入れたり表示したりするコマンドはありません。
 
-その代わり、Skills パックは rdetoolkit と同じ版番号で作られ、その版の GitHub Release に添付されます。
+その代わり、Skills パックは rdetoolkit と同じバージョン番号で作られ、そのバージョンの GitHub Release に添付されます。
 
 - `rdetoolkit-skills-<version>.zip`: Skills 本体、インストーラ `install_skills.py`、各ファイルの SHA-256 を記録した `manifest.json`
 - `rdetoolkit-skills-<version>.zip.sha256`: ZIP のチェックサム
 
-インストーラは、インストール済みの rdetoolkit とパックの版が完全に一致することを求めます。`a` / `b` / `rc` などの接尾辞も含めて一致しないと、インストールを拒否します。こうして、エージェントが手元の rdetoolkit にない API を使う指示を読まないようにしています。
+インストーラは、インストール済みの rdetoolkit とパックのバージョンが完全に一致することを求めます。`a` / `b` / `rc` などの接尾辞も含めて一致しないと、インストールを拒否します。こうして、エージェントが手元の rdetoolkit にない API を使う指示を読まないようにしています。
 
 ## プロジェクトに導入する
 
-構造化処理のプロジェクトのルートで、rdetoolkit を入れた Python 環境を有効にしてから作業します。インストーラは、実行した Python に入っている rdetoolkit の版を読みます。
+構造化処理のプロジェクトのルートで、rdetoolkit を入れた Python 環境を有効にしてから作業します。インストーラは実行した Python に入っている rdetoolkit のバージョンを読みます。
 
-### 1. rdetoolkit の版を確かめる
+### 1. rdetoolkit のバージョンを確かめる
 
 ```bash
 rdetoolkit version
 ```
 
-表示された版(例: `2.0.1`)と同じ版のパックを使います。以下の例では、この値を `VERSION` に入れておきます。
+表示されたバージョン(例: `2.0.1`)と同じバージョンのパックを使います。以下の例では、この値を `VERSION` に入れておきます。
 
 ```bash
 VERSION=$(rdetoolkit version)
@@ -117,7 +117,7 @@ your-project/
         └── rdetoolkit-v1-migration/
 ```
 
-`.rdetoolkit-skills.json` は、入れたパックの版と各ファイルの SHA-256 を記録した導入記録で、アンインストール時の照合に使われます。各 Skill は手順の最初に、この記録の版と `rdetoolkit version` の出力が一致するかをエージェントに確かめさせます。
+`.rdetoolkit-skills.json` は、入れたパックのバージョンと各ファイルの SHA-256 を記録した導入記録で、アンインストール時の照合に使われます。各 Skill は手順の最初に、この記録のバージョンと `rdetoolkit version` の出力が一致するかをエージェントに確かめさせます。
 
 | エージェント | `--agent` | 配置先 | 確認済みの範囲 |
 |---|---|---|---|
@@ -126,15 +126,15 @@ your-project/
 
 確かめているのは、エージェントが Skill を見つけるところまでです。モデルが実際にどの Skill を選んで使うかまでは検証していません。GitHub Copilot、Cursor、Gemini CLI などその他のエージェントは未検証で、インストーラも対応していません。使う場合は、それぞれの仕様に合わせて Skill のディレクトリをコピーしてください。インストーラは、配置先やその親ディレクトリがシンボリックリンクだと書き込みを拒否します。
 
-## 版が合わないとき
+## バージョンが合わないとき
 
-パックとインストール済みの rdetoolkit の版が違うと、次のエラーで終了コード 1 になり、何もコピーされません。
+パックとインストール済みの rdetoolkit のバージョンが違うと、次のエラーで終了コード 1 になり、何もコピーされません。
 
 ```text
 ERROR: Skills pack version must exactly match the installed runtime version
 ```
 
-rdetoolkit の版を確かめ、同じ版のパックを入手し直してください。インストーラは版をパッケージのメタデータから読みます。別の方法で版を確認済みなら、`--version <version>` で明示することもできます。
+rdetoolkit のバージョンを確かめ、同じバージョンのパックを入手し直してください。インストーラはバージョンをパッケージのメタデータから読みます。別の方法でバージョンを確認済みなら、`--version <version>` で明示することもできます。
 
 ## 更新とアンインストール
 
@@ -144,7 +144,7 @@ rdetoolkit の版を確かめ、同じ版のパックを入手し直してくだ
 ERROR: destination exists: .../.claude/skills/rdetoolkit-flow-authoring; uninstall the previous pack or preserve your Skill first
 ```
 
-rdetoolkit を新しい版に上げたら、古いパックをアンインストールしてから、新しい版と一致するパックを入れます。新しいパックは手順 2〜4 と同じように入手・確認・展開します。
+rdetoolkit を新しいバージョンに上げたら、古いパックをアンインストールしてから、新しいバージョンと一致するパックを入れます。新しいパックは手順 2〜4 と同じように入手・確認・展開します。
 
 ```bash
 # 1) 古いパックを外す
@@ -172,7 +172,7 @@ develop/v2 の開発版を使う場合は、rdetoolkit のソースのチェッ�
 python scripts/skills_pack.py build --output skill-dist
 ```
 
-できた ZIP は、上の手順 3 から同じように使えます。ただし、develop/v2 の版番号はまだ `2.0.0rc1` のままです。そのため、このパックは PyPI の 2.0.0rc1 にもインストールできてしまいますが、2.0.0rc1 には Skills が使うコマンドがありません。開発版のパックは、同じチェックアウトからインストールした rdetoolkit と組み合わせてください。
+できた ZIP は、上の手順 3 から同じように使えます。ただし、develop/v2 のバージョン番号はまだ `2.0.0rc1` のままです。そのため、このパックは PyPI の 2.0.0rc1 にもインストールできてしまいますが、2.0.0rc1 には Skills が使うコマンドがありません。開発版のパックは、同じチェックアウトからインストールした rdetoolkit と組み合わせてください。
 
 ## 研究データの扱い
 

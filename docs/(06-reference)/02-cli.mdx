@@ -10,12 +10,12 @@ slug: reference/cli
 各コマンドの `--help` には、入力、出力と副作用、例、終了コードが載っています。手元のバージョンの正確な仕様は `--help` で確かめてください。
 
 :::note[2.0.0rc1 を使っている場合]
-このページは develop/v2 の最新のコマンド体系(#616 で再編)を説明しています。PyPI の 2.0.0rc1 は再編前の版で、`run --flow`、`templates`、`graph` などの旧名を使います。また 2.0.0rc1 のインストール済み `rdetoolkit` コマンドはカレントディレクトリのモジュールを import できないので、`python -m rdetoolkit` で実行してください。旧名と新名の対応は [CLI コマンド名の変更](/migration/cli-renames) にあります。
+このページは develop/v2 の最新のコマンド体系(#616 で再編)を説明しています。PyPI の 2.0.0rc1 は再編前のバージョンで、`run --flow`、`templates`、`graph` などの旧名を使います。また 2.0.0rc1 のインストール済み `rdetoolkit` コマンドはカレントディレクトリのモジュールを import できないので、`python -m rdetoolkit` で実行してください。旧名と新名の対応は [CLI コマンド名の変更](/migration/cli-renames) にあります。
 :::
 
 ## コマンドの全体像
 
-`rdetoolkit --help` は、コマンドを作業の段階ごとのパネルに分けて表示します。
+`rdetoolkit --help` はコマンドを作業の段階ごとのパネルに分けて表示します。
 
 | パネル | コマンド | 用途 |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ slug: reference/cli
 
 ## 終了コード
 
-どのコマンドも、終了コードを次の意味で使います。コマンドごとの詳細は各節にあります。
+どのコマンドも終了コードを次の意味で使います。コマンドごとの詳細は各節にあります。
 
 | コード | 意味 |
 | --- | --- |
@@ -46,11 +46,11 @@ slug: reference/cli
 `run` に未知のオプションを渡したときなど、引数の解析の段階で見つかる誤りも、Click の規定で終了コード 2 になります。一部失敗と同じ値なので、終了コードだけでは区別できません。`run` の結果を判定するときは、標準出力の RunReport JSON の `status` も確かめてください。
 :::
 
-使い方の誤りがあると、どのコマンドも、何が悪いかと `Remediation:` で始まる直し方を標準エラー出力に出します。
+使い方の誤りがあると、どのコマンドも何が悪いかと `Remediation:` で始まる直し方を標準エラー出力に出します。
 
 ## シェル補完
 
-サブコマンドの前に置く、ルートのオプションが 2 つあります。どちらも typer が提供するもので、Bash、Zsh、Fish、PowerShell に対応します。
+サブコマンドの前に置くルートのオプションが 2 つあります。どちらも typer が提供するもので、Bash、Zsh、Fish、PowerShell に対応します。
 
 | オプション | 説明 |
 | --- | --- |
@@ -61,7 +61,7 @@ slug: reference/cli
 
 ## init
 
-カレントディレクトリに、構造化処理プロジェクトのひな形を作ります。
+カレントディレクトリに構造化処理プロジェクトのひな形を作ります。
 
 ```bash
 rdetoolkit init
@@ -86,7 +86,7 @@ rdetoolkit init --entry-point my_main.py --modules my_modules/
 | `--inputdata DIRECTORY` | なし | `container/data/inputdata/` と `input/inputdata/` にコピーするディレクトリ |
 | `--other PATH` | なし | `container/` の下に追加でコピーするファイルまたはディレクトリ。複数回指定できます |
 
-テンプレート設定の相対パスは、設定ファイルのあるディレクトリから解決されます。`--entry-point` から `--other` までのオプションは、テンプレート設定より優先します。
+テンプレート設定の相対パスは設定ファイルのあるディレクトリから解決されます。`--entry-point` から `--other` までのオプションはテンプレート設定より優先します。
 
 :::note[パスのオプションは pyproject.toml に保存される]
 `--entry-point`、`--modules`、`--tasksupport`、`--inputdata`、`--other` の指定は、カレントディレクトリの `pyproject.toml`(なければ既存の `rdeconfig.yaml` / `rdeconfig.yml`、どれもなければ新しい `pyproject.toml`)の `[tool.rdetoolkit.init]` に保存されます。flow の入口はプロジェクト直下の `pyproject.toml` の `[tool.rdetoolkit]` を v2 形式の設定として読み、未知のキー `init` を 1002 `ConfigLoadFailed` として拒否します。そのディレクトリで `rdetoolkit run` を実行する場合は、`[tool.rdetoolkit.init]` を削除してください。
@@ -139,7 +139,7 @@ rdetoolkit new invoice invoice.schema.json --required-only --format compact
 | `--required-only` | 無効 | 必須項目だけを出力します |
 | `--format TEXT` | `pretty` | `pretty`(4 文字の字下げ)か `compact`(1 行) |
 
-埋める既定値は、スキーマの `default`、`examples` の先頭、型ごとの値(文字列は `""`、数値は `0.0`、整数は `0`、真偽値は `false`)の順に決まります。
+埋める既定値はスキーマの `default`、`examples` の先頭、型ごとの値(文字列は `""`、数値は `0.0`、整数は `0`、真偽値は `false`)の順に決まります。
 
 終了コード: 0 成功、1 スキーマを読めない、または invoice を書けない、2 コマンドラインの誤り。
 
@@ -225,7 +225,7 @@ rdetoolkit plot sample.csv --x-col 0 --y-cols 1 --y-cols 2 --logy --html
 
 `--csv-format auto` は、ファイルの先頭(最大 64 KiB・50 行)だけを読んで形式、文字コード、区切り文字を判定します。判定できないファイルは推測せず、候補とその根拠を示すエラーになります。
 
-受け付けられない依頼は、ファイルを書く前に失敗します。たとえば不正な `--mode`、`--mode individual` と `--no-individual` の併用、同じ軸での `--xlim` と `--xmin` の併用、有限でない値や上下限が等しい範囲、対数軸での 0 以下の範囲です。
+受け付けられない依頼はファイルを書く前に失敗します。たとえば不正な `--mode`、`--mode individual` と `--no-individual` の併用、同じ軸での `--xlim` と `--xmin` の併用、有限でない値や上下限が等しい範囲、対数軸での 0 以下の範囲です。
 
 終了コード: 0 成功、1 CSV を読めない、または描画できない、2 コマンドラインの誤り(不正な軸範囲を含む)。
 
@@ -373,7 +373,7 @@ v2 の flow を実行すると、RunReport を JSON で標準出力に出し、`
 
 `--validate-only` は、成功すると `Validation succeeded` を出して 0 を返し、失敗すると `Validation failed: <理由>` を標準エラー出力に出して 1 を返します。RDE の出力と `data/job.failed` は書きませんが、`data/logs/` に RunReport とイベントログを書きます。
 
-`--validate-only --explain` は、選ばれるモードとその理由、タイルの割り当てと入力ファイル、成果物の段階、設定の読み込み元、マジック変数のプレビュー(`magic_preview`)、グラフ入力のプレビュー(`graph_preview`)、警告を表示します。flow のモジュールは import せず、`prepare=` も flow も呼ばず、何も書きません。`--format json` の出力はキーを並べ替えるので、同じ入力なら毎回同じバイト列になります。形式は [診断のスキーマ](/reference/diagnostics#登録の説明の形式) を参照してください。失敗したときは `{"status": "failed", "error": ...}` を 1 つ出し、終了コード 1 で終わります。
+`--validate-only --explain` は選ばれるモードとその理由、タイルの割り当てと入力ファイル、成果物の段階、設定の読み込み元、マジック変数のプレビュー(`magic_preview`)、グラフ入力のプレビュー(`graph_preview`)、警告を表示します。flow のモジュールは import せず、`prepare=` も flow も呼ばず、何も書きません。`--format json` の出力はキーを並べ替えるので、同じ入力なら毎回同じバイト列になります。形式は [診断のスキーマ](/reference/diagnostics#登録の説明の形式) を参照してください。失敗したときは `{"status": "failed", "error": ...}` を 1 つ出し、終了コード 1 で終わります。
 
 :::note[`::` の形と --legacy]
 v2.0.x では、`--legacy` を付けない `module_or_file::attr` も v1 のデータセット関数として実行されます(出力を変えないため、警告も出ません)。v2.1 からは `--legacy` が必要になるので、今のうちに付けてください。
@@ -383,7 +383,7 @@ v2.0.x では、`--legacy` を付けない `module_or_file::attr` も v1 のデ�
 
 ## test
 
-プロジェクトの pytest のテストを実行します。`rdetoolkit test ARGS` は、同じインタプリタとカレントディレクトリで `python -m pytest ARGS` を実行し、pytest の終了コードを返します。
+プロジェクトの pytest のテストを実行します。`rdetoolkit test ARGS` は同じインタプリタとカレントディレクトリで `python -m pytest ARGS` を実行し、pytest の終了コードを返します。
 
 ```bash
 rdetoolkit test
@@ -427,7 +427,7 @@ rdetoolkit report diagnose data/logs/run_report_<id>.json --json
 rdetoolkit report show container/data/logs/run_report_<id>.json
 ```
 
-レポートの `schema_version` がこの rdetoolkit の書く版と違うときは、標準エラー出力に警告を出します。
+レポートの `schema_version` がこの rdetoolkit の書くバージョンと違うときは、標準エラー出力に警告を出します。
 
 ### report trace
 
@@ -480,7 +480,7 @@ rdetoolkit report explain run_report_<id>.json --iteration 2 --full-traceback
 
 ## nodes
 
-`@node` で登録したノードを調べます。ノードは、定義したモジュールを import したときに登録されます。プロジェクトのノードを対象にするには、`--module` でモジュールを指定します。組込ノード(`rdetoolkit.nodes`)は `--module` がなくてもいつも登録されています。
+`@node` で登録したノードを調べます。ノードは定義したモジュールを import したときに登録されます。プロジェクトのノードを対象にするには、`--module` でモジュールを指定します。組込ノード(`rdetoolkit.nodes`)は `--module` がなくてもいつも登録されています。
 
 ```bash
 rdetoolkit nodes list --module modules.processing
@@ -540,7 +540,7 @@ rdetoolkit nodes lint --module modules.processing --json
 - 処理スケルトンの宣言の誤り(2101〜2105)
 - 処理スケルトンのスロットが `self` の状態を読んでいること(W1101)
 
-モジュールの import は、そのモジュールの最上位のコードを実行します。lint はサンドボックスではありません。flow の引数の注釈漏れ(2003)は lint では検出せず、[`doctor --ref`](#doctor) か実行時に検出します。
+モジュールの import はそのモジュールの最上位のコードを実行します。lint はサンドボックスではありません。flow の引数の注釈漏れ(2003)は lint では検出せず、[`doctor --ref`](#doctor) か実行時に検出します。
 
 ## flows
 
@@ -640,7 +640,7 @@ rdetoolkit formats list --json
 
 ## package
 
-RDE に提出する zip を、ソースディレクトリから作ります。あわせて、Dockerfile と requirements.txt の有無、外部への通信、コード上のセキュリティの注意点を調べたレポートを作ります。v1 の `artifact` の後継です。
+RDE に提出する zip をソースディレクトリから作ります。あわせて、Dockerfile と requirements.txt の有無、外部への通信、コード上のセキュリティの注意点を調べたレポートを作ります。v1 の `artifact` の後継です。
 
 ```bash
 rdetoolkit package -s container
@@ -690,9 +690,9 @@ rdetoolkit repro export run_report_<id>.json -o m.zip --manifest-only
 | `--config PATH` | なし | 実行で使った上書き用の YAML(`run --config` と同じもの)。上書きして実行した場合は必須です。設定は、レポートの `config_digest` を再現できるときだけアーカイブされます |
 | `--manifest-only` | 無効 | メタデータだけを書きます(`archive_kind` が `"manifest-only"`)。`--config` は不要です |
 
-完全な zip には `data/{inputdata,invoice,tasksupport}`、`data/logs/<レポート>`、`rdeconfig.yaml`、`repro_manifest.json`(`schema_version` `"3"`。全メンバーのサイズと SHA-256 を列挙)が入ります。どちらの種類にも、書き出したときの環境(provenance: rdetoolkit、Python、platform の版、git のコミットと変更の有無、対応するロックファイルのダイジェスト)を記録します。ソースコードはアーカイブしません。完全な zip を書く前には、中身(ディレクトリごとのファイル数とバイト数)と機密性の警告を標準エラー出力に出します。
+完全な zip には `data/{inputdata,invoice,tasksupport}`、`data/logs/<レポート>`、`rdeconfig.yaml`、`repro_manifest.json`(`schema_version` `"3"`。全メンバーのサイズと SHA-256 を列挙)が入ります。どちらの種類にも書き出したときの環境(provenance: rdetoolkit、Python、platform のバージョン、git のコミットと変更の有無、対応するロックファイルのダイジェスト)を記録します。ソースコードはアーカイブしません。完全な zip を書く前には、中身(ディレクトリごとのファイル数とバイト数)と機密性の警告を標準エラー出力に出します。
 
-`config_digest` は YAML ファイルではなく、実際に使われた設定をキー順に並べた JSON の SHA-256 です。
+`config_digest` は YAML ファイルではなく実際に使われた設定をキー順に並べた JSON の SHA-256 です。
 
 終了コード 3 になるのは、レポートを読めない、入力ディレクトリがない、入力にリンクや特殊なファイルがある、出力が既にある、入力がアーカイブの上限を超える、設定がダイジェストを再現しない場合です。
 
@@ -725,7 +725,7 @@ rdetoolkit repro inspect repro.zip --format json
 
 | 引数・オプション | 既定値 | 説明 |
 | --- | --- | --- |
-| `ARCHIVE` | 必須 | `repro export` が書いた zip。完全なものでもメタデータだけのものでもよく、manifest の版も問いません |
+| `ARCHIVE` | 必須 | `repro export` が書いた zip。完全なものでもメタデータだけのものでもよく、manifest のバージョンも問いません |
 | `--format TEXT` | `text` | `text` か `json`。`json` は [診断の共通形式](/reference/diagnostics) で出します |
 
 `repro import` と同じメンバーの検査をしたうえで、完全なアーカイブの全メンバーを読み(ディスクには書きません)、`repro_manifest.json` の SHA-256 と照合します。表示は、照合した入力、記録された provenance、不明または記録できなかった項目の 3 つに分かれます。provenance は `repro export` を実行した環境のもので、flow を実行した環境とは違う場合があります。ダイジェストが一致しても、再実行で同じ結果になる証明にはなりません。
@@ -751,7 +751,7 @@ rdetoolkit repro to-pytest repro.zip --ref pkg.flows:main -o tests/test_case.py 
 | `--expect-status TEXT` | `success` | 期待する実行結果。`success`、`partial`、`failed` のいずれか |
 | `--force` | 無効 | 既存の出力ファイルを置き換えます |
 
-`--project` と `--stage-inputs` は、どちらか一方だけを指定します。生成したテストは、直したあとの振る舞いである `success` を期待します。アーカイブの失敗を期待値にはしません。結果を確かめたうえで別の結果を期待するときだけ、`--expect-status` を指定します。生成したファイルは、コミットする前に読んで確認してください。
+`--project` と `--stage-inputs` は、どちらか一方だけを指定します。生成したテストは直したあとの振る舞いである `success` を期待します。アーカイブの失敗を期待値にはしません。結果を確かめたうえで別の結果を期待するときだけ、`--expect-status` を指定します。生成したファイルはコミットする前に読んで確認してください。
 
 終了コード: 0 成功、2 コマンドラインの誤り(`--project` と `--stage-inputs` を両方とも指定しない、または両方指定した場合を含む)、3 アーカイブが読めない・安全でない・メタデータだけ・変更されている、`--ref` が不正か import できない、プロジェクトがアーカイブと違う、`--stage-inputs` のディレクトリが空でない、出力が既にあるかファイルでない。
 
@@ -823,7 +823,7 @@ v1 のコマンド名は、v2.0.x では非推奨の別名として残ってい�
 | `rdetoolkit csv2graph` | [`rdetoolkit plot`](#plot) | 同じ |
 | `rdetoolkit artifact --output-archive` | [`rdetoolkit package -o`](#package) | `--output-archive` は `-o` / `--output` |
 
-各別名の引数とオプションは次のとおりです。意味と既定値は、新しいコマンドの節を参照してください。
+各別名の引数とオプションは次のとおりです。意味と既定値は新しいコマンドの節を参照してください。
 
 ### gen-config
 

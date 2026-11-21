@@ -74,18 +74,18 @@ basic/dataName,inputdata1,custom/cycle,custom/thickness,custom/temperature,sampl
 - `inputdataX`: zip ファイル内のファイルパスを指定します (X = 1, 2, 3 …)。
 
 :::warning[meta/ 列には metadata-def.json が必要です]
-`meta/` 列を 1 つでも使う場合は、`tasksupport/metadata-def.json` が必須です。ファイルがない場合や、指定したキーが定義にない場合は失敗します。列が無視されることはありません。flow 入口では、どの行も処理する前にエラー 4005 で止まります（[表の事前検証](#flow-入口での表の事前検証)）。v1 のコールバック入口では、その行を処理するときにエラーコード 1（`Metadata definition not found for key: <キー>`）で失敗します。
+`meta/` 列を 1 つでも使う場合は、`tasksupport/metadata-def.json` が必須です。ファイルがない場合や、指定したキーが定義にない場合は失敗します。列が無視されることはありません。flow 入口ではどの行も処理する前にエラー 4005 で止まります（[表の事前検証](#flow-入口での表の事前検証)）。v1 のコールバック入口ではその行を処理するときにエラーコード 1（`Metadata definition not found for key: <キー>`）で失敗します。
 :::
 
-テーブルの値が自動で書き込まれる先は、送り状と `metadata.json` (`meta/` 列) だけです。それ以外の列は、構造化処理で使えるように行ごとの CSV として展開されます (後述)。
+テーブルの値が自動で書き込まれる先は、送り状と `metadata.json` (`meta/` 列) だけです。それ以外の列は構造化処理で使えるように行ごとの CSV として展開されます (後述)。
 
 #### 入力ファイルの扱い
 
-`inputdata<数値>` 列には、そのデータタイルに含めたいファイルを zip 内のパスで書きます。
+`inputdata<数値>` 列にはそのデータタイルに含めたいファイルを zip 内のパスで書きます。
 
 - `inputdata1` に `data1/file1.txt` と書いた場合、zip 内に `data1/file1.txt` が必要です。
 - `inputdata1` に `data1/file1.txt`、`inputdata2` に `data1/file2.txt` と書くと、2 つのファイルが同じタイルの `rawfiles` に入ります。
-- 書いたパスは、zip 内のパスと完全に一致するか、パスの末尾（`/` の区切りで）と一致するものを探します。一致するファイルがない場合や 2 つ以上ある場合、flow 入口ではどの行も処理する前にエラー 4006（`SmartTable row 4, column inputdata1: missing_file_reference` など）で止まります。v1 のコールバック入口ではエラーコード 1（`SmartTable row 4 references missing file in uploaded zip: ...`）です。迷わないように、zip 内の完全な相対パスを書いてください。
+- zip 内では、書いたパスと完全に一致するパスか、末尾（`/` の区切りで）が書いたパスと一致するパスを探します。一致するファイルがない場合や 2 つ以上ある場合、flow 入口ではどの行も処理する前にエラー 4006（`SmartTable row 4, column inputdata1: missing_file_reference` など）で止まります。v1 のコールバック入口ではエラーコード 1（`SmartTable row 4 references missing file in uploaded zip: ...`）です。迷わないように、zip 内の完全な相対パスを書いてください。
 
 ### 3 行目以降
 
@@ -205,9 +205,9 @@ data/
 
 ## 元の送り状はどこから読めるか
 
-SmartTable モードでは、タイル 0 の `data/invoice/invoice.json` が最後の行の値で上書きされます。そのため Runner は、実行の最初に元の送り状を `data/logs/invoice_org.json` に退避し、各タイルに `invoice_org` として渡します。flow では `paths.invoice_org`、v1 のコールバックでは `resource_paths.invoice_org` がこのファイルを指します。マジック変数の `${invoice:...}` も、この元の送り状から値を読みます。
+SmartTable モードでは、タイル 0 の `data/invoice/invoice.json` が最後の行の値で上書きされます。そのため Runner は実行の最初に元の送り状を `data/logs/invoice_org.json` に退避し、各タイルに `invoice_org` として渡します。flow では `paths.invoice_org`、v1 のコールバックでは `resource_paths.invoice_org` がこのファイルを指します。マジック変数の `${invoice:...}` もこの元の送り状から値を読みます。
 
-退避先は、zip を展開する `data/temp/` とは別の場所です。zip に `invoice_org.json` という名前のファイルが入っていても上書きされません。
+退避先は zip を展開する `data/temp/` とは別の場所です。zip に `invoice_org.json` という名前のファイルが入っていても上書きされません。
 
 :::note[v1 との違い]
 v1.7.1 では、`invoice_org` は `data/invoice/invoice.json` を指し、退避は行いませんでした。そのため 2 番目以降のタイルでは元の送り状を読めず、`${invoice:...}` はタイル 0 の行の値で置き換わっていました。v2 ではどちらの入口でも `data/logs/invoice_org.json` を使います（#525）。
@@ -296,7 +296,7 @@ basic/dataName,sample/names,sample/sampleId
 
 ## v1 入口で変わらないこと
 
-v1 形式のコールバックでも、テーブルの読み方、行とタイルの対応、送り状と `metadata.json` の作り方、出力ディレクトリは同じです。コールバックでは、行ごとの CSV を `resource_paths.smarttable_rawfile` で、ユーザーのデータファイルを `resource_paths.rawfiles` で受け取ります。違うのは、モードの優先順位（テーブルファイルが設定より優先される）と、表の事前検証を行わないことです。
+v1 形式のコールバックでも、テーブルの読み方、行とタイルの対応、送り状と `metadata.json` の作り方、出力ディレクトリは同じです。コールバックでは行ごとの CSV を `resource_paths.smarttable_rawfile` で、ユーザーのデータファイルを `resource_paths.rawfiles` で受け取ります。違うのは、モードの優先順位（テーブルファイルが設定より優先される）と、表の事前検証を行わないことです。
 
 ## 次のステップ
 

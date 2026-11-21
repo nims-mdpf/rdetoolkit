@@ -8,9 +8,9 @@ title: RDEToolKit
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 
-RDEToolKit は、RDE(Research Data Express)へ研究データを登録するための構造化処理を Python で作るパッケージです。構造化処理とは、装置が出力したファイルを読み、RDE が決めた場所と形式で構造化データ、メタデータ、画像を書き出す処理のことです。
+RDEToolKit は RDE(Research Data Express)へ研究データを登録するための構造化処理を Python で作るパッケージです。構造化処理とは、装置が出力したファイルを読み、RDE が決めた場所と形式で構造化データ、メタデータ、画像を書き出す処理のことです。
 
-v2 では、データをどう読み、何を保存するかを普通の Python 関数として書きます。設定の読み込み、データ登録モードの判定、送り状(invoice)の検証、実行記録や `job.failed` の出力は RDEToolKit が受け持ちます。
+v2 ではデータをどう読み、何を保存するかを普通の Python 関数として書きます。設定の読み込み、データ登録モードの判定、送り状(invoice)の検証、実行記録や `job.failed` の出力は RDEToolKit が受け持ちます。
 
 <br />
 
@@ -18,7 +18,7 @@ v2 では、データをどう読み、何を保存するかを普通の Python 
 
 ## 最小の例
 
-v2 の構造化処理は、`@flow` を付けた関数 1 つから始められます。
+v2 の構造化処理は `@flow` を付けた関数 1 つから始められます。
 
 ```python title="container/main.py"
 from rdetoolkit import flow, workflows
@@ -38,13 +38,13 @@ if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-`container/data/inputdata/` に CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。引数の型注釈 `InputPaths` と `OutputContext` を見て、RDEToolKit が入力ファイルの一覧と出力先を渡します。手順は[クイックスタート](/quick-start)で説明します。
+`container/data/inputdata/` に CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。RDEToolKit が引数の型注釈 `InputPaths` と `OutputContext` を見て、入力ファイルの一覧と出力先を渡します。手順は[クイックスタート](/quick-start)で説明します。
 
 v1 の `workflows.run(custom_dataset_function=...)` で書いた構造化処理も、書き換えずにそのまま動きます。
 
 ## 読む順番
 
-はじめて使う方は、上から順に読んでください。
+はじめて使う方は上から順に読んでください。
 
 1. [はじめに](/overview): v2 が何をするライブラリかを知り、[インストール](/installation)と[クイックスタート](/quick-start)で最初の構造化処理を動かします。
 2. [考え方](/concepts/eager-execution): flow とノード、予約型、Runner、[登録モード](/concepts/registration-modes)、[エラーコード](/concepts/error-codes)、実行記録の考え方を学びます。
@@ -55,10 +55,10 @@ v1 の `workflows.run(custom_dataset_function=...)` で書いた構造化処理�
 
 コマンドや API の正確な仕様は[リファレンス](/reference/cli)にあります。
 
-## このマニュアルが対象とする版
+## このマニュアルが対象とするバージョン
 
 このマニュアルは develop/v2 ブランチの最新の状態を説明しています。PyPI で公開されている `2.0.0rc1` にはない機能も含みます。違いは[v2 の新機能](/whats-new)と[インストール](/installation)で説明します。
 
-v1 系のマニュアルは、サイトのバージョン切り替えで v1 を選ぶと表示されます。
+v1 系のマニュアルはサイトのバージョン切り替えで v1 を選ぶと表示されます。
 
 変更を加える場合は、[CONTRIBUTING.md](https://github.com/nims-mdpf/rdetoolkit/blob/main/CONTRIBUTING.md)を一読してください。

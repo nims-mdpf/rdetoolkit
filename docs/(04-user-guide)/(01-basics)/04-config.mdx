@@ -39,7 +39,7 @@ RDE に提出する構造化処理では、v1 と同じく `data/tasksupport/rde
 
 ## system セクション
 
-`system` セクションはどちらの形式でも同じキーを持ち、既定値も v1 と同じです。次の例は、入力ファイルを `nonshared_raw/` ではなく `raw/` にコピーし、サムネイルを作る設定です。既定値ではありません。既定値は例の下の表を見てください。
+`system` セクションはどちらの形式でも同じキーを持ち、既定値も v1 と同じです。次の例は入力ファイルを `nonshared_raw/` ではなく `raw/` にコピーし、サムネイルを作る設定です。既定値ではありません。既定値は例の下の表を見てください。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -70,7 +70,7 @@ system:
 
 ### extended_mode
 
-`extended_mode` は、入力をどのデータ登録モードで処理するかを指定します。書ける値は、設定ファイルの形式で違います。
+`extended_mode` は入力をどのデータ登録モードで処理するかを指定します。書ける値は設定ファイルの形式で違います。
 
 | 値 | モード | v1 形式 | v2 形式 |
 |---|---|---|---|
@@ -80,7 +80,7 @@ system:
 | `invoice`、`excelinvoice`、`multidatatile`、`smarttable` | 各モード | 不可(1002) | 可 |
 | `Invoice`、`ExcelInvoice`、`SmartTableInvoice`、`RDEFormat` | 各モード(旧表記) | 不可(1002) | 可 |
 
-値は大文字と小文字を区別して、完全に一致するものだけを受け付けます。v1 形式では v1 と同じく `MultiDataTile` と `rdeformat` だけが書けます。v2 形式では、正式な名前(`invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat`)と旧表記を書けます。それ以外の値は、どちらの形式でも設定の読み込みでエラー(1002)になります。
+値は大文字と小文字を区別して、完全に一致するものだけを受け付けます。v1 形式では v1 と同じく `MultiDataTile` と `rdeformat` だけが書けます。v2 形式では正式な名前(`invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat`)と旧表記を書けます。それ以外の値はどちらの形式でも設定の読み込みでエラー(1002)になります。
 
 ```text
 [ConfigLoadFailed] Invalid system.extended_mode. Valid names: invoice, excelinvoice, multidatatile, smarttable, rdeformat. Legacy aliases: Invoice, MultiDataTile, SmartTableInvoice, ExcelInvoice, RDEFormat.
@@ -88,7 +88,7 @@ system:
 
 `extended_mode` を書かない(または `null`)と、入力ファイルからモードを選びます。`inputdata/` に `smarttable_*.xlsx`(`.csv`、`.tsv`)があれば SmartTable、`*_excel_invoice.xlsx`(`.xls`)があれば ExcelInvoice、どちらもなければ invoice モードです。
 
-`extended_mode` を書いたときの扱いは、入口で違います。設定ファイルの形式ではなく、どちらの入口で実行したかで決まります。
+`extended_mode` を書いたときの扱いは入口で違います。設定ファイルの形式ではなく、どちらの入口で実行したかで決まります。
 
 | 入口 | 書いたモードと入力ファイルが食い違うとき |
 |---|---|
@@ -415,7 +415,7 @@ system:
 
 ### エラー 1002 ConfigLoadFailed になる
 
-設定ファイルを読み込めないか、内容が不正です。`data/job.failed` と RunReport のエラーに、原因のキーと対処方法(`Remediation:`)が書かれます。次は、v2 形式のファイルに `traceback:` を書いたときの `job.failed` です。
+設定ファイルを読み込めないか、内容が不正です。`data/job.failed` と RunReport のエラーに、原因のキーと対処方法(`Remediation:`)が書かれます。次は v2 形式のファイルに `traceback:` を書いたときの `job.failed` です。
 
 ```text title="data/job.failed"
 ErrorCode=1002

@@ -5,10 +5,10 @@ slug: tutorials/first-flow
 
 このチュートリアルでは、CSV を 1 つ受け取り、構造化データ・メタデータ・グラフを書き出す構造化処理を、v2 の書き方で 1 から作ります。rdetoolkit を初めて使う人が、プロジェクトの作成から実行結果の確認までを一通り体験するためのページです。
 
-所要時間は 20 分ほどです。このページの出力は、develop/v2 ブランチの開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際にコマンドを実行して得たものです。実行 ID・時刻・処理時間は実行ごとに変わります。
+所要時間は 20 分ほどです。このページの出力は develop/v2 ブランチの開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際にコマンドを実行して得たものです。実行 ID・時刻・処理時間は実行ごとに変わります。
 
 :::warning[PyPI の 2.0.0rc1 では動きません]
-このチュートリアルは、2.0.0rc1 の次のリリースに入る機能を使います。PyPI で公開されている 2.0.0rc1 には、`rdetoolkit doctor`、`rdetoolkit run --validate-only --explain`、組込ノード `build_meta`、`plot_lines` の `x=` / `y=` 引数、`workflows.run` の `exit_on_failure=` 引数がありません。次のものは名前が違います。
+このチュートリアルは 2.0.0rc1 の次のリリースに入る機能を使います。PyPI で公開されている 2.0.0rc1 には、`rdetoolkit doctor`、`rdetoolkit run --validate-only --explain`、組込ノード `build_meta`、`plot_lines` の `x=` / `y=` 引数、`workflows.run` の `exit_on_failure=` 引数がありません。次のものは名前が違います。
 
 | 2.0.0rc1 | このページ |
 |---|---|
@@ -21,11 +21,11 @@ slug: tutorials/first-flow
 
 ## 作るものと流れ
 
-構造化処理は、RDE に登録するデータを、決まったディレクトリに決まった形で書き出すプログラムです。入力は `data/inputdata/`(測定ファイル)、`data/invoice/`(送り状(invoice)。データの名前や試料などの登録情報)、`data/tasksupport/`(スキーマとメタデータ定義)の 3 つで、出力は `data/structured/` や `data/meta/` などに書きます。
+構造化処理は、RDE に登録するデータを決まったディレクトリに決まった形で書き出すプログラムです。入力は `data/inputdata/`(測定ファイル)、`data/invoice/`(送り状(invoice)。データの名前や試料などの登録情報)、`data/tasksupport/`(スキーマとメタデータ定義)の 3 つで、出力は `data/structured/` や `data/meta/` などに書きます。
 
-v2 では、この処理を `@flow` を付けた普通の Python 関数として書きます。flow の中で呼ぶ部品の関数には `@node` を付けます。`@node` を付けた関数は、呼ばれた順番と結果が実行記録に残ります。
+v2 ではこの処理を `@flow` を付けた普通の Python 関数として書きます。flow の中で呼ぶ部品の関数には `@node` を付けます。`@node` を付けた関数は、呼ばれた順番と結果が実行記録に残ります。
 
-このページでは、次の順に進めます。
+このページでは次の順に進めます。
 
 1. `rdetoolkit init` でプロジェクトを作る
 2. `main.py` を `@flow` と `@node` で書き直す
@@ -70,7 +70,7 @@ my-first-flow/
         └── metadata-def.json
 ```
 
-構造化処理のコードは `container/` に置きます。`container/data/` が、手元で実行するときの入出力ディレクトリ(data ルート)です。`template/tasksupport/` には、RDE に登録するテンプレートのファイルが入ります。手元で実行するときには使いません。
+構造化処理のコードは `container/` に置きます。`container/data/` が手元で実行するときの入出力ディレクトリ(data ルート)です。`template/tasksupport/` には、RDE に登録するテンプレートのファイルが入ります。手元で実行するときには使いません。
 
 :::note[init が書く main.py は v1 の入口です]
 `rdetoolkit init` が生成する `container/main.py` は、v1 の入口 `rdetoolkit.workflows.run()` を呼ぶだけのファイルです。v2 の `@flow` を使う `main.py` は生成されません。次の手順で `main.py` を丸ごと書き換えます。
@@ -121,7 +121,7 @@ if __name__ == "__main__":
 
 `read_csv_with_header` から `plot_lines` までは `rdetoolkit.nodes` の組込ノードです。CSV の読み込み、`structured/` への保存、metadata-def.json に沿ったメタデータの組み立て、`meta/metadata.json` への保存、`main_image/` への折れ線グラフの保存を受け持ちます。一覧は [組込ノード](/usage/builtin-nodes) にあります。
 
-最後の `workflows.run(flow=pipeline, exit_on_failure=True)` は、`python main.py` で実行したときの入口です。`exit_on_failure=True` を付けると、失敗時は終了コード 1、一部のタイルだけ失敗したときは 2 でプロセスが終わります。このチュートリアルでは、代わりに `rdetoolkit run` コマンドで実行します。
+最後の `workflows.run(flow=pipeline, exit_on_failure=True)` は、`python main.py` で実行したときの入口です。`exit_on_failure=True` を付けると、失敗時は終了コード 1、一部のタイルだけ失敗したときは 2 でプロセスが終わります。このチュートリアルでは代わりに `rdetoolkit run` コマンドで実行します。
 
 ## 3. 入力データとメタデータ定義を置く
 
@@ -190,7 +190,7 @@ echo $?
 
 ### 実行できる状態かを確かめる
 
-`container/` に移り、`rdetoolkit doctor` を実行します。`doctor` は、入力ファイル、設定、登録モード、invoice とメタデータ定義を点検します。`--ref main:pipeline` を付けると、`main.py` の `pipeline` を import できるか、Runner がすべての引数に値を渡せるかも確かめます。
+`container/` に移り、`rdetoolkit doctor` を実行します。`doctor` は入力ファイル、設定、登録モード、invoice とメタデータ定義を点検します。`--ref main:pipeline` を付けると、`main.py` の `pipeline` を import できるか、Runner がすべての引数に値を渡せるかも確かめます。
 
 {/* test: doctor */}
 ```bash
@@ -370,7 +370,7 @@ data/
 
 ## 7. 実行記録を読む
 
-保存された RunReport は、`rdetoolkit report` のサブコマンドで読めます。ファイル名の実行 ID は、手順 5 の出力の `run_id` に置き換えてください。`report show` は結果の要約を表示します。
+保存された RunReport は `rdetoolkit report` のサブコマンドで読めます。ファイル名の実行 ID は手順 5 の出力の `run_id` に置き換えてください。`report show` は結果の要約を表示します。
 
 {/* test: report-show */}
 ```bash
@@ -408,7 +408,7 @@ flowchart TB
     end
 ```
 
-矢印は呼び出しの順序(`seq`)を表し、データの流れではありません。ノードごとの入力と出力の型、値の先頭部分(`repr_head`)は `data/logs/iterations/iteration_0.json` に残ります。記録の全体像は [実行記録](/concepts/run-records) にまとめています。
+矢印が表すのはデータの流れではなく呼び出しの順序(`seq`)です。ノードごとの入力と出力の型、値の先頭部分(`repr_head`)は `data/logs/iterations/iteration_0.json` に残ります。記録の全体像は [実行記録](/concepts/run-records) にまとめています。
 
 :::note[実行を繰り返すと記録が増えます]
 `data/logs/` の `run_report_*` と `events_*` は、実行のたびに新しい実行 ID で増えていきます。最新の記録を見るときは、ファイルの更新時刻で選んでください。

@@ -3,7 +3,7 @@ title: v1 と結果が変わるケース
 slug: migration/differences
 ---
 
-このページは、v2 で v1 と結果が変わるケースの一覧です。v1 から上げた処理のエラーコードや出力が変わったとき、それが意図した変更かどうかを確かめるために使います。比較の基準は、v1 系の最新リリース 1.7.1 です。
+このページは v2 で v1 と結果が変わるケースの一覧です。v1 から上げた処理のエラーコードや出力が変わったとき、それが意図した変更かどうかを確かめるために使います。比較の基準は v1 系の最新リリース 1.7.1 です。
 
 ページは 4 つに分かれます。
 
@@ -18,7 +18,7 @@ slug: migration/differences
 
 ## v1 の入口でも変わるもの
 
-v2 の Runner は、入力と送り状(invoice)の検証の一部をコールバックの前に行います。そのため、異常な入力に対するエラーコードや、失敗したときに残る出力が v1 と異なる場合があります。
+v2 の Runner は入力と送り状(invoice)の検証の一部をコールバックの前に行います。そのため、異常な入力に対するエラーコードや、失敗したときに残る出力が v1 と異なる場合があります。
 
 | ケース | v1(1.7.1) | v2 |
 |---|---|---|
@@ -57,18 +57,18 @@ v1(1.7.1)は値 `None` を文字列 `"None"` として変換します。
 - `number` / `integer` / `boolean` の項目は `StructuredError`(`ERROR: failed to cast metaDef value` など)になります。コールバックが捕捉しなければ `job.failed` に `ErrorCode=1` が書かれ、`metadata.json` など以降の出力は作られません。
 - `string` の項目は値 `"None"`、`$` 参照の単位は `"unit": "None"` として書き出されます。
 
-v2 では、そのキーは代入されません。`metadata.json` はそのキー(参照単位の場合は `unit`)を含めずに書き出され、コールバックの他の出力もそのまま作られます。`None` 以外の変換できない値は、従来どおり `ErrorCode=1` です。
+v2 では、そのキーは代入されません。`metadata.json` はそのキー(参照単位の場合は `unit`)を含めずに書き出され、コールバックの他の出力もそのまま作られます。`None` 以外の変換できない値は従来どおり `ErrorCode=1` です。
 
-これは Tier 1 API の不具合修正なので、v1 の入口にも適用されます。同じ不具合は 1.7 系にもありますが、修正を含む 1.7.x はまだリリースされていません。1.7.1 にロールバックすると旧挙動に戻ります。今後 1.7.x に同じ修正が入った場合、その版との比較ではこの差はなくなります。
+これは Tier 1 API の不具合修正なので、v1 の入口にも適用されます。同じ不具合は 1.7 系にもありますが、修正を含む 1.7.x はまだリリースされていません。1.7.1 にロールバックすると旧挙動に戻ります。今後 1.7.x に同じ修正が入った場合、そのバージョンとの比較ではこの差はなくなります。
 
 ### 同じデータルートでの同時実行(#737)
 
-v2 では、先に始まった実行が、レポートを書き終えるまでデータルートを占有します(次版)。
+v2 では、先に始まった実行がレポートを書き終えるまでデータルートを占有します(次版)。
 
-- 2 つ目の実行は、直ちに `ErrorCode=3008`(`RunRootBusy`)で拒否され、そのルートには何も書きません。`job.failed`、実行レポート、イベントログは作られません(v1 の入口が自分で作る `rdesys_<タイムスタンプ>.log` は除きます)。
+- 2 つ目の実行は直ちに `ErrorCode=3008`(`RunRootBusy`)で拒否され、そのルートには何も書きません。`job.failed`、実行レポート、イベントログは作られません(v1 の入口が自分で作る `rdesys_<タイムスタンプ>.log` は除きます)。
 - v1 の入口と `rdetoolkit run` の終了コードは 1 です。`Runner.run` は失敗の `RunReport` を返します。
 - 別のデータルートでの実行には影響しません。
-- プロセス間のロックは、システムの一時ディレクトリにあるファイルです。占有したプロセスが終了すると OS が解放します。一時ディレクトリが異なるプロセスどうしは排他されません。
+- プロセス間のロックはシステムの一時ディレクトリにあるファイルです。占有したプロセスが終了すると OS が解放します。一時ディレクトリが異なるプロセスどうしは排他されません。
 
 同時に実行する場合は、実行ごとに別のデータルートを使うか、前の実行が終わってから次を始めてください。
 
@@ -77,14 +77,14 @@ v2 では、先に始まった実行が、レポートを書き終えるまで�
 コールバックや flow が処理の途中で、実行全体の invoice(`paths.invoice_org`)に書き込む使い方は、v2 ではサポートしません。このファイルは、MultiDataTile、ExcelInvoice、RDEFormat では `data/temp/invoice_org.json`、SmartTable では `data/logs/invoice_org.json` です。
 
 - v1(1.7.1)では、後続のタイルの invoice が書き換え後のファイルから作られるため、前のタイルが書いた値がタイルの順に後続へ引き継がれました。
-- v2 では、`paths.invoice_org` は読み取り専用の入力です。Runner は各タイルの invoice を登録時の invoice から作ります(ExcelInvoice と SmartTable は、その行で上書きします)。タイル固有の値は、そのタイルの flow の中で求め、`save_invoice` でそのタイルの `invoice.json` に書いてください。
+- v2 では、`paths.invoice_org` は読み取り専用の入力です。Runner は各タイルの invoice を登録時の invoice から作ります(ExcelInvoice と SmartTable は、その行で上書きします)。タイル固有の値はそのタイルの flow の中で求め、`save_invoice` でそのタイルの `invoice.json` に書いてください。
 - develop/v2 の開発版の MultiDataTile では、v1 の入口でも flow の入口でも、1 つ目のタイルが `invoice_org` に書いた値が 2 つ目以降のタイルの invoice に現れることを確かめました。ただし、`invoice_org` への書き込みが後続のタイルに届くかどうかは v2 では定めていません。この挙動に頼らないでください。
 
 ### SmartTable の invoice_org(#525)
 
 v1 の SmartTable モードでは、`invoice_org` は `invoice/invoice.json` そのものでした。タイル 0 がこのファイルをその行とマージした invoice で上書きするため、上書きの後に処理されるタイルは元の invoice を読めませんでした。
 
-v2 では、元の invoice を `logs/invoice_org.json` にバックアップします(次版)。flow の `paths.invoice_org` も、コールバックの `resource_paths.invoice_org` も、このファイルを指します。どのタイルからも元の invoice を読め、`${invoice:...}` のマジック変数も元の invoice を参照します。SmartTable はアップロードされた ZIP を `temp/` に展開するので、`invoice_org.json` という名前の ZIP のメンバーを上書きしないよう、バックアップは `temp/` に置きません。
+v2 では元の invoice を `logs/invoice_org.json` にバックアップします(次版)。flow の `paths.invoice_org` も、コールバックの `resource_paths.invoice_org` も、このファイルを指します。どのタイルからも元の invoice を読め、`${invoice:...}` のマジック変数も元の invoice を参照します。SmartTable はアップロードされた ZIP を `temp/` に展開するので、`invoice_org.json` という名前の ZIP のメンバーを上書きしないよう、バックアップは `temp/` に置きません。
 
 ## flow の入口に移ると変わるもの
 
@@ -137,15 +137,15 @@ execution:
 
 ### 元の invoice の事前検証
 
-invoice、MultiDataTile、RDEFormat の flow の入口は、元の invoice もタイルの前に検証します。そのため、flow の中で必須項目の欠けを補うことはできません。この早期の検証で失敗した場合、flow は呼ばれず、タイルの成果物も作られません(`job.failed`、ログ、run report は残ります)。v1 の入口では、コールバックで必須項目を補えます(上の表を参照)。
+invoice、MultiDataTile、RDEFormat の flow の入口は、元の invoice もタイルの前に検証します。そのため、flow の中で必須項目の欠けを補うことはできません。この早期の検証で失敗した場合、flow は呼ばれず、タイルの成果物も作られません(`job.failed`、ログ、run report は残ります)。v1 の入口ではコールバックで必須項目を補えます(上の表を参照)。
 
 ### SmartTable の未定義のマッピング列(#782)
 
 SmartTable のマッピング列の書き込み先(`custom/<key>`、`basic/<key>`、`sample/<key>`)が `invoice.schema.json` に定義されていない場合の扱いが変わります(次版)。
 
-- v1(1.7.1)は、空のセル(NaN、または `strip()` の後に空)をスキーマを引く前に読み飛ばすので、全行が空の列は無視されます。空でない `custom/` のセルは、それより前の行を処理した後、その行に着いた時点で `ErrorCode=1`(`Field 'custom.<key>' is not defined in invoice.schema.json.`)で失敗します。空でない `basic/` / `sample/` のセルは、そのままタイルの invoice に書き込まれます。
-- v2 の v1 入口は、v1 と同じです。
-- v2 の flow の入口は、行を処理する前に表全体を検査します。全行が空の列は同じく無視しますが、どこか 1 行でも空でないセルがあれば `ErrorCode=4005`(`unknown_custom_field` / `unknown_invoice_field`)で失敗し、どの行も処理しません。マッピングのヘッダーの形式の誤り(重複、不正なパス、未知のプレフィックス、マッピングのヘッダーがない)と、`meta/` の定義の誤りは、列が空でも 4005 で失敗します。
+- v1(1.7.1)は、空のセル(NaN、または `strip()` の後に空)をスキーマを引く前に読み飛ばすので、全行が空の列は無視されます。空でない `custom/` のセルは、それより前の行を処理した後、その行に着いた時点で `ErrorCode=1`(`Field 'custom.<key>' is not defined in invoice.schema.json.`)で失敗します。空でない `basic/` / `sample/` のセルはそのままタイルの invoice に書き込まれます。
+- v2 の v1 入口は v1 と同じです。
+- v2 の flow の入口は行を処理する前に表全体を検査します。全行が空の列は同じく無視しますが、どこか 1 行でも空でないセルがあれば `ErrorCode=4005`(`unknown_custom_field` / `unknown_invoice_field`)で失敗し、どの行も処理しません。マッピングのヘッダーの形式の誤り(重複、不正なパス、未知のプレフィックス、マッピングのヘッダーがない)と、`meta/` の定義の誤りは、列が空でも 4005 で失敗します。
 
 ### invoice の custom の値の変換(#603)
 
@@ -165,7 +165,7 @@ v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)�
 
 ### 登録モードの選び方 [#mode-selection]
 
-登録モードは、入力をどのデータタイルに分けて登録するかの決まりです(invoice、MultiDataTile、SmartTable、ExcelInvoice、RDEFormat)。flow の入口では、`system.extended_mode` を登録の単位の明示的な指定として扱います(次版、#609、#705)。考え方は [登録モードの考え方](/concepts/registration-modes) にあります。
+登録モードは、入力をどのデータタイルに分けて登録するかの決まりです(invoice、MultiDataTile、SmartTable、ExcelInvoice、RDEFormat)。flow の入口では `system.extended_mode` を登録の単位の明示的な指定として扱います(次版、#609、#705)。考え方は [登録モードの考え方](/concepts/registration-modes) にあります。
 
 モードの名前は次のとおりです。
 
@@ -175,20 +175,20 @@ v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)�
 
 モードと入力の関係は次のとおりです。
 
-- 設定の省略と `null` は、自動選択です。入力のファイルからモードを決めます。SmartTable / ExcelInvoice の検出で W1001 は出ません。
+- 設定の省略と `null` は自動選択です。入力のファイルからモードを決めます。SmartTable / ExcelInvoice の検出で W1001 は出ません。
 - 明示した `invoice` は Invoice モードの要求です。そのため、SmartTable や ExcelInvoice の入力と競合すると拒否します(1005 `ModeInputConflict`)。競合するファイルを取り除くか、その形式のモードを明示してください。
 - 明示したモードと検出した形式が食い違う場合も、上書きせずに 1005 で拒否します。`smarttable` / `excelinvoice` を明示したのに、その形式の入力がない場合は 1008 `ModeInputMissing` です。
 - 特殊な形式のファイルが複数ある場合や、あいまいな特殊アーカイブは、登録の前に拒否します(1007 `AmbiguousModeInput`)。
 - 通常のファイルが複数あっても、Invoice では 1 タイルです。1 ファイルずつ登録する場合は `multidatatile` を指定してください。
 
-v1 の入口は、従来のファイル検出の優先順位と W1001(`ModeOverriddenByFileDetection`)を保ちます。同じ競合した入力でも、flow の入口では設定エラーになります。設定ファイルが v1 形式でも、flow の選択の規則は v2 です。
+v1 の入口は従来のファイル検出の優先順位と W1001(`ModeOverriddenByFileDetection`)を保ちます。同じ競合した入力でも、flow の入口では設定エラーになります。設定ファイルが v1 形式でも、flow の選択の規則は v2 です。
 
-`RDEFormat` という綴りは、設定の読み込みと repro でそのまま保持します。v1 の入口では `RDEFormat` は Invoice、`rdeformat` は RDEFormat として扱われるので、両者の config digest(設定の要約値)は異なります。flow の入口では、実行の境界で `RDEFormat` を `rdeformat` に正規化します。repro の後も同じ入口で再実行すれば、モードとタイルの数は変わりません。
+`RDEFormat` という綴りは設定の読み込みと repro でそのまま保持します。v1 の入口では `RDEFormat` は Invoice、`rdeformat` は RDEFormat として扱われるので、両者の config digest(設定の要約値)は異なります。flow の入口では実行の境界で `RDEFormat` を `rdeformat` に正規化します。repro の後も同じ入口で再実行すれば、モードとタイルの数は変わりません。
 
-設定の正規化と新しい repro のアーカイブは、`invoice` を明示したかどうかを保持します。config digest も、自動選択と明示した `invoice` を区別します。以前の export がすでに省いた明示の有無は、復元できません。
+設定の正規化と新しい repro のアーカイブは、`invoice` を明示したかどうかを保持します。config digest も自動選択と明示した `invoice` を区別します。以前の export がすでに省いた明示の有無は、復元できません。
 
 :::warning[古い repro のアーカイブ]
-モードが省略されていた、または既定値で保存されていた過去のアーカイブや、`RDEFormat` と `rdeformat` を同じ digest にしていた版のアーカイブは、現行版の import で config digest が一致せず、終了コード 3 になる場合があります。その場合は、アーカイブを作った RDEToolKit のバージョンで import し、復元した `rdeconfig.yaml` に意図したモードを書いてから、現行版で再実行し、新しいレポートとアーカイブを export してください。アーカイブの中の設定だけを書き換えても、manifest とレポートの digest は直りません。
+モードが省略されていた、または既定値で保存されていた過去のアーカイブや、`RDEFormat` と `rdeformat` を同じ digest にしていたバージョンのアーカイブは、現行バージョンの import で config digest が一致せず、終了コード 3 になる場合があります。その場合は、アーカイブを作った RDEToolKit のバージョンで import し、復元した `rdeconfig.yaml` に意図したモードを書いてから、現行バージョンで再実行し、新しいレポートとアーカイブを export してください。アーカイブの中の設定だけを書き換えても、manifest とレポートの digest は直りません。
 :::
 
 #### 実行前にモードとタイルを確かめる
@@ -209,9 +209,9 @@ v1 の入口は、従来のファイル検出の優先順位と W1001(`ModeOverr
 
 ヘッダーだけの SmartTable は 0 タイルですが、`save_table_file=true` なら元の表だけをタイル 0 にします。元の表のタイルでは flow を呼びません。この SmartTable の index は、ルートのタイルを最後に登録する RDE の慣例を守っています。
 
-v2 の RDEFormat は、数字のディレクトリでグループを並べ、各グループの中はアーカイブの中の順序を、プレビューと実行で共有します。v1 の入口では、従来のファイルシステムの順序を保ちます。MultiDataTile の `filesystem` 指定では、順序が決まらないことを説明の出力に示します。
+v2 の RDEFormat は、数字のディレクトリでグループを並べ、各グループの中はアーカイブの中の順序を、プレビューと実行で共有します。v1 の入口では従来のファイルシステムの順序を保ちます。MultiDataTile の `filesystem` 指定では、順序が決まらないことを説明の出力に示します。
 
-RDEFormat のレポートの `datatile_id` と `target` は、従来どおり最初の入力から決まります。v2 はアーカイブの順の先頭を使うので、v1 の入口のファイルシステムの順の先頭とは値が異なる場合があります。タイルの index と成果物の出力先は、既存の契約を保ちます。v2 の特殊な入力の不正なレイアウトは、展開や invoice の不足の検証より先に、計画のエラーになる場合があります。v1 の入口は、従来のエラーの優先順位と部分的な成果物を保ちます。
+RDEFormat のレポートの `datatile_id` と `target` は、従来どおり最初の入力から決まります。v2 はアーカイブの順の先頭を使うので、v1 の入口のファイルシステムの順の先頭とは値が異なる場合があります。タイルの index と成果物の出力先は、既存の契約を保ちます。v2 の特殊な入力の不正なレイアウトは、展開や invoice の不足の検証より先に、計画のエラーになる場合があります。v1 の入口は従来のエラーの優先順位と部分的な成果物を保ちます。
 
 #### ExcelInvoice の行とフォルダの対応
 
@@ -239,13 +239,13 @@ ZIP のフォルダ構成で行を対応させる場合(`data_file_names/name` �
 
 v1 との違いは 1 点です。v1 は展開先の絶対パスの要素とも照合していたので、`data` や `temp` のように展開先のディレクトリと同じ名前の識別子は、すべてのグループに一致していました。v2 はアーカイブの中の相対パスだけと照合するので、このような識別子は一致しない扱いになります。
 
-識別子が互いに異なるだけでは、正しい対応は保証されません。各グループの先頭のファイルのパスに、ブックの識別子がちょうど 1 つだけ含まれ、その識別子がグループごとに異なるときに限り、各行に一致したフォルダが割り当たります。確実に対応させるには、行ごとのフォルダをアーカイブの直下に入れ子にせずに並べ、各行の 1 列目にそのフォルダの名前を書いてください。フォルダの名前は、アーカイブの中の他のフォルダ名やファイル名と重ならないようにします。対応は、`rdetoolkit run ... --validate-only --explain` の各タイルの `input_names` と `source_row` で、実行の前に確認できます。プレビューと実行は、同じ入力のスナップショットから同じ対応を作ります。
+識別子が互いに異なるだけでは、正しい対応は保証されません。各グループの先頭のファイルのパスに、ブックの識別子がちょうど 1 つだけ含まれ、その識別子がグループごとに異なるときに限り、各行に一致したフォルダが割り当たります。確実に対応させるには、行ごとのフォルダをアーカイブの直下に入れ子にせずに並べ、各行の 1 列目にそのフォルダの名前を書いてください。フォルダの名前はアーカイブの中の他のフォルダ名やファイル名と重ならないようにします。対応は `rdetoolkit run ... --validate-only --explain` の各タイルの `input_names` と `source_row` で、実行の前に確認できます。プレビューと実行は、同じ入力のスナップショットから同じ対応を作ります。
 
 ### その他の違い
 
 - flow の入口は `data/logs/rdesys_<タイムスタンプ>.log` を書きません。実行の記録は `data/logs/run_report_<run_id>.json`、`data/logs/events_<run_id>.jsonl`、`data/logs/iterations/` に残ります。develop/v2 の開発版で、v1 の入口の実行では `rdesys_*.log` が作られ、flow の入口の実行では作られないことを確かめました。
-- flow に注入される `InputPaths` のパスは、v1 と同じく作業ディレクトリからの相対パスです。入力パスを含むユーザーのエラーメッセージも、v1 と同じ表記になります。
-- flow デコレータの `error_code` / `error_message`(次版)は、flow 本体と prepare の例外を、指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は、v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping#error-codes) を参照してください。
+- flow に注入される `InputPaths` のパスは v1 と同じく作業ディレクトリからの相対パスです。入力パスを含むユーザーのエラーメッセージも、v1 と同じ表記になります。
+- flow デコレータの `error_code` / `error_message`(次版)は、flow 本体と prepare の例外を、指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping#error-codes) を参照してください。
 - MultiDataTile のタイル(`data/`、`divided/0001`、…)は、v1 の MultiDataTile と同じくファイル名の順に割り当てられます。v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合は、ディレクトリの列挙の順でした。同じ順序が必要なら、`multidata_tile.order: filesystem` を設定してください(既定は `name`、次版、#597)。列挙の順はファイルシステムに依存します。設定の書き方は [MultiDataTile モード](/usage/mode/mode_multidatatile) を参照してください。
 - `rdetoolkit report trace` が出力するのは、実行前の DAG ではなく、実行後に記録された呼び出しの順(Call Sequence)です。flow の中では `if` や `for` などの Python の構文をそのまま使えます。
 
@@ -286,7 +286,7 @@ v1 との違いは 1 点です。v1 は展開先の絶対パスの要素とも�
 
 ### 系列の計画と凡例
 
-Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された系列の計画から描かれます。列の位置、x と y の対応、方向による分割と絞り込み、凡例の項目、系列の色は描く前に一度だけ決まるので、不正な列の指定は図を作る前にエラーになります。凡例のラベルは、各バックエンドで v1 の形を保ちます(画像では整形済み、HTML では列名どおり)。
+Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された系列の計画から描かれます。列の位置、x と y の対応、方向による分割と絞り込み、凡例の項目、系列の色は描く前に一度だけ決まるので、不正な列の指定は図を作る前にエラーになります。凡例のラベルは各バックエンドで v1 の形を保ちます(画像では整形済み、HTML では列名どおり)。
 
 | ID | 変更 | v1 | v2 | 対処 |
 |---|---|---|---|---|
@@ -294,9 +294,9 @@ Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された�
 
 ### 描画エンジンと表の形式の判定
 
-描画エンジンは差し替えられます。`render_graph` の `renderers` に `RendererRegistry` を渡すと、成果物ごとに、その形式と図の種類を `RendererCapabilities` で宣言している最初の描画エンジンが使われます。`GraphRenderer` プロトコル(`capabilities`、`render`、`export`、`close`)を満たす任意のオブジェクトを登録でき、rdetoolkit の内部を書き換える必要はありません。省略時は、呼び出しごとに新しい `builtin_renderers()`(画像は Matplotlib、重ね描きの HTML は Plotly)を使います。対応しない形式、個別グラフの HTML、Plotly が入っていない環境での HTML は、ファイルやディレクトリを作る前に `UnsupportedFormatError` または `RendererUnavailableError` になります。`RendererUnavailableError` は `ImportError` の一種で、`pip install "rdetoolkit[plotly]"` を案内します。`csv2graph` と `plot_from_dataframe` の `html=True` も、描き始める前に Plotly の有無を確かめます。従来も Plotly がなければファイルを書き出す前に `ImportError` で失敗していたので、`ImportError` を捕捉するコードはそのまま動きます。
+描画エンジンは差し替えられます。`render_graph` の `renderers` に `RendererRegistry` を渡すと、成果物ごとに、その形式と図の種類を `RendererCapabilities` で宣言している最初の描画エンジンが使われます。`GraphRenderer` プロトコル(`capabilities`、`render`、`export`、`close`)を満たす任意のオブジェクトを登録でき、rdetoolkit の内部を書き換える必要はありません。省略時は呼び出しごとに新しい `builtin_renderers()`(画像は Matplotlib、重ね描きの HTML は Plotly)を使います。対応しない形式、個別グラフの HTML、Plotly が入っていない環境での HTML は、ファイルやディレクトリを作る前に `UnsupportedFormatError` または `RendererUnavailableError` になります。`RendererUnavailableError` は `ImportError` の一種で、`pip install "rdetoolkit[plotly]"` を案内します。`csv2graph` と `plot_from_dataframe` の `html=True` も描き始める前に Plotly の有無を確かめます。従来も Plotly がなければファイルを書き出す前に `ImportError` で失敗していたので、`ImportError` を捕捉するコードはそのまま動きます。
 
-表の形式の自動判定(`csv_format="auto"`、`--csv-format auto`、`render_graph` の既定の `reader="auto"`)は、ファイルの先頭の限られた範囲(最大 64 KiB・50 行)だけを読み取り専用で調べ、判断の根拠を `DetectionDecision` として返します。確信が持てないファイルは、推測せずにエラーにします。`csv2graph` と `rdetoolkit plot` の既定は、従来どおり `standard` です。`rdetoolkit plot --detect` で、描かずに判定の結果(選ばれる読み取りの方法、根拠、列名、行数)を確かめられます。
+表の形式の自動判定(`csv_format="auto"`、`--csv-format auto`、`render_graph` の既定の `reader="auto"`)は、ファイルの先頭の限られた範囲(最大 64 KiB・50 行)だけを読み取り専用で調べ、判断の根拠を `DetectionDecision` として返します。確信が持てないファイルは、推測せずにエラーにします。`csv2graph` と `rdetoolkit plot` の既定は従来どおり `standard` です。`rdetoolkit plot --detect` で、描かずに判定の結果(選ばれる読み取りの方法、根拠、列名、行数)を確かめられます。
 
 | ID | 変更 | v1 | v2 | 対処 |
 |---|---|---|---|---|
@@ -304,10 +304,10 @@ Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された�
 
 ### 出力先と成果物
 
-成果物の出力先は、`render_graph` の `OutputSpec(sink=...)` で指定します。`DirectorySink` は通常のディレクトリへ、`OutputContextSink` は RDE の `OutputContext` のディレクトリへ書き込みます。振り分けは従来の csv2graph と同じで、重ね描きの画像は `main_image`、個別グラフの画像は個別グラフ用のディレクトリ(`OutputContextSink` では `other_image`)、HTML は HTML 用のディレクトリ(`OutputContextSink` では `struct`)です。
+成果物の出力先は `render_graph` の `OutputSpec(sink=...)` で指定します。`DirectorySink` は通常のディレクトリへ、`OutputContextSink` は RDE の `OutputContext` のディレクトリへ書き込みます。振り分けは従来の csv2graph と同じで、重ね描きの画像は `main_image`、個別グラフの画像は個別グラフ用のディレクトリ(`OutputContextSink` では `other_image`)、HTML は HTML 用のディレクトリ(`OutputContextSink` では `struct`)です。
 
 - 画像は PNG・SVG・PDF を重ね描きと個別グラフに、HTML は重ね描きにだけ出力できます。それ以外の組み合わせは、何かを書き込む前に `UnsupportedFormatError` に、Plotly がない場合の HTML は `RendererUnavailableError` になります。
-- 出力先は、名前と実際のパス(シンボリックリンクの先を含む)の両方で検査され、ディレクトリの外を指すものは `OutputPathError`(`ValueError`)です。
+- 出力先は名前と実際のパス(シンボリックリンクの先を含む)の両方で検査され、ディレクトリの外を指すものは `OutputPathError`(`ValueError`)です。
 - 既存のファイルは既定で上書きし、`Artifact.replaced_existing` に記録します。`OutputSpec(on_existing="error")` では、描く前に `ArtifactCollisionError` になります。
 - `GraphResult.manifest_json()` は、すべての成果物を計画の順に、ファイル名だけで列挙します(表の形式の判定結果も構造化して含みます)。同じ依頼なら、出力先のディレクトリが違っても同じ内容になり、HTML のバイト列も同じです。
 
@@ -321,7 +321,7 @@ Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された�
 
 ### 組込ノード `plot_lines` と `plot_scatter`
 
-組込ノード `plot_lines` と `plot_scatter` は、列・ペア・複数のフレーム・系列のラベルの解決と、軸の範囲の検証に、`render_graph` と同じ計画と検証の処理を使います。同じ依頼は、両方の API で同じ系列・ラベル・データになります。ノードの ID、引数、呼び出しの記録、出力先、画像は変わらず、csv2graph 用のスタイルも適用しません。`save_figure` は、従来どおり呼び出し側の図を閉じずに保存します。この表の比較の対象は、v1 ではなく v2 のプレリリースです。
+組込ノード `plot_lines` と `plot_scatter` は、列・ペア・複数のフレーム・系列のラベルの解決と、軸の範囲の検証に、`render_graph` と同じ計画と検証の処理を使います。同じ依頼は両方の API で同じ系列・ラベル・データになります。ノードの ID、引数、呼び出しの記録、出力先、画像は変わらず、csv2graph 用のスタイルも適用しません。`save_figure` は、従来どおり呼び出し側の図を閉じずに保存します。この表の比較の対象は v1 ではなく v2 のプレリリースです。
 
 | ID | 変更 | v2 のプレリリース | v2 | 対処 |
 |---|---|---|---|---|

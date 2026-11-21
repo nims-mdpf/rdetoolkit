@@ -8,15 +8,15 @@ sidebar:
 磁化測定(VSM)のテンプレートを v2 に書き直した事例です。装置ごとのファクトリとクラス階層を、`@flow` の中の `if` 分岐と小さな `@node` に分けます。「v1 が invoice.json を書かなかった場合」を含めて、invoice の更新条件をそのまま移します。v1 のテンプレートは [nims-mdpf/RDE_VSM](https://github.com/nims-mdpf/RDE_VSM) にあります。
 
 :::warning[検証した範囲]
-v1 の出力と比べたのは MPMS 形式(`.dat`)だけです。入力には、公開されていない別テンプレートのデータを使いました。LakeShore(`.txt`)と TAMAKAWA(`.vsm`)は、合成した入力で参考として確かめただけで、記録した比較には含めていません。
+v1 の出力と比べたのは MPMS 形式(`.dat`)だけです。入力には公開されていない別テンプレートのデータを使いました。LakeShore(`.txt`)と TAMAKAWA(`.vsm`)は合成した入力で参考として確かめただけで、記録した比較には含めていません。
 :::
 
-:::note[記録した版と、その後の修正]
+:::note[記録したバージョンとその後の修正]
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` の余白の指定、`build_meta` の対応付けの文書化、`error_message` の `{error}` が入り([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit の版]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
+:::note[必要な rdetoolkit のバージョン]
+この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
 
 - 組込ノード `build_meta`
 - 組込ノード `read_json`
@@ -162,7 +162,7 @@ metadata.json(v2):
     save_meta(build_meta(metadef_values([const, derived], read_json(metadef_path)), metadef_path), out)
 ```
 
-`metadef_values` は、v1 の `assign_vals` と同じ規則で値を metadata-def のキーに対応付けます。規則は次のとおりです。
+`metadef_values` は v1 の `assign_vals` と同じ規則で値を metadata-def のキーに対応付けます。規則は次のとおりです。
 
 - 同じキーが無ければ `originalName` を使う。
 - 値は `str` にする。
@@ -197,7 +197,7 @@ def metadef_values(sources: Sequence[Mapping[str, Any]], metadef: Mapping[str, A
             writer.writerow(values)
 ```
 
-`_param.csv`(v2)は、テキストを作るノードと保存を分けます。
+`_param.csv`(v2)はテキストを作るノードと保存を分けます。
 
 ```python
     buf = io.StringIO()
@@ -250,23 +250,23 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 
 - tasksupport の独自の節 `vsm:`:
   - v1 は `rdeconfig.yaml` を自分で読んでいました。v2 では、最上位の `vsm:` 節が `config.custom["vsm"]` として渡ります。
-  - 記録した版では、実行のたびに `Legacy configuration key 'vsm' is preserved under custom.` という UserWarning が出ていました。現在は、マッピングの節はこの警告を出さずに `config.custom` へ入ります([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。
+  - 記録したバージョンでは実行のたびに `Legacy configuration key 'vsm' is preserved under custom.` という UserWarning が出ていました。現在は、マッピングの節はこの警告を出さずに `config.custom` へ入ります([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。
 - metadata-def のキーの対応付け:
-  - 記録した版の `build_meta` は `originalName` での対応付けも暗黙に行っていましたが、文書化されていませんでした。そこで v1 の `assign_vals` の規則(同じキー、無ければ `originalName`、`str` 化、空文字を飛ばす)を自前ノードで明示し、`build_meta` には metadata-def のキーで渡しました。
-  - 現在の `build_meta` は、既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ優先順位を使うと文書化されています([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`metadef_values` を外して同じ結果になるかは確かめていません。
+  - 記録したバージョンの `build_meta` は `originalName` での対応付けも暗黙に行っていましたが、文書化されていませんでした。そこで v1 の `assign_vals` の規則(同じキー、無ければ `originalName`、`str` 化、空文字を飛ばす)を自前ノードで明示し、`build_meta` には metadata-def のキーで渡しました。
+  - 現在の `build_meta` は既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ優先順位を使うと文書化されています([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`metadef_values` を外して同じ結果になるかは確かめていません。
 - invoice.json を「書かない」場合:
   - v1 では、装置と条件によって invoice.json が書かれない場合があります。LakeShore で日付が無い場合などがそうです。
   - 常に `save_invoice` するとファイル集合が変わります。そこで更新ノードは `None` を返し、フロー側で保存するかを決めます。
 - CSV の書式:
-  - `<stem>_param.csv` は全項目が引用符付きで、改行は CRLF になります。記録した版の `save_csv` には quoting と改行コードの指定がありませんでした([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。
+  - `<stem>_param.csv` は全項目が引用符付きで、改行は CRLF になります。記録したバージョンの `save_csv` には quoting と改行コードの指定がありませんでした([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。
   - そこで `csv.writer` でテキストを作り、`save_text` で保存しました。記録の後に `save_csv` に `quoting=` と `lineterminator=` が追加されましたが、置き換えての比較は取り直していません。ほかの 2 つの CSV は `save_csv` でバイト一致しました。
 - グラフ:
   - `save_figure` の dpi の既定値は 150 で、v1(matplotlib の既定)は 100 です。`dpi=100` を明示します。
   - `save_figure` は図を閉じないので(#599)、呼び出し側で `plt.close(fig)` します。
-  - 記録した版の `save_figure` は `bbox_inches="tight"` 固定で、画素サイズが v1 と一致しなかったため、画像名だけを比べました。現在は `bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書けます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
+  - 記録したバージョンの `save_figure` は `bbox_inches="tight"` 固定で、画素サイズが v1 と一致しなかったため、画像名だけを比べました。現在は `bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書けます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
 - エラーメッセージ:
   - `@flow(error_code=1)` でコードは v1 と一致します。
-  - `error_message` を指定しないと、v1 の `Error: <例外文>` の接頭辞は付きません。記録した版の `error_message` は固定の文字列で、例外文を埋め込めませんでした。
+  - `error_message` を指定しないと、v1 の `Error: <例外文>` の接頭辞は付きません。記録したバージョンの `error_message` は固定の文字列で、例外文を埋め込めませんでした。
   - 現在は `error_message` に `{error}`(例外の文)を埋め込めます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。`@flow(error_code=1, error_message="Error: {error}")` とすれば、`StructuredError` 以外の例外では v1 と同じ形のメッセージになるはずです。本体で送出した `StructuredError` は自分のメッセージを保つので、接頭辞は付きません。どちらも試していません。
 - v1 の暗黙の挙動を再現しました。どれも成果物の形を決める挙動なので、修正せずに写しました。
   - 背景の傾きを差し引くかどうかは `spike_removal` で決まります。
@@ -282,7 +282,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 
 - ファイル集合(`divided/` を含む)
 - invoice.json(内容)
-- metadata.json(JSON の内容。記録した版の `save_meta` はインデント 2、v1 は 4)
+- metadata.json(JSON の内容。記録したバージョンの `save_meta` はインデント 2、v1 は 4)
 - structured の CSV(バイト)
 - 画像名
 - job.failed の ErrorCode と終了コード
@@ -290,7 +290,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 使った入力:
 
 - RDE_VSM のリポジトリに測定データはありません(tryout に「入力する測定データは提供していません」とあります)。
-- MPMS のケースには、tryout が名指しする `BGULVAC_T20221013-2_VSM_P20221016.dat` と、マニュアルに記載の `EIKO@643_O20230125-3_VSM_In20230126.dat` を使いました。どちらも、公開されていない別テンプレートのデータから取りました。
+- MPMS のケースには、tryout が名指しする `BGULVAC_T20221013-2_VSM_P20221016.dat` と、マニュアルに記載の `EIKO@643_O20230125-3_VSM_In20230126.dat` を使いました。どちらも公開されていない別テンプレートのデータから取りました。
 - tasksupport は `templates/mpms/tasksupport`、invoice は `tryout/invoice_sample.json` を使いました。
 
 | ケース | 内容 | 結果 |
@@ -308,7 +308,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 検証できなかった範囲:
 
 - LakeShore(`.txt`)と TAMAKAWA(`.vsm`)は、サンプルがどこにも無いので、記録した検証には含めていません。
-- 単体テストでは、マニュアルの図にある形式で作った小さな合成テキストを使い、解析規則だけを確かめました。
+- 単体テストではマニュアルの図にある形式で作った小さな合成テキストを使い、解析規則だけを確かめました。
 - 補助として、同じ形式の合成入力で v1 と v2 の出力を突き合わせ、一致を確認しました。ただしこれは記録外で、実データでの確認は残っています。
 
 参考: v1 のプログラムを変更せずに、v1 入口(`custom_dataset_function=`)で動かした場合も、3 ケースとも一致しました。

@@ -92,7 +92,7 @@ Runner は実行ごとに次のファイルを `data/logs/` に書きます。`r
 - タイルの処理の前に失敗した場合(設定の読み込み、モードの判定、invoice の事前検証など)は `failed` で、`iterations` は空です。
 - すべてのタイルを処理した後の検証(`post_validate`。4001、4002、4003)で失敗した場合も `failed` ですが、処理済みのタイルとノード呼び出しの要約は `iterations` に残ります。
 
-`config_digest` は、実効設定を JSON にして、全階層のキーを並べ替え、区切りを詰めた UTF-8 の文字列の SHA-256 です。`system.extended_mode` と `system.magic_variable` は、明示したかどうかも区別して含めます。`rdetoolkit repro export` はこの値で設定を照合します。
+`config_digest` は実効設定を JSON にして、全階層のキーを並べ替え、区切りを詰めた UTF-8 の文字列の SHA-256 です。`system.extended_mode` と `system.magic_variable` は明示したかどうかも区別して含めます。`rdetoolkit repro export` はこの値で設定を照合します。
 
 失敗したタイルがあると、`warnings` に `code` 3001、`message`、`failed_count` を持つ要素が 1 つ入ります。W1001 などの警告コードは `warnings` には入らず、イベントログと標準エラー出力に出ます。
 
@@ -115,7 +115,7 @@ Runner は実行ごとに次のファイルを `data/logs/` に書きます。`r
 
 ### エラーオブジェクト
 
-トップレベルの `error` とタイルの `error` は、次のキーを持つオブジェクトです。
+トップレベルの `error` とタイルの `error` は次のキーを持つオブジェクトです。
 
 | キー | 型 | 説明 |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ flow の中で送出された例外は、次のように変換されます。
 | `outputs` | list | タイルの出力の要約 |
 | `error` | object \| null | タイルのエラー([エラーオブジェクト](#エラーオブジェクト) と同じ形) |
 
-`call_records` の各要素は、`node_calls` の項目に加えて次のキーを持ちます。
+`call_records` の各要素は `node_calls` の項目に加えて次のキーを持ちます。
 
 | キー | 型 | 説明 |
 | --- | --- | --- |
@@ -192,7 +192,7 @@ flow の中で送出された例外は、次のように変換されます。
 
 ## イベントログ
 
-`events_<run_id>.jsonl` の 1 行目は、実行のメタ情報を持つヘッダー行です。
+`events_<run_id>.jsonl` の 1 行目は実行のメタ情報を持つヘッダー行です。
 
 ```json title="ヘッダー行"
 {"schema_version": "1", "type": "run.meta", "run_id": "…", "timestamp": 1795226862.56976}
@@ -228,7 +228,7 @@ flow の中で送出された例外は、次のように変換されます。
 | `warning` | 警告の発生 | `code`、`message` |
 | `run.completed` | 実行の終了 | `status`(実行の最終状態) |
 
-`node.invocation_started` と `node.invocation_finished` は、ノードの実行中にその場で書かれます。プロセスが強制終了されても、どのノードの実行中に止まったかは `node.invocation_started` に対応する `finished` がないことでわかります。`node.started`、`node.completed`、`node.failed` は、タイルが終わってからコールログの内容を `seq` の順に書き直したものです。
+`node.invocation_started` と `node.invocation_finished` はノードの実行中にその場で書かれます。プロセスが強制終了されても、どのノードの実行中に止まったかは `node.invocation_started` に対応する `finished` がないことでわかります。`node.started`、`node.completed`、`node.failed` は、タイルが終わってからコールログの内容を `seq` の順に書き直したものです。
 
 `warning` イベントの `code` は警告コードの数字です(W1001 なら `1001`)。
 
@@ -247,4 +247,4 @@ flow の中で送出された例外は、次のように変換されます。
 - 詳細ファイルの `schema_version` と `run_id`(#677)、失敗診断ファイル `diagnostics_<run_id>.json`(#686)
 - `post_validate` で失敗しても `iterations` が残る挙動(#685)
 
-また、`config_digest` の計算方法が変わったので、2.0.0rc1 が書いた RunReport の `config_digest` は新しい計算と一致しません。新しい版の `repro export` はその RunReport を拒否します。
+また、`config_digest` の計算方法が変わったので、2.0.0rc1 が書いた RunReport の `config_digest` は新しい計算と一致しません。新しいバージョンの `repro export` はその RunReport を拒否します。

@@ -5,12 +5,12 @@ sidebar:
   label: マジック変数
 ---
 
-マジック変数は、送り状（invoice）のデータ名や説明に書いた `${filename}` のような式を、構造化処理の実行時に入力ファイル名や送り状・メタデータの値へ置き換える機能です。このページは、データ名を手で書かずに自動で揃えたい人に向けて、v2 の flow 入口（`rdetoolkit run REF`、`run(flow=...)`）での使い方と、v1 のコールバック入口との違いを説明します。
+マジック変数は、送り状（invoice）のデータ名や説明に書いた `${filename}` のような式を、構造化処理の実行時に入力ファイル名や送り状・メタデータの値へ置き換える機能です。このページはデータ名を手で書かずに自動で揃えたい人に向けて、v2 の flow 入口（`rdetoolkit run REF`、`run(flow=...)`）での使い方と、v1 のコールバック入口との違いを説明します。
 
 大量のデータを登録すると、データ名にファイル名や実験 ID を毎回手で書くのは手間がかかり、書き間違いも起きます。送り状に式を 1 つ書いておけば、Runner がタイル（flow を 1 回呼ぶ単位）ごとに値を埋めます。
 
 :::note[2.0.0rc1 との違い]
-このページの v2 の補間仕様（自動有効化、`invoice-original:` / `invoice-current:`、`custom.interpolation`、エラーコード 4009 / 4010 / 4007、`run --explain` の `magic_preview`）は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では、flow 入口も含めて[v1 コールバック入口での挙動](#v1-のコールバック入口での挙動)の節のとおりに動きます。
+このページの v2 の補間仕様（自動有効化、`invoice-original:` / `invoice-current:`、`custom.interpolation`、エラーコード 4009 / 4010 / 4007、`run --explain` の `magic_preview`）は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では flow 入口も含めて[v1 コールバック入口での挙動](#v1-のコールバック入口での挙動)の節のとおりに動きます。
 :::
 
 ## 最短の使い方
@@ -28,7 +28,7 @@ flow 入口では、送り状の `basic.dataName` に `${...}` を書くだけ�
 }
 ```
 
-`data/inputdata/` に `sample.csv` を 1 つ置いて、flow を実行します（`modules.processing:pipeline` の部分は自分の flow の `モジュール:関数` に置き換えてください）。
+`data/inputdata/` に `sample.csv` を 1 つ置いて、flow を実行します。`modules.processing:pipeline` の部分は自分の flow の `モジュール:関数` に置き換えてください。
 
 ```bash
 rdetoolkit run modules.processing:pipeline
@@ -157,7 +157,7 @@ custom:
 | ExcelInvoice、MultiDataTile | マジック変数 → サムネイル → 送り状の `structured/` への保存 → 説明欄への転記 |
 | RDEFormat | サムネイル → 説明欄への転記（マジック変数は行わない） |
 
-SmartTable モードでは、行ごとのタイルで置換します。`smarttable.save_table_file: true` で元のテーブルを登録するタイルでは、flow も置換も行いません。
+SmartTable モードでは行ごとのタイルで置換します。`smarttable.save_table_file: true` で元のテーブルを登録するタイルでは、flow も置換も行いません。
 
 ## 置換に失敗したとき
 
@@ -176,7 +176,7 @@ ErrorCode=4010
 ErrorMessage=basic.dataName at tile 0: missing_key from invoice.custom.nokey Remediation: Provide the requested invoice/metadata field or exactly one raw file for filename; use custom.interpolation.missing=omit only for intentionally absent values.
 ```
 
-置換後の送り状は、`invoice.schema.json` で検証してから一度に置き換えます。式、検証、書き込みのどれかが失敗すると、そのタイルの `invoice.json` は変更されず、式が残ったままになります。
+置換後の送り状は `invoice.schema.json` で検証してから一度に置き換えます。式、検証、書き込みのどれかが失敗すると、そのタイルの `invoice.json` は変更されず、式が残ったままになります。
 
 ただし、守られるのは `invoice.json` だけです。flow が書いたファイル（`meta/metadata.json`、`structured/` の下など）と、置換より前の後処理の成果物は残ります。Invoice と SmartTable では、置換より前に送り状を `structured/` に保存するため、そこには式のままの値が入ります。`job.failed` が書かれるのは実行全体が `failed` のときだけで、`execution.on_iteration_error: continue` で一部のタイルだけ失敗した `partial` の実行では書かれません。どのタイルが失敗したかは、実行レポートか `rdetoolkit report explain data/logs/run_report_<run_id>.json` で確認できます。
 

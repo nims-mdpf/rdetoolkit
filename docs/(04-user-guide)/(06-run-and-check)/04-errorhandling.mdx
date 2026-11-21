@@ -5,7 +5,7 @@ sidebar:
   label: エラーハンドリング
 ---
 
-このページは、構造化処理が失敗したときに RDEToolKit が何を書き出すか、v2 の flow の中で失敗をどう伝えるか、複数タイルの途中で失敗したときにどう振る舞うかを説明します。処理を書く方が、データを登録した人に「何が起きて、次に何をすればよいか」を正しく伝えるためのページです。
+このページは構造化処理が失敗したときに RDEToolKit が何を書き出すか、v2 の flow の中で失敗をどう伝えるか、複数タイルの途中で失敗したときにどう振る舞うかを説明します。処理を書く方が、データを登録した人に「何が起きて、次に何をすればよいか」を正しく伝えるためのページです。
 
 結論を先に書きます。入力を処理できないことを利用者に伝えたいときは、`ProcessingError` を送出してください。
 
@@ -54,7 +54,7 @@ ErrorCode=3001
 ErrorMessage=Node execution failed for call modules.flows.parse#1: cannot parse sample.csv Remediation: Inspect the chained original exception (__cause__) and the call-log entry for the failing call; fix the node implementation or its inputs. Nodes are plain functions - reproduce directly with pytest.
 ```
 
-`modules.flows.parse#1` は、失敗したノード呼び出しの id(call id)です。ノードの外、たとえば flow の本体で直接送出された例外では `call unknown` になります。失敗の原因の調べ方は [診断コマンドで原因を調べる](/usage/diagnostics) を参照してください。
+`modules.flows.parse#1` は失敗したノード呼び出しの id(call id)です。ノードの外、たとえば flow の本体で直接送出された例外では `call unknown` になります。失敗の原因の調べ方は [診断コマンドで原因を調べる](/usage/diagnostics) を参照してください。
 
 ## 失敗の伝え方を選ぶ
 
@@ -69,7 +69,7 @@ flow の中で失敗を伝える方法は 4 つあります。迷ったら `Proc
 
 ### ProcessingError で何が起きたかと対処法を伝える
 
-`ProcessingError` は、処理できない入力があったことを報告するための例外です。何が起きたかを `message` に、次に何をすればよいかを `remediation` に、データを登録した人に向けて書きます。エラーコードは選びません。Runner が 3007 `ProcessingFailed` として、RunReport、タイルの記録、`job.failed` に書きます。`job.failed` のメッセージは `<message> Remediation: <remediation>` の形になります(このページの最初の例を参照)。
+`ProcessingError` は処理できない入力があったことを報告するための例外です。何が起きたかを `message` に、次に何をすればよいかを `remediation` に、データを登録した人に向けて書きます。エラーコードは選びません。Runner が 3007 `ProcessingFailed` として、RunReport、タイルの記録、`job.failed` に書きます。`job.failed` のメッセージは `<message> Remediation: <remediation>` の形になります(このページの最初の例を参照)。
 
 ```python title="modules/flows.py"
 from pathlib import Path
@@ -100,7 +100,7 @@ def read_text(path: Path) -> str:
 
 ### StructuredError で独自のコードを返す
 
-RDE 側の取り決めで独自のエラーコードが必要なときは、v1 と同じく `StructuredError` を送出します。コードとメッセージは、変換されずに `job.failed` と RunReport の `error` に入ります。
+RDE 側の取り決めで独自のエラーコードが必要なときは、v1 と同じく `StructuredError` を送出します。コードとメッセージは変換されずに `job.failed` と RunReport の `error` に入ります。
 
 ```python title="modules/flows.py"
 from rdetoolkit import flow
@@ -161,7 +161,7 @@ ErrorMessage=試料データを読めません: cannot parse bad.dat (ValueError
 
 ### prepare= の失敗
 
-`@flow(prepare=fn)` で指定した入力の準備関数が失敗すると、タイルを 1 つも処理しないまま実行が失敗します。素の例外ならエラーコードは 3001 で、メッセージは `Input preparation <関数> failed (<例外の型>): <例外の文>` の形です。`error_code` と `error_message` は、準備関数の失敗にも本体と同じように適用されます。
+`@flow(prepare=fn)` で指定した入力の準備関数が失敗すると、タイルを 1 つも処理しないまま実行が失敗します。素の例外ならエラーコードは 3001 で、メッセージは `Input preparation <関数> failed (<例外の型>): <例外の文>` の形です。`error_code` と `error_message` は準備関数の失敗にも本体と同じように適用されます。
 
 ```text title="data/job.failed(prepare= で ValueError)"
 ErrorCode=3001
@@ -172,7 +172,7 @@ ErrorMessage=Input preparation modules.flows.broken_prepare failed (ValueError):
 
 v1 のデコレータ `rdetoolkit.errors.catch_exception_with_message` は非推奨になりました。デコレータを付けた時点で `DeprecationWarning` が出ます。動作は変わらず、v2 で削除される予定もありません。新しいコードでは `ProcessingError` を送出してください。デコレータは `ProcessingError` を変換せず、そのまま通します。
 
-v1 のデコレータは、素の例外をコード 1 の `StructuredError` に変え、メッセージの先頭に `Error: ` を付けていました。デコレータを `@flow` の引数に置き換えるときは、`error_code=1` を明示してください。`error_message` だけを移すとコードが 3001 になり、`job.failed` の `ErrorCode` が v1 と変わります。
+v1 のデコレータは素の例外をコード 1 の `StructuredError` に変え、メッセージの先頭に `Error: ` を付けていました。デコレータを `@flow` の引数に置き換えるときは、`error_code=1` を明示してください。`error_message` だけを移すとコードが 3001 になり、`job.failed` の `ErrorCode` が v1 と変わります。
 
 | v1 の `catch_exception_with_message` の引数 | `@flow` の引数 |
 | --- | --- |
@@ -243,9 +243,9 @@ if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-`exit_on_failure=True` は、RunReport、`job.failed`、完了済みの成果物を書き終えてから、失敗なら 1、一部失敗なら 2 でプロセスを終了します。2.0.0rc1 にはこの引数がないので、`report.status` を見て `SystemExit` を送出してください。
+`exit_on_failure=True` は RunReport、`job.failed`、完了済みの成果物を書き終えてから、失敗なら 1、一部失敗なら 2 でプロセスを終了します。2.0.0rc1 にはこの引数がないので、`report.status` を見て `SystemExit` を送出してください。
 
-### 停止された場合と、同時に実行した場合
+### 停止された場合と同時に実行した場合
 
 実行中に SIGTERM でプロセスが停止された場合は、`job.failed` に `ErrorCode=3004`(`RunInterrupted`)が書かれ、RunReport も書き出されます。完了したタイルの成果物は残ります。v1 ではプロセスが終わるだけで、`job.failed` も記録も残りませんでした。
 
@@ -256,7 +256,7 @@ if __name__ == "__main__":
 `workflows.run(custom_dataset_function=...)` や `rdetoolkit run --legacy` で v1 形式のコールバックを動かす場合は、v1 の失敗の約束が保たれます。
 
 - 失敗すると、`data/job.failed` を書いたあとで終了コード 1 で終わります。
-- 複数タイルでは、最初の失敗で止まります。`multidata_tile.ignore_errors: true` を指定した MultiDataTile モードだけ、失敗したタイルを飛ばして続けます。
+- 複数タイルでは最初の失敗で止まります。`multidata_tile.ignore_errors: true` を指定した MultiDataTile モードだけ、失敗したタイルを飛ばして続けます。
 - `StructuredError(emsg, ecode)` のコードとメッセージは、そのまま `job.failed` に入ります。
 - 標準エラー出力へのトレースバックと `traceback:` の設定は、v1 の入口だけで使えます([従来のトレースバック機能との互換性](/usage/structured_process/traceback))。
 - `data/logs/rdesys_<タイムスタンプ>.log` が書き出されます。
@@ -264,7 +264,7 @@ if __name__ == "__main__":
 v1 と結果が変わるのは次の点です。
 
 - コールバックから素の例外が送出された場合、エラーコードは 999 ではなく 3001 になります。メッセージは `Dataset callback <モジュール>.<関数> failed (<例外の型>): <例外の文>` の形で、対処法が続きます。
-- 送り状の内容の検証は、コールバックを呼んだあとに行います。コールバックが送り状の必須項目を補えるようにするためです。送り状がスキーマに合わないまま残れば、コールバックのあとで 4001 になります。ファイルがあるかの確認(4003)と、スキーマ自体の検証(4001)は、これまでどおり先に行います。
+- 送り状の内容の検証はコールバックを呼んだあとに行います。コールバックが送り状の必須項目を補えるようにするためです。送り状がスキーマに合わないまま残れば、コールバックのあとで 4001 になります。ファイルがあるかの確認(4003)と、スキーマ自体の検証(4001)は、これまでどおり先に行います。
 
 ExcelInvoice と SmartTable モードでは、flow の入口でも、アップロードされた送り状の内容は先に検証しません。行の値で送り状が補われるためです。ほかの差分は [v1 と結果が変わるケース](/migration/differences) にまとめています。
 

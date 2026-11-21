@@ -5,14 +5,14 @@ sidebar:
   label: RDE_ELECTRON_MICROSCOPE_STANDARD
 ---
 
-電子顕微鏡のデータを扱うテンプレートを v2 に書き直した事例です。設定値で 2 系統に分かれる処理を 1 つのフローにまとめ、HyperSpy のように自分でファイルを書くライブラリには `out.path_for` のパスを渡します。依存ライブラリの版をそろえて比較する手順も示します。v1 のテンプレートは [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD) にあります。
+電子顕微鏡のデータを扱うテンプレートを v2 に書き直した事例です。設定値で 2 系統に分かれる処理を 1 つのフローにまとめ、HyperSpy のように自分でファイルを書くライブラリには `out.path_for` のパスを渡します。依存ライブラリのバージョンをそろえて比較する手順も示します。v1 のテンプレートは [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD) にあります。
 
-:::note[記録した版と、その後の修正]
+:::note[記録したバージョンとその後の修正]
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。記録では失敗系 1 件(`fail_baddm3`)の ErrorCode が v1 と食い違い、その原因を #589 としていました。修正後のコードでは一致するはずですが、このケースは取り直していません。v1 入口で `srcpaths.config.custom` が失われる問題([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586))と、invoice の値をキャストする公開 API の不足([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))も、記録の後に解消されました。こちらも比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit の版]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入る版)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
+:::note[必要な rdetoolkit のバージョン]
+この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
 
 - 組込ノード `build_meta`
 - 組込ノード `read_json`
@@ -37,7 +37,7 @@ sidebar:
 - 出力:
   - `structured/<stem>_metadata.csv`(元メタデータの key / value 表)
   - `meta/metadata.json`
-  - 画像。像データでは、`structured/<stem>.tif`、`other_image/<stem>.png`、コントラストを調整した `main_image/<stem>_conv.png` を出します。スペクトルでは `main_image/<stem>.png` を出します。
+  - 画像。像データでは `structured/<stem>.tif`、`other_image/<stem>.png`、コントラストを調整した `main_image/<stem>_conv.png` を出します。スペクトルでは `main_image/<stem>.png` を出します。
   - TEM-DM3 では `invoice/invoice.json` も出します。
 - v1 の構成: `main.py`(5 行)と `modules/`(1976 行。`datasets_process.py`、`modules_temdm3/`、`modules_em/`、共通の解析・構造化・メタ処理)です。
 - v2 の構成: パッケージ `em_v2/`(494 行)と `main.py`(7 行)です。テストは 331 行です。
@@ -45,7 +45,7 @@ sidebar:
   - 設定値で 2 系統に分かれる処理を 1 つのフローにまとめる。
   - HyperSpy のように、ライブラリが自分でファイルを書く処理を `out.path_for` で扱う。
   - v1 が実行全体の invoice_org を書き換えてからコピーしていた処理を、`paths.invoice_org` と `save_invoice` に移す。
-  - 依存ライブラリの版によって v1 自体が動かなくなる場合に、比較環境をそろえる。
+  - 依存ライブラリのバージョンによって v1 自体が動かなくなる場合に、比較環境をそろえる。
 
 ## v1 の処理の棚卸し
 
@@ -65,8 +65,8 @@ sidebar:
 
 - `READABLE_EXTENSIONS = ('.dm3')` はタプルではなく文字列なので、拡張子の判定が部分文字列の判定になります。
 - 測定日の上書き条件は invoice の最上位のキーを見ていますが、項目は `custom` の中にあります。そのため実際には書かれません。
-- 画素サイズの x 方向の結果は、metadata-def に無いキーに入るので落ちます。
-- 元メタデータの空リストは、文字列 `"[]"` として metadata.json に入ります。
+- 画素サイズの x 方向の結果は metadata-def に無いキーに入るので落ちます。
+- 元メタデータの空リストは文字列 `"[]"` として metadata.json に入ります。
 - SmartTable では、各タイルの invoice.json が実行全体の invoice_org と同じ内容になります。
 - `file_last_modified_date_time` は `st_ctime`(コピーされた時刻)から作るので、実行のたびに値が変わります。
 
@@ -156,7 +156,7 @@ def is_spectral(signal: BaseSignal) -> bool:
     return isinstance(signal, hs.signals.Signal1D)
 ```
 
-invoice の更新(v1)では、実行全体の invoice_org を書き換えて、タイルにコピーします。
+invoice の更新(v1)では実行全体の invoice_org を書き換えて、タイルにコピーします。
 
 ```python
         invoice_obj = read_from_json_file(resource_paths.invoice_org)
@@ -192,52 +192,52 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
 ## 書き直しの手順
 
 1. 棚卸しをしました。`datasets_process.py` から 2 系統それぞれの呼び出しをたどり、棚卸しの表を作りました。手法 / 種別ごとの定義ファイル名、画像の出し分け、invoice を書き換える順序(既定値、`common_data_type`、日付)を書き出しました。
-2. 比較環境をそろえました。v1 と v2 の両方の環境に、テンプレートが固定している版を入れました。版は hyperspy 2.2.0、exspy 0.3.1、numpy 1.26.4、matplotlib 3.9.4、pandas 2.2.3 などです。「つまずきやすい点」のとおり、版が違うと v1 自体が失敗します。
+2. 比較環境をそろえました。v1 と v2 の両方の環境に、テンプレートが固定しているバージョンを入れました。バージョンは hyperspy 2.2.0、exspy 0.3.1、numpy 1.26.4、matplotlib 3.9.4、pandas 2.2.3 などです。「つまずきやすい点」のとおり、バージョンが違うと v1 自体が失敗します。
 3. パッケージを作りました。v1 の `modules/` は参照用に残し、新しいパッケージ `em_v2/` を作りました。
 4. ノードに分けました。
-   - v1 では、解析器オブジェクトごとにファイルを読み込んでいました。これを `load_signal` の 1 回にまとめ、読んだ結果を引数で渡すようにしました。
+   - v1 では解析器オブジェクトごとにファイルを読み込んでいました。これを `load_signal` の 1 回にまとめ、読んだ結果を引数で渡すようにしました。
    - 手法ごとの MetaParser クラスは、`temdm3_values` の中の分岐にまとめました。
    - 元メタデータ CSV と `structured/<stem>.tif` が v1 の出力とバイト一致すること、TED の metadata.json が v1 の `divided/0001` と一致することを確かめました。
 5. `main.py` を `workflows.run(flow=pipeline, exit_on_failure=True)` に書き換えました。
 6. テストを書きました。テストは 25 件で、1 ノードに 1 件以上あります。通しのテストは `workflows.run(flow=pipeline)` で 3 件実行します。
    - Em の tif が成功する。
    - 壊れた tif は 50 で失敗する(v1 と同じ)。
-   - 壊れた dm3 は、記録した版では 50 で失敗した(v1 は 1。#589)。
+   - 壊れた dm3 は記録したバージョンでは 50 で失敗した(v1 は 1。#589)。
 7. v1 の出力と比べました。ケースごとに「検証」の項目を比べました。
 8. 差分を切り分けました。
-   - 残った差分は 2 種類でした。`file_last_modified_date_time` は、v1 を 2 回動かしても変わる値でした。ErrorCode の差は #589 によるものでした。
+   - 残った差分は 2 種類でした。`file_last_modified_date_time` は v1 を 2 回動かしても変わる値でした。ErrorCode の差は #589 によるものでした。
    - どちらも書き直しの誤りではないことを確かめました。
 
 ## つまずきやすい点
 
-- hyperspy と exspy の版(比較環境):
-  - v1 の `is_spectral` は、非公開の `hyperspy._signals.signal1d` を参照します。この属性は exspy が入っていて読み込まれたときにだけ存在します。テンプレートは exspy を固定していますが、コードでは import していません。
+- hyperspy と exspy のバージョン(比較環境):
+  - v1 の `is_spectral` は非公開の `hyperspy._signals.signal1d` を参照します。この属性は exspy が入っていて読み込まれたときにだけ存在します。テンプレートは exspy を固定していますが、コードでは import していません。
   - そのため、hyperspy 2.5 系で exspy が無い環境では、v1 自体が Em モードのすべての `.dm3` で `Invalid raw file` になって失敗します。
-  - 比較する前に、v1 と v2 の環境を、テンプレートが固定している hyperspy 2.2.0 と exspy 0.3.1 にそろえます。そうしないと、v1 の出力を基準にできません。
-  - 書き直しでは、公開 API の `hs.signals.Signal1D` を使いました。
+  - 比較する前に、v1 と v2 の環境をテンプレートが固定している hyperspy 2.2.0 と exspy 0.3.1 にそろえます。そうしないと、v1 の出力を基準にできません。
+  - 書き直しでは公開 API の `hs.signals.Signal1D` を使いました。
 - v1 入口での `config.custom`([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)):
   - 記録した開発版の v1 入口では、v1 のプログラムを変えずに動かすと `srcpaths.config.custom` が失われました。
   - その結果 `tem_dm3_mode` が読めずに Em 系統へ分岐し、SmartTable(TEM-DM3)のケースが `metadata-def_DigitalMicrograph.json` が見つからないというエラー(ErrorCode 1)で失敗しました。
   - 記録の後に #586 が修正され、v1 入口は v1.7.1 と同じく `custom:` セクションを `srcpaths.config.custom` として渡します。v1 入口でのこのケースは取り直していません。
   - v2 のフローは `RdeConfig.custom` を読むので、修正の前後どちらでもこの影響を受けません。
 - 内側の `StructuredError` のコード:
-  - v1 の外側のデコレータは、内側の `StructuredError` のコード(ここでは 1)をそのまま保っていました。現在の `@flow(error_code=50)` も同じ扱いです。
-  - 記録した版の `@flow(error_code=50)` は、それも 50 に上書きしていました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)、その後修正)。そのため、読み込めない `.dm3` の ErrorCode は v1 が 1、v2 が 50 でした。
-  - 素の例外は、v1 / v2 とも 50 で一致します。
+  - v1 の外側のデコレータは内側の `StructuredError` のコード(ここでは 1)をそのまま保っていました。現在の `@flow(error_code=50)` も同じ扱いです。
+  - 記録したバージョンの `@flow(error_code=50)` はそれも 50 に上書きしていました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)、その後修正)。そのため、読み込めない `.dm3` の ErrorCode は v1 が 1、v2 が 50 でした。
+  - 素の例外は v1 / v2 とも 50 で一致します。
 - invoice_org の書き換え:
   - v1 は実行全体の invoice_org ファイルを書き換え、それを各タイルにコピーしていました。
   - v2 では `paths.invoice_org` を読み、当該タイルの invoice だけを `save_invoice` で書きます。
   - SmartTable で各タイルが実行全体の invoice の内容になる挙動は、これで再現できました。ただし v1 と違って invoice_org には書き戻さないので、タイルごとに手法が違う入力では、v1 と結果が変わる可能性があります。記録の後に、実行全体の invoice への書き込みは v2 でサポートしない使い方として文書化されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)、[v1 と結果が変わるケース](/migration/differences))。
-  - さらに記録の後に、SmartTable の `paths.invoice_org` は、行をマージする前の元の invoice を保存した `logs/invoice_org.json` を指すようになりました([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525))。記録した版では、タイル 0 が上書きした後の `invoice/invoice.json` を読んでいました。この変更の後の SmartTable の比較は取り直していません。
-  - 記録した版には、invoice.schema.json による値の型変換の公開 API がありませんでした。そのため v1 と同じ規則を自前の関数で書きました。記録の後に組込ノード `set_custom_fields` が追加されましたが(#603)、置き換えての比較は取り直していません。
+  - さらに記録の後に、SmartTable の `paths.invoice_org` は行をマージする前の元の invoice を保存した `logs/invoice_org.json` を指すようになりました([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525))。記録したバージョンでは、タイル 0 が上書きした後の `invoice/invoice.json` を読んでいました。この変更の後の SmartTable の比較は取り直していません。
+  - 記録したバージョンには、invoice.schema.json による値の型変換の公開 API がありませんでした。そのため v1 と同じ規則を自前の関数で書きました。記録の後に組込ノード `set_custom_fields` が追加されましたが(#603)、置き換えての比較は取り直していません。
 - ライブラリが自分で書くファイルと図:
   - HyperSpy の `signal.save` には `out.path_for(kind, filename)` のパスを渡します。
   - HyperSpy は図を複数開くことがあるので、`save_figure` の後に `plt.close("all")` します。
   - dpi は v1 に合わせて 100 を明示します。`save_figure` の既定値は 150 です。
-  - 記録した版の `save_figure` は `bbox_inches="tight"` 固定だったため、画素サイズは v1 と一致しませんでした。現在は `bbox_inches=None` で v1 の `plt.savefig(path)` と同じく図の全体を書けます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
+  - 記録したバージョンの `save_figure` は `bbox_inches="tight"` 固定だったため、画素サイズは v1 と一致しませんでした。現在は `bbox_inches=None` で v1 の `plt.savefig(path)` と同じく図の全体を書けます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
 - 再現性の無い値:
   - `file_last_modified_date_time` は入力の `st_ctime` から作るので、ファイルを置いた時刻で値が変わります。
-  - 比較では、この 1 項目だけの差を書き直しの誤りと区別します。
+  - 比較ではこの 1 項目だけの差を書き直しの誤りと区別します。
 - v1 の暗黙の挙動:
   - `to_csv(header=None)` でもヘッダ行は出力されます。そこで、`save_csv` の既定のヘッダありに合わせました。
   - そのほか、拡張子が文字列で判定される挙動、測定日が書かれない挙動、画素サイズの x 方向が落ちる挙動、`"[]"` が入る挙動は、成果物を決めるので修正せずに写しました。
@@ -253,33 +253,33 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
 - 画像名
 - job.failed の ErrorCode と終了コード
 
-使った入力は、どれもテンプレートに同梱のサンプルです。invoice は `tryout/invoice_sample.json` を使いました。
+使った入力はどれもテンプレートに同梱のサンプルです。invoice は `tryout/invoice_sample.json` を使いました。
 
 | ケース | 内容 | 結果 |
 |---|---|---|
 | smarttable_temdm3 | TEM-DM3、SmartTable(zip に `.dm3` 2 つ + `smarttable_em.xlsx`)、2 タイルとも TED | 一致(2 タイル。タイルの順序と invoice の持ち越しも v1 と同じ) |
 | em_dm3 | Em、上の zip の `.dm3` 1 つ | tif / CSV / invoice / 画像名は一致。metadata.json は `file_last_modified_date_time` だけ異なる |
 | em_tif | Em、同梱の `.tif` | em_dm3 と同じ |
-| fail_baddm3 | TEM-DM3 の invoice モード、壊れた `.dm3` | 記録した版では不一致。ErrorCode が v1 は 1、v2 は 50(#589)。終了コードはどちらも 1。修正後は取り直していない |
+| fail_baddm3 | TEM-DM3 の invoice モード、壊れた `.dm3` | 記録したバージョンでは不一致。ErrorCode が v1 は 1、v2 は 50(#589)。終了コードはどちらも 1。修正後は取り直していない |
 
 不一致の扱い:
 
-- em_dm3 と em_tif の差は、v1 を 2 回動かしても変わる値の 1 項目だけでした。比較の判定では不一致として記録しましたが、原因は元テンプレートの挙動にあります。
-- fail_baddm3 は、記録の時点では rdetoolkit 側の未解決事項(#589)として記録し、回避策は入れませんでした。#589 は修正済みで、現在のコードでは `StructuredError` のコード 1 がそのまま残るので、v1 と一致するはずです。取り直すまでは、未確認の扱いです。
+- em_dm3 と em_tif の差は v1 を 2 回動かしても変わる値の 1 項目だけでした。比較の判定では不一致として記録しましたが、原因は元テンプレートの挙動にあります。
+- fail_baddm3 は記録の時点では rdetoolkit 側の未解決事項(#589)として記録し、回避策は入れませんでした。#589 は修正済みで、現在のコードでは `StructuredError` のコード 1 がそのまま残るので、v1 と一致するはずです。取り直すまでは、未確認の扱いです。
 
 検証できなかった範囲: EELS / TEM / STEM の `.dm3`、画像形式(png など)、`.dm4`。どれもサンプルがありませんでした。
 
 参考: v1 のプログラムを変更せずに v1 入口で動かした結果は次のとおりです。
 
 - smarttable_temdm3 は #586 のため失敗しました(#586 は記録の後に修正されています。取り直してはいません)。
-- em_dm3 と em_tif は、`file_last_modified_date_time` だけが異なりました。
+- em_dm3 と em_tif は `file_last_modified_date_time` だけが異なりました。
 - fail_baddm3 は ErrorCode 1 で一致しました。
 
 ## 他のテンプレートに応用するときのポイント
 
-- 依存ライブラリの版を固定しているテンプレートでは、v1 と v2 の両方の環境をその版にそろえてから比べます。
+- 依存ライブラリのバージョンを固定しているテンプレートでは、v1 と v2 の両方の環境をそのバージョンにそろえてから比べます。
 - 非公開のモジュール(`_` で始まるもの)を使っている箇所は、書き直しのときに公開 API に置き換えます。
 - v1 が実行全体の invoice_org を書き換えていた場合は、`paths.invoice_org` を読み、`save_invoice` でタイルの invoice だけを書きます。タイルごとに内容が違う入力で v1 と結果が変わらないかを確かめます。
 - ライブラリが自分でファイルを書くときは、`out.path_for(kind, filename)` のパスを渡します。図は保存した後に必ず閉じます。
-- v1 の外側のデコレータが内側の `StructuredError` のコードを保っていた場合、現在の `@flow(error_code=)` も同じく保ちます。古い版で取った失敗ケースの比較は、取り直して差が消えたかを確かめます。
+- v1 の外側のデコレータが内側の `StructuredError` のコードを保っていた場合、現在の `@flow(error_code=)` も同じく保ちます。古いバージョンで取った失敗ケースの比較は、取り直して差が消えたかを確かめます。
 - `st_ctime` のように実行ごとに変わる値は、v1 を 2 回動かして確かめます。そうすれば書き直しの差と区別できます。
