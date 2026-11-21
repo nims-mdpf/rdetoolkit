@@ -25,7 +25,7 @@ When you register data in RDE, write a variable from the table below in the data
 
 To test locally, write the variable in `invoice/invoice.json` (described below).
 
-![magic_filename](../../img/magic_filename.svg)
+![magic_filename](../../../img/magic_filename.svg)
 
 ## Supported variables
 

@@ -25,7 +25,7 @@ RDE にデータを登録するとき、送り状のデータ名 (拡張モー�
 
 ローカルでテストする場合は、`invoice/invoice.json` に変数を書いておいてください (後述)。
 
-![magic_filename](../img/magic_filename.svg)
+![magic_filename](../../img/magic_filename.svg)
 
 ## サポートされる変数
 
