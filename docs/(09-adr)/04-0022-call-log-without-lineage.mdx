@@ -23,11 +23,11 @@ v2.0 では値の系譜(lineage)を追跡しません。実行記録は、各ノ
 ## 帰結
 
 - 記録は実行順そのものなので、決定的で、推定を含みません。
-- `rdetoolkit graph` の出力は呼び出しの順序(Call Sequence)で、そのことを出力にも明記します。データの流れの図とは名乗りません。
+- `rdetoolkit report trace` の出力は呼び出しの順序(Call Sequence)で、そのことを出力にも明記します。データの流れの図とは名乗りません。
 - RunReport、`repro export`、エラーの文脈(どの呼び出しで失敗したか)は、コールログだけで成り立ちます。
 - 設定モデルには系譜に関する項目を置きません(未知のキーは読み込み時にエラーになります)。
-- 系譜の追跡は、需要が実証された場合に限り、既定で無効のオプションとして、別の ADR で再検討します。その場合も `graph` の既定の出力は呼び出しの順序のままとします。
+- 系譜の追跡は、需要が実証された場合に限り、既定で無効のオプションとして、別の ADR で再検討します。その場合も `report trace` の既定の出力は呼び出しの順序のままとします。
 
 :::note[現在のコードとの対応]
-各呼び出しの記録には `call_id`、`node_id`、`seq`、`started_at`、`duration_ms`、`status`、`error`、入出力の型の要約などが入ります。設定の `provenance` セクションで変えられるのは、値の `repr` の先頭を記録するかどうか(`repr_head`)と、その長さ(`repr_head_len`)だけです。記録の中身は [実行記録: コールログ・RunReport・Events](/concepts/run-records) と [RunReport / Events スキーマ](/reference/run-report) を参照してください。
+各呼び出しの記録には `call_id`、`node_id`、`seq`、`started_at`、`duration_ms`、`status`、`error`、入出力の型の要約などが入ります。設定の `provenance` セクションで変えられるのは、値の `repr` の先頭を記録するかどうか(`repr_head`)と、その長さ(`repr_head_len`)だけです。呼び出しの順序を描くコマンドは、ADR の時点では `graph` という名前で、#616 で `report trace` に変わりました。記録の中身は [実行記録: コールログ・RunReport・Events](/concepts/run-records) と [RunReport / Events スキーマ](/reference/run-report) を参照してください。
 :::

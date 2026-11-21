@@ -3,9 +3,11 @@ title: rdetoolkit.traceback
 slug: rdetoolkit/traceback
 ---
 
-`rdetoolkit.traceback` は、構造化処理が失敗したときに標準エラー出力へ出すトレースバックを、LLM や AI エージェントが読みやすい形に整形します。設定は v1 の設定ファイルの `traceback:` セクションか、環境変数 `TRACE_VERBOSE` / `TRACE_FORMAT` で行います。使い方は [LLM/AI向けトレースバック](/usage/structured_process/traceback) を参照してください。
+`rdetoolkit.traceback` は、v1 から続く整形トレースバックの設定を扱います。構造化処理が失敗したとき、標準エラー出力へ出すトレースバックを短い形式に整えます。設定は v1 の設定ファイルの `traceback:` セクションか、環境変数 `TRACE_VERBOSE` / `TRACE_FORMAT` で行います。v2 でもこの機能の動作は変わらず、互換のために残っています。
 
-このトレースバックを出すのは v1 入口 `run(custom_dataset_function=...)` だけです。flow 入口(`run(flow=...)`、`rdetoolkit run --flow`)は出力しません。また、プロジェクト直下の v2 形式 `rdeconfig.yaml` に `traceback:` を書くと E1002 になります。
+失敗の原因を調べるときや、AI エージェントに渡すときは、このトレースバックではなく `rdetoolkit report explain` と `rdetoolkit report diagnose --json` を使ってください。使い分けは [失敗した実行の原因を調べる](/tutorials/debugging) と [トレースバックの互換性](/usage/structured_process/traceback) を参照してください。
+
+このトレースバックを出すのは v1 入口 `run(custom_dataset_function=...)` だけです。flow 入口(`run(flow=...)`、`rdetoolkit run REF`)は出力しません。また、プロジェクト直下の v2 形式 `rdeconfig.yaml` に `traceback:` を書くと E1002 になります。
 
 整形器は [formatter](<./04-formatter.md>)、機密情報のマスクは [masking](<./05-masking.md>) にあります。
 

@@ -1,67 +1,103 @@
 ---
-title: LLM/AI向けトレースバック機能
+title: 従来のトレースバック機能との互換性
 slug: usage/structured_process/traceback
 sidebar:
-  label: LLM/AI向けトレースバック
+  label: 従来のトレースバック機能
 ---
 
-RDEToolkitには、LLMやAIエージェントが効率的に解析できる構造化されたスタックトレース形式を生成する機能が搭載されています。この機能により、エラーの自動分析、修正提案、バグレポート生成などの自動化が可能になります。
+このページは、v1 から引き継いだトレースバックの機能(`handle_exception`、`CompactTraceFormatter`、`SecretsSanitizer`、`TRACE_VERBOSE` / `TRACE_FORMAT` の環境変数)が v2 でどう扱われるかを説明します。v1 の構造化処理でこれらを使っている方と、失敗の情報を AI エージェントやスクリプトに渡したい方が対象です。
 
-## 適用範囲
+要点は次の 3 つです。
 
-このトレースバックを標準エラーに出力するのは、v1 形式の入口 `workflows.run(custom_dataset_function=...)` だけです。
+- これらの機能は v2 でも動作を変えずに残ります。公開している名前の削除や移動はなく、新しい警告も出ません。
+- このトレースバックを標準エラー出力に書くのは、v1 形式の入口(`workflows.run(custom_dataset_function=...)`、`rdetoolkit run --legacy`)だけです。v2 の flow の入口は書きません。
+- 失敗の情報をエージェントやスクリプトに渡すときは、このトレースバックではなく `rdetoolkit report diagnose --json` を使ってください。
 
-- v1 形式の入口では、v1.7.1 と同じフォーマッタ・設定・優先順位で出力します。コールバックの中の失敗だけでなく、設定の読み込み、モードの判定、invoice や出力の検証など、コールバックの外の失敗でも、`job.failed` に書かれるエラーのトレースバックを出力します。
-- `@flow` の入口（`workflows.run(flow=...)`、`rdetoolkit run --flow`）は、このトレースバックを出力しません。失敗の詳細は `data/logs/run_report_<run_id>.json` の `iterations[].stacktrace` と `error` で確認します（[実行結果を確認・再現する](/usage/run-reports)）。
+```bash
+rdetoolkit report diagnose data/logs/run_report_<run_id>.json --json
+```
+
+`report diagnose --json` は、失敗したタイル、ノードと call の id、エラーコード、対処法を、決まった形の JSON で出力します。例外のメッセージ、ソースの行、ローカル変数、環境変数の値、入力ファイルのパスはコピーしません。形式と制限は [診断コマンドで原因を調べる](/usage/diagnostics) を参照してください。
+
+## 互換性の一覧
+
+次の v1 の機能は、v2 でもそのまま使えます。変わったのは、`<STACKTRACE>` のコンパクト形式を「AI エージェントに渡す主な形式」として勧めるのをやめた点だけです。
+
+| 機能 | v2 での扱い | 保たれる動作 |
+| --- | --- | --- |
+| `rdetoolkit.errors.handle_exception` | v1 互換として維持 | `StructuredError` を返す。トレースバックの形式は、明示した `Config.traceback`、環境変数、従来の Python 形式の順に選ぶ |
+| `errors.handle_generic_error`、`handle_and_exit_on_structured_error`、`format_simplified_traceback` | v1 互換として維持 | 標準エラー出力への表示、例外の包み方、終了の動作 |
+| `rdetoolkit.traceback.formatter.CompactTraceFormatter`(`errors.CompactTraceFormatter` からも参照可) | v1 互換として維持 | `<STACKTRACE>` の `CFG`、`E`、`F`、`RC` 行 |
+| `rdetoolkit.traceback.masking.SecretsSanitizer` | v1 互換として維持 | 変数名によるマスキング、追加のパターン、値の切り詰め |
+| `rdetoolkit.models.config.TracebackSettings`、`Config.traceback` | v1 互換として維持 | `compact`、`python`、`duplex` の形式と、従来のフィールドと既定値 |
+| `config.get_traceback_settings_from_env` | v1 互換として維持 | `TRACE_VERBOSE` / `TRACE_FORMAT` による制御 |
+| v1 形式の入口 `workflows.run(custom_dataset_function=...)` | 維持 | トレースバックの設定と優先順位。新しい警告はなし |
+| `<STACKTRACE>` を AI エージェントに渡す使い方、LLM や issue への自動送信の例 | 推奨を取りやめ | 代わりに `report diagnose --json` を使い、外部に出す前に中身を確かめる |
+
+## どこで出力され、どこで出力されないか
+
+v1 形式の入口では、v1.7.1 と同じフォーマッタ、設定、優先順位でトレースバックを出力します。コールバックの中の失敗だけでなく、設定の読み込み、モードの判定、送り状や出力の検証など、コールバックの外の失敗でも、`job.failed` に書かれるエラーのトレースバックを出力します。
+
+v1 形式の入口で素の例外が起きた場合、トレースバックのいちばん外側の例外は、ユーザーの例外から連鎖した `TileExecutionError` になります。メッセージは `[NodeExecutionFailed] Dataset callback <モジュール>.<関数> failed (<例外の型>): <例外の文>` の形です。v1.7.1 では `StructuredError: Unexpected error in <mode> mode: ...` でした。
+
+v2 の flow の入口(`workflows.run(flow=...)`、`rdetoolkit run REF`)は、このトレースバックを出力しません。`TRACE_VERBOSE` を設定しても同じです。失敗の詳細は、RunReport の `iterations[].stacktrace`、失敗の診断ファイル `data/logs/diagnostics_<run_id>.json`、`rdetoolkit report explain` で確かめます([診断コマンドで原因を調べる](/usage/diagnostics))。
 
 設定ファイルの `traceback:` セクションの扱いは、設定ファイルの形式で変わります。
 
 | 設定ファイル | `traceback:` の扱い |
-|--------------|---------------------|
-| v1 形式の `data/tasksupport/rdeconfig.yaml` | 受け付けます。v1 形式の入口ではフォーマッタの設定として使われ、`@flow` の入口では無視されます |
-| プロジェクト直下の v2 形式の `rdeconfig.yaml` | 設定エラー E1002（`ConfigLoadFailed`）で実行が失敗します |
+| --- | --- |
+| v1 形式の `data/tasksupport/rdeconfig.yaml` | 受け付けます。v1 形式の入口ではフォーマッタの設定として使われ、flow の入口では無視されます |
+| プロジェクト直下の v2 形式の `rdeconfig.yaml` | 設定エラー 1002(`ConfigLoadFailed`)で実行が失敗します |
 
-v1 形式の入口で素の例外が起きた場合、トレースバックの最も外側の例外は、ユーザーの例外から連鎖した `TileExecutionError`（メッセージはエラーカタログ E3001 の文）になります。v1.7.1 では `StructuredError: Unexpected error in <mode> mode: ...` でした。
+## ローカルで調べるときの設定
 
-## 概要
+コンパクト形式は既定で無効です。`TracebackSettings()` の既定値は、`enabled=False`、`format="duplex"`、`include_context=False`、`include_locals=False`、`include_env=False`、ローカル変数の値ごとの上限 `max_locals_size=512`(UTF-8 のバイト数)です。プログラムや設定ファイルで明示した設定は、環境変数より優先されます。
 
-この機能は「デュプレックス出力」システムを提供し、以下の2つの形式を同時に出力できます：
+| 環境変数 | 意味 |
+| --- | --- |
+| `TRACE_VERBOSE` が未設定、または空 | 環境変数による設定なし。従来の Python 形式のトレースバックは出る |
+| `TRACE_VERBOSE=off`(`false`、`disable`、`disabled` も同じ。大文字小文字は区別しない) | コンパクト形式を無効にする。Python のトレースバックを止めたり匿名化したりするものではない |
+| `TRACE_VERBOSE=context,locals,env` | それぞれ、ソースの行、ローカル変数、実行環境(Python と OS の情報)を含める |
+| `TRACE_FORMAT=compact`、`python`、`duplex` | 形式を選ぶ。有効にしたときの既定は `duplex`(両方を出力) |
 
-- **コンパクト形式**：LLMやAIエージェント向けの構造化された機械可読形式
-- **Python形式**：開発者向けの従来の人間可読形式
+`include_env` が加えるのは Python と OS の情報で、環境変数の一覧ではありません。
 
-## 基本的な使用方法
+プログラムの中から使う例です。
 
-### デフォルト動作
+```python
+from rdetoolkit.errors import handle_exception
+from rdetoolkit.models.config import Config, TracebackSettings
 
-**重要**：この機能は**デフォルトで無効**です。以下の方法で有効化できます：
 
-### 1. 環境変数による制御
+def validate_data(data):
+    if not data.get("required_field"):
+        raise ValueError("Invalid input data")
 
-```bash
-# 基本的な有効化
-export TRACE_VERBOSE=context,locals,env
 
-# 出力形式の選択
-export TRACE_FORMAT=compact    # LLM向けのみ
-export TRACE_FORMAT=python     # 従来形式のみ
-export TRACE_FORMAT=duplex     # 両方（デフォルト）
+config = Config(traceback=TracebackSettings(enabled=True, format="compact", include_context=True))
 
-# 機能を無効にする
-export TRACE_VERBOSE=off       # 明示的にOFF
-export TRACE_VERBOSE=""        # 空文字でもOFF
+try:
+    validate_data({})
+except Exception as e:
+    structured_error = handle_exception(e, config=config)
+    print(structured_error.traceback_info)
 ```
 
-**オプション説明**：
-- `context`：エラー発生行のソースコードを表示
-- `locals`：ローカル変数の値を表示（機密情報は自動マスキング）
-- `env`：実行環境情報（Pythonバージョン、OS）を表示
+```text
+<STACKTRACE>
+CFG v=1 ctx=1 locals=0 env=0
+E ts=2026-11-21T02:11:26Z type="ValueError" msg="Invalid input data"
+F0 mod="tb" fn="<module>" file="tb.py:13" in_app=1
+F1 mod="tb" fn="validate_data" file="tb.py:7" in_app=1 context="raise ValueError(\"Invalid input data\")"
+RC frame="F0" hint="Invalid input data"
+</STACKTRACE>
+```
 
-### 2. 設定ファイルによる制御
+`CFG` 行は実際に使われた設定、`E` 行は例外、`F` 行は呼び出しのフレーム、`RC` 行は原因の手がかりです。`RC` はフレームと例外の文からの推定で、原因を突き止めたものではありません。必要なときは、ローカルで Python の例外の連鎖を確かめてください。
 
-v1 形式の `data/tasksupport/rdeconfig.yaml` に `traceback:` セクションを書きます。
+v1 形式の設定ファイルでは、次のように書きます。
 
-```yaml
+```yaml title="data/tasksupport/rdeconfig.yaml"
 traceback:
   enabled: true
   format: duplex
@@ -70,217 +106,21 @@ traceback:
   include_env: false
 ```
 
-### 3. プログラム内での制御
+## マスキングでできないこと
 
-```python
-from rdetoolkit.models.config import Config, TracebackSettings
-from rdetoolkit.errors import handle_exception
+`SecretsSanitizer` は、値を表示する前に変数の名前を照合し、`password` や `token` のような名前の変数の値を隠します。照合するのは名前だけです。次のものは隠せません。
 
-# 設定を作成
-config = Config(
-    traceback=TracebackSettings(
-        enabled=True,
-        format="duplex",
-        include_context=True,
-        include_locals=False,  # セキュリティのためOFF
-        include_env=False
-    )
-)
+- 一般的な名前の変数の中に入れ子になった認証情報
+- 例外のメッセージ、ソースの行、ファイル名
+- 任意のオブジェクトの `repr` の出力
 
-# エラーハンドリングで使用
-try:
-    # 処理
-    process_data()
-except Exception as e:
-    structured_error = handle_exception(e, config=config)
-    print(structured_error.traceback_info)
-```
+正規表現とサイズの上限は、情報が出てしまうのを一部減らす補助にすぎません。研究データ、認証情報、個人情報が取り除かれたことの証明にはなりません。ソースの行とローカル変数を両方とも無効にしても、例外のメッセージやファイル名に含まれる情報は残ります。
 
-## 出力例
-
-### コンパクト形式（AI向け）
-
-```
-<STACKTRACE>
-CFG v=1 ctx=1 locals=0 env=0
-E ts=2025-09-08T15:30:45Z type="ValueError" msg="Invalid input data"
-F0 mod="myapp.processor" fn="validate_data" file="processor.py:45" in_app=1 context="if not data.get('required_field'):"
-F1 mod="myapp.main" fn="main" file="main.py:12" in_app=1
-RC frame="F0" hint="Invalid input data"
-</STACKTRACE>
-```
-
-### デュプレックス出力
-
-コンパクト形式に加えて、従来のPython形式も同時に出力：
-
-```
-<STACKTRACE>
-CFG v=1 ctx=1 locals=0 env=0
-E ts=2025-09-08T15:30:45Z type="ValueError" msg="Invalid input data"
-F0 mod="myapp.processor" fn="validate_data" file="processor.py:45" in_app=1 context="if not data.get('required_field'):"
-F1 mod="myapp.main" fn="main" file="main.py:12" in_app=1
-RC frame="F0" hint="Invalid input data"
-</STACKTRACE>
-
-Traceback (simplified message):
-Call Path:
-   File: /path/to/myapp/main.py, Line: 12 in main()
-    └─ File: /path/to/myapp/processor.py, Line: 45 in validate_data()
-        └─> L45: if not data.get('required_field'): 🔥
-
-Exception Type: ValueError
-Error: Invalid input data
-```
-
-## AIエージェント向け活用例
-
-### 自動エラー修正システム
-
-```python
-from rdetoolkit.models.config import Config, TracebackSettings
-from rdetoolkit.errors import handle_exception
-
-# AIエージェント向け設定
-ai_config = Config(
-    traceback=TracebackSettings(
-        enabled=True,
-        format="compact",           # 機械可読形式
-        include_context=True,       # エラー行のコード
-        include_locals=False,       # プライバシー保護
-        include_env=False,          # 環境情報は不要
-        max_locals_size=256
-    )
-)
-
-def handle_error_with_ai(exception):
-    structured_error = handle_exception(exception, config=ai_config)
-    
-    # AIエージェントに送信するメッセージ
-    ai_prompt = f"""
-    エラーが発生しました。以下の構造化トレース情報を解析し、
-    修正方法を提案してください：
-
-    {structured_error.traceback_info}
-    """
-    
-    # LLM APIに送信、修正提案を取得
-    response = call_llm_api(ai_prompt)
-    return response
-
-try:
-    risky_operation()
-except Exception as e:
-    suggestion = handle_error_with_ai(e)
-    print(f"AI修正提案: {suggestion}")
-```
-
-### 自動バグレポート生成
-
-````python
-def generate_bug_report(exception):
-    structured_error = handle_exception(exception, config=ai_config)
-    
-    # GitHubイシュー自動作成
-    issue_body = f"""
-## エラー概要
-{structured_error.emsg}
-
-## 構造化トレース情報
-```
-{structured_error.traceback_info}
-```
-
-## AI分析結果
-{analyze_with_ai(structured_error.traceback_info)}
-"""
-    
-    create_github_issue("自動検出エラー", issue_body)
-````
-
-## 利用シーン
-
-### 1. 開発・デバッグ
-```bash
-# 詳細なローカル変数を含む出力
-export TRACE_VERBOSE=context,locals
-export TRACE_FORMAT=duplex
-python your_script.py
-```
-
-### 2. CI/CD パイプライン
-```bash
-# 構造化されたエラー情報でログ分析を効率化
-export TRACE_VERBOSE=context
-export TRACE_FORMAT=compact
-python your_rde_script.py
-```
-
-### 3. 本番環境監視
-```bash
-# 機密情報を含まない最小構成
-export TRACE_VERBOSE=""
-export TRACE_FORMAT=compact
-```
-
-## セキュリティ機能
-
-### 自動マスキング
-
-以下のキーワードを含む変数は自動的に`***`でマスキングされます：
-
-- `password`, `passwd`, `pwd`
-- `token`, `auth`, `authorization`
-- `secret`, `key`, `api_key`
-- `cookie`, `session`
-- `credential`, `cred`
-
-### カスタムマスキング
-
-```python
-config = Config(
-    traceback=TracebackSettings(
-        enabled=True,
-        sensitive_patterns=[
-            "database_url",
-            "private_key",
-            "connection_string"
-        ]
-    )
-)
-```
-
-## トラブルシューティング
-
-### 設定が反映されない場合
-
-1. `@flow` の入口で実行していないかを確認します。このトレースバックは v1 形式の入口だけが出力します。
-2. 環境変数の確認
-```bash
-echo $TRACE_VERBOSE
-echo $TRACE_FORMAT
-```
-
-3. 設定の優先順位を確認
-   - 設定（`Config.traceback`。プログラム内で渡した `Config`、または設定ファイルの `traceback:`）
-   - 環境変数（`TRACE_VERBOSE` / `TRACE_FORMAT`）
-   - どちらもなければ Python 形式
-
-### 出力が期待と異なる場合
-
-1. `CFG`行で実際の設定を確認
-2. `in_app=1`でアプリケーションコード範囲を確認
-3. セキュリティマスキングによる情報隠蔽を確認
-
-### パフォーマンス問題
-
-1. `include_locals=false`で変数出力を無効化
-2. `max_locals_size`を小さく設定
-3. 本番環境では`format=compact`を使用
+詳しいトレースバックや `rdetoolkit repro export` の zip は、中身を確かめるまで手元に置いてください。外部に渡すときは `report diagnose --json` を優先し、ファイルの構成が必要なら `rdetoolkit repro export --manifest-only` を使います。`--manifest-only` の zip もダイジェストやサイズから既知のファイルを特定されることがあるので、匿名とは限りません。どちらの zip も、外部のサービスへ自動で添付しないでください。
 
 ## 関連ドキュメント
 
-- [設定詳細](/user-guide/config)
+- [診断コマンドで原因を調べる](/usage/diagnostics)
 - [エラーハンドリング](/usage/structured_process/errorhandling)
 - [実行結果を確認・再現する](/usage/run-reports)
-- [APIリファレンス](/api)
+- [設定ファイル](/user-guide/config)

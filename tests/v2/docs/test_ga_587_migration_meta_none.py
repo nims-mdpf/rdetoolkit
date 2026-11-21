@@ -26,7 +26,7 @@ from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.rde2util import Meta
 
 DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
-PAGE = Path("(06-migration)") / "04-behavior-differences.mdx"
+PAGE = Path("(07-migration)") / "04-behavior-differences.mdx"
 GUIDES = {"ja": DOCS_DIR / PAGE, "en": DOCS_DIR / "en" / PAGE}
 
 

@@ -54,10 +54,21 @@ v1 のテンプレートはどれも [nims-mdpf](https://github.com/nims-mdpf) �
 - [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)。記録した開発版では、v1 入口で `srcpaths.config.custom` が失われていました。現在は v1.7.1 と同じく、設定ファイルの `custom:` セクションが `srcpaths.config.custom` として渡されます。flow の `config.custom` は変わりません。
 - [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)。記録の時点では、invoice の custom の値を schema でキャストする公開 API がありませんでした。現在は組込ノード `set_custom_fields` と関数 `resolve_custom_key` があります([組込ノードで読み書きする](/usage/builtin-nodes))。実行全体の invoice(`invoice_org`)に書き込む手段は追加されず、サポートしない使い方として [v1 と結果が変わるケース](/migration/differences) に書かれました。事例の自前のキャスト関数は、記録したときのまま載せています。
 
-次の Issue は記録の時点でも現在も未解決で、各ページはそのまま参照しています。
+さらに記録の後に、事例が自前のノードで補っていた処理の多くに、組込の API が追加されました(どれも 2.0.0rc1 の次のリリースに入ります)。事例のコードは記録したときのまま載せ、置き換えての比較は取り直していません。該当する箇所には、そのつど注記しています。
 
-- [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573)。モード判定の前に入力を作り替えるフックが無い。
-- [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)。組込の入出力ノードに残っているオプションの不足(`save_json` の `indent`、`to_png` の出力先、`save_csv` の quoting など)。
+| 事例で補っていた処理 | 追加された API | Issue |
+|---|---|---|
+| モード判定の前に入力を作り替える | flow デコレータの `prepare=` | [#573](https://github.com/nims-mdpf/rdetoolkit/issues/573) |
+| 任意の出力先へのバイト単位の複製、`to_png` の出力先、`save_json` の `indent`、`save_csv` の quoting と改行コード | `copy_file`、`to_png(..., kind=...)`、`save_json(..., indent=...)`、`save_csv(..., quoting=..., lineterminator=...)` | [#599](https://github.com/nims-mdpf/rdetoolkit/issues/599) |
+| Runner の raw コピーを消す・差し替える | `remove_raw_copy`、`replace_raw_copy` | [#623](https://github.com/nims-mdpf/rdetoolkit/issues/623) |
+| tasksupport の独自のセクションを読むたびに出ていた警告 | 警告を出さずに `config.custom` へ入れる | [#624](https://github.com/nims-mdpf/rdetoolkit/issues/624) |
+| plotly の HTML を書く | `save_html_figure`(div の id も固定) | [#625](https://github.com/nims-mdpf/rdetoolkit/issues/625) |
+| `plot_lines` の軸の範囲、複数のデータフレームの重ね描き | `plot_lines(..., xlim=..., ylim=...)`、データフレームのリスト | [#626](https://github.com/nims-mdpf/rdetoolkit/issues/626) |
+| PDF / SVG から PNG を作る | `render_png` | [#627](https://github.com/nims-mdpf/rdetoolkit/issues/627) |
+| `default_value.csv` を辞書として読む | `read_key_values` | [#629](https://github.com/nims-mdpf/rdetoolkit/issues/629) |
+| 外部の変換プログラム(wine を含む)を呼ぶ | `run_program`、`to_wine_path` | [#630](https://github.com/nims-mdpf/rdetoolkit/issues/630) |
+
+使い方は [v1 → v2 API 対応表](/migration/api-mapping) にあります。
 
 ## 事例を読むときの注意
 

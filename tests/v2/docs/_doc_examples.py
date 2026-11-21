@@ -29,12 +29,16 @@ from typing import Literal
 import pytest
 
 DOCS_DIR = Path(__file__).resolve().parents[3] / "docs"
-TUTORIAL_PAGES = ("(03-tutorials)/01-first-flow.mdx", "(03-tutorials)/02-test-your-flow.mdx")
+TUTORIAL_PAGES = (
+    "(03-tutorials)/01-first-flow.mdx",
+    "(03-tutorials)/02-test-your-flow.mdx",
+    "(03-tutorials)/03-debug-a-failure.mdx",
+)
 MIGRATION_PAGES = (
-    "(06-migration)/01-overview.mdx",
-    "(06-migration)/02-api-mapping.mdx",
-    "(06-migration)/03-migrate-command.mdx",
-    "(06-migration)/04-behavior-differences.mdx",
+    "(07-migration)/01-overview.mdx",
+    "(07-migration)/02-api-mapping.mdx",
+    "(07-migration)/03-migrate-command.mdx",
+    "(07-migration)/04-behavior-differences.mdx",
 )
 MARKED_LANGUAGES = frozenset({"python", "bash"})
 UNMARKED_LANGUAGES = frozenset({"text", "console", "json", "csv", "yaml"})

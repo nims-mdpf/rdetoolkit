@@ -14,7 +14,7 @@ sidebar:
 | 置き場所 | `data/tasksupport/` | プロジェクト直下(`main.py` を実行するディレクトリ) |
 | ファイル名 | `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` の `[tool.rdetoolkit]` | `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]` |
 | 書けるセクション | `system`、`multidata_tile`、`smarttable`、`traceback`、`custom` | `system`、`execution`、`provenance`、`custom`、`smarttable`、`multidata_tile`(`order` だけ) |
-| 未知のキー | `custom` の下に移され、`UserWarning` が出る | エラー(1002 `ConfigLoadFailed`) |
+| 未知のトップレベルの節 | `custom` の下に移される。v1 の節名に似た綴り(`sytem:` など)のときは `UserWarning` が出る | エラー(1002 `ConfigLoadFailed`) |
 | `on_iteration_error` の既定値 | `fail_fast` | `continue` |
 | 読み込み方 | v1 の読み込み処理で読み、`RdeConfig` に変換する | `RdeConfig` としてそのまま検証する |
 
@@ -54,11 +54,11 @@ system:
 
 | キー | 型 | 既定値 | 内容 |
 |---|---|---|---|
-| `extended_mode` | string | 未指定(invoice モード) | 拡張モード。`"MultiDataTile"` または `"rdeformat"` |
+| `extended_mode` | string | 未指定 | データ登録モード。書ける値は[次の節](#extended_mode)を参照 |
 | `save_raw` | boolean | `false` | 入力ファイルを `raw/` にコピーする |
 | `save_nonshared_raw` | boolean | `true` | 入力ファイルを `nonshared_raw/` にコピーする |
 | `save_thumbnail_image` | boolean | `false` | `main_image/` の画像からサムネイルを作る |
-| `magic_variable` | boolean | `false` | 送り状のデータ名などのマジック変数を置換する |
+| `magic_variable` | boolean | 未指定 | 送り状のデータ名などのマジック変数(`${filename}` など)を置換する。未指定のときの動作は入口で違う(下記) |
 | `save_invoice_to_structured` | boolean | `false` | `invoice.json` を `structured/` にも保存する |
 | `feature_description` | boolean | `true` | `_feature` を付けたメタデータの値を説明欄に転記する |
 
@@ -66,17 +66,42 @@ system:
 
 入力ファイルのコピーは flow を呼ぶ前に、サムネイルの作成、マジック変数の置換、説明欄への転記は flow が成功した後に、Runner が行います。flow でこれらを書く必要はありません。各機能の詳細は[マジック変数](/usage/config/magic_variable)と[データタイル説明欄の自動転記](/usage/structured_process/feature_description)を参照してください。
 
+`magic_variable` を書かなかったとき、v1 の入口(`run(custom_dataset_function=...)`)では v1 と同じく `false` として扱います。flow の入口(`run(flow=...)`)では `auto` として扱い、`basic.dataName` と `basic.description` に `${...}` が書かれているときだけ置換します。`true` と書けば常に置換し、`false` と書けば置換しません。flow の入口での置換の規則とエラーは[マジック変数](/usage/config/magic_variable)を参照してください。
+
 ### extended_mode
 
-| 値 | モード |
+`extended_mode` は、入力をどのデータ登録モードで処理するかを指定します。書ける値は、設定ファイルの形式で違います。
+
+| 値 | モード | v1 形式 | v2 形式 |
+|---|---|---|---|
+| 未指定または `null` | 入力から自動で選ぶ(下記) | 可 | 可 |
+| `MultiDataTile` | マルチデータタイル | 可 | 可 |
+| `rdeformat` | RDEFormat | 可 | 可 |
+| `invoice`、`excelinvoice`、`multidatatile`、`smarttable` | 各モード | 不可(1002) | 可 |
+| `Invoice`、`ExcelInvoice`、`SmartTableInvoice`、`RDEFormat` | 各モード(旧表記) | 不可(1002) | 可 |
+
+値は大文字と小文字を区別して、完全に一致するものだけを受け付けます。v1 形式では v1 と同じく `MultiDataTile` と `rdeformat` だけが書けます。v2 形式では、正式な名前(`invoice`、`excelinvoice`、`multidatatile`、`smarttable`、`rdeformat`)と旧表記を書けます。それ以外の値は、どちらの形式でも設定の読み込みでエラー(1002)になります。
+
+```text
+[ConfigLoadFailed] Invalid system.extended_mode. Valid names: invoice, excelinvoice, multidatatile, smarttable, rdeformat. Legacy aliases: Invoice, MultiDataTile, SmartTableInvoice, ExcelInvoice, RDEFormat.
+```
+
+`extended_mode` を書かない(または `null`)と、入力ファイルからモードを選びます。`inputdata/` に `smarttable_*.xlsx`(`.csv`、`.tsv`)があれば SmartTable、`*_excel_invoice.xlsx`(`.xls`)があれば ExcelInvoice、どちらもなければ invoice モードです。
+
+`extended_mode` を書いたときの扱いは、入口で違います。設定ファイルの形式ではなく、どちらの入口で実行したかで決まります。
+
+| 入口 | 書いたモードと入力ファイルが食い違うとき |
 |---|---|
-| 未指定または `null` | invoice モード(入力に SmartTable ファイルや ExcelInvoice ファイルがあればそのモード) |
-| `"MultiDataTile"` | マルチデータタイルモード |
-| `"rdeformat"` | RDEFormat モード |
+| flow の入口(`run(flow=...)`、`rdetoolkit run REF`) | エラー(1005 `ModeInputConflict`)。たとえば `invoice` や `MultiDataTile` を書いたのに `smarttable_*.csv` がある場合 |
+| v1 の入口(`run(custom_dataset_function=...)`) | v1 と同じく入力ファイルの判定を優先し、警告 W1001(`ModeOverriddenByFileDetection`)を出す |
 
-値は大文字と小文字を区別して比較します。v1 形式では、これ以外の値(たとえば `"multidatatile"`)はエラー(1002)になります。v2 形式では、これ以外の値もエラーにならず、invoice モードとして実行されます。
+flow の入口では、ほかに次の場合もエラーになります。特殊な形式のファイルが 2 つ以上あるときは 1007(`AmbiguousModeInput`)、`smarttable` や `excelinvoice`、`rdeformat` を書いたのに対応する入力がないときは 1008(`ModeInputMissing`)です。自動で選んでほしいときは、`extended_mode` を書かないでください。`invoice` と書くと「自動で選ばずに invoice モードで処理する」という意味になります。
 
-入力に SmartTable ファイル(`smarttable_*.xlsx` など)や ExcelInvoice ファイル(`*_excel_invoice.xlsx`)があると、`extended_mode` より入力ファイルの判定が優先されます。`extended_mode` を明示しているのに入力ファイルで別のモードになったときは、警告 W1001(`ModeOverriddenByFileDetection`)が出ます。`null` は未指定と同じ扱いで、W1001 は出ません。各モードは[データ登録モード](/usage/mode/mode)を参照してください。
+:::note[2.0.0rc1 との違い]
+v2 形式でのモード名の検証、flow の入口で食い違う入力をエラー(1005、1007、1008)にする動作、`execution.type_check` の値の検証、v1 形式の独自の節を警告なしで `custom` に入れる動作、`magic_variable` を書かなかったときの `auto` の扱いは、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased、#705、#695、#624、#704)。
+:::
+
+各モードの詳細は[データ登録モード](/usage/mode/mode)を参照してください。
 
 ## タイルが失敗したときの続け方
 
@@ -92,7 +117,7 @@ system:
 - 設定ファイルがない場合と、v2 形式の場合は `continue` です。
 - v1 形式(`data/tasksupport/` の設定ファイル)の場合は `fail_fast` です。`multidata_tile.ignore_errors: true` のときだけ `continue` になります。
 
-`execution` セクションは v1 形式には書けません。`data/tasksupport/rdeconfig.yaml` に `execution:` を書くと、`custom.execution` に移されて `UserWarning` が出るだけで、設定は効きません。v1 形式で残りのタイルを続けるには `multidata_tile.ignore_errors: true` を使います。
+`execution` セクションは v1 形式には書けません。`data/tasksupport/rdeconfig.yaml` に `execution:` を書いても、ほかの独自の節と同じく `custom.execution` に移されるだけで、設定は効きません。警告も出ないので注意してください。v1 形式で残りのタイルを続けるには `multidata_tile.ignore_errors: true` を使います。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml(v1 形式)"
 system:
@@ -144,7 +169,7 @@ v2 形式の `multidata_tile` に書けるのは `order` だけです。v1 形�
 | キー | 値 | 既定値 | 内容 |
 |---|---|---|---|
 | `on_iteration_error` | `continue`、`fail_fast` | `continue` | タイルが失敗したときに残りを続けるか |
-| `type_check` | `off`、`warn`、`strict` | `off` | `@node` の引数と戻り値を型注釈で検査するか。`warn` は警告、`strict` は失敗(3002)にする |
+| `type_check` | `off`、`warn`、`strict` | `off` | `@node` の引数と戻り値を型注釈で検査するか。`warn` は警告、`strict` は失敗(3002)にする。この 3 つ以外の値(`Strict` などの大文字を含む)は、設定の読み込みでエラー(1002)になる |
 
 ### provenance
 
@@ -196,9 +221,9 @@ YAML では `off` と `on` が真偽値と解釈されることがあるため�
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `custom` | `custom` | |
 | `traceback.*` | なし | flow の入口では警告なしで無視される。v1 の入口では v1 と同じく使われる |
-| その他のトップレベルのキー | `custom.<キー>` | `UserWarning` が出る |
+| その他のトップレベルの節(`sem:`、`xps:` など) | `custom.<節の名前>` | 警告は出ない。v1 の節名に似た綴り(`sytem:` など)と、マッピングでない値(`threshold: 0.5` など)のときは `UserWarning` が出る |
 
-`traceback:` は v1 形式でだけ書けます。v2 形式の `rdeconfig.yaml` に書くとエラー(1002)になります。トレースバックの設定は[LLM/AI向けトレースバック](/usage/structured_process/traceback)を参照してください。
+`traceback:` は v1 形式でだけ書けます。v2 形式の `rdeconfig.yaml` に書くとエラー(1002)になります。トレースバックの設定は[従来のトレースバック機能](/usage/structured_process/traceback)を参照してください。
 
 ## flow の中で設定を読む
 
@@ -302,19 +327,22 @@ if report.status != "success":
 
 ### CLI で設定を上書きする
 
-`rdetoolkit run --flow` の `--config` に YAML ファイルを指定すると、その内容が見つけた設定ファイルに上書きされます。
+`rdetoolkit run` の `--config` に YAML ファイルを指定すると、その内容が見つけた設定ファイルに上書きされます。`--config` は flow の入口でだけ使えます。
 
 ```bash
-python -m rdetoolkit run --flow modules.process:pipeline --config override.yaml
+rdetoolkit run modules.process:pipeline --config override.yaml
 ```
 
 ## 設定ファイルの雛形を作る
 
-`rdetoolkit gen-config` で、v1 形式の `rdeconfig.yaml` の雛形を作れます。`--template` には `minimal`(既定)、`full`、`multitile`、`rdeformat`、`smarttable`、`interactive` を指定できます。
+`rdetoolkit new config` で、v1 形式の `rdeconfig.yaml` の雛形を作れます。`--preset` には `minimal`(既定)、`full`、`multitile`、`rdeformat`、`smarttable`、`interactive`(質問に答えて作る。`--lang ja` で日本語)を指定できます。出力先は `-o` で指定し、省略するとカレントディレクトリです。同じ名前のファイルがあるときは、確認に答えるか `--force` を付けたときだけ上書きします。
 
 ```bash
-rdetoolkit gen-config data/tasksupport --template minimal
+rdetoolkit new config -o data/tasksupport
+rdetoolkit new config --preset multitile -o data/tasksupport
 ```
+
+`--preset minimal` では次のファイルができます。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -330,7 +358,17 @@ traceback: # custom traceback settings
 ```
 
 :::warning
-`gen-config` が作るファイルには `traceback:` セクションが含まれます。プロジェクト直下に置くと v2 形式として読まれ、エラー(1002)になります。出力先には `data/tasksupport` を指定してください。
+`new config` が作るファイルには `traceback:` セクションが含まれます。プロジェクト直下に置くと v2 形式として読まれ、エラー(1002)になります。出力先には `data/tasksupport` を指定してください。
+:::
+
+:::note[2.0.0rc1 でのコマンド名]
+`new config` は 2.0.0rc1 にはありません。2.0.0rc1 では旧名のコマンドを使います。
+
+| 2.0.0rc1 | 次のリリース以降 |
+|---|---|
+| `rdetoolkit gen-config data/tasksupport --template minimal` | `rdetoolkit new config -o data/tasksupport --preset minimal` |
+
+ほかのコマンドの対応は[CLI の名前の変更](/migration/cli-renames)を参照してください。
 :::
 
 ## 設定例
@@ -377,16 +415,16 @@ system:
 
 ### エラー 1002 ConfigLoadFailed になる
 
-設定ファイルを読み込めないか、内容が不正です。メッセージに原因のキーが表示されます。
+設定ファイルを読み込めないか、内容が不正です。`data/job.failed` と RunReport のエラーに、原因のキーと対処方法(`Remediation:`)が書かれます。次は、v2 形式のファイルに `traceback:` を書いたときの `job.failed` です。
 
-```text
-[ConfigLoadFailed] Failed to load RDE configuration: 1 validation error for RdeConfig
-traceback
-  Extra inputs are not permitted [type=extra_forbidden, input_value={'enabled': True}, input_type=dict]
+```text title="data/job.failed"
+ErrorCode=1002
+ErrorMessage=Failed to load RDE configuration: invalid fields: traceback (extra_forbidden) Remediation: Fix the reported issue in rdeconfig.yaml (or [tool.rdetoolkit] in pyproject.toml). Unknown keys are rejected: check for typos and remove settings this version does not support.
 ```
 
 - v2 形式(プロジェクト直下)のファイルに、v2 にないキー(`traceback`、`multidata_tile.ignore_errors` など)やキーの書き間違いがないか確認してください。
-- v1 形式のファイルでは、`extended_mode` の値が `"MultiDataTile"` か `"rdeformat"` になっているか確認してください。
+- `extended_mode` の値を確認してください。v1 形式に書けるのは `MultiDataTile` と `rdeformat` だけです。v2 形式では[上の表](#extended_mode)の値だけが書けます。
+- `execution.type_check` は `off`、`warn`、`strict` のどれかを小文字で書いてください。
 - YAML のインデントを確認してください。
 
 ```yaml
@@ -405,8 +443,9 @@ save_raw: true
 
 1. プロジェクト直下に `rdeconfig.yaml` や `[tool.rdetoolkit]` を含む `pyproject.toml` がないか確認します。あれば `data/tasksupport/` の設定は読まれません。
 2. ファイル名と置き場所を確認します。プロジェクト直下の `rdeconfig.yml` は読まれません。
-3. v1 形式のファイルに `execution` や `provenance` を書いていないか確認します。これらは `custom` に移され、効きません。
-4. `config: RdeConfig` を受け取る flow で `print(config)` を実行し、実際に使われている値を確認します。
+3. v1 形式のファイルに `execution` や `provenance` を書いていないか確認します。これらは警告なしで `custom` に移され、効きません。
+4. v1 形式の節の名前を書き間違えていないか確認します。`sytem:` のような綴りは `custom` に移され、`UserWarning`(`Legacy configuration key 'sytem' is preserved under custom and its settings are not applied ...`)が出ます。
+5. `config: RdeConfig` を受け取る flow で `print(config)` を実行し、実際に使われている値を確認します。
 
 ## 次のステップ
 

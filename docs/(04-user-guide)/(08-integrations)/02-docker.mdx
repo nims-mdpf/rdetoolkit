@@ -17,7 +17,7 @@ RDEToolKitを使った構造化処理をDocker上で動作させる方法につ�
 
 ## ディレクトリ構造
 
-構造化処理プロジェクトの推奨ディレクトリ構造です。`container/`、`input/`、`templates/` は `rdetoolkit init` が作るディレクトリと同じ名前です。
+構造化処理プロジェクトの推奨ディレクトリ構造です。`container/`、`input/`、`template/` は `rdetoolkit init` が作るディレクトリと同じ名前です。`container/Dockerfile` と `container/requirements.txt` も `rdetoolkit init` が雛形を作ります。
 
 ```shell
 (構造化プロジェクトディレクトリ)
@@ -31,14 +31,13 @@ RDEToolKitを使った構造化処理をDocker上で動作させる方法につ�
 │   ├── inputdata
 │   └── invoice
 ├── README.md
-└── templates
-    ├── batch.yaml
-    ├── catalog.schema.json
-    ├── invoice.schema.json
-    ├── jobs.template.yaml
-    ├── metadata-def.json
+└── template
     └── tasksupport
+        ├── invoice.schema.json
+        └── metadata-def.json
 ```
+
+RDE のデータセットテンプレートによっては、`template/` に `catalog.schema.json` などのファイルが加わります。v1 の `rdetoolkit init` で作ったプロジェクトは `templates/`（複数形）を使っています。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。元のディレクトリは変更しません。
 
 ## Dockerfileの作成
 
@@ -306,4 +305,4 @@ coverage.xml
 
 - [構造化処理の概念](/user-guide/structured-processing)を理解する
 - [設定ファイル](/user-guide/config)でDocker環境用の設定を学ぶ
-- [コマンドライン機能](/usage/cli)でartifactコマンドを使ったアーカイブ作成を確認する
+- [コマンドライン機能](/usage/cli)で `rdetoolkit package` を使った提出用アーカイブの作成を確認する

@@ -3,43 +3,57 @@ title: v1 から v2 への移行
 slug: migration
 ---
 
-このページでは、v1 の構造化処理を v2 で動かすときに、何がそのまま使えて何が使えなくなったかと、移行の進め方を説明します。内容は 2.0.0rc1 時点の確定事項です。
+このページは、v1 で書いた構造化処理を v2 で動かしたい方のための入口です。何がそのまま使え、何がなくなったかと、移行の進め方を説明します。内容は develop/v2 の最新版に合わせています。PyPI の 2.0.0rc1 にまだ入っていないものは、各ページで「次版」と示します。
 
-v2 では v1 の実行経路(反復ループとモード別処理)が削除され、すべての入口が 1 つの Runner を通ります。それでも v1 の入口 `workflows.run(custom_dataset_function=...)` は残り、その**契約**(入口・成果物・終了の仕方)は維持されます。契約は、v1.7.1 の契約を取り込んだ v1 実行経路から凍結した契約スナップショットとの比較テストで守られています。
+v2 では v1 の実行経路(反復ループとモード別の処理)を削除し、どの入口も 1 つの Runner を通るようにしました。それでも v1 の入口 `workflows.run(custom_dataset_function=...)` は残っています。入口、成果物、終了の仕方という v1 の約束(契約)も変わりません。この契約は、v1.7.1 の動作から凍結したスナップショットとの比較テストで守っています。
 
-## 移行の判断
+## まず決めること: v1 の入口のまま使うか、flow に書き換えるか
 
-最初に決めるのは、v1 の入口のまま使い続けるか、`@flow` に書き換えるかです。
+最初に決めるのは、v1 の入口のまま使い続けるか、flow デコレータ(`@flow`)を付けた関数に書き換えるかです。
 
-- **v1 の入口のまま使う。** 下の「削除されたもの」を直接 import していなければ、`main.py` もコールバックも変えずに v2 で動きます。戻り値の JSON、失敗時の `SystemExit(1)`、即時停止(fail-fast)、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。ただし、v1 と結果が変わるケースがいくつかあります。[v1 と結果が変わるケース](/migration/differences) を確認してください。
-- **`@flow` に書き換える。** RunReport、ノード単位の実行記録、`rdetoolkit graph` / `report` による確認、`rdetoolkit.testing` によるテストを使えるようになります。v1 の API との対応は [v1 → v2 API 対応表](/migration/api-mapping) にまとめています。書き換えの下書きは `rdetoolkit migrate apply` で作れます。
+- v1 の入口のまま使う場合: 下の「削除されたもの」を直接 import していなければ、`main.py` もコールバックも変えずに v2 で動きます。戻り値の JSON、失敗時の `SystemExit(1)`、最初の失敗で止まる動作、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。ただし、v1 と結果が変わるケースがいくつかあります。[v1 と結果が変わるケース](/migration/differences) を確認してください。
+- flow に書き換える場合: 実行レポート(RunReport)、ノード単位の呼び出し記録、`rdetoolkit report show` / `rdetoolkit report trace` による確認、`rdetoolkit.testing` によるテストが使えるようになります。v1 の API との対応は [v1 → v2 API 対応表](/migration/api-mapping) にまとめています。書き換えの下書きは `rdetoolkit migrate apply` で作れます。
 
-v1 の入口のまま v2 に上げ、動作を確かめてから `@flow` へ段階的に移る進め方もできます。
+v1 の入口のまま v2 に上げ、動作を確かめてから flow へ少しずつ移る進め方もできます。
 
-## 維持されるもの
+:::tip[AI エージェントに手伝ってもらう]
+Claude Code などのコーディングエージェントを使う場合は、[AI エージェントで v1 の処理を v2 に置き換える](/ai/migrate-v1) の手順で進められます。エージェントに渡す Agent Skills の導入方法も、そのページから辿れます。
+:::
 
-- **入口**: `rdetoolkit.workflows.run(custom_dataset_function=...)` のシグネチャ。コールバックは従来どおり `(srcpaths, resource_paths)` を受け取ります。
-- **v1 の契約**: 戻り値の JSON(各タイルの status 一覧)、失敗時の `SystemExit(1)`、既定の fail-fast、`data/job.failed` の書式、出力ディレクトリ構成(`raw/`、`structured/`、`divided/NNNN/` など)、`data/logs/rdesys_<タイムスタンプ>.log`。
-- **Tier 1 API**: `rdetoolkit.models.rde2types`、`rdetoolkit.rde2util`、`rdetoolkit.invoicefile`、`rdetoolkit.errors`、`rdetoolkit.exceptions`、`workflows.check_files` / `check_files_result`、`workflows.generate_folder_paths_iterator`。
-- **既存の CLI コマンド**: `rdetoolkit init` / `gen-invoice` / `make-excelinvoice` / `artifact` など。
+## そのまま使えるもの
 
-## 削除されたもの(2.0.0rc1)
+- 入口: `rdetoolkit.workflows.run(custom_dataset_function=...)` のシグネチャ。コールバックは従来どおり `(srcpaths, resource_paths)` を受け取ります。
+- v1 の契約: 戻り値の JSON(各タイルの status の一覧)、失敗時の `SystemExit(1)`、既定の即時停止(fail-fast)、`data/job.failed` の書式、出力ディレクトリの構成(`raw/`、`structured/`、`divided/NNNN/` など)、`data/logs/rdesys_<タイムスタンプ>.log`。
+- Tier 1 API(互換を保証する公開 API): `rdetoolkit.models.rde2types`、`rdetoolkit.rde2util`、`rdetoolkit.invoicefile`、`rdetoolkit.errors`、`rdetoolkit.exceptions`、`workflows.check_files` / `check_files_result`、`workflows.generate_folder_paths_iterator`。
+- v1 の CLI コマンド: `rdetoolkit init` と `rdetoolkit validate` は名前もそのままです。名前が変わった v1 のコマンドも、v2.0.x では非推奨の別名として動きます。新しい名前は [CLI コマンド名の変更](/migration/cli-renames) を参照してください。
+
+## 削除されたもの
+
+### 2.0.0rc1 で削除
 
 - `rdetoolkit.modeproc` モジュール。
 - `rdetoolkit.processing` パッケージ(`Pipeline`、`ProcessingContext`、`Processor` とその派生クラス一式)。
-- `rdetoolkit.workflows` のモード別関数 `invoice_mode_process`、`excel_invoice_mode_process`、`multifile_mode_process`、`rdeformat_mode_process`、`smarttable_invoice_mode_process`。
+- `rdetoolkit.workflows` のモード別の関数 `invoice_mode_process`、`excel_invoice_mode_process`、`multifile_mode_process`、`rdeformat_mode_process`、`smarttable_invoice_mode_process`。
 - `rdetoolkit` パッケージからの `impl` と `interfaces` の公開 export。両モジュールは Runner の内部実装として残りますが、公開 API ではありません。
 
 これらを直接 import しているコードは、`run(custom_dataset_function=...)` 経由の呼び出しに戻すか、flow 関数へ移行してください。
 
-## 非推奨
+### 2.0.0rc1 の後、GA の前に削除(次版)
+
+- v1.6.0 で追加した、パッケージ同梱の AI エージェント向けガイド: `rdetoolkit.get_agent_guide()`、CLI の `agent-guide` コマンド、内部モジュール `rdetoolkit._agent` と同梱の Markdown、パッケージ内の `.agents/` ガイド(#644)。代わりの API はありません。呼び出しているコードやスクリプトから削除してください。v2 向けのエージェント用の手引きは、バージョンを合わせて別に配布する [Agent Skills](/usage/agent_skills) で提供します。
+- v2 のプレリリースにあった草案のエラー体系: 文字列の `rdetoolkit.errors.ErrorCode` 列挙(`E001`〜`E025`)、`RdeGraphError`、`RdeCompileError`、`RdeIOError`、`UnconnectedInputError`、定数 `E_CYCLE` / `E_UNCONNECTED_INPUT` / `E_DUPLICATE_ID` / `E_AMBIGUOUS_DEPENDENCY`(#646)。どれも 2.0.0a1 / 2.0.0rc1 のプレリリースにだけあり、v1 にはありません。`ERROR_CATALOG` の整数コードを持つ `RdeError` の派生クラス(`RdeConfigError`、`RdeRegistryError`、`RdeExecutionError`、`RdeValidationError`、`RdeInternalError`)を使ってください。
+- 2.0.0rc1 にだけあった CLI の名前(`run --flow`、`templates`、`nodes describe` など)。置き換え先は [CLI コマンド名の変更](/migration/cli-renames) にあります。
+
+## 非推奨のもの
 
 次の 2 つは呼び出し元がなく、互換のためだけに残っています。新しいコードでは使わないでください。
 
 - `rdetoolkit.errors.handle_and_exit_on_structured_error`
 - `rdetoolkit.models.result.WorkflowResultManager`
 
-`RdeOutputResourcePath` の `smarttable_rowfile=` 引数も、v1.7 と同じく `smarttable_rawfile` への非推奨エイリアスです。
+`RdeOutputResourcePath` の `smarttable_rowfile=` 引数も、v1.7 と同じく `smarttable_rawfile` への非推奨の別名です。
+
+デコレータ `catch_exception_with_message` も非推奨になりました(次版)。付けた時点で `DeprecationWarning` が出ますが、動作は変わらず、v2 では削除しません。置き換え方は [エラーコードの指定](/migration/api-mapping#error-codes) を参照してください。
 
 ## 挙動の変更
 
@@ -47,25 +61,29 @@ v1 の入口のまま v2 に上げ、動作を確かめてから `@flow` へ段�
 
 v1.6 系以前から上げる場合は、次の変更も影響します。
 
-- SmartTable モードの行 CSV(`fsmarttable_*.csv`)は `rawfiles` に含まれません(#503)。行 CSV が必要な場合は `smarttable_rawfile` を使います(旧名 `smarttable_rowfile` は誤記の改名)。
+- SmartTable モードの行 CSV(`fsmarttable_*.csv`)は `rawfiles` に含まれません(#503)。行 CSV が必要な場合は `smarttable_rawfile` を使います(旧名 `smarttable_rowfile` は誤記を直した改名です)。
 - `smarttable.save_table_file: true` のとき、元の SmartTable ファイルは `divided/0001` として先頭に登録され、データ行は `divided/0002` 以降にずれます(#503)。
-- SmartTable の `meta/<key>` 列を使うには `tasksupport/metadata-def.json` が必須です。ない場合は無視されず `StructuredError` で失敗します(#496)。
+- SmartTable の `meta/<key>` 列を使うには `tasksupport/metadata-def.json` が必須です。ない場合は無視されず、`StructuredError` で失敗します(#496)。
 
 ### 2.0.0rc1 で入った変更
 
-- 実行ごとのイベントログ `data/logs/events_<run_id>.jsonl` が既定で出力されます。ファイルは 1 実行あたり 64 MiB が上限です。超えた時点で警告 W1002(`EventsLogTruncated`)を 1 回記録し、以降のノード単位のイベントだけを省きます(実行単位・タイル単位のイベントと警告は残ります)。`data/logs/**` は v1 の成果物契約の対象外です。
-- `data/logs/iterations/` はタイル反復の開始時に空にされます。`job.failed`、`run_report_*`、`events_*` は従来どおり実行をまたいで残ります。
+- 実行ごとのイベントログ `data/logs/events_<run_id>.jsonl` が既定で出力されます。ファイルは 1 実行あたり 64 MiB が上限です。超えた時点で警告 W1002(`EventsLogTruncated`)を 1 回記録し、以降はノード単位のイベントだけを省きます(実行単位・タイル単位のイベントと警告は残ります)。`data/logs/**` は v1 の成果物の契約の対象外です。
+- `data/logs/iterations/` はタイルの反復を始めるときに空にされます。`job.failed`、`run_report_*`、`events_*` は従来どおり実行をまたいで残ります。
+
+### GA(2.0.1)で入る変更: `templates/` を `template/` に改名
+
+`rdetoolkit init` が作るディレクトリは `container/`、`input/`、`template/` で、すべて単数形になりました(#615)。設定やスキーマの置き場所は `templates/tasksupport/` ではなく `template/tasksupport/` です。v1 で作ったプロジェクトは `rdetoolkit migrate apply` で改名できます。手順は [templates/ を template/ に改名する](/migration/migrate-command#rename-templates) を参照してください。
 
 v1 と結果そのものが変わるケースは [v1 と結果が変わるケース](/migration/differences) にまとめています。
 
 ## 移行の進め方
 
-`@flow` へ書き換える場合は、既存のハンドラークラスを一度に捨てず、機械変換と小さな手作業を組み合わせて進めます。
+flow へ書き換える場合は、既存のハンドラークラスを一度に捨てず、機械的な変換と小さな手作業を組み合わせて進めます。
 
-1. **検査する。** `rdetoolkit migrate check` で、`custom_dataset_function` の呼び出しや v1 のハンドラークラスの位置を一覧にします。読み取り専用のコマンドです。
-2. **下書きを作る。** `rdetoolkit migrate apply` で、コールバックを `@flow` 関数に変換した下書きを作ります。既定は dry-run で、入力ファイルは書き換えません。手順は [`migrate check / apply` で書き換える](/migration/migrate-command) を参照してください。
-3. **ハンドラーを中間形でつなぐ。** 既存のハンドラークラスのメソッドは、移行期間中だけ `as_node` で通常のノードにできます。
-4. **最終形を選ぶ。** 定型の処理で対応するドメインテンプレートがある場合は、テンプレートの slot を埋めます。テンプレートがない処理は、`@flow` 関数を 1 つ書き、保存には `rdetoolkit.nodes` の組込ノードを使います。
+1. 検査する: `rdetoolkit migrate check` で、`custom_dataset_function` の呼び出し、v1 のハンドラークラス、名前が変わった CLI コマンドの位置を一覧にします。読み取り専用のコマンドです。
+2. 下書きを作る: `rdetoolkit migrate apply` で、コールバックを flow 関数に変換した下書きを作ります。既定は dry-run で、入力ファイルは書き換えません。手順は [migrate check / apply で書き換える](/migration/migrate-command) を参照してください。
+3. ハンドラーを中間形でつなぐ: 既存のハンドラークラスのメソッドは、移行の間だけ `as_node` で通常のノードにできます。
+4. 最終形を選ぶ: 定型の処理で、対応する処理スケルトン(処理の骨格を共有する雛形)がある場合は、その穴(slot)を埋めます。スケルトンがない処理は、flow 関数を 1 つ書き、保存には `rdetoolkit.nodes` の組込ノードを使います。
 
 `as_node` は、インスタンスとメソッド名からノードを作ります。
 
@@ -86,23 +104,24 @@ assert result == "SAMPLE.TXT"
 
 この段階ではクラスを残せますが、ノード間の値は明示的な引数で渡し、`self.df` のような隠れた状態を増やさないでください。`as_node` は移行の補助であり、新しく書く処理の入口ではありません。
 
-:::note[ドメインテンプレートについて]
-テンプレートは `rdetoolkit templates describe <name>` で slot を確認し、`rdetoolkit init --processing-template <name>` で雛形を生成して使います。ただし rdetoolkit 本体にはテンプレートが同梱されていません。テンプレートを提供するパッケージを入れていない環境では、`rdetoolkit templates list` は何も表示しません。その場合は `@flow` 関数を書いてください。
+:::note[処理スケルトンについて]
+処理スケルトンは `rdetoolkit skeletons show <name>` で穴(slot)を確認し、`rdetoolkit new processing <name>` で雛形を生成して使います。ただし rdetoolkit 本体にはスケルトンを同梱していません。スケルトンを提供するパッケージを入れていない環境では、`rdetoolkit skeletons list` は何も表示しません。その場合は flow 関数を書いてください。考え方は [処理スケルトンと段階的な書き方](/concepts/templates) にあります。
 :::
 
-公開されている v1 テンプレートを実際に書き換えた記録は [置き換え事例](/migration/cases) にあります。
+公開されている v1 のテンプレートを実際に書き換えた記録は [置き換え事例](/migration/cases) にあります。
 
-## ロールバック
+## 問題が出たときに v1 へ戻す
 
-v2 で問題が出た場合は、v1 系の最新版 `1.7.1` を固定してください(例: `requirements.txt` に `rdetoolkit==1.7.1`)。旧経路を含む開発版は PyPI にはなく、git タグ `v2.0.0a1` からのソースインストールだけが可能です。これは切り分け用です。このタグの `__version__` は `2.0.0` と表示されます。
+v2 で問題が出た場合は、v1 系の最新版 `1.7.1` に固定してください(例: `requirements.txt` に `rdetoolkit==1.7.1`)。旧経路を含む開発版は PyPI になく、git タグ `v2.0.0a1` からのソースインストールだけができます。これは問題の切り分け用です。このタグの `__version__` は `2.0.0` と表示されます。
 
-## スケジュール
+## 公開のスケジュール
 
 `2.0.0rc1` → GA `2.0.1` の順に公開します。版番号 `2.0.0` は欠番で、正式版としては公開しません。
 
 ## 次のステップ
 
-- [v1 → v2 API 対応表](/migration/api-mapping): v1 の API ごとに v2 での書き方を引けます。
-- [`migrate check / apply` で書き換える](/migration/migrate-command): 変換コマンドの使い方と、変換されないものを説明します。
-- [v1 と結果が変わるケース](/migration/differences): エラーコードや出力が v1 と異なるケースの一覧です。
-- [最初の構造化処理を作る](/tutorials/first-flow): `@flow` で構造化処理を書く手順を、最初から通して試せます。
+- [v1 → v2 API 対応表](/migration/api-mapping): v1 の API ごとに、v2 での書き方を引けます。
+- [migrate check / apply で書き換える](/migration/migrate-command): 変換コマンドの使い方と、変換されないものを説明します。
+- [v1 と結果が変わるケース](/migration/differences): エラーコード、出力、登録モードの選び方が v1 と異なるケースの一覧です。
+- [CLI コマンド名の変更](/migration/cli-renames): スクリプトや CI の書き換えに使う対応表です。
+- [v2 で構造化処理を 1 から作る](/tutorials/first-flow): flow で構造化処理を書く手順を、最初から通して試せます。

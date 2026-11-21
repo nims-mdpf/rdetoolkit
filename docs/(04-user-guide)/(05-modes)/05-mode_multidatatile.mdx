@@ -24,14 +24,23 @@ MultiDataTile モードは、送り状 (Web 上の登録画面) 1 つで複数�
 
 ## 設定方法
 
-`system.extended_mode` に `MultiDataTile` を指定します。値は大文字と小文字を区別するので、この表記のとおりに書いてください。
+`system.extended_mode` で MultiDataTile モードを指定します。値は大文字と小文字を区別します。書ける綴りは設定ファイルの形式で異なります。
+
+v1 形式の設定（`data/tasksupport/rdeconfig.yaml`）では、`MultiDataTile` と書きます。v1 形式では小文字の `multidatatile` は書けず、設定エラーになります。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
   extended_mode: "MultiDataTile"
 ```
 
-v2 形式の設定 (プロジェクト直下の `rdeconfig.yaml`) でも、`system.extended_mode` の書き方は同じです。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を参照してください。
+v2 形式の設定（プロジェクト直下の `rdeconfig.yaml`）では、正式名の `multidatatile` と書きます。旧名の `MultiDataTile` も使えます。
+
+```yaml title="rdeconfig.yaml (プロジェクト直下)"
+system:
+  extended_mode: multidatatile
+```
+
+flow 入口では、MultiDataTile を指定したまま `inputdata` に `smarttable_*` や `*_excel_invoice.xlsx` を置くと、エラー 1005（`ModeInputConflict`）で止まります。v1 のコールバック入口では、そのファイルのモードが優先され、警告 W1001 が出ます。設定ファイルの探索順と 2 つの形式の違いは[設定ファイル](/user-guide/config)を、モードの決まり方は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## flow の書き方
 
@@ -101,7 +110,7 @@ data/
 
 ## タイルの順序
 
-既定では、入力ファイルをパスの文字列順に並べてタイルに割り当てます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
+既定では、入力ファイルをパスの文字列順に並べてタイルに割り当てます。`inputdata` が空の場合は、入力ファイルのないタイルが 1 つ作られます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
 
 v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合、その処理のタイルはディレクトリの列挙順でした。v2 に書き直すときに同じ順序が必要なら、`multidata_tile.order: filesystem` を設定します(#597)。
 
@@ -154,12 +163,12 @@ v2 形式の設定では、`execution.on_iteration_error` で指定します。v
 
 ```yaml title="rdeconfig.yaml (プロジェクト直下)"
 system:
-  extended_mode: "MultiDataTile"
+  extended_mode: multidatatile
 execution:
   on_iteration_error: fail_fast   # または continue
 ```
 
-`execution` セクションは v2 形式でしか使えません。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書いても、未知のキーとして `custom` に移され (`UserWarning` が出ます)、`on_iteration_error` には反映されません。`data/tasksupport/rdeconfig.yaml` を残したまま flow 入口だけで `continue` にしたい場合は、`run` の `config` にマッピングを渡します。マッピングは見つかった設定ファイルの上に重ねてマージされます。
+`execution` セクションは v2 形式でしか使えません。v1 形式の `data/tasksupport/rdeconfig.yaml` に `execution:` を書くと、テンプレート独自の設定とみなされて警告なしに `custom.execution` に入り、`on_iteration_error` には反映されません。`data/tasksupport/rdeconfig.yaml` を残したまま flow 入口だけで `continue` にしたい場合は、`run` の `config` にマッピングを渡します。マッピングは見つかった設定ファイルの上に重ねてマージされます。
 
 ```python title="main.py"
 report = workflows.run(

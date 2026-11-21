@@ -23,11 +23,13 @@ Invoice モードは、RDE の送り状 (Web 上の登録画面) からデータ
 
 ## 設定
 
-Invoice モードは既定のモードです。設定ファイルを用意しなくても、または `system.extended_mode` を書かなければ Invoice モードになります。ただし `inputdata` に `smarttable_*` のファイルや `*_excel_invoice.xlsx` があると、それぞれ SmartTableInvoice モード、ExcelInvoice モードに切り替わります。
+Invoice モードは既定のモードです。`system.extended_mode` を書かなければ、`inputdata` に特殊なファイルがない限り Invoice モードになります。`inputdata` に `smarttable_*` のファイルや `*_excel_invoice.xlsx` があると、自動でそれぞれ SmartTable モード、ExcelInvoice モードが選ばれます。
+
+v2 形式の設定に `system.extended_mode: invoice` と明示すると、自動の選択をせずに Invoice モードで登録する指定になります。このとき flow 入口では、`smarttable_*` や `*_excel_invoice.xlsx` が混ざっているとエラー 1005（`ModeInputConflict`）で止まります。規則の詳細は[データ登録モードの概要](/usage/mode/mode#モードの決まり方)を参照してください。
 
 ## flow の書き方
 
-`inputdata` に置いたファイルは、すべて同じタイルの `paths.rawfiles` に入ります。ファイルが 2 つあれば、`rawfiles` の要素も 2 つです。
+`inputdata` に置いたファイルは、すべて同じタイルの `paths.rawfiles` に入ります。ファイルが 2 つあれば、`rawfiles` の要素も 2 つです。zip は展開せず、zip ファイルそのものが `rawfiles` に入ります。ファイルごとに別のデータとして登録したい場合は [MultiDataTile モード](/usage/mode/mode_multidatatile)を使ってください。
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -104,7 +106,7 @@ data
 
 ## v1 入口で変わらないこと
 
-v1 形式のコールバックでも、Invoice モードの判定、タイル数 (1)、出力ディレクトリは同じです。コールバックは `resource_paths.rawfiles` で入力ファイルを受け取ります。
+v1 形式のコールバックでも、タイル数 (1)、出力ディレクトリは同じです。コールバックは `resource_paths.rawfiles` で入力ファイルを受け取ります。モードの判定だけは v1 の優先順位に従い、特殊なファイルがあれば設定の `extended_mode` より優先されます（`extended_mode` を明示していた場合は警告 W1001 が出ます）。
 
 ## 次のステップ
 

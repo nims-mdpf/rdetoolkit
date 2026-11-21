@@ -25,9 +25,10 @@ slug: usage/metadata_definition_file
 
 v2 の Runner と組込ノードは、これらのファイルを次のように使います。
 
-- Runner は flow を呼ぶ前に、`data/invoice/invoice.json` を `data/tasksupport/invoice.schema.json` で検証します。違反があると、flow は呼ばれず、エラーコード 4001 で失敗します。どちらかのファイルがないときは 4003 で失敗します。
+- Runner は flow を呼ぶ前に、`data/invoice/invoice.json` と `data/tasksupport/invoice.schema.json` が揃っているか、スキーマ自体が正しいかを検証します。どちらかのファイルがないときは 4003、スキーマが不正なときは 4001 で失敗します。flow 入口の Invoice、MultiDataTile、RDEFormat モードでは、このときに `invoice.json` の内容も検証し、違反があれば flow を呼ばずに 4001 で失敗します。
+- ExcelInvoice と SmartTable モード、および v1 のコールバック入口では、送り状を表の行やコールバックで完成させることがあるため、`invoice.json` の内容は最終的な送り状で検証します。
 - Runner は成功したタイルごとに、そのタイルの `invoice/invoice.json` を `invoice.schema.json` で、`meta/metadata.json` を `metadata.json` の書式で検証します。`metadata.json` の書式違反は 4002 になります。タイルが `metadata.json` を書かなかった場合は検証しません。
-- `metadata-def.json` は Runner の実行前の検証には含まれません。書式を確かめるには `rdetoolkit validate metadata-def` を使います。
+- `metadata-def.json` は、flow 入口の SmartTable モードで `meta/` 列を使う場合を除き、Runner の実行前の検証には含まれません。書式を確かめるには `rdetoolkit validate metadata-def` を使います。
 - 組込ノード `build_meta` は、`metadata-def.json` の定義に従って値を型変換し、`save_meta` が `metadata.json` を書きます。
 
 検証の方法は[バリデーション機能](/usage/validation)を、`build_meta` の使い方は[組込ノードで読み書きする](/usage/builtin-nodes)を参照してください。

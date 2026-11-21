@@ -1,0 +1,123 @@
+---
+title: 登録モードの考え方
+slug: concepts/registration-modes
+sidebar:
+  label: 登録モードの考え方
+---
+
+データ登録モード(以下、モード)は、`inputdata/` に置かれた入力を、何回の flow 呼び出しに分けるかを決める規則です。このページでは、モードがなぜあるのか、5 つのモードでタイルがどう切られるか、そして v2 の flow でモードがどう選ばれるかを説明します。各モードの具体的な使い方は[データ登録モード](/usage/mode/mode)を参照してください。
+
+## モードがある理由
+
+RDE への 1 回のデータ登録で、入力の形はさまざまです。1 つの測定の入力ファイル一式を 1 件のデータとして登録することもあれば、複数の測定ファイルを 1 ファイルずつ別のデータとして登録することもあります。Excel や CSV の表に試料ごとの送り状(invoice)の内容を並べ、行ごとに登録することもあります。
+
+flow は、こうした違いを意識せずに「1 つのデータ分の処理」として書けるようになっています。入力をデータ 1 件分ずつに分けるのが Runner の仕事で、その分け方を決めるのがモードです。分けられた 1 件分をデータタイル(以下、タイル)と呼び、Runner はタイルごとに flow を 1 回呼びます。
+
+## 5 つのモードとタイル
+
+| モード | 設定に書く値 | 入力の目印 | 1 タイルになるもの | タイル数 |
+|---|---|---|---|---|
+| インボイス | `invoice` | なし(既定) | `inputdata/` のファイルすべて。ZIP は展開しない | 1 |
+| エクセルインボイス | `excelinvoice` | 名前が `_excel_invoice` で終わる `.xls`・`.xlsx` | Excel の送り状の 1 データ行 | データ行の数 |
+| マルチデータタイル | `multidatatile` | なし(設定で選ぶ) | 入力ファイル 1 つ | ファイル数。空なら 1 |
+| スマートテーブル | `smarttable` | 名前が `smarttable_` で始まる `.csv`・`.tsv`・`.xlsx` | 表の 1 データ行が参照するファイル群 | データ行の数 |
+| RDE フォーマット | `rdeformat` | なし(設定で選ぶ)。ZIP が 1 つ必要 | ZIP の中の 4 桁の数字のフォルダ 1 つ | フォルダの数 |
+
+`invoice`、`MultiDataTile`、`SmartTableInvoice`、`ExcelInvoice`、`RDEFormat` という v1 の表記も、綴りと大文字小文字が完全に一致すれば受け付けます。それ以外の値は、設定を読み込んだ時点で E1002 になります。
+
+モードごとの細かな規則は次のとおりです。
+
+- インボイスでは、入力ファイルが何個あっても 1 タイルです。1 ファイルを 1 タイルにしたいときは、`multidatatile` を明示します。
+- マルチデータタイルでは、既定でファイル名の順にタイルを作ります(設定 `multidata_tile.order: name`)。
+- スマートテーブルでは、表の最後のデータ行がタイル 0 になり、それより前の行は表の順にタイル 1、2、... になります。`smarttable.save_table_file: true` を設定すると、元の表ファイルを保存するタイルが 1 つ加わります。このタイルでは flow は呼ばれません。
+- エクセルインボイスで、データ行がない Excel の送り状は、flow の入口では E4004(`EmptyExcelInvoice`)、v1 の入口では 999 になります。
+- スマートテーブル、エクセルインボイス、RDE フォーマットで ZIP が 2 つ以上ある場合や、ZIP の中に危険なパスや重複した名前がある場合は E1007 です。
+
+タイル 0 の出力は `data/` 直下に、タイル 1 以降は `data/divided/0001/` のように `divided/` の下に書かれます。flow は、何番目のタイルを処理しているかを知る必要がありません。必要なときだけ、予約型 `IterationInfo` を引数に書きます。
+
+## v2 の flow でのモードの選ばれ方
+
+`workflows.run(flow=...)` と `rdetoolkit run <モジュール>:<関数>` では、次の規則でモードを 1 つに決めます。設定で明示した値を優先し、入力ファイルと食い違うときは黙って上書きせずにエラーにします。
+
+1. `inputdata/` の直下で、スマートテーブルの表とエクセルインボイスの送り状を探します。この 2 種類を「特殊な入力ファイル」と呼びます。
+2. 特殊な入力ファイルが 2 つ以上あれば、E1007(`AmbiguousModeInput`)で止まります。
+3. `system.extended_mode` を明示していれば、そのモードにします。ただし、明示したモードと特殊な入力ファイルが食い違えば E1005(`ModeInputConflict`)、`smarttable` や `excelinvoice` を明示したのに対応するファイルがなければ E1008(`ModeInputMissing`)です。
+4. 明示していなければ、特殊な入力ファイルが 1 つあればそのモードに、なければ `invoice` にします。
+
+| 設定 `system.extended_mode` | `inputdata/` の中身 | 結果 |
+|---|---|---|
+| 書かない、または `null` | 通常のファイルだけ | `invoice` |
+| 書かない、または `null` | `smarttable_x.csv` と ZIP | `smarttable` |
+| `multidatatile` | 通常のファイル 2 つ | `multidatatile`(2 タイル) |
+| `invoice` | `smarttable_x.csv` | E1005 |
+| `MultiDataTile`(`data/tasksupport/rdeconfig.yaml`) | `smarttable_x.csv` | E1005 |
+| 書かない | `smarttable_x.csv` と `s_excel_invoice.xlsx` | E1007 |
+| `smarttable` | 通常のファイルだけ | E1008 |
+| `rdeformat` | ZIP がない | E1008 |
+| `Smarttable` | 何でも | E1002(綴りの誤り) |
+
+E1005 のメッセージは、どの設定とどのファイルが食い違ったかを示します。
+
+```text
+Validation failed [1005]: Configured registration mode conflicts with input evidence: system.extended_mode=invoice conflicts with smarttable_x.csv (smarttable) Remediation: Remove the conflicting special input or explicitly request its matching mode. Omit extended_mode for automatic selection.
+```
+
+### 書かないことと `invoice` と書くことは違う
+
+`extended_mode` を書かない(YAML で `null` と書くのも同じ)と、入力ファイルから自動で選びます。一方、`extended_mode: invoice` と書くと「自動で選ばず、インボイスにせよ」という指定になり、スマートテーブルの表が置かれていると E1005 になります。入力に合わせて自動で選んでほしいときは、`extended_mode` を書かないでください。
+
+この違いは RunReport の `config_digest` と `rdetoolkit repro` にも引き継がれます。同じ結果になる設定でも、書かなかった場合と `invoice` と書いた場合は別の設定として扱われます。
+
+### 設定ファイルの形式で書ける値が違う
+
+5 つの値すべてを書けるのは、v2 形式の設定(プロジェクト直下の `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]`、`rdetoolkit run --config` のファイル、`workflows.run(config=...)`)です。v1 形式の `data/tasksupport/rdeconfig.yaml` に書けるのは、v1 と同じく `MultiDataTile` と `rdeformat` だけで、ほかの値は設定の読み込みで失敗します。
+
+## v1 のコールバックでのモードの選ばれ方
+
+`workflows.run(custom_dataset_function=...)` と `rdetoolkit run --legacy` では、v1 と同じ優先順位でモードを決めます。
+
+| 順 | 条件 | モード |
+|----|------|--------|
+| 1 | `inputdata/` にスマートテーブルの表がある | スマートテーブル |
+| 2 | `inputdata/` にエクセルインボイスの送り状がある | エクセルインボイス |
+| 3 | 設定 `system.extended_mode` が `rdeformat` | RDE フォーマット |
+| 4 | 設定 `system.extended_mode` が `MultiDataTile`(または `multidatatile`) | マルチデータタイル |
+| 5 | どれにも当てはまらない | インボイス |
+
+ファイルによる判定(1 と 2)は設定より優先されます。`system.extended_mode` を明示しているのにファイルの判定で別のモードになった場合、Runner はエラーにせず、警告 W1001(`ModeOverriddenByFileDetection`)を標準エラーとイベントログに出して処理を続けます。
+
+```text
+ModeOverriddenByFileDetection: Configured mode was overridden by input file detection: smarttable
+```
+
+v2 形式の設定で `extended_mode: RDEFormat` と書いた場合、コールバックの入口ではインボイスとして扱われ、flow の入口では RDE フォーマットになります。v1 の構造化処理から flow に移すときは、モードが変わらないことを次の方法で確かめてください。
+
+## 実行の前にモードとタイルを確かめる
+
+`rdetoolkit run <モジュール>:<関数> --validate-only --explain` は、flow の入口の規則でモードを決め、その理由とタイルごとの入力ファイルを表示します。利用者のモジュールは import せず、何もファイルを書きません。
+
+```bash
+rdetoolkit run main:pipeline --validate-only --explain
+```
+
+```text title="スマートテーブルの表に 3 行あるときの出力(抜粋)"
+Mode: smarttable
+Reasons: unique_file_evidence
+Config source: defaults
+Tiles: 3 (table_registration_order)
+  0: f3.zip!/c.csv
+  1: f3.zip!/a.csv
+  2: f3.zip!/b.csv
+```
+
+`Reasons` はモードを選んだ理由です。`explicit_mode` は設定で明示した値、`unique_file_evidence` は特殊な入力ファイルが 1 つあったこと、`default_invoice` は何もなかったので既定のインボイスにしたことを表します。`--format json` を付けると、同じ内容を JSON で出力します。
+
+:::note[2.0.0rc1 との違い]
+flow の入口で明示したモードと入力の食い違いをエラーにする規則(E1005、E1007、E1008)と `--explain` は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 の flow の入口は、v1 のコールバックと同じ優先順位と W1001 で動きます。
+:::
+
+## 次に読むページ
+
+- [データ登録モード](/usage/mode/mode)
+- [Runner と実行の流れ](/concepts/runner)
+- [エラーコードの考え方](/concepts/error-codes)

@@ -1,6 +1,6 @@
-"""Executed examples for the v2 tutorials (first flow, then its tests).
+"""Executed examples for the v2 tutorials (first flow, its tests, then a failure).
 
-The two pages are one session: the second continues in the project the first
+The three pages are one session: each continues in the project the first
 built. Every ``{/* test: name */}`` fence is replayed in page order in a fresh
 directory. ``bash`` fences run as written from the session's working directory
 (``pip install`` lines are skipped because the test environment already has
@@ -16,8 +16,9 @@ Step                  Partition               Expected                        Te
 ====================  ======================  ==============================  ====================
 ``rdetoolkit init``   new project directory   the documented tree exists      TC-DOC-TUT-EP-001
 direct calls          node and plain ``@flow`` page tests pass under pytest   TC-DOC-TUT-EP-002
-``testing.run_flow``  data_root and fixture   page tests pass under pytest    TC-DOC-TUT-EP-003
-shell transcripts     run, report, fail, fix  output equals the page          TC-DOC-TUT-EP-004
+Runner-backed tests   rde_runner, run_flow    page tests pass under pytest    TC-DOC-TUT-EP-003
+shell transcripts     check, run, report,     output equals the page          TC-DOC-TUT-EP-004
+                      fail, diagnose, fix
 ====================  ======================  ==============================  ====================
 
 BV table
@@ -56,10 +57,32 @@ from tests.v2.docs._doc_examples import (
 )
 
 PROJECT = "my-first-flow"
-TRANSCRIPTS = ("run-main", "report-show", "graph-mermaid", "validate-all", "break-input", "rerun-broken", "restore-input")
+TRANSCRIPTS = (
+    "validate-all",
+    "doctor",
+    "explain",
+    "run-main",
+    "report-show",
+    "report-trace",
+    "nodes-lint",
+    "break-input",
+    "read-job-failed",
+    "report-diagnose",
+    "report-explain",
+    "explain-own-frames",
+    "list-logs",
+    "rerun-broken",
+    "restore-input",
+)
 _DOC_RUN_REPORT_RE = re.compile(r"data/logs/run_report_[0-9a-f]{32}\.json")
-_RUN_ID_RE = re.compile(r"\b[0-9a-f]{32}\b")
+# Run ids also appear inside file names such as ``events_<run_id>.jsonl``.
+_RUN_ID_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])")
 _DURATION_RE = re.compile(r"\b\d+(?:\.\d+)? ms\b")
+# The RunReport JSON that ``rdetoolkit run`` prints carries the start time and
+# timings of this run; ``report explain`` names the deepest pandas frame, whose
+# file, line and function follow the installed pandas version.
+_VOLATILE_JSON_RE = re.compile(r'"(?P<key>started_at|duration_ms)": (?:"[^"]*"|[0-9.e+-]+)')
+_PANDAS_FRAME_RE = re.compile(r"\bpandas/\S+:\d+ in \S+")
 _PASSED_RE = re.compile(r"^PASSED tests/test_pipeline\.py::(?P<name>\w+)$", re.MULTILINE)
 
 Step = Literal["shell", "write", "append", "replace"]
@@ -125,7 +148,7 @@ def _replay(workdir: Path) -> dict[str, str]:
 
 @pytest.fixture(scope="module")
 def session(tmp_path_factory: pytest.TempPathFactory) -> Session:
-    """Replay both tutorial pages, then list which of the page's pytest tests passed."""
+    """Replay the tutorial pages, then list which of the page's pytest tests passed."""
     workdir = tmp_path_factory.mktemp("tutorial") / "work"
     workdir.mkdir()
     outputs = _replay(workdir)
@@ -142,6 +165,8 @@ def session(tmp_path_factory: pytest.TempPathFactory) -> Session:
 
 def _normalized(output: str, workdir: Path) -> str:
     output = output.replace(str(workdir.resolve()), "/path/to").replace(str(workdir), "/path/to")
+    output = _VOLATILE_JSON_RE.sub(r'"\g<key>": <volatile>', output)
+    output = _PANDAS_FRAME_RE.sub("<pandas frame>", output)
     return _DURATION_RE.sub("<n> ms", _RUN_ID_RE.sub("<run_id>", output)).strip()
 
 
@@ -173,17 +198,18 @@ def test_direct_calls_pass__tc_doc_tut_ep_002(session: Session) -> None:
     # Given: the replayed project with the documented test file
     # When: pytest ran the file the tutorial wrote
     # Then: the tests that call the node and the flow as plain functions passed
-    assert {"test_read_csv_with_header", "test_pipeline_called_directly", "test_make_input_paths_rejects_escaping_name"} <= session.passed
+    assert {"test_summarize", "test_pipeline_called_directly", "test_make_input_paths_rejects_escaping_name"} <= session.passed
 
 
 def test_run_flow_examples_pass__tc_doc_tut_ep_003(session: Session) -> None:
-    """TC-DOC-TUT-EP-003: the ``run_flow`` tests pass and the documented pytest command succeeds."""
+    """TC-DOC-TUT-EP-003: the Runner-backed tests pass and the documented test command succeeds."""
     # Given: the replayed project with the documented test file
-    # When: reading the Runner-backed tests and the documented pytest run
+    # When: reading the Runner-backed tests and the documented ``rdetoolkit test`` run
     summary = session.outputs["run-pytest"].strip().splitlines()[-1]
-    # Then: both run_flow forms passed and the documented command ran all five tests
-    assert {"test_pipeline_through_runner", "test_fixture_dir_tree_has_no_metadata_def"} <= session.passed
-    assert summary.startswith("5 passed"), session.outputs["run-pytest"]
+    # Then: rde_runner and both run_flow forms passed and the documented command ran all six tests
+    runner_backed = {"test_pipeline_with_rde_runner", "test_pipeline_through_runner", "test_fixture_dir_tree_has_no_metadata_def"}
+    assert runner_backed <= session.passed
+    assert summary.startswith("6 passed"), session.outputs["run-pytest"]
 
 
 @pytest.mark.parametrize("name", TRANSCRIPTS)

@@ -5,59 +5,52 @@ sidebar:
   label: 構造化処理とは
 ---
 
-このページでは、RDEToolKit の中核である「構造化処理」の考え方と、v2 の `@flow` を使った作り方を説明します。前半で構造化処理の目的と全体の流れを、後半で XRD の RAS ファイルを例に、構造化処理を一から作って RDE に提出するまでを扱います。
+このページでは、RDEToolKit の中核である構造化処理が何をするものかと、v2 でどう書くかを説明します。前半で考え方と全体の流れを、後半で X 線回折(XRD)の RAS ファイルを例に、構造化処理を 1 から作って RDE に提出するまでを扱います。
 
-## 課題と背景
+## 構造化処理がすること
 
-### 研究データ管理の課題
+RDE(Research Data Express)は、研究データを決まった形式で登録し、共有するためのプラットフォームです。装置が出力するファイルの形式は装置ごとに違うため、RDE に登録するには、ファイルを読んで決まった形に整える処理が必要です。この処理を構造化処理と呼びます。
 
-研究活動において、データの管理と共有には次のような課題がありました。
+構造化処理は、1 回の登録で次のことを行います。
 
-- 研究者や研究分野ごとにデータ形式が異なる
-- メタデータの項目や書き方がそろっていない
-- データ変換の手順が個人に依存している
-- 処理過程の記録と共有が不十分で、再現が難しい
-- データの整合性と妥当性を検証する仕組みがない
-
-### RDE(Research Data Express)の必要性
-
-これらの課題を解決するため、研究データを標準化された形式で管理・共有するプラットフォームとして RDE が開発されました。しかし、既存の多様なデータを RDE の形式に変換する作業は、複雑で時間がかかります。RDEToolKit は、この変換処理(構造化処理)を Python で書くためのライブラリです。
-
-## 主要コンセプト
-
-### 構造化処理の定義
-
-**構造化処理**とは、研究データを RDE の標準形式に変換し、メタデータを付与して、共有できる状態にする一連の処理です。
+- 入力されたファイル(`data/inputdata/`)と送り状(invoice。登録フォームに入力された情報、`data/invoice/invoice.json`)を読む
+- 計測データを CSV などの構造化データに変換して `structured/` に保存する
+- 装置のファイルからメタデータ(測定条件など)を取り出して `meta/metadata.json` に保存する
+- 代表画像やグラフを `main_image/` などに保存する
+- 入力ファイルの写しを `raw/` や `nonshared_raw/` に残す
 
 ```mermaid
-graph TD
-    A[生データ] --> B[構造化処理]
-    B --> C[RDE標準形式データ]
-    C --> D[データ共有・公開]
-
-    B --> B1[データ変換]
-    B --> B2[メタデータ付与]
-    B --> B3[品質検証]
-    B --> B4[ファイル整理]
+graph LR
+    A[入力ファイルと送り状] --> B[構造化処理]
+    B --> C[structured/ の構造化データ]
+    B --> D[meta/metadata.json]
+    B --> E[main_image/ などの画像]
+    B --> F[raw/ の入力の写し]
 ```
 
-### Runner と flow の役割分担
+RDEToolKit は、この構造化処理を Python で書くためのライブラリです。
 
-v2 では、RDE の決まった手順を `Runner` が受け持ち、利用者はデータ固有の処理だけを `@flow` を付けた関数に書きます。`python main.py` で `workflows.run(flow=...)` を呼ぶと、Runner は次の順に処理します。
+## v2 では Runner と flow で役割を分ける
+
+v2 では、RDE の決まった手順を Runner が受け持ち、利用者はデータに固有の処理だけを `@flow` を付けた関数に書きます。flow は、1 つのデータタイル(RDE に登録されるデータの単位。以下、タイル)を処理する普通の Python 関数です。`if`、`for`、f-string は普通の Python と同じように使えます。
+
+Runner は 1 回の実行で次の順に処理します。
 
 1. 設定ファイルを読み込みます。
-2. 入力ファイルと設定からデータ登録モードを決めます。
-3. `invoice.json` を `invoice.schema.json` で検証します。違反があれば flow は呼ばれません。
-4. データタイルごとに、次の処理を繰り返します。
+2. `@flow(prepare=...)` で前処理の関数を指定していれば、それを呼びます。
+3. 入力ファイルと設定から、データ登録モード(後述)とタイルの分け方を決めます。
+4. `invoice.json` を `invoice.schema.json` で検証します。違反があれば flow は呼ばれません。
+5. タイルごとに、次の処理を繰り返します。
    1. 出力ディレクトリを作り、設定に従って入力ファイルを `raw/` や `nonshared_raw/` にコピーします。
    2. flow を 1 回呼びます。flow の中の `@node` の呼び出しは、実行記録(コールログ)に残ります。
    3. flow が成功したタイルについて、サムネイル画像の作成、マジック変数の置換、説明欄への転記などを設定に従って行います。
-5. 各タイルの `invoice.json` と `metadata.json` を検証します。
-6. 実行結果を `data/logs/run_report_<run_id>.json` に書き出します。失敗した場合は `data/job.failed` も書き出します。
+6. 各タイルの `invoice.json` と `metadata.json` を検証します。
+7. 実行結果を `data/logs/run_report_<run_id>.json` に書き出します。失敗した場合は、`data/job.failed` と、原因を調べるための `data/logs/diagnostics_<run_id>.json` も書き出します。
 
 ```mermaid
 flowchart TD
-    A[設定の読み込み] --> B[モードの決定]
+    A[設定の読み込み] --> P[前処理 prepare]
+    P --> B[モードの決定]
     B --> C[invoice.json の事前検証]
     C --> D[タイルごとの繰り返し]
     D --> D1[ディレクトリ作成・raw コピー]
@@ -68,7 +61,7 @@ flowchart TD
     E --> F[RunReport と job.failed の出力]
 ```
 
-flow は通常の Python 関数として上から順に実行されます。`if` や `for`、f-string は普通の Python と同じように使えます。Runner の各段階は[Runner のライフサイクル](/concepts/runner)で詳しく説明しています。
+各段階は[Runner と実行の流れ](/concepts/runner)で詳しく説明しています。
 
 ### flow の基本形
 
@@ -86,33 +79,44 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_csv(df, out, "data.csv")
 ```
 
-型注釈で受け取れる型は、`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo` の 5 つです。引数名は自由ですが、それぞれ `paths`、`out`、`config`、`invoice`、`iteration` を推奨しています。詳しくは[予約型と依存性注入](/concepts/reserved-types)を参照してください。
+型注釈で受け取れる型(予約型)は、`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo` の 5 つです。引数名は自由ですが、それぞれ `paths`、`out`、`config`、`invoice`、`iteration` を推奨しています。詳しくは[予約型と依存性注入](/concepts/reserved-types)を参照してください。
 
-### データ登録モード
+### flow を実行する方法
 
-RDEToolKit は、入力の形に応じて 5 つのデータ登録モードを持ちます。モードは、SmartTable ファイル、ExcelInvoice ファイル、設定値の順に判定します。
+書いた flow は、次のどちらかで Runner に渡します。
 
-| モード | 起動条件 | 用途 |
+| 方法 | 書き方 | 使う場面 |
 |---|---|---|
-| invoice | 既定 | 1 回の登録で 1 つのデータタイルを作る |
-| ExcelInvoice | 入力に `*_excel_invoice.xlsx`(または `.xls`)がある | Excel の送り状で複数のデータタイルを登録する |
-| SmartTableInvoice | 入力に `smarttable_*.xlsx`、`.csv`、`.tsv` がある | 表の 1 行ごとにデータタイルを登録する |
-| MultiDataTile | 設定で `extended_mode: MultiDataTile` | 複数ファイルを 1 ファイル 1 タイルで登録する |
-| RDEFormat | 設定で `extended_mode: rdeformat` | RDE 形式に整理済みのデータを登録する |
+| `main.py` から呼ぶ | `workflows.run(flow=pipeline, exit_on_failure=True)` | RDE に提出する構造化処理の入口 |
+| コマンドで呼ぶ | `rdetoolkit run modules.process:pipeline` | ローカルでの確認。RunReport が JSON で表示される |
 
-どのモードでも、flow はデータタイルごとに 1 回呼ばれます。各モードの詳細は[データ登録モード](/usage/mode/mode)を参照してください。
+v1 で書いた `workflows.run(custom_dataset_function=...)` の処理も、v2 でそのまま動きます。どちらで書くかは[登録モードの考え方](/concepts/registration-modes)を参照してください。
+
+## データ登録モード
+
+RDEToolKit は、入力の形に応じて 5 つのデータ登録モードを持ちます。モードは、1 回の登録で何個のタイルを作り、各タイルにどの入力ファイルを割り当てるかを決めます。
+
+| モード | 選ばれる条件 | 1 つのタイル |
+|---|---|---|
+| invoice | 既定 | 入力ファイル全部で 1 タイル |
+| ExcelInvoice | 入力に `*_excel_invoice.xlsx`(または `.xls`)がある | Excel の送り状の 1 行 |
+| SmartTableInvoice | 入力に `smarttable_*.xlsx`、`.csv`、`.tsv` がある | 表の 1 行 |
+| MultiDataTile | 設定で `extended_mode: MultiDataTile` | 入力ファイル 1 つ |
+| RDEFormat | 設定で `extended_mode: rdeformat` | RDE 形式に整理済みの ZIP の中のフォルダ 1 つ |
+
+`extended_mode` を書かなければ、入力ファイルからモードを選びます。flow の入口では、書いたモードと入力ファイルが食い違うとエラーになります(v1 の入口では入力ファイルの判定が優先され、警告 W1001 が出ます)。どのモードでも、flow はタイルごとに 1 回呼ばれます。各モードの詳細は[データ登録モード](/usage/mode/mode)を、設定の書き方は[設定ファイル](/user-guide/config#extended_mode)を参照してください。
 
 ## ディレクトリ構造
 
 構造化処理は、決まったディレクトリ構成を前提にしています。
 
-```shell
+```text
 data/
-├── inputdata/      # 入力データ(研究者が配置)
+├── inputdata/      # 入力データ(登録時にアップロードされたファイル)
 ├── invoice/        # 送り状(invoice.json)
 ├── tasksupport/    # スキーマファイルと設定ファイル
-├── raw/            # 共有する生データのコピー
-├── nonshared_raw/  # 共有しない生データのコピー
+├── raw/            # 共有する入力ファイルの写し
+├── nonshared_raw/  # 共有しない入力ファイルの写し
 ├── structured/     # 構造化データ
 ├── meta/           # metadata.json
 ├── main_image/     # 代表画像
@@ -122,23 +126,7 @@ data/
 └── temp/           # 一時ファイル
 ```
 
-命名規則や `divided/` の構造は[対応ディレクトリ](/usage/structured_process/directory)を参照してください。
-
-## 利点と効果
-
-### 研究者にとっての利点
-
-- 統一されたデータ形式とメタデータで登録できる
-- 処理手順をコードとして残し、再実行できる
-- 定型作業を自動化して作業時間を短縮できる
-- 検証機能でデータの信頼性を確かめられる
-
-### 組織にとっての利点
-
-- データを統一された仕組みで管理できる
-- 構造化されたメタデータで検索できる
-- 標準化されたデータを効率よく共有できる
-- 持続可能な形式で長期保存できる
+2 つ目以降のタイルは `data/divided/0001/` のような番号付きのディレクトリに出力されます。命名規則は[対応ディレクトリ](/usage/structured_process/directory)を参照してください。
 
 ## 実際のデータを用いた構造化処理の実装方法
 
@@ -1067,7 +1055,7 @@ uv run python -m rdetoolkit init
 
 次のディレクトリとファイルが作られます。
 
-```bash
+```text
 rde-struct-project/
 ├── container
 │   ├── data
@@ -1085,7 +1073,7 @@ rde-struct-project/
 │   ├── inputdata
 │   └── invoice
 │       └── invoice.json
-└── templates
+└── template
     └── tasksupport
         ├── invoice.schema.json
         └── metadata-def.json
@@ -1097,14 +1085,14 @@ rde-struct-project/
 | `container/data/` | 構造化処理が読み書きするデータ |
 | `container/modules/` | 自分で書く処理のモジュール |
 | `input/` | 入力データの置き場。ローカルでの開発には必須ではありません |
-| `templates/` | RDE に登録するテンプレートファイル。ローカルでの開発には必須ではありません |
+| `template/` | RDE に登録するテンプレートファイル。ローカルでの開発には必須ではありません |
 
 作成した `metadata-def.json` と `invoice.schema.json`、ツールで作成した `invoice.json` を配置します。
 
 ```bash
 cp metadata-def.json invoice.schema.json container/data/tasksupport/
 cp invoice.json container/data/invoice/
-cp metadata-def.json invoice.schema.json templates/tasksupport/
+cp metadata-def.json invoice.schema.json template/tasksupport/
 ```
 
 入力データ [XRD_RIGAKU.ras](https://github.com/nims-mdpf/M-DaC_XRD/blob/master/source/XRD_RIGAKU.ras) をダウンロードし、`container/data/inputdata/` に置きます。
@@ -1412,25 +1400,41 @@ container/data
     └── xrd_graph.png
 ```
 
-`main.py` の代わりに、CLI から flow を指定して実行することもできます。この場合、結果の RunReport が JSON で標準出力に表示されます。
+`main.py` の代わりに、コマンドで flow を指定して実行することもできます。この場合、結果の RunReport が JSON で標準出力に表示されます。
 
 ```bash
 cd container
-python3 -m rdetoolkit run --flow modules.xrd:xrd_pipeline
+rdetoolkit run modules.xrd:xrd_pipeline
 ```
+
+`rdetoolkit run` は、カレントディレクトリを import できる場所に加えてから `modules.xrd` を読み込みます。2.0.0rc1 では `python3 -m rdetoolkit run modules.xrd:xrd_pipeline` の形で実行してください。
 
 ### エラーが発生したときは
 
-失敗した実行では、`container/data/job.failed` にエラーコードとメッセージが書かれます。`container/data/logs/run_report_<run_id>.json` には、タイルごとの成否、各ノードの呼び出し順と所要時間、エラーの内容が記録されます。どのノードで失敗したかは、この RunReport で確認できます。読み方は[実行結果を確認・再現する](/usage/run-reports)を参照してください。
+失敗した実行では、`container/data/job.failed` にエラーコードとメッセージが書かれます。`container/data/logs/run_report_<run_id>.json` には、タイルごとの成否、各ノードの呼び出し順と所要時間、エラーの内容が記録されます。失敗した実行では、どの段階のどの行で失敗したかを記録した `container/data/logs/diagnostics_<run_id>.json` も書かれます。
+
+原因を調べるには、次のコマンドが使えます。
+
+```bash
+rdetoolkit report explain data/logs/run_report_<run_id>.json
+rdetoolkit report diagnose data/logs/run_report_<run_id>.json
+```
+
+読み方は[実行結果を確認・再現する](/usage/run-reports)と[失敗した実行の原因を調べる](/tutorials/debugging)を参照してください。
 
 ## RDE に構造化処理を提出する
 
-動作に問題がなければ、構造化処理を RDE に提出します。次のコマンドで zip ファイルを作り、RDE に提出します。
+動作に問題がなければ、構造化処理を RDE に提出します。プロジェクトのディレクトリで次のコマンドを実行すると、`container/` の中身をまとめた zip ファイルと、点検結果の Markdown ファイル(同じ名前で拡張子が `.md`)ができます。この zip ファイルを RDE に提出します。
 
 ```bash
-uv run python -m rdetoolkit artifact -s . -o rde_submit_files.zip
+rdetoolkit package -s container -o rde_submit_files.zip
 ```
 
+`-e` で、zip に含めないディレクトリを指定できます(既定で `.venv` などは含めません)。2.0.0rc1 では、このコマンドは `artifact` という名前です。
+
+| 2.0.0rc1 | 次のリリース以降 |
+|---|---|
+| `rdetoolkit artifact -s container -o rde_submit_files.zip` | `rdetoolkit package -s container -o rde_submit_files.zip` |
 
 ## 次のステップ
 

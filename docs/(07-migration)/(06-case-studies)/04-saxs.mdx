@@ -196,11 +196,12 @@ def fit_measurement(measurement: Measurement, selection: InputSelection, setting
 - plotly HTML の再現:
   - v1 は `plotly.offline.plot(fig, filename=..., auto_open=False)` でファイルを書いていました。
   - 同じ内容を文字列で得るには、`plotly.tools.return_figure_from_figure_or_data(fig, True)` を通してから `plotly.io.to_html(figure, config={"responsive": True}, include_plotlyjs=True, ...)` を呼ぶ必要がありました。これを通さないと、レイアウトのキーの順序が v1 と合いません。
-  - 書き出しは `save_text` です。HTML の組込ノードはありません。
+  - 書き出しは `save_text` です。記録した版には HTML の組込ノードがありませんでした。
+  - 記録の後に、plotly の Figure を書き出す組込ノード `save_html_figure` が追加されました([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625))。ただし `config=` を渡す引数はなく、div の id もファイル名から決まる固定の値になります。v1 と同じ内容になるかは確かめていません。
 - matplotlib のグローバル設定: v1 は rcParams を書き換えてから描いていました。v2 では各図を `mpl.rc_context(...)` の中で私有の `Figure` として作り、他の図に設定が漏れないようにしました。
 - dpi: v1 の `fig.savefig(path)` は dpi を指定していません(rcParams の既定値 100)。`save_figure` の既定は 150 なので、`dpi=` を明示します。
 - 余白: 記録した版の `save_figure` は `bbox_inches="tight"` 固定で、画素の大きさが v1 と一致しないことがありました。比較は画像名で行いました。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画素の比較は取り直していません。
-- v1 が使っていた rdetoolkit の描画関数: ガウス分布の図は `rdetoolkit.graph.api.csv2graph` で描かれていました。`csv2graph` は `rdetoolkit.graph` から公開されていますが、組込ノードではありません。この書き直しでは自前の Figure で描いて `save_figure` で保存しました。`plot_lines` には `xlim` / `ylim` の指定がありません。
+- v1 が使っていた rdetoolkit の描画関数: ガウス分布の図は `rdetoolkit.graph.api.csv2graph` で描かれていました。`csv2graph` は `rdetoolkit.graph` から公開されていますが、組込ノードではありません。この書き直しでは自前の Figure で描いて `save_figure` で保存しました。記録した版の `plot_lines` には `xlim` / `ylim` の指定がありませんでした。記録の後に追加されましたが([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626))、置き換えての比較は取り直していません。
 - フィットのログ: v1 は各ワーカープロセスが同じログファイルに追記していました。v2 では `fit_regions` がログを文字列で返し、ノードが `save_text` で書きます。失敗時も、それまでのログを書いてから `StructuredError(msg, 1)` を投げます。ログに実行時刻が入るので、内容は毎回変わります(「検証」を参照)。
 - invoice のキャスト: 記録した版には、invoice の custom の値を schema でキャストする公開 API がありませんでした。v1 の `castval` と同じく dateutil で `date` / `date-time` / `time` に整形する関数を作りました。記録の後に組込ノード `set_custom_fields` が追加されましたが([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))、置き換えての比較は取り直していません。
 - エラーコード:

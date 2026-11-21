@@ -3,7 +3,7 @@ title: rdetoolkit.artifact.report
 slug: rdetoolkit/artifact/report
 ---
 
-`rdetoolkit.artifact.report` は、`rdetoolkit artifact` が作るレポートの生成と、ソースコードの検査(セキュリティ上の注意点、外部通信)を行うクラスを定義します。
+`rdetoolkit.artifact.report` は、`rdetoolkit package` が作るレポートの生成と、ソースコードの検査(セキュリティ上の注意点、外部通信)を行うクラスを定義します。
 
 ---
 

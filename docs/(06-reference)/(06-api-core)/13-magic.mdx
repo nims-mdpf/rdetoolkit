@@ -1,0 +1,57 @@
+---
+title: rdetoolkit.domain.magic
+slug: rdetoolkit/domain/magic
+---
+
+`rdetoolkit.domain.magic` は、送り状(invoice)に書いたマジック変数(`${filename}` や `${invoice:custom:batch}` のような式)を、ファイルを書かずに展開・点検するための API です。flow を実行する前に、式がどう展開されるか、どの式が失敗するかを確かめたいときに使います。マジック変数の書き方は [マジック変数](/usage/config/magic_variable) を参照してください。
+
+使う名前は次の 4 つです。
+
+| 名前 | 役割 |
+| --- | --- |
+| `ResolutionContext` | 1 タイル分の参照元(元の invoice、現在の invoice、メタデータ、入力ファイル)を不変のスナップショットとして持ちます。`ResolutionContext.from_sources(...)` で作ります |
+| `MagicOptions` | 展開の方針(`policy`: `auto`、`enabled`、`disabled`)と、値がないときの扱い(`missing`: `error`、`omit`) |
+| `resolve_invoice` | 展開した invoice を新しい dict として返します。元のデータは変更しません。失敗すると `RdeValidationError`(4009 など)を送出します |
+| `preview_invoice` | 値を返さずに、式ごとの診断(`ResolutionPreview`)を返します。失敗した式も例外にせず、診断として返します。`deferred_scopes` で、まだ参照元がないスコープを後回しにできます |
+
+{/* no-test: reference page; not run by the executed-example tests */}
+```python
+from rdetoolkit.domain.magic import ResolutionContext, preview_invoice, resolve_invoice
+
+context = ResolutionContext.from_sources(
+    original_invoice={"custom": {"batch": "B-1"}},
+    current_invoice={"basic": {"dataName": "${invoice:custom:batch}"}},
+)
+resolve_invoice(context)["basic"]["dataName"]  # 'B-1'
+preview_invoice(context).diagnostics[0].status  # 'resolved'
+```
+
+`rdetoolkit run REF --validate-only --explain` が表示する `magic_preview` も、同じ評価器でこのプレビューを計画したタイルごとに適用したものです。
+
+:::note[2.0.0rc1 との違い]
+`rdetoolkit.domain.magic` は PyPI の 2.0.0rc1 にはありません(#704)。2.0.0rc1 の次のリリースから使えます。
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionContext.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.MagicOptions.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.resolve_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.preview_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionPreview.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.domain.magic.ResolutionDiagnostic.md</include>

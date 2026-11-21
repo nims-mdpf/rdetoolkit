@@ -5,9 +5,7 @@ sidebar:
   label: データタイル説明欄の自動転記
 ---
 
-## 目的
-
-メタデータの値をデータタイルの説明欄（`invoice.json` の `basic.description`）へ自動で書き足す機能と、その設定方法を説明します。転記する項目は `metadata-def.json` で選びます。
+このページでは、メタデータの値をデータタイルの説明欄(`invoice.json` の `basic.description`)へ自動で書き足す機能と、その設定方法を説明します。測定条件などを RDE のデータ一覧で見えるようにしたい人が対象です。転記する項目は `metadata-def.json` で選びます。説明欄を flow で自分で組み立てたい場合は、[flow で説明欄を書く](#flow-で説明欄を書く)を読んでください。
 
 ## 課題と背景
 
@@ -136,12 +134,12 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_meta(metadata, out)
 ```
 
-```shell
-python -m rdetoolkit run --flow main:pipeline
+```bash
+rdetoolkit run main:pipeline
 ```
 
-:::note[build_meta は 2.0.0rc1 の次のリリースから]
-develop/v2 には、`metadata-def.json` に従って値の型を変換してから `Metadata` を作る組み込みノード `build_meta` があります（CHANGELOG_v2 の Unreleased）。2.0.0rc1 にはありません。
+:::note[build_meta と describe_features は 2.0.0rc1 の次のリリースから]
+develop/v2 には、`metadata-def.json` に従って値の型を変換してから `Metadata` を作る組み込みノード `build_meta` があります(CHANGELOG_v2 の Unreleased)。後述の `describe_features` も同じです。どちらも 2.0.0rc1 にはありません。
 
 ```python
 from rdetoolkit.nodes import build_meta
@@ -225,6 +223,40 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_meta(metadata, out)
 ```
 
+## flow で説明欄を書く
+
+説明欄の文章を flow の中で組み立てたい場合は、組込ノード `describe_features(invoice, metadata, metadef_path)` を使います。Runner が flow の後に行う転記と同じ書式で、`_feature` の項目を `basic.description` に書き足した新しい `InvoiceData` を返します。元の `invoice` は変更しません。`metadata` には `build_meta` が返した `Metadata` か、`metadata.json` の内容(`constant` と `variable` を持つ辞書)を渡します。
+
+このノードで説明欄を書いて保存する場合は、設定ファイルで `system.feature_description: false` にしてください。`true` のままだと、Runner が保存された `invoice.json` に同じ行をもう一度書き足します。
+
+```yaml title="data/tasksupport/rdeconfig.yaml"
+system:
+  feature_description: false
+```
+
+```python title="modules/process.py"
+from rdetoolkit import flow
+from rdetoolkit.nodes import build_meta, describe_features, save_invoice, save_meta
+from rdetoolkit.types import InputPaths, InvoiceData, OutputContext
+
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext, invoice: InvoiceData) -> None:
+    metadef = paths.tasksupport / "metadata-def.json"
+    meta = build_meta({"temperature": "300"}, metadef)
+    save_meta(meta, out)
+    save_invoice(describe_features(invoice, meta, metadef), out)
+```
+
+`metadata-def.json` の `temperature` が `"unit": "K"` と `"_feature": true` を持ち、元の説明欄が `measured in lab A` なら、保存される `basic.description` は次のようになります。
+
+```text
+measured in lab A
+温度(K):300
+```
+
+`describe_features` を呼んだ後で、さらに文章を書き足すこともできます。返された `InvoiceData` の `raw["basic"]["description"]` を書き換えてから `save_invoice` で保存してください。
+
 ## トラブルシューティング
 
 ### 説明欄に表示されない場合
@@ -264,6 +296,8 @@ check_feature_settings(
 | 項目が表示されない | `_feature: true` が未設定 | `metadata-def.json` に追加する |
 | 項目が表示されない | `metadata.json` に値がない | 処理の中で `save_meta` で値を保存する |
 | 何も転記されない | `system.feature_description` が `false` | 設定ファイルで `true` にするか、キーを削除する |
+| 同じ行が 2 回書かれる | flow で `describe_features` を使い、`system.feature_description` が `true` のまま | 設定ファイルで `false` にする |
+| ローカルで実行するたびに行が増える | invoice モードでは、タイル 0 の `invoice.json` が入力の `data/invoice/invoice.json` そのものなので、前回の結果に書き足される | 実行の前に `data/invoice/invoice.json` を元の内容に戻す |
 | 単位が表示されない | `unit` が未設定 | `metadata-def.json` に `unit` を追加する |
 
 ## 次のステップ

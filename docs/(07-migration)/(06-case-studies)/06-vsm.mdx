@@ -250,7 +250,7 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
 
 - tasksupport の独自の節 `vsm:`:
   - v1 は `rdeconfig.yaml` を自分で読んでいました。v2 では、最上位の `vsm:` 節が `config.custom["vsm"]` として渡ります。
-  - ただし実行のたびに `Legacy configuration key 'vsm' is preserved under custom.` という UserWarning が出ます。tasksupport を書き換えずに警告を消す方法はありません。
+  - 記録した版では、実行のたびに `Legacy configuration key 'vsm' is preserved under custom.` という UserWarning が出ていました。現在は、マッピングの節はこの警告を出さずに `config.custom` へ入ります([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。
 - metadata-def のキーの対応付け:
   - 記録した版の `build_meta` は `originalName` での対応付けも暗黙に行っていましたが、文書化されていませんでした。そこで v1 の `assign_vals` の規則(同じキー、無ければ `originalName`、`str` 化、空文字を飛ばす)を自前ノードで明示し、`build_meta` には metadata-def のキーで渡しました。
   - 現在の `build_meta` は、既定(`match="both"`)で v1 の `Meta.assign_vals` と同じ優先順位を使うと文書化されています([#598](https://github.com/nims-mdpf/rdetoolkit/issues/598))。`metadef_values` を外して同じ結果になるかは確かめていません。
@@ -258,8 +258,8 @@ def save_png(fig: plt.Figure, out: OutputContext, filename: str, kind: str) -> P
   - v1 では、装置と条件によって invoice.json が書かれない場合があります。LakeShore で日付が無い場合などがそうです。
   - 常に `save_invoice` するとファイル集合が変わります。そこで更新ノードは `None` を返し、フロー側で保存するかを決めます。
 - CSV の書式:
-  - `<stem>_param.csv` は全項目が引用符付きで、改行は CRLF になります。`save_csv` には quoting と改行コードの指定がありません([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。
-  - そこで `csv.writer` でテキストを作り、`save_text` で保存しました。ほかの 2 つの CSV は `save_csv` でバイト一致しました。
+  - `<stem>_param.csv` は全項目が引用符付きで、改行は CRLF になります。記録した版の `save_csv` には quoting と改行コードの指定がありませんでした([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。
+  - そこで `csv.writer` でテキストを作り、`save_text` で保存しました。記録の後に `save_csv` に `quoting=` と `lineterminator=` が追加されましたが、置き換えての比較は取り直していません。ほかの 2 つの CSV は `save_csv` でバイト一致しました。
 - グラフ:
   - `save_figure` の dpi の既定値は 150 で、v1(matplotlib の既定)は 100 です。`dpi=100` を明示します。
   - `save_figure` は図を閉じないので(#599)、呼び出し側で `plt.close(fig)` します。

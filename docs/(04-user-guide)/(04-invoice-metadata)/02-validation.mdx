@@ -3,7 +3,20 @@ title: バリデーション機能
 slug: usage/validation
 ---
 
-このページでは、送り状やメタデータのファイルを検証する方法を説明します。ローカルで事前に検証しておくと、RDE への登録時のエラーを防げます。検証には、構造化処理の実行時に Runner が自動で行う検証、`rdetoolkit validate` コマンド、`rdetoolkit run --validate-only`、Python の API の 4 つの方法があります。
+このページでは、送り状（invoice）やメタデータのファイルが正しい書式かどうかを確かめる方法を説明します。RDE に登録してから失敗するのを避けたい人、CI でテンプレートを検証したい人に向けたページです。
+
+検証の方法は 4 つあります。
+
+| 方法 | 使う場面 |
+|---|---|
+| 構造化処理の実行時に Runner が行う検証 | 何もしなくても毎回行われる |
+| `rdetoolkit run REF --validate-only` | flow を呼ばずに、本番と同じ設定と送り状が通るかを確かめる |
+| `rdetoolkit validate` | ファイル単体、またはプロジェクト全体を検証する。CI 向き |
+| Python の API（`rdetoolkit.validation`） | 自分のスクリプトやテストから検証する |
+
+:::note[2.0.0rc1 との違い]
+`validate all --require-files`、`template/` への改名と `deprecated_layout` 警告、v1 コールバック入口と ExcelInvoice / SmartTable モードで送り状の内容の検証を後回しにする挙動（#647）は、2.0.0rc1 の次のリリースで入ります。
+:::
 
 ## 検証の対象
 
@@ -18,10 +31,12 @@ slug: usage/validation
 
 ## 構造化処理の実行時の検証
 
-Runner は、構造化処理の実行中に 2 回検証します。
+Runner は構造化処理の実行中に 2 回検証します。
 
-1. flow を呼ぶ前に、`data/invoice/invoice.json` を `data/tasksupport/invoice.schema.json` で検証します。
+1. flow を呼ぶ前に、`data/tasksupport/invoice.schema.json` と `data/invoice/invoice.json` が揃っているか、スキーマ自体が正しいかを検証します。flow 入口の Invoice、MultiDataTile、RDEFormat モードでは、このときに `invoice.json` の内容もスキーマで検証します。
 2. 成功したタイルごとに、そのタイルの `invoice/invoice.json` を `invoice.schema.json` で、`meta/metadata.json` を `metadata.json` の書式で検証します。タイルが `metadata.json` を書かなかった場合、`metadata.json` は検証しません。
+
+送り状の内容を 1 の時点で検証しない場合があります。ExcelInvoice と SmartTable モードでは、必須項目を表の行で埋めることがあるため、どちらの入口でも内容の検証を 2 に回します。v1 のコールバック入口（`run(custom_dataset_function=...)`、`rdetoolkit run --legacy`）では、コールバックが送り状を完成させることがあるため、どのモードでも 2 に回します。この場合もスキーマ自体の検証とファイルの有無の確認は 1 で行い、最終的な送り状は必ず検証します（#647）。
 
 検証に失敗すると、`data/job.failed` に次のエラーコードが書かれます。
 
@@ -31,22 +46,24 @@ Runner は、構造化処理の実行中に 2 回検証します。
 | 4002 | `MetadataDefinitionInvalid` | タイルの `metadata.json` が書式に違反している |
 | 4003 | `RequiredArtifactMissing` | `invoice.json` や `invoice.schema.json` などの必要なファイルがない |
 
-:::note[v1 との違い]
-v1 では、送り状の検証はコールバックの後に行われ、コールバックの出力が作られた後で失敗することがありました。v2 では、`invoice.json` がスキーマに違反していると、flow(v1 の入口ではコールバック)は呼ばれず、エラーコード 4001 で失敗します。タイルの成果物は作られませんが、`job.failed`、ログ、RunReport は残ります。この違いは v1 の入口(`run(custom_dataset_function=...)`)にも当てはまります。
+flow 入口の Invoice モードで `invoice.json` がスキーマに違反していると、flow は呼ばれず、エラーコード 4001 で失敗します。タイルの成果物は作られませんが、`job.failed`、ログ、実行レポートは残ります。v1 のコールバック入口では、コールバックを実行した後で最終的な送り状を検証し、違反していれば 4001 で失敗します。
+
+:::note[送り状の式を含むフィールド]
+flow 入口でマジック変数が有効なとき、`${...}` を含む `basic.dataName` / `basic.description` については、1 の時点で値の形（`pattern`、`maxLength` など）の検査を置換の後に回します。必須項目と型は 1 の時点で検査します。詳しくは[マジック変数](/usage/config/magic_variable)を参照してください。
 :::
 
-`metadata-def.json` は、Runner の実行時の検証には含まれません。`metadata-def.json` を確かめるには、次の `rdetoolkit validate metadata-def` を使ってください。
+`metadata-def.json` は、Runner の実行時の検証には含まれません（flow 入口の SmartTable モードで `meta/` 列を使う場合を除きます）。`metadata-def.json` を確かめるには、後述の `rdetoolkit validate metadata-def` を使ってください。
 
 ## flow を呼ばずに事前検証する
 
-`rdetoolkit run --flow <モジュール>:<関数> --validate-only` は、設定ファイルの読み込み、データ登録モードの決定、`invoice.json` の検証だけを行い、flow は呼びません。入力ファイルを置いた状態で、本番と同じ設定と送り状が通るかを確かめられます。
+`rdetoolkit run REF --validate-only` は、設定ファイルの読み込み、データ登録モードの決定、送り状の検証だけを行い、flow は呼びません。入力ファイルを置いた状態で、本番と同じ設定と送り状が通るかを確かめられます。`REF` は `モジュール:関数` の形で flow を指定します。
 
 ```bash
 cd container
-python -m rdetoolkit run --flow modules.xrd:xrd_pipeline --validate-only
+rdetoolkit run modules.xrd:xrd_pipeline --validate-only
 ```
 
-成功すると `Validation succeeded` と表示され、終了コードは 0 になります。失敗すると理由が表示され、終了コードは 1 になります。
+成功すると `Validation succeeded` と表示され、終了コードは 0 になります。失敗すると理由が標準エラー出力に表示され、終了コードは 1 になります。
 
 ```text
 Validation failed: Error in validating invoice.json:
@@ -56,11 +73,9 @@ Validation failed: Error in validating invoice.json:
  Remediation: Fix invoice.schema.json (or the generated invoice.json) so it validates; the reported reason names the failing keyword and path.
 ```
 
-`--validate-only` は `data/logs/` に RunReport とイベントログを書きますが、失敗しても `data/job.failed` は書きません。`--config` で設定ファイルの上書きを指定することもできます。
+`--validate-only` は `data/logs/` に実行レポートとイベントログ（失敗時は診断ファイルも）を書きますが、構造化処理の出力ディレクトリと `data/job.failed` は作りません。`--config` で設定の上書きを指定することもできます。`--validate-only` は v2 の flow 専用で、`--legacy` とは組み合わせられません。
 
-:::note
-`rdetoolkit run --flow` で `No module named ...` と表示されてモジュールを読み込めない場合は、`python -m rdetoolkit run --flow ...` の形で実行してください。
-:::
+さらに `--explain` を付けると、モードの判定、タイルの分け方、マジック変数の見込みをファイルを書かずに表示します。詳しくは[データ登録モード](/usage/mode/mode#実行前にモードとタイルを確かめる)を参照してください。
 
 ## CLI のバリデーションコマンド
 
@@ -74,12 +89,12 @@ Validation failed: Error in validating invoice.json:
 | `metadata` | `metadata.json` を検証する。`--schema` に `metadata-def.json` を指定する |
 | `all` | プロジェクト内の標準の場所にあるファイルを探して、まとめて検証する |
 
-`all` は、`rdetoolkit init` が作るプロジェクトの構成を前提に、次のファイルを探して検証します。
+`all` は、`rdetoolkit init` が作るプロジェクトの構成を前提に、次のファイルを探して、見つかったものを検証します。
 
 - `container/data/tasksupport/invoice.schema.json`
 - `container/data/tasksupport/metadata-def.json`
-- `templates/tasksupport/invoice.schema.json`
-- `templates/tasksupport/metadata-def.json`
+- `template/tasksupport/invoice.schema.json`
+- `template/tasksupport/metadata-def.json`
 - `input/invoice/invoice.json`(スキーマで検証)
 - `input/metadata/metadata.json`(ある場合)
 
@@ -90,6 +105,44 @@ Validation failed: Error in validating invoice.json:
 | `--format`(`-f`) | 出力形式。`text` または `json`。既定は `text` |
 | `--strict` | 警告も失敗として扱う |
 | `--quiet`(`-q`) | エラーだけを表示する(`text` 形式のみ) |
+
+`all` には、さらに `--require-files` があります。
+
+| オプション | 内容 |
+|---|---|
+| `--require-files` | 検証するファイルが 1 つも見つからなかったときに失敗する(終了コード 1、エラーの種類は `no_target_files`) |
+
+### ファイルが見つからないときは --require-files で失敗させる
+
+`--require-files` を付けない `all` は、検証するファイルが 1 つも見つからなくても終了コード 0 で終わります。パスの指定を誤ったり、チェックアウトが不完全だったりすると、何も検証せずに CI が通ってしまいます。CI では `--require-files` を付けてください。
+
+```bash
+$ rdetoolkit validate all --require-files
+✗ INVALID: /path/to/empty
+
+Errors:
+  1. Field: 
+     Type: no_target_files
+     Message: No standard RDE file was found to validate (--require-files). Searched under the project directory: container/data/tasksupport/, template/tasksupport/, input/invoice/, input/metadata/. Remediation: pass the project root created by 'rdetoolkit init' (the directory that contains container/, template/ and input/); for a Runner data/ directory use 'rdetoolkit doctor'.
+
+$ echo $?
+1
+```
+
+`--format json` では、この失敗も他の検証結果と同じ JSON 配列の 1 要素として出力されます。Runner の `data/` ディレクトリを確かめたいときは、`validate all` ではなく[`rdetoolkit doctor`](/usage/diagnostics)を使います。
+
+### 旧来の templates/ ディレクトリ
+
+`rdetoolkit init` が作るディレクトリは `template/tasksupport/`(単数形)です。v1 で作ったプロジェクトのように `template/tasksupport/` がなく `templates/tasksupport/` だけがある場合、`all` は `templates/tasksupport/` を読み、警告 `deprecated_layout` を出します。
+
+```text
+Warnings:
+  1. Field: 
+     Type: deprecated_layout
+     Message: templates/tasksupport/ is deprecated and was read because template/tasksupport/ does not exist. Run 'rdetoolkit migrate apply' to rename templates/ to template/.
+```
+
+この警告は、`--strict` を付けたときだけ失敗(終了コード 1)になります。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。手で `templates/` を `template/` に改名してもかまいません。`--require-files` を付けても、この警告だけでは「検証したファイル」に数えません。
 
 ### 終了コード
 
@@ -158,7 +211,7 @@ rdetoolkit validate all ./rde-project
 
 ### CI での使用例
 
-終了コードが 0 以外ならジョブが失敗するので、CI ではコマンドを実行するだけで検証できます。
+終了コードが 0 以外ならジョブが失敗するので、CI ではコマンドを実行するだけで検証できます。CI では `--strict --require-files` を付けると、警告と「何も検証しなかった」状態も失敗として扱えます。
 
 ```yaml title=".github/workflows/rde-validation.yml"
 name: RDE Validation
@@ -180,7 +233,7 @@ jobs:
         run: pip install --pre rdetoolkit
 
       - name: Validate the RDE project
-        run: rdetoolkit validate all ./rde-project
+        run: rdetoolkit validate all ./rde-project --strict --require-files
 ```
 
 ```yaml title=".gitlab-ci.yml"
@@ -189,7 +242,7 @@ validate:
   image: python:3.12
   script:
     - pip install --pre rdetoolkit
-    - rdetoolkit validate all ./rde-project
+    - rdetoolkit validate all ./rde-project --strict --require-files
 ```
 
 `pip install rdetoolkit` は v1 系の最新版をインストールします。v2 系を使うには `--pre` を付けるか、版を指定してください。詳しくは[インストール](/installation)を参照してください。
@@ -433,8 +486,8 @@ Validation Errors in metadata-def.json. Please correct the following fields
 ## 開発時の進め方
 
 - スキーマファイル(`invoice.schema.json`、`metadata-def.json`)を先に検証し、その後でデータファイル(`invoice.json`、`metadata.json`)を検証します。
-- `rdetoolkit validate all` を CI で実行して、ファイルを変更するたびに検証します。
-- 構造化処理を実行する前に `rdetoolkit run --flow ... --validate-only` で、設定と送り状が通ることを確かめます。
+- `rdetoolkit validate all --strict --require-files` を CI で実行して、ファイルを変更するたびに検証します。
+- 構造化処理を実行する前に `rdetoolkit run REF --validate-only` で、設定と送り状が通ることを確かめます。
 - 終了コード 1(データやスキーマの問題)と 2(引数やファイルの問題)を区別して対処します。
 
 ## 次のステップ

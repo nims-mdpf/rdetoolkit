@@ -85,9 +85,9 @@ ProcessingTemplate は使いません。処理の中心は「画像の種類と�
 | `MetaParser.save_meta(..., Meta(metadata-def.json))` | `save_meta(build_meta({}, paths.tasksupport / "metadata-def.json"), out)` | 空の定義から `{"constant": {}, "variable": []}` ができる |
 | `shutil.copy(invoice.json, struct/invoice_org.json)` | 自前の `snapshot_invoice`(`out.write_bytes("struct", ...)`) | `save_json` は内容を書き直すので、バイト単位では一致しない |
 | `shutil.copy(src, main_image)` | `save_main_image(source, out, source.name)` | |
-| `shutil.copy(src, other_image/...)` | 自前の `write_image(source.read_bytes(), out, "other_image", name)` | other_image にそのまま複製する組込ノードが無い([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
-| `Image.open(...).save(other_image/...png)` | `to_png(source, out, png_name)` | `to_png` の出力先は other_image に固定([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599)) |
-| PDF / SVG の変換、main_image への Pillow 変換 | 自前の `render_png` + `write_image` | |
+| `shutil.copy(src, other_image/...)` | 自前の `write_image(source.read_bytes(), out, "other_image", name)` | 記録の時点では、other_image にそのまま複製する組込ノードが無かった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `copy_file(source, out, name, kind="other_image")` がある |
+| `Image.open(...).save(other_image/...png)` | `to_png(source, out, png_name)` | 記録の時点では、`to_png` の出力先は other_image に固定だった([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))。現在は `kind=` で選べる |
+| PDF / SVG の変換、main_image への Pillow 変換 | 自前の `render_png` + `write_image` | 記録の後に、同じ名前の組込ノード `render_png`(既定は 1 ページ目、350 dpi)が追加された([#627](https://github.com/nims-mdpf/rdetoolkit/issues/627))。PDF の描画には pypdfium2 を使うので、画素は v1 と一致しないことがある |
 
 抜粋の import(`nodes` は書き直しで作った自前ノードのモジュールです):
 
@@ -186,11 +186,12 @@ end-to-end のテストの要点:
   - `custom.main_image` に画像以外の入力ファイルの名前を書くと、そのファイルが代表画像として扱われ、Pillow での変換で失敗します。
   - MultiDataTile で、指定した名前がそのタイルに無ければ、先頭の画像を使います。
 - invoice の控えを取る時点: `structured/invoice_org.json` は magic variable の置換前の invoice になります(MultiDataTile では `dataName` が `${filename}` のまま)。v2 でも、フローが呼ばれる時点の `out.invoice / "invoice.json"` は置換前の内容で、v1 とバイト単位で一致しました。
-- 組込ノードでできる範囲:
+- 組込ノードでできる範囲(記録した版):
   - `to_png` は other_image にしか書けず([#599](https://github.com/nims-mdpf/rdetoolkit/issues/599))、Pillow で読める形式だけを扱います。
   - `save_main_image` は main_image にしか書けません。
   - other_image にそのまま複製するノード(#599)と、PDF / SVG を画像にするノードはありません。
   - 足りない箇所は、`out.write_bytes(kind, filename, data)` を使う小さな自前ノードで補います。
+  - 記録の後に、`to_png(..., kind=...)`、任意の出力先へ複製する `copy_file`(#599)、PDF / SVG を PNG にする `render_png`(#627)が追加されました。これらに置き換えての比較は取り直していません。
 - JSON を「そのまま」残す場合: `save_json` は内容を書き直すので、元のファイルとバイト単位では一致しません。複製が目的なら、バイト列をそのまま書きます。
 - エラーコード: v1 にデコレータが無いテンプレートに `@flow(error_code=...)` を付けると、挙動が変わります。v1 と同じに保つなら素の `@flow` にし、999 → 3001 の変化だけを受け入れます。
 - 失敗時のメッセージ: v2 はフローに渡される入力のパス(`paths.rawfiles`、`data/inputdata/` 側)を読みます。そのため、例外メッセージに含まれるパスが v1(`data/nonshared_raw/` 側)と違います。コードは同じです。

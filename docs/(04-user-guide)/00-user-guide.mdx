@@ -5,84 +5,30 @@ sidebar:
   label: 概要
 ---
 
-ユーザーガイドは、RDEToolKit v2 で構造化処理を作るときの作業別の手順書です。やりたいことから該当するページを探してください。[チュートリアル](/tutorials/first-flow)で最初の `@flow` を動かした後に読む想定です。
+ユーザーガイドは、RDEToolKit v2 で構造化処理を作るときの作業別の手順書です。[チュートリアル](/tutorials/first-flow)で最初の `@flow` を動かした後に、やりたいことに合わせて必要なページを読んでください。仕組みを先に知りたい場合は[考え方](/concepts/eager-execution)の章から読みます。
 
-## 作業別の早見表
+## ガイドの構成
 
-| やりたいこと | ページ |
-|---|---|
-| 構造化処理の全体像と、実データでの作り方を知る | [構造化処理とは](/user-guide/structured-processing) |
-| 入力と出力のディレクトリ構成を確認する | [対応ディレクトリ](/usage/structured_process/directory) |
-| `invoice.schema.json` や `metadata-def.json` の書き方を調べる | [スキーマファイル](/usage/metadata_definition_file) |
-| スキーマや送り状を事前に検証する | [バリデーション機能](/usage/validation) |
-| flow の中で入力ファイルや出力先のパスを得る | [ディレクトリパスのアクセス](/usage/structured_process/rdepath) |
-| CSV・メタデータ・画像・グラフを保存する | [組込ノードで読み書きする](/usage/builtin-nodes) |
-| `rdeconfig.yaml` で動作を変える | [設定ファイル](/user-guide/config) |
-| 複数ファイルや Excel 送り状を一度に登録する | [データ登録モード](/usage/mode/mode) |
-| 入力をファイル単位とフォルダ単位のどちらで扱うか決める | [ファイルモード/フォルダモード](/usage/config/file_folder_mode) |
-| データ名にファイル名などを自動で入れる | [マジック変数](/usage/config/magic_variable) |
-| 失敗時のエラーコードと終了コードを制御する | [エラーハンドリング](/usage/structured_process/errorhandling) |
-| ログの出力先と内容を確認する | [ログ出力](/usage/logging) |
-| CSV をグラフにする | [csvをグラフ化する](/usage/structured_process/csv2graph) |
-| メタデータをデータタイルの説明欄に転記する | [データタイル説明欄の自動転記](/usage/structured_process/feature_description) |
-| コマンドラインから実行・検査する | [CLIについて](/usage/cli) |
-| v1 入口の LLM 向けトレースバックを使う | [LLM/AI向けトレースバック](/usage/structured_process/traceback) |
-| 実行結果の RunReport を読み、実行を再現する | [実行結果を確認・再現する](/usage/run-reports) |
-| ProcessingTemplate を使う・作る | [ProcessingTemplate を使う・作る](/usage/processing-templates) |
-| MinIO・Docker・AI アシスタントと連携する | [MinIO](/usage/object_storage)、[Docker](/usage/docker)、[Agent Skills](/usage/agent_skills) |
+サイドバーのグループごとに、扱う内容とページを示します。
 
-## ページの一覧
+| グループ | 扱う内容 | ページ |
+|---|---|---|
+| 構造化処理の基本 | 構造化処理とは何か、入出力のディレクトリ、flow から得るパス、設定ファイル | [構造化処理とは](/user-guide/structured-processing)、[対応ディレクトリ](/usage/structured_process/directory)、[ディレクトリパスのアクセス](/usage/structured_process/rdepath)、[設定ファイル](/user-guide/config) |
+| データの読み書き | 組込ノードでの読み込みと保存、ログファイル、説明欄への転記 | [組込ノードで読み書きする](/usage/builtin-nodes)、[ログ出力](/usage/logging)、[データタイル説明欄の自動転記](/usage/structured_process/feature_description) |
+| グラフを描く | CSV からのグラフ作成、サンプル集、`render_graph` による細かい指定 | [CSV をグラフにする](/usage/structured_process/csv2graph)、[csv2graph サンプル集](/usage/structured_process/csv2graph_samples)、[グラフエンジンで描く](/usage/structured_process/graph_engine) |
+| 送り状とメタデータ | `invoice.schema.json` と `metadata-def.json` の書き方、検証、マジック変数 | [スキーマファイル](/usage/metadata_definition_file)、[バリデーション](/usage/validation)、[マジック変数](/usage/config/magic_variable) |
+| データ登録モード | 入力の形に応じた 5 つのモードと、ファイル単位・フォルダ単位の扱い | [データ登録モード](/usage/mode/mode)、[invoice](/usage/mode/mode_invoice)、[ExcelInvoice](/usage/mode/mode_excelinvoice)、[SmartTableInvoice](/usage/mode/mode_smarttableinvoice)、[MultiDataTile](/usage/mode/mode_multidatatile)、[RDEFormat](/usage/mode/mode_rdeformat)、[ファイルモード/フォルダモード](/usage/config/file_folder_mode) |
+| 実行と確認 | コマンドラインでの実行、実行結果の読み方と再現、失敗の診断、エラーコード | [CLI](/usage/cli)、[実行結果を確認・再現する](/usage/run-reports)、[診断](/usage/diagnostics)、[エラーハンドリング](/usage/structured_process/errorhandling)、[トレースバック](/usage/structured_process/traceback) |
+| テストと処理スケルトン | pytest での flow のテスト、処理スケルトンを使った書き方 | [テスト](/usage/testing)、[処理スケルトン](/usage/processing-templates) |
+| 外部ツールとの連携 | MinIO と Docker | [MinIO](/usage/object_storage)、[Docker](/usage/docker) |
 
-ガイドはサイドバーと同じ順に並んでいます。
-
-### 構造化処理の基本
-
-1. [構造化処理とは](/user-guide/structured-processing): 構造化処理の目的と、XRD の RAS ファイルを例にした `@flow` の作り方。
-2. [対応ディレクトリ](/usage/structured_process/directory): `data/` 以下の入力・出力ディレクトリと `divided/` の規則。
-3. スキーマファイルと検証
-   - [スキーマファイル](/usage/metadata_definition_file): `invoice.schema.json`、`invoice.json`、`metadata-def.json`、`metadata.json`、`catalog.schema.json` の構造。
-   - [バリデーション機能](/usage/validation): `rdetoolkit validate` と `rdetoolkit run --validate-only`。
-4. [ディレクトリパスのアクセス](/usage/structured_process/rdepath): `InputPaths` と `OutputContext` の使い方。
-5. [組込ノードで読み書きする](/usage/builtin-nodes): `rdetoolkit.nodes` の読み込み・保存・メタデータ・画像・グラフのノード。
-6. [設定ファイル](/user-guide/config): 設定ファイルの 2 つの形式、探索順、v1 キーとの対応。
-
-### 登録モードと入力
-
-7. データ登録モード
-   - [概要](/usage/mode/mode)
-   - [invoice](/usage/mode/mode_invoice)
-   - [ExcelInvoice](/usage/mode/mode_excelinvoice)
-   - [SmartTableInvoice](/usage/mode/mode_smarttableinvoice)
-   - [MultiDataTile](/usage/mode/mode_multidatatile)
-   - [RDEFormat](/usage/mode/mode_rdeformat)
-8. [ファイルモード/フォルダモード](/usage/config/file_folder_mode)
-9. [マジック変数](/usage/config/magic_variable)
-
-### 失敗・ログ・後処理
-
-10. [エラーハンドリング](/usage/structured_process/errorhandling)
-11. [ログ出力](/usage/logging)
-12. csv2graph
-    - [csvをグラフ化する](/usage/structured_process/csv2graph)
-    - [csv2graphサンプル集](/usage/structured_process/csv2graph_samples)
-13. [データタイル説明欄の自動転記](/usage/structured_process/feature_description)
-
-### ツールと連携
-
-14. [CLIについて](/usage/cli)
-15. [LLM/AI向けトレースバック](/usage/structured_process/traceback)
-16. [実行結果を確認・再現する](/usage/run-reports)
-17. [ProcessingTemplate を使う・作る](/usage/processing-templates)
-18. 連携
-    - [MinIO](/usage/object_storage)
-    - [Docker](/usage/docker)
-    - [Agent Skills / AIアシスタント連携](/usage/agent_skills)
+AI エージェントと一緒に構造化処理を作る方法は、[Agent Skills を導入する](/usage/agent_skills)から始まる「AI エージェントとの連携」の章にあります。
 
 ## v1 のコールバックで書いた処理について
 
-v1 で書いた `run(custom_dataset_function=...)` の処理は、v2 でもそのまま動きます。コールバックのシグネチャ、戻り値の JSON、失敗時の `SystemExit(1)`、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。このガイドのコード例は `@flow` で書いていますが、v1 の入口を使い続ける場合も、ディレクトリ・スキーマ・設定ファイル・登録モードのページはそのまま当てはまります。
+v1 で書いた `run(custom_dataset_function=...)` の処理は、v2 でもそのまま動きます。コールバックのシグネチャ、戻り値の JSON、失敗時の `SystemExit(1)`、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。このガイドのコード例は `@flow` で書いていますが、v1 の入口を使い続ける場合も、ディレクトリ・スキーマ・設定ファイル・登録モードのページはそのまま当てはまります。入口によって動作が違う点(登録モードの選び方、失敗したタイルの扱いなど)は、各ページで分けて書いています。
 
-v1 の入口と v2 の入口で結果が変わるケースは[v1 と結果が変わるケース](/migration/differences)に、移行の手順は[v1 から v2 への移行](/migration)にまとめています。
+どちらの入口で書くかは[登録モードの考え方](/concepts/registration-modes)を、v1 の入口と v2 の入口で結果が変わるケースは[v1 と結果が変わるケース](/migration/differences)を、移行の手順は[v1 から v2 への移行](/migration)を参照してください。
 
 ## 次のステップ
 

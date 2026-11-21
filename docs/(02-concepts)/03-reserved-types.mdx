@@ -47,7 +47,7 @@ def pipeline(
 
 型注釈は予約型そのものを書いてください。`InputPaths | None` や `Optional[InputPaths]` は予約型として扱われないので、デフォルト値がなければ E2003 になります。予約型の注釈にデフォルト値を付けた場合は、規則 1 が優先されて値が注入されます。`*args` と `**kwargs` は判定の対象外です。
 
-同じ予約型を 2 つ以上の引数に書くと、E2006(`DuplicateReservedTypeAnnotation`)になります。`python -m rdetoolkit nodes lint` でも事前に検出できます。
+同じ予約型を 2 つ以上の引数に書くと、E2006(`DuplicateReservedTypeAnnotation`)になります。`rdetoolkit nodes lint` でも事前に検出できます。flow の引数の注入は `rdetoolkit doctor --ref <モジュール>:<関数>` で、実行の前に確かめられます。
 
 E2003 と E2006 は、各タイルで flow を呼ぶ直前に判定されます。この場合、flow は一度も呼ばれず、すべてのタイルが失敗として記録され、実行全体は `failed` になります。
 
@@ -88,7 +88,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 flow に渡されるパスは、v1 と同じく作業ディレクトリからの相対パスです(例: `data/inputdata/sample.csv`)。この挙動と `invoice_org` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。
 
-`rawfiles` に何が入るかはモードで決まります。たとえば invoice モードでは入力ファイルすべて、MultiDataTile モードではファイル 1 つです。SmartTable モードでは、その行が参照するファイルだけが入り、行から生成された CSV は入りません(行の CSV は `smarttable_rawfile` で受け取ります)。モードごとのタイルの切り方は [Runner のライフサイクル](/concepts/runner) を参照してください。
+`rawfiles` に何が入るかはモードで決まります。たとえば invoice モードでは入力ファイルすべて、MultiDataTile モードではファイル 1 つです。SmartTable モードでは、その行が参照するファイルだけが入り、行から生成された CSV は入りません(行の CSV は `smarttable_rawfile` で受け取ります)。モードごとのタイルの切り方は [登録モードの考え方](/concepts/registration-modes) を参照してください。
 
 ## `OutputContext`
 
@@ -178,7 +178,7 @@ execution:
 
 - `off`: 照合しません。
 - `warn`: 合わないときに Python の `UserWarning` を出し、処理を続けます。
-- `strict`: 合わないときに E3002(`NodeTypeMismatch`)で失敗します。
+- `strict`: 合わないときに E3002(`NodeTypeMismatch`)で失敗します。引数が合わなかった場合は、ノード id、引数名、期待した型、実際の型名がエラーの `detail` と失敗診断ファイル(phase は `node_argument_validation`)に入り、イベントログに `node.argument_rejected` が書かれます。値そのものは記録しません。
 
 照合は `isinstance` による浅い検査です。`list[int]` なら値が `list` かどうかだけを見て、要素は見ません。引数が合わない場合はノードの本体を実行しないので、コールログにも記録されません。戻り値が合わない場合は、そのノードの呼び出しが `failed` として記録されます。照合は Runner の実行中に呼ばれたノードだけが対象で、flow の引数は照合しません。
 

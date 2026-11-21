@@ -11,8 +11,11 @@ v1 にあったモード別の関数(`invoice_mode_process` など)は v2 で削
 `run(flow=..., exit_on_failure=True)` は develop/v2 の未リリース分(#572)で追加された引数で、PyPI の 2.0.0rc1 にはありません。指定すると、失敗した実行は `SystemExit(1)`、一部失敗は `SystemExit(2)` で終了します。
 :::
 
-:::warning[docstring の設定ファイル名]
-`run()` の docstring には設定ファイルとして `tasksupport/config.toml` と書かれていますが、実際に読み込まれるのは `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` です。探索順は [設定ファイル仕様](<../03-config.mdx>) を参照してください。
+:::warning[docstring の古い記述]
+`run()` の docstring には、次の 2 点で現在の動作と違う記述が残っています。
+
+- 設定ファイルとして `tasksupport/config.toml` と書かれていますが、実際に読み込まれるのは `rdeconfig.yaml`、`rdeconfig.yml`、`pyproject.toml` です。探索順は [設定ファイル仕様](<../03-config.mdx>) を参照してください。
+- Notes のモード選択の順序(SmartTable、Excel invoice、`extended_mode` の順)は、v1 入口 `run(custom_dataset_function=...)` の規則です。flow 入口 `run(flow=...)` では、`system.extended_mode` で明示したモードが優先し、それと食い違う入力ファイルは設定エラーになります。詳しくは [登録モードの考え方](/concepts/registration-modes) を参照してください。
 :::
 
 ---

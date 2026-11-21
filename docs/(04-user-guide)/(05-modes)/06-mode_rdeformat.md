@@ -23,7 +23,9 @@ RDEFormat モードは、RDE の登録形式に整ったデータを zip にま�
 
 ## 設定方法
 
-`system.extended_mode` に `rdeformat` を指定します。値は大文字と小文字を区別するので、この表記のとおりに書いてください。
+`system.extended_mode` に `rdeformat` を指定します。値は大文字と小文字を区別するので、この表記のとおりに書いてください。v1 形式の設定（`data/tasksupport/rdeconfig.yaml`）でも v2 形式の設定（プロジェクト直下の `rdeconfig.yaml`）でも同じ綴りです。
+
+v2 形式の設定では旧名の `RDEFormat` も書けますが、`RDEFormat` を `rdeformat` と同じ意味に読むのは flow 入口だけです。v1 のコールバック入口では `RDEFormat` は RDEFormat モードになりません。どちらの入口でも使える小文字の `rdeformat` を書いてください。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -32,7 +34,7 @@ system:
 
 ## 入力ファイル
 
-RDE の登録形式のディレクトリ構成を zip で圧縮し、`inputdata` に 1 つだけ置きます。zip がない場合や 2 つ以上ある場合はエラーになります。
+RDE の登録形式のディレクトリ構成を zip で圧縮し、`inputdata` に 1 つだけ置きます。flow 入口では、zip がない場合はエラー 1008（`ModeInputMissing`）、2 つ以上ある場合や、zip に危険なパスや大文字と小文字だけが違う名前がある場合はエラー 1007（`AmbiguousModeInput`）で、登録の前に止まります。
 
 ```bash
 input.zip
@@ -65,7 +67,9 @@ Runner は zip を `data/temp/` に展開し、ファイルのパスに含まれ
 
 ### 複数のタイルを登録する
 
-zip の中を `0000/`、`0001/` … のように 4 桁の番号のフォルダで分けると、フォルダごとに別のタイルになります。`0000/` は `data/` 直下に、`0001/` は `divided/0001/` に登録されます。番号のフォルダがない zip は 1 タイルです。
+zip の中を `0000/`、`0001/` … のように 4 桁の番号のフォルダで分けると、フォルダごとに別のタイルになります。タイルは番号の小さい順に並び、最初のタイルは `data/` 直下に、2 番目以降は `divided/0001/`、`divided/0002/` … に登録されます。番号のフォルダがない zip は 1 タイルです。
+
+`divided/` の番号はタイルの順番で、zip 内のフォルダの番号ではありません。たとえば zip に `0000/` と `0002/` だけがあると、`0002/` の中身は `divided/0001/` に登録されます。どの番号のフォルダにも入っていないファイルは、最初のタイルの入力ファイルになります。
 
 ```bash
 input.zip

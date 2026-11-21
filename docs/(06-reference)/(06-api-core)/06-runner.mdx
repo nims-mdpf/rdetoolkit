@@ -5,10 +5,12 @@ slug: rdetoolkit/runner
 
 `rdetoolkit.runner` からは、Runner と同じ規則で設定を読み込む関数と、データ登録モードの判定関数を使えます。`load_run_config()` が返す `RdeConfig` を `run(flow=..., config=...)` に渡すと、その値が設定の全体として使われます。
 
+`resolve_mode_decision()` は、モードを判定した理由もあわせて `ModeDecision` として返します。`ModeDecision` は、設定で指定したモード(`configured_mode`)、選ばれたモード(`chosen_mode`)、判定の根拠(`evidence`)、理由コード(`reason_codes`)を持ちます。`rdetoolkit run REF --validate-only --explain` が表示するモードの判定も、この値から作られます。`resolve_mode()` は選ばれたモードだけを返します。
+
 `Runner` クラスも `rdetoolkit.runner` から import できますが、構造化処理は `rdetoolkit.workflows.run()` から実行してください。`run()` はデータルートを解決し、`Runner` を作って実行します。
 
-:::note[load_run_config は 2.0.0rc1 にない]
-`load_run_config()` は develop/v2 の未リリース分(#600)で追加された関数で、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。`RdeConfig` オブジェクトを `run(flow=..., config=...)` に渡したとき設定ファイルを読まずにそのまま使う挙動も、同じ未リリース分の変更です。
+:::note[2.0.0rc1 にない関数]
+`load_run_config()`(#600)、`resolve_mode_decision()` と `ModeDecision` は、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。`RdeConfig` オブジェクトを `run(flow=..., config=...)` に渡したとき設定ファイルを読まずにそのまま使う挙動も、同じ未リリース分の変更です。
 :::
 
 ---
@@ -22,6 +24,14 @@ slug: rdetoolkit/runner
 ---
 
 <include>/_api/src.rdetoolkit.runner.resolve_mode.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.resolve_mode_decision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.ModeDecision.md</include>
 
 ---
 

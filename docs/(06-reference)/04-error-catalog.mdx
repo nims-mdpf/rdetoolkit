@@ -3,54 +3,71 @@ title: エラーカタログ
 slug: reference/error-catalog
 ---
 
-RDEToolKit v2 が使うエラーコードと警告コードの一覧です。一覧はソースコードのカタログ(`rdetoolkit.errors.ERROR_CATALOG` と `WARNING_CATALOG`)から `scripts/gen_error_docs.py` で生成しているので、コードとメッセージは実装と一致します。
+RDEToolKit v2 が使うエラーコードと警告コードの一覧です。`data/job.failed` や RunReport に書かれたコードの意味と対処法を調べるときに使います。一覧はソースコードのカタログ(`rdetoolkit.errors.ERROR_CATALOG` と `WARNING_CATALOG`)から `scripts/gen_error_docs.py` で生成しているので、コードとメッセージは実装と一致します。
+
+エラーコードの考え方は [エラーコードの考え方](/concepts/error-codes)、失敗したときの調べ方は [失敗した実行の原因を調べる](/tutorials/debugging) を参照してください。
 
 ## 一覧の読み方
 
 エラーの表は次の 4 列です。
 
-- `Code`: 4 桁の int のエラーコード。`data/job.failed` と RunReport の `error.code` に入る値です。`rdetoolkit nodes lint` などの表示では `E2001` のように先頭に `E` を付けます。
+- `Code`: 4 桁の整数のエラーコード。`data/job.failed` と RunReport の `error.code` に入る値です。`rdetoolkit nodes lint` などの表示では `E2001` のように先頭に `E` を付けます。
 - `Name`: エラー名。RunReport の `error.name` に入ります。
 - `Message template`: メッセージの雛形。波括弧で囲んだ部分(`reason` や `call_id` など)は実行時に具体的な値で置き換わります。
 - `Remediation`: 対処法。エラーメッセージにも `Remediation:` に続けて付きます。
 
-取り消し線の付いたコードは廃番です。番号は別の意味で再利用されません。警告の表には対処法の列がなく、コードの先頭に `W` が付きます。
+取り消し線の付いたコードは廃番です。番号は別の意味で再利用されません。警告の表には対処法の列がなく、コードの先頭に `W` が付きます。警告の番号はエラーの番号と別の空間なので、W1001 と 1001 は無関係です。
 
 対処法の文はカタログの原文どおり英語です。
 
 ### コードの帯
 
-| 帯 | 分類 | 例外クラス |
-| --- | --- | --- |
-| 1xxx | 設定と使い方(設定ファイルの読み込み失敗、不正な値) | `RdeConfigError` |
-| 2xxx | 登録と宣言(ノード ID の重複、flow の引数、テンプレートの検証) | `RdeRegistryError` |
-| 3xxx | 実行時(ノードの失敗、型の不一致、中断) | `RdeExecutionError` |
-| 4xxx | 検証(invoice スキーマ、メタデータ定義、成果物の欠落) | `RdeValidationError` |
-| 5xxx | rdetoolkit 内部の不具合 | `RdeInternalError` |
-| W1xxx | 警告 | なし |
+コードの千の位が分類を表します。
 
-例外クラスは [rdetoolkit.errors](<./(07-api-errors)/01-errors.md>) にあります。
+| 帯 | 分類 | 主な内容 | 例外クラス |
+| --- | --- | --- | --- |
+| 1xxx | 設定と呼び出し方 | `run()` の引数(1001)、設定ファイル(1002)、テスト補助とメタデータ補助の引数(1003、1004)、登録モードと入力の食い違い(1005、1007、1008)、成果物の段階の指定(1006) | `RdeConfigError` |
+| 2xxx | 登録と宣言 | ノード ID の重複と不安定な ID(2001、2005)、flow の引数(2003、2006)、flow ID の重複(2007)、処理スケルトンの検証(2101〜2105)、ノートブック用(22xx) | `RdeRegistryError` |
+| 3xxx | 実行時 | ノードや flow の例外(3001)、型の不一致(3002)、中断(3004)、flow が成功した後の出力の段階の失敗(3005、3006)、`ProcessingError`(3007)、同じデータルートでの同時実行(3008) | `RdeExecutionError` |
+| 4xxx | 検証 | invoice スキーマ(4001)、メタデータ定義(4002)、必須ファイルの欠落(4003)、空の Excel invoice(4004)、SmartTable の対応付け(4005)、入力のグループ化(4006)、マジック変数の補間(4007〜4010)、invoice の custom 項目の補助(4011〜4013) | `RdeValidationError` |
+| 5xxx | rdetoolkit 内部の不具合 | 5001 | `RdeInternalError` |
+| W1xxx | 警告(実行は止まらない) | モードの上書き(W1001)、イベントログの上限(W1002)、処理スケルトンの `self` の状態(W1101)、補間の診断(W1102) | なし |
+
+例外クラスは [rdetoolkit.errors](./(07-api-errors)/01-errors.md) にあります。
 
 ### コードが一覧にない場合
 
-`data/job.failed` に一覧にないコードが書かれている場合、そのコードは構造化処理のコードが決めたものです。`StructuredError(emsg, ecode)` を送出すると、その `ecode` がそのまま使われます。`@flow(error_code=...)` で指定したコードも同じです。
+`data/job.failed` に一覧にないコードが書かれている場合、そのコードは構造化処理のコードが決めたものです。`StructuredError(emsg, ecode)` を送出すると、その `ecode` と `emsg` がそのまま使われます。`@flow(error_code=...)` で指定したコードも同じです。
+
+コードを自分で選ぶ必要がないときは、`ProcessingError(message, remediation=...)` を送出してください。コードは常に 3007 `ProcessingFailed` になり、`job.failed` には `<message> Remediation: <remediation>` が書かれます。書き方は [エラーハンドリング](/usage/structured_process/errorhandling) を参照してください。
+
+`rdetoolkit report diagnose` は、`StructuredError` で書かれたコードをカタログで引かず、名前を `ExecutionError` として表示します。番号がカタログの番号と重なることがあるためです。組込ノードの `set_custom_fields()` と `resolve_custom_key()` が出す 4011〜4013 も `StructuredError` として送出されるので、`report diagnose` では `ExecutionError (4011)` のように表示されます。詳しい理由は `job.failed` のメッセージで確かめてください。
 
 :::note[2.0.0rc1 にないコード]
-1003 `InvalidTestInputPath`、1004 `InvalidMetadataMatchMode`、4004 `EmptyExcelInvoice` は develop/v2 の未リリース分で追加されたコードで、PyPI の 2.0.0rc1 のカタログにはありません。
+次のコードは develop/v2 の未リリース分で追加されたもので、PyPI の 2.0.0rc1 のカタログにはありません: 1003〜1008、2007、3007、3008、4004〜4013、W1102。
 :::
 
 ## v1 のコードとの対応
 
-v1 入口 `run(custom_dataset_function=...)` で動く既存の構造化処理でも、v2 では `job.failed` のコードが変わる場合があります。
+v1 入口 `run(custom_dataset_function=...)` で動く既存の構造化処理でも、v2 では `job.failed` のコードやメッセージが変わる場合があります。
 
 | ケース | v1 | v2 |
 | --- | --- | --- |
 | コールバックが `StructuredError(msg, ecode)` を送出 | `ecode` | 同じ |
-| コールバックが素の例外を送出 | 999 | 3001 `NodeExecutionFailed`(メッセージにユーザーの例外の文字列を含む) |
-| `invoice.schema.json` が不正、または invoice がスキーマに違反 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。コールバックは呼ばれません |
+| コールバックが素の例外を送出 | 999 | 3001 `NodeExecutionFailed`。ノードの外で送出された場合、メッセージは `Dataset callback <module>.<qualname> failed (<例外の型>): <メッセージ> Remediation: ...` の形です。コールバックから呼んだノードの中で送出された場合は、そのノード呼び出しの call ID を示します |
+| `invoice.schema.json` が不正 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。コールバックを呼ぶ前に止まります |
+| 入力の `invoice.json` がスキーマに違反 | モードやコールバックによって異なる | 4001 `InvoiceSchemaInvalid`。v1 入口では、コールバックが必須項目を補えるよう、内容の検証をすべてのタイルの処理の後(`post_validate`)に行います |
 | 設定ファイルが不正(`config` 省略時) | 999 | 999(v1 入口)。flow 入口では 1002 `ConfigLoadFailed` |
 | データ行のない Excel invoice | 999 | 999(v1 入口)。flow 入口では 4004 `EmptyExcelInvoice` |
 | 実行中の SIGTERM | `job.failed` は書かれない | 3004 `RunInterrupted` |
+
+入力の invoice を検証する時期は、入口とモードで次のように違います。どの場合も、`invoice.json` と `invoice.schema.json` があるかどうか(4003)と、`invoice.schema.json` 自体の検証(4001)は最初に行います。
+
+| 入口とモード | 入力の `invoice.json` の内容の検証 |
+| --- | --- |
+| flow 入口の invoice、MultiDataTile、RDEFormat | flow を呼ぶ前(`pre_validate`)。違反があれば flow は呼ばれず、タイルは 0 件です |
+| v1 入口の invoice、MultiDataTile、RDEFormat | すべてのタイルを処理した後(`post_validate`)。それまでのタイルは完了として残ります |
+| ExcelInvoice と SmartTable(どちらの入口でも) | 入力の invoice の内容は検証しません。行から作った最終的な invoice を検証します |
 
 詳しくは [v1 と結果が変わるケース](/migration/differences) を参照してください。
 

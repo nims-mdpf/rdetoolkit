@@ -3,7 +3,7 @@ title: インストール
 slug: installation
 ---
 
-RDEToolKit v2 は PyPI から pip でインストールできます。v2 はまだリリース候補版なので、`--pre` を付けるか版番号を指定してください。
+このページでは、RDEToolKit v2 をインストールする方法と、追加機能(extras)の入れ方を説明します。v2 はまだリリース候補版なので、指定がないと v1 が入る点に注意してください。
 
 ## 前提条件
 
@@ -13,10 +13,10 @@ RDEToolKit v2 は PyPI から pip でインストールできます。v2 はま�
 対応 OS は Linux、Windows、macOS です。PyPI のビルド済み wheel を使う場合、Rust などのコンパイラは不要です。
 
 :::warning[`pip install rdetoolkit` だけでは v1 が入ります]
-`2.0.0rc1` はリリース候補版のため、pip は指定がない限り選びません。2026-11-12 時点で `pip install rdetoolkit` を実行すると、v1 系の `1.7.1` がインストールされます。
+`2.0.0rc1` はリリース候補版のため、pip は指定がない限り選びません。2026-11-21 時点で `pip install rdetoolkit` を実行すると、v1 系の `1.7.1` がインストールされます。
 :::
 
-## v2 をインストールする
+## リリース候補版をインストールする
 
 仮想環境を作ってからインストールすることを勧めます。
 
@@ -44,24 +44,37 @@ pip install "rdetoolkit==2.0.0rc1"
 
 構造化処理の `requirements.txt` にも同じ指定を書きます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit の版(`rdetoolkit==2.0.0rc1` など)が書き込まれます。
 
-## 追加機能を含めてインストールする
-
-オブジェクトストレージ(MinIO)を使う場合は `minio`、Plotly によるグラフ出力を使う場合は `plotly` を指定します。
-
-```bash
-pip install --pre "rdetoolkit[minio]"
-pip install --pre "rdetoolkit[plotly]"
-```
-
 ## 開発版をインストールする
 
-このマニュアルは develop/v2 ブランチの最新の状態を説明しています。CHANGELOG_v2.md の Unreleased にある機能(組込ノード `save_text`、`run(flow=...)` の `exit_on_failure` 引数など)を使う場合は、GitHub から開発版をインストールします。
+このマニュアルは develop/v2 ブランチの最新の状態を説明しています。`rdetoolkit run <モジュール>:<関数>` などの現在のコマンド体系、`rdetoolkit doctor`、`report explain`、`@flow(prepare=...)`、`exit_on_failure` は 2.0.0rc1 にはありません。2.0.0rc1 にない機能の一覧は[v2 の新機能](/whats-new#200rc1-と開発版の違い)にあります。マニュアルの手順をそのまま試すときは、GitHub から開発版をインストールします。
 
 ```bash
 pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
 ```
 
-RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。
+RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。開発版も、`rdetoolkit version` では `2.0.0rc1` と表示されます。
+
+## 追加機能を含めてインストールする
+
+一部の機能は、追加の依存パッケージ(extras)を入れたときだけ使えます。使う機能の名前を角括弧で指定します。
+
+| extra | 入るもの | 使う機能 | 2.0.0rc1 |
+|---|---|---|---|
+| `minio` | `minio` | オブジェクトストレージ(MinIO)との連携([説明](/usage/object_storage)) | あり |
+| `plotly` | `plotly` | Plotly による対話的な HTML グラフ(`rdetoolkit plot --html`、組込ノード `save_html_figure` など) | あり |
+| `render` | `pypdfium2`、`cairosvg` | 組込ノード `render_png` による PDF・SVG から PNG への変換 | 次版 |
+| `testing` | `pytest` | `rdetoolkit test` とテストキット `rdetoolkit.testing`([説明](/usage/testing)) | 次版 |
+
+```bash
+pip install --pre "rdetoolkit[testing]"
+pip install --pre "rdetoolkit[minio,plotly]"
+```
+
+開発版に extras を付けるときは、`pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"` のように指定します。
+
+## AI エージェント用の Agent Skills は別に入手する
+
+Claude Code や Codex などのコーディングエージェントに v2 の書き方を教える Agent Skills は、pip でインストールするパッケージには含まれません。リリースごとに `rdetoolkit-skills-<version>.zip` として GitHub Release に添付され、インストールした RDEToolKit と同じ版のパックだけを使えます。2.0.0rc1 のリリースにはパックが添付されていません。入手と導入の手順は[Agent Skills を導入する](/usage/agent_skills)で説明します。
 
 ## インストールを確認する
 
@@ -108,5 +121,5 @@ pip install --pre rdetoolkit
 ## 次のステップ
 
 - [クイックスタート](/quick-start)
-- [最初の構造化処理を作る](/tutorials/first-flow)
-- [v1 からの主な変更点](/whats-new)
+- [v2 で構造化処理を 1 から作る](/tutorials/first-flow)
+- [v2 の新機能](/whats-new)

@@ -35,17 +35,29 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `tasksupport` | `Path` | `metadata-def.json` などの補助ファイルのディレクトリ(`data/tasksupport`) |
 | `rawfiles` | `tuple[Path, ...]` | 現在のデータタイルで処理する入力ファイル |
 | `smarttable_rawfile` | `Path \| None` | SmartTable モードで、現在の行から作られた CSV。それ以外のモードでは `None` |
-| `invoice_org` | `Path \| None` | 実行全体で使う元の送り状。モードによって `data/temp/invoice_org.json` または `data/invoice/invoice.json`。読み取り専用の入力で、処理中に書き込むことはサポートしません |
+| `invoice_org` | `Path \| None` | 実行を始めたときの元の送り状。場所はモードで違う(下記)。読み取り専用の入力で、処理中に書き込むことはサポートしません |
 | `raw` | `Path \| None` | モードによって設定される補助的なフィールド。入力ファイルには `rawfiles` を使ってください |
 
 処理する入力ファイルは、`inputdata` を検索するのではなく `rawfiles` から取り出してください。`rawfiles` には、データ登録モードに従ってタイルごとに振り分けられたファイルだけが入っています。たとえばマルチデータタイルモードでは、1 つのタイルの `rawfiles` には 1 つのファイルだけが入ります。
 
 SmartTable モードでは、行から作られた CSV は `rawfiles` に含まれません。行の CSV が必要なときは `smarttable_rawfile` を使います。
 
+### 元の送り状(invoice_org)の場所
+
+複数のタイルを作るモードでは、各タイルの `invoice.json` は元の送り状に行ごとの値を加えて作られます。`invoice_org` は、その元になる、実行を始めたときの送り状を指します。
+
+| モード | `invoice_org` |
+|---|---|
+| invoice | `data/invoice/invoice.json` |
+| ExcelInvoice、MultiDataTile、RDEFormat | `data/temp/invoice_org.json`(実行の始めに Runner が写しを作る) |
+| SmartTable | `data/logs/invoice_org.json`(実行の始めに Runner が写しを作る) |
+
+SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行の値を加えた送り状で上書きします。写しを `data/logs/` に置くので、後のタイルからも元の送り状を読めます。`data/temp/` には SmartTable がアップロードされた ZIP を展開するため、写しを置きません。v1 の SmartTable は `data/invoice/invoice.json` を渡し、写しを作りませんでした。この違いは意図したものです(#525)。
+
 `InputPaths` のパスは、カレントディレクトリからの相対パスです。v1 と同じ表記なので、入力パスを含むエラーメッセージも v1 と同じになります。
 
 :::note[2.0.0rc1 との違い]
-`invoice_org` フィールドと、入力パスがカレントディレクトリからの相対パスになる動作は、2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
+`invoice_org` フィールド、SmartTable の `data/logs/invoice_org.json`、入力パスがカレントディレクトリからの相対パスになる動作は、2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
 :::
 
 ### 補助ファイルを読む
@@ -73,7 +85,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 ## OutputContext: 出力側のパス
 
-`OutputContext` は、現在のデータタイルの出力先ディレクトリをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.OutputContext`)。マルチデータタイルモードの 2 つ目以降のタイルでは、各フィールドが `data/divided/NNNN/` の下を指します。
+`OutputContext` は、現在のデータタイルの出力先ディレクトリをまとめた読み取り専用のオブジェクトです(`rdetoolkit.types.OutputContext`)。複数のタイルを作るモードの 2 つ目以降のタイルでは、各フィールドが `data/divided/NNNN/` の下を指します。
 
 | フィールド | ディレクトリ | 用途 |
 |---|---|---|
@@ -92,7 +104,7 @@ Runner は flow を呼ぶ前に、これらのディレクトリを作ってお�
 
 ### 組込ノードで保存する
 
-CSV、JSON、メタデータ、画像、グラフの保存には、`rdetoolkit.nodes` の組込ノードを使います。組込ノードは `out` と、ディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。組込ノードで保存すると、保存の呼び出しが実行記録に残ります。
+CSV、JSON、送り状、メタデータ、画像、グラフ、ログファイルの保存には、`rdetoolkit.nodes` の組込ノードを使います。組込ノードは `out` と、ディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。組込ノードで保存すると、保存の呼び出しが実行記録に残ります。
 
 ```python
 from rdetoolkit.nodes import save_csv, save_json

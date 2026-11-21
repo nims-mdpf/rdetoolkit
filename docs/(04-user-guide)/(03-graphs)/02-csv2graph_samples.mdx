@@ -5,7 +5,11 @@ sidebar:
   label: csv2graphサンプル集
 ---
 
-`csv2graph` の主なオプションを実際のデータと合わせて確認できるサンプル集です。各セクションに記載されたコマンドは、サンプルのディレクトリ構成を再現するとそのまま実行できます。
+このページは、`csv2graph` 関数と `rdetoolkit plot` コマンドの主なオプションを、実際のデータと出力画像で確かめるためのサンプル集です。各セクションのコマンドは、サンプルのディレクトリ構成を再現するとそのまま実行できます。オプションの一覧と意味は[CSV をグラフにする](/usage/structured_process/csv2graph)を参照してください。
+
+:::note[コマンド名について]
+コマンドラインの例は `rdetoolkit plot` で書いています。以前の `csv2graph` というコマンド名は非推奨の別名で、実行すると警告が出て、v2.1 で削除されます。2.0.0rc1 には `plot` がないので、2.0.0rc1 では `plot` の代わりに `csv2graph` と書いてください。Python の関数名 `csv2graph` は変わりません。
+:::
 
 各サンプルの CSV はこのページから直接ダウンロードできます。必要に応じて生成済み画像やスクリプトも合わせて公開しています。
 
@@ -17,7 +21,7 @@ XRDのデータを使って `--no-individual` で代表グラフだけを出力�
 
 以下のデータを使用します。XRDのデータを想定しています。
 
-```bash
+```csv
 2theta (deg),Intensity (counts)
 10.0,204.9671
 10.02,198.6174
@@ -42,7 +46,7 @@ XRDのデータを使って `--no-individual` で代表グラフだけを出力�
 
 ### ディレクトリ構造
 
-```bash
+```text
 sample1/
 ├── data.csv
 ├── data.png
@@ -53,11 +57,10 @@ sample1/
 
 以下のタブで Python と CLI の実行例を切り替えられます。
 
-<Tabs>
-<Tab title="Python">
+<CodeGroup>
 
-```python
-#sample.py
+```python title="Python"
+# sample.py
 from pathlib import Path
 
 from rdetoolkit.graph import csv2graph
@@ -69,15 +72,11 @@ if __name__ == "__main__":
     )
 ```
 
-</Tab>
-<Tab title="CLI">
+```bash title="CLI"
+rdetoolkit plot 'sample1/data.csv' --no-individual
+```
 
-
-</Tab>
-</Tabs>
-  ```bash
-  rdetoolkit csv2graph 'sample1/data.csv' --no-individual
-  ```
+</CodeGroup>
 
 ### オプションの説明
 
@@ -91,7 +90,7 @@ if __name__ == "__main__":
 
 以下のデータを使用します。ダイオードのI–V特性のデータを想定しています。
 
-```bash
+```csv
 Voltage (V),Current (A)
 0.0,9.999999999999999e-19
 0.0008008008008008008,1.735937164947776e-14
@@ -111,7 +110,7 @@ Voltage (V),Current (A)
 
 ### ディレクトリ構造
 
-```bash
+```text
 sample2/
 ├── data.csv
 └── sample_log_scale.py
@@ -138,7 +137,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample2/data.csv \
+rdetoolkit plot sample2/data.csv \
   --logy \
   --no-individual \
   --title "I–V_Curve_of_a_Diode_(log scale)"
@@ -161,7 +160,7 @@ XRD データを使い、`--invert-x` や `--invert-y` で軸を反転する使�
 
 以下のデータを使用します。XRDのデータを想定しています。
 
-```bash
+```csv
 2theta (deg),Intensity (counts)
 10.0,204.9671
 10.02,198.6174
@@ -188,7 +187,7 @@ XRD データを使い、`--invert-x` や `--invert-y` で軸を反転する使�
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample3/
 ├── data.csv
 └── sample_invert.py
@@ -216,7 +215,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph 'sample3/data.csv' --invert-x --no-individual
+rdetoolkit plot 'sample3/data.csv' --invert-x --no-individual
 ```
 
 </CodeGroup>
@@ -240,7 +239,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph 'sample3/data.csv' --invert-y --no-individual
+rdetoolkit plot 'sample3/data.csv' --invert-y --no-individual
 ```
 
 </CodeGroup>
@@ -259,7 +258,7 @@ rdetoolkit csv2graph 'sample3/data.csv' --invert-y --no-individual
 
 以下のデータを使用します。3関節（J1–J3）の角度・角速度・トルクを、ほぼ単調増加の角度と線形モデル＋微小ノイズで生成した合成時系列データです。
 
-```bash
+```csv
 Phase-U:volt(V),Phase-U:curr(A),Phase-U:power(kW),Phase-V:volt(V),Phase-V:curr(A),Phase-V:power(kW),Phase-W:volt(V),Phase-W:curr(A),Phase-W:power(kW)
 230.1,10.02,2.126,231.0,10.11,2.116,229.7,10.15,2.13
 230.1,9.94,2.109,231.1,10.26,2.138,229.8,10.06,2.118
@@ -297,7 +296,7 @@ Phase-U:volt(V),Phase-U:curr(A),Phase-U:power(kW),Phase-V:volt(V),Phase-V:curr(A
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample4/
 ├── data.csv
 └── sample_pair_plot.py
@@ -326,7 +325,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample4/data.csv \
+rdetoolkit plot sample4/data.csv \
     --mode overlay \
     --x-col 1 --x-col 4 --x-col 7 \
     --y-cols 0 --y-cols 3 --y-cols 6 \
@@ -350,7 +349,7 @@ rdetoolkit csv2graph sample4/data.csv \
 
 以下のデータを使用します。ラマン分光のダミーデータを想定しています。横軸 `Raman Shift (cm⁻¹)` に対して、`Pos0～Pos10` の各測定位置での `Intensity (counts)`（スペクトル強度）を並べています。
 
-```bash
+```csv
 Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Intensity (counts),Pos3: Intensity (counts),Pos4: Intensity (counts),Pos5: Intensity (counts),Pos6: Intensity (counts),Pos7: Intensity (counts),Pos8: Intensity (counts),Pos9: Intensity (counts),Average: Intensity (counts)
 100.0,117.0,124.0,134.0,135.0,111.0,126.0,132.0,116.0,126.0,114.0,124.0
 101.551,117.0,126.0,106.0,138.0,110.0,127.0,134.0,146.0,134.0,116.0,125.0
@@ -374,7 +373,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample5/
 ├── data.csv
 └── sample_custom_title.py
@@ -403,7 +402,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample5/data.csv \
+rdetoolkit plot sample5/data.csv \
   --x-col 0 \
   --y-cols 1 --y-cols 2 --y-cols 3 --y-cols 4 --y-cols 5 \
   --no-individual
@@ -451,7 +450,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample6/
 ├── data.csv
 └── sample_max_legend_items.py
@@ -480,7 +479,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample6/data.csv \
+rdetoolkit plot sample6/data.csv \
   --x-col 0 \
   --y-cols 1 --y-cols 2 --y-cols 3 --y-cols 4 --y-cols 5 \
   --no-individual \
@@ -540,7 +539,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample7/data.csv \
+rdetoolkit plot sample7/data.csv \
   --x-col 1 --x-col 7 --x-col 13 --x-col 19 --x-col 25 --x-col 31 \
   --y-cols 5 --y-cols 11 --y-cols 17 --y-cols 23 --y-cols 29 --y-cols 35 \
   --direction-cols 0 --direction-cols 6 --direction-cols 12 \
@@ -601,7 +600,7 @@ Raman Shift (cm^-1),Pos0: Intensity (counts),Pos1: Intensity (counts),Pos2: Inte
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample8/
 ├── data.csv
 └── sample_legend_info.py
@@ -626,7 +625,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample8/data.csv \
+rdetoolkit plot sample8/data.csv \
   --title "sample_legend_info" \
   --legend-info "Sample: Raman Map\nLaser: 532 nm" \
   --no-individual
@@ -667,7 +666,7 @@ XRD データで `--grid` を有効にし、読み取りやすさを高めるサ
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample9/
 ├── cmd.md
 ├── data.csv
@@ -692,7 +691,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample9/data.csv \
+rdetoolkit plot sample9/data.csv \
   --grid \
   --no-individual
 ```
@@ -733,7 +732,7 @@ XRD データで `--xlim` と `--ylim` を指定してピーク付近だけを�
 
 実行前のディレクトリ構成
 
-```bash
+```text
 sample10/
 ├── cmd.md
 ├── data.csv
@@ -759,7 +758,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample10/data.csv \
+rdetoolkit plot sample10/data.csv \
   --xlim 15 30 \
   --ylim 180 240 \
   --no-individual
@@ -774,6 +773,24 @@ rdetoolkit csv2graph sample10/data.csv \
 - `--no-individual` : 個別グラフを生成せず、オーバーレイ画像のみ出力します。
 
 表示範囲を絞ることで、ピーク付近の詳細を拡大表示したり、ノイズを除いた視認性を高めたりできます。
+
+片側だけを固定することもできます。Python では範囲の片方を `None` にし、CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` を使います。次の例は、X 軸の下限を 15 にし、上限は自動のままにします。同じ軸で `--xlim` と `--xmin` を一緒に指定すると、使い方の誤り(終了コード 2)になります。
+
+<CodeGroup>
+
+```python title="Python"
+csv2graph(
+    csv_path=Path("sample10/data.csv"),
+    xlim=(15, None),   # --xmin 15
+    no_individual=True,
+)
+```
+
+```bash title="CLI"
+rdetoolkit plot sample10/data.csv --xmin 15 --no-individual
+```
+
+</CodeGroup>
 
 ## サンプル11: 代表画像と個別画像の出力先を分ける
 
@@ -832,7 +849,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample11/data.csv \
+rdetoolkit plot sample11/data.csv \
   --main-image-dir sample11/main_image \
   --output-dir sample11/other_image
 ```
@@ -841,7 +858,7 @@ rdetoolkit csv2graph sample11/data.csv \
 
 ### 実行結果と出力ファイル構成
 
-```bash
+```text
 sample11/
 ├── data.csv
 ├── main_image # 代表画像出力ディレクトリ
@@ -885,7 +902,7 @@ sample11/
 
 ### ディレクトリ構成
 
-```bash
+```text
 sample12/
 ├── data.csv
 └── output_html.py
@@ -909,7 +926,7 @@ if __name__ == "__main__":
 ```
 
 ```bash title="CLI"
-rdetoolkit csv2graph sample12/data.csv \
+rdetoolkit plot sample12/data.csv \
   --output-dir plots \
   --html \
   --no-individual
@@ -919,7 +936,7 @@ rdetoolkit csv2graph sample12/data.csv \
 
 ### 実行後ディレクトリ
 
-```bash
+```text
 sample12/
 ├── data.csv
 ├── data.html # 生成（HTMLはデフォルトでCSVと同じ場所）
@@ -951,7 +968,7 @@ Aborted!
 
 12系列の `data.csv` と、3系列の `data_few.csv` を使用します。いずれも単調増加のダミー系列です。
 
-```bash
+```csv
 x,series_01,series_02,series_03,series_04,series_05,series_06,series_07,series_08,series_09,series_10,series_11,series_12
 0,0.0,0.4,1.0,1.5,1.9,2.4,3.0,3.5,4.0,4.5,5.0,5.5
 1,0.6,1.2,1.6,2.1,2.6,3.1,3.6,4.1,4.6,5.1,5.7,6.1
@@ -1016,7 +1033,7 @@ python sample14/make_data.py
 
 ### ディレクトリ構成
 
-```bash
+```text
 sample14/
 ├── data.csv
 ├── data_few.csv
@@ -1060,7 +1077,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1107,7 +1124,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data_few.csv \
+rdetoolkit plot sample14/data_few.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1154,7 +1171,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1200,7 +1217,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1246,7 +1263,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1290,7 +1307,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1336,7 +1353,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample14/data.csv \
+rdetoolkit plot sample14/data.csv \
   --output-dir sample14 \
   --x-col x \
   --no-individual --grid \
@@ -1367,7 +1384,7 @@ rdetoolkit csv2graph sample14/data.csv \
 
 32系列の直線データです。各系列は `series_i(x) = i + 0.1 × x`（x = 0〜10）で完全に再現できます。
 
-```bash
+```csv
 x,series_01,series_02,...,series_32
 0,1.0,2.0,3.0,...,32.0
 1,1.1,2.1,3.1,...,32.1
@@ -1408,7 +1425,7 @@ python sample15/make_data.py
 
 ### ディレクトリ構成
 
-```bash
+```text
 sample15/
 ├── data.csv
 ├── make_data.py
@@ -1457,7 +1474,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1506,7 +1523,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1563,7 +1580,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1618,7 +1635,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1676,7 +1693,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \
@@ -1727,7 +1744,7 @@ if __name__ == "__main__":
 <Tab title="CLI">
 
 ```bash
-rdetoolkit csv2graph sample15/data.csv \
+rdetoolkit plot sample15/data.csv \
   --output-dir sample15 \
   --x-col x \
   --no-individual --grid \

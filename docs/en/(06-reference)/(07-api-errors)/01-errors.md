@@ -53,10 +53,6 @@ The `RdeError` docstring still describes string codes (such as `'E001'`), but th
 
 ---
 
-<include>/_api/src.rdetoolkit.errors.RdeIOError.md</include>
-
----
-
 <include>/_api/src.rdetoolkit.errors.catch_exception_with_message.md</include>
 
 ---

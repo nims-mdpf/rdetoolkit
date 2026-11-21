@@ -1,0 +1,162 @@
+---
+title: rdetoolkit.graph
+slug: rdetoolkit/graph
+---
+
+`rdetoolkit.graph` は、表のデータからグラフ画像を作るグラフエンジンです。何を描くかを `GraphSpec` で、どこに書き出すかを `OutputSpec` で指定して `render_graph()` を呼ぶと、エンジンが描画の計画(`PlotPlan`)を立て、すべての図を描き、作った成果物を `GraphResult` として返します。`csv2graph`、`plot_from_dataframe`、`rdetoolkit plot` もこのエンジンの上で動きます。使い方は [グラフエンジン](/usage/structured_process/graph_engine) を参照してください。
+
+このページに載せる名前は、すべて `from rdetoolkit.graph import render_graph` のように `rdetoolkit.graph` から import できます。v1 から続く `csv2graph` と `plot_from_dataframe` は [rdetoolkit.graph (csv2graph)](<../(08-api-v1-modules)/07-csv2graph.md>) にあります。
+
+## 名前の分類
+
+| 用途 | 名前 |
+| --- | --- |
+| 描画の入口 | `render_graph`, `build_plot_plan` |
+| 何を描くか | `GraphSpec`, `SeriesSpec`, `AxisSpec`, `LegendSpec`, `StyleSpec` |
+| どこに書くか | `OutputSpec`, `DirectorySink`, `OutputContextSink`, `ArtifactSink` |
+| 結果と計画 | `GraphResult`, `Artifact`, `PlotPlan`, `SeriesPlan`, `FigurePlan`, `GraphDiagnostic`, `PlotData` |
+| 表の読み取り | `read_table`, `detect_table_format`, `DetectionDecision`, `FormatCandidate`, `TableReader`, `TableData`, `ColumnProvenance`, `ReaderRegistry`, `builtin_readers`, `discover_readers` |
+| 描画エンジン | `GraphRenderer`, `RendererCapabilities`, `RendererRegistry`, `builtin_renderers` |
+| 例外と警告 | `PlotRequestError`, `GraphUserWarning`, `AmbiguousFormatError`, `UnknownReaderError`, `DuplicateReaderError`, `ReaderPluginError`, `RendererUnavailableError`, `UnsupportedFormatError`, `OutputPathError`, `ArtifactCollisionError` |
+
+`OutputContextSink(out)` に flow の `OutputContext` を渡すと、重ね描きの画像は `main_image/`、系列ごとの画像は `other_image/`、HTML は `structured/` に書かれます。ほかのノードの出力と同じ規則で書き込まれます。
+
+独自のファイル形式の読み取りは、エントリポイント `rdetoolkit.graph.readers` で `TableReader` を公開すると追加できます。`discover_readers()` がそれを読み込みます。HTML の描画には plotly(`pip install "rdetoolkit[plotly]"`)が必要で、ない環境では何も書かずに `RendererUnavailableError` になります。
+
+`rdetoolkit.graph` は、v1 から続く設定型(`PlotConfig`、`AxisConfig`、`PlotMode` など)と補助関数(`PlotConfigBuilder`、`apply_matplotlib_config`、`parse_header` など)も互換のために公開しています。新しく書くコードでは、上の表の名前を使ってください。
+
+:::note[2.0.0rc1 との違い]
+`render_graph` から始まるグラフエンジンの API は、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。
+:::
+
+---
+
+<include>/_api/src.rdetoolkit.graph.render_graph.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.build_plot_plan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.SeriesSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AxisSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.LegendSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.StyleSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DirectorySink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputContextSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphResult.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.Artifact.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotPlan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.read_table.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.detect_table_format.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DetectionDecision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableReader.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableData.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ReaderRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.discover_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphRenderer.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_renderers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotRequestError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphUserWarning.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AmbiguousFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnknownReaderError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererUnavailableError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnsupportedFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputPathError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactCollisionError.md</include>

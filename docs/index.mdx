@@ -8,36 +8,17 @@ title: RDEToolKit
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 
-RDEToolKit は、RDE(Research Data Express)へ研究データを登録するための構造化処理を Python で作るパッケージです。v2 では、データをどう読み、何を保存するかを普通の Python 関数として書きます。設定の読み込み、データ登録モードの判定、invoice の検証、ログや `job.failed` の出力は RDEToolKit が受け持ちます。
+RDEToolKit は、RDE(Research Data Express)へ研究データを登録するための構造化処理を Python で作るパッケージです。構造化処理とは、装置が出力したファイルを読み、RDE が決めた場所と形式で構造化データ、メタデータ、画像を書き出す処理のことです。
+
+v2 では、データをどう読み、何を保存するかを普通の Python 関数として書きます。設定の読み込み、データ登録モードの判定、送り状(invoice)の検証、実行記録や `job.failed` の出力は RDEToolKit が受け持ちます。
 
 <br />
 
 ![overview_workflow](img/overview_workflow.svg)
 
-## v2 の考え方
-
-構造化処理は、RDEToolKit の前処理、利用者が書く処理、RDEToolKit の後処理の 3 段階で進みます。v2 では、真ん中の利用者の処理を `@flow` を付けた関数として書きます。
-
-- flow 関数はそのままの Python として実行されます。`if`、`for`、f-string、デフォルト引数は通常どおりに動きます。
-- flow の引数に `InputPaths` や `OutputContext` などの型注釈を付けると、Runner が入力パスや出力先を渡します。
-- CSV や画像の読み書き、メタデータの作成には、`rdetoolkit.nodes` の組込ノードを使います。
-- ノードの呼び出し順、所要時間、成否は実行ごとに記録され、`data/logs/run_report_<run_id>.json` に書き出されます。
-
-v1 の `workflows.run(custom_dataset_function=...)` で書いた構造化処理も、書き換えずにそのまま動きます。
-
-## インストール
-
-v2 はリリース候補版のため、`--pre` を付けてインストールします。
-
-```bash
-pip install --pre rdetoolkit
-```
-
-`--pre` を付けずに `pip install rdetoolkit` を実行すると、v1 系の最新版がインストールされます。詳しくは[インストール](/installation)を参照してください。
-
 ## 最小の例
 
-`rdetoolkit init` でプロジェクトを作り、生成された `container/main.py` を次の内容に書き換えます。`init` は v2 でも v1 形式の `main.py` を生成するため、この書き換えは手で行います。
+v2 の構造化処理は、`@flow` を付けた関数 1 つから始められます。
 
 ```python title="container/main.py"
 from rdetoolkit import flow, workflows
@@ -54,22 +35,29 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 
 if __name__ == "__main__":
-    report = workflows.run(flow=pipeline)
-    if report.status != "success":
-        raise SystemExit(1)
+    workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-`container/data/inputdata/` に CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。手順の詳細は[クイックスタート](/quick-start)で説明します。
+`container/data/inputdata/` に CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。引数の型注釈 `InputPaths` と `OutputContext` を見て、RDEToolKit が入力ファイルの一覧と出力先を渡します。手順は[クイックスタート](/quick-start)で説明します。
 
-## 次のステップ
+v1 の `workflows.run(custom_dataset_function=...)` で書いた構造化処理も、書き換えずにそのまま動きます。
 
-1. [RDEToolKit v2 とは](/overview)で、v2 の全体像を確認します。
-2. [クイックスタート](/quick-start)で、最初の構造化処理を実行します。
-3. [最初の構造化処理を作る](/tutorials/first-flow)で、flow とノードの書き方を順に学びます。
-4. [ユーザーガイド](/user-guide)で、設定、データ登録モード、エラー処理などの使い方を調べます。
-5. v1 で構造化処理を書いている方は、[v1 からの主な変更点](/whats-new)と[v1 から v2 への移行](/migration)を読んでください。
+## 読む順番
 
-## v1 のマニュアル
+はじめて使う方は、上から順に読んでください。
+
+1. [はじめに](/overview): v2 が何をするライブラリかを知り、[インストール](/installation)と[クイックスタート](/quick-start)で最初の構造化処理を動かします。
+2. [考え方](/concepts/eager-execution): flow とノード、予約型、Runner、[登録モード](/concepts/registration-modes)、[エラーコード](/concepts/error-codes)、実行記録の考え方を学びます。
+3. [チュートリアル](/tutorials/first-flow): 構造化処理を 1 から作り、[テストを書き](/tutorials/testing)、[失敗の原因を調べる](/tutorials/debugging)までを一通り体験します。
+4. [ユーザーガイド](/user-guide): 設定、組込ノード、グラフ、送り状とメタデータ、データ登録モード、実行と確認の方法を、必要になったときに調べます。
+5. [AI エージェントとの連携](/usage/agent_skills): Claude Code や Codex に Agent Skills を入れて、構造化処理を作ったり v1 から移行したりします。
+6. [移行ガイド](/migration): v1 で書いた構造化処理を v2 に移すときに読みます。
+
+コマンドや API の正確な仕様は[リファレンス](/reference/cli)にあります。
+
+## このマニュアルが対象とする版
+
+このマニュアルは develop/v2 ブランチの最新の状態を説明しています。PyPI で公開されている `2.0.0rc1` にはない機能も含みます。違いは[v2 の新機能](/whats-new)と[インストール](/installation)で説明します。
 
 v1 系のマニュアルは、サイトのバージョン切り替えで v1 を選ぶと表示されます。
 

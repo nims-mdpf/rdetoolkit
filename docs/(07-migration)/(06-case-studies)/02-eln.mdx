@@ -34,7 +34,7 @@ sidebar:
   - タイルごとの処理は `modules/datasets_process.py` と `eln/`(`inputfile_handler.py`、`meta_handler.py`、`interfaces.py`)にあります。
   - 規模は合計で約 590 行です。
 - この事例で学べること:
-  - Runner がモードを判定する前に入力を作り替える処理を、v2 ではどこに置くか。現在の版には前処理フックがありません。
+  - Runner がモードを判定する前に入力を作り替える処理を、v2 ではどこに置くか。記録した版には前処理のフックがありませんでした。
   - 入力ファイルを「移動」して消す v1 の挙動を、v2 でどう再現するか。
   - `build_meta` を使わずに metadata.json をそのまま書くのは、どういう場合か。
 
@@ -229,13 +229,15 @@ v1 は、読み込んだ invoice の辞書を直接書き換えていました�
 ## つまずきやすい点
 
 - モード判定の前に入力を作り替える処理:
-  - 現在の Runner には、モード判定の前に動くフックがありません([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573))。前処理を `@flow` の中に書くと、行の JSON がタイルとして数えられません。
-  - `main.py` で `run()` より前に呼びます。
+  - 記録した版の Runner には、モード判定の前に動くフックがありませんでした([#573](https://github.com/nims-mdpf/rdetoolkit/issues/573))。前処理を `@flow` の中に書くと、行の JSON がタイルとして数えられません。
+  - そこで `main.py` で `run()` より前に呼びました。
   - この場合、前処理の失敗は Runner の外で起きるので job.failed は書かれず、終了コード 1 だけが残ります。これは v1 と同じ挙動です。
+  - 記録の後に、flow デコレータの `prepare=` が追加されました(#573)。Runner が設定を読んだ後、モードを決める前に 1 回だけ呼ぶので、`rdetoolkit run` から実行しても準備後の入力でモードが決まります。prepare の失敗は job.failed に書かれる点が、上の書き方と異なります。`prepare=` に移しての比較は取り直していません。使い方は [v1 → v2 API 対応表](/migration/api-mapping) を参照してください。
 - 入力の「移動」:
   - v1 は行の JSON を `meta/` へ移し、Runner が作った `nonshared_raw/` のコピーも消していました。この挙動は、成果物のファイル集合に表れます。
-  - `OutputContext` は書き出し用で、入力や Runner のコピーを消す公開 API はありません。
+  - 記録した版の `OutputContext` は書き出し用で、入力や Runner のコピーを消す公開 API はありませんでした。
   - `out.path_for("nonshared_raw", name)` で場所を得て、`Path.unlink()` で消しました。
+  - 記録の後に、Runner のコピーを消す組込ノード `remove_raw_copy(out, config, filename)` が追加されました([#623](https://github.com/nims-mdpf/rdetoolkit/issues/623))。`save_raw` / `save_nonshared_raw` で有効な種類だけを消し、呼び出しはコールログに残ります。置き換えての比較は取り直していません。入力の `inputdata/` 側のファイルを消す API はありません。
 - `build_meta` を使わない場面:
   - v1 は行の JSON をそのまま metadata.json にしていました。metadata-def.json による型の変換、並べ替え、単位の付与は行いません。
   - `build_meta` を使うと、定義に無い列が落ち、単位が付くので、結果が変わります。

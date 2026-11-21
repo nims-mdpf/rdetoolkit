@@ -106,8 +106,8 @@ workflows.run(flow=pipeline, exit_on_failure=True)
 | `dataframe.to_csv(struct/<stem>.csv, index=False)` | `save_csv(data, out, name)` | 既定は `index=False` |
 | rasx のメンバーを `struct/` に書く | `save_text(..., out, name, kind="struct")` | — |
 | `plt.subplots()` + `fig.savefig()` | `plot_lines(df, out, name, x=, y=, title=, yscale=, legend=False, figsize=(6.4, 4.8), dpi=100, kind=)` | v1 の matplotlib の既定値に合わせる |
-| 2 領域の重ね描き | 自前の `Figure` + `save_figure(fig, out, name, kind="main_image")` | `plot_lines` は DataFrame を 1 つしか受け取らない |
-| `px.line(...).to_html()` をファイルに書く | 自前ノード `save_plotly_html` + `save_text` | 対話的なグラフの組込ノードは無い |
+| 2 領域の重ね描き | 自前の `Figure` + `save_figure(fig, out, name, kind="main_image")` | 記録した版の `plot_lines` は DataFrame を 1 つしか受け取らなかった。現在はデータフレームのリストを渡せる([#626](https://github.com/nims-mdpf/rdetoolkit/issues/626)) |
+| `px.line(...).to_html()` をファイルに書く | 自前ノード `save_plotly_html` + `save_text` | 記録した版には対話的なグラフの組込ノードが無かった。現在は `save_html_figure` がある([#625](https://github.com/nims-mdpf/rdetoolkit/issues/625)) |
 | `overwrite_invoicefile_for_dpfterm` + `InvoiceFile(invoice_org).overwrite(...)` | `cast_invoice_custom` → `set_invoice_custom` → `save_invoice(obj, out)` | タイルの invoice だけに書く(「つまずきやすい点」を参照) |
 | `Meta(metadata_def)` + `assign_vals` + `writefile` | `build_meta(map_metadef_keys(const, metadef), metadef_path, repeated=...)` + `save_meta` | — |
 
@@ -202,7 +202,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
 - invoice_org への書き込み: v1 は測定日を、実行全体で使う invoice_org に書いてから、タイルの invoice にコピーしていました。v2 の `paths.invoice_org` は読み取り専用として扱い、`save_invoice(obj, out)` でタイルの invoice だけに書きます。
   - invoice モードでは結果は同じです。
   - MultiDataTile や ExcelInvoice では、v1 は 1 タイル目の日付が後のタイルに引き継がれます。この書き直しはこれを再現しません(比較ケースはありません)。記録の後に、実行全体の invoice への書き込みは v2 でサポートしない使い方として文書化されました(#603。[v1 と結果が変わるケース](/migration/differences))。
-- 2 領域の重ね描き: `plot_lines` は DataFrame を 1 つしか受け取りません。x の値が違う 2 領域を重ねるには、自前の `matplotlib.figure.Figure` を作って `save_figure` で保存します。
+- 2 領域の重ね描き: 記録した版の `plot_lines` は DataFrame を 1 つしか受け取りませんでした。x の値が違う 2 領域を重ねるために、自前の `matplotlib.figure.Figure` を作って `save_figure` で保存しました。記録の後に、`plot_lines` はデータフレームのリストを受け取るようになりました(#626)。置き換えての比較は取り直していません。
 - 図の見た目: `plot_lines` には、v1 で使っていた軸の書式(`ScalarFormatter(useMathText=True)`)やフォントの指定がありません。このため画素単位では v1 と一致せず、比較は画像名で行いました。
   - 記録した版の `save_figure` / `plot_lines` は `bbox_inches="tight"` 固定でした。現在は `bbox_inches` / `pad_inches` を指定でき、`bbox_inches=None` で v1 の `fig.savefig(path)` と同じく図の全体を書きます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。軸の書式の違いは残ります。
 - エンコーディング: `read_text` は v1 と同じ判定規則を使います。テンプレートの `test.TXT` は日本語のヘッダーを含みますが、v1 も v2 も ISO-8859-15 と判定します。メタデータの文字化けも含めて v1 と同じ結果になります。
@@ -246,6 +246,7 @@ def save_plotly_html(data: pd.DataFrame, out: OutputContext, filename: str) -> P
   - `structured/<stem>.html` は、plotly が実行のたびにランダムな div id(UUID)を振るので、毎回内容が変わります。v1 を 2 回実行しても互いに異なります。
   - したがって v2 との違いではありません。UUID を正規化すると v1 と一致したので、一致と判断しました。
   - 毎回同じ HTML にしたい場合は、テンプレート側で plotly の `to_html(..., div_id=...)` に固定の id を渡します。この書き直しでは v1 と同じ出力を保つため、変更していません。
+  - 記録の後に追加された組込ノード `save_html_figure`(#625)は、ファイル名から決まる固定の id を使うので、毎回同じ HTML になります。v1 の出力とは id が異なります。
 - v1 の入口のまま v2 で実行した場合も、同じ結果になりました(HTML を除いて一致)。
 - 許容した差分は plotly の div id だけです。
 - 検証できなかった範囲(サンプルが無いもの):

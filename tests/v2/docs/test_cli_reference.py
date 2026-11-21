@@ -1,6 +1,6 @@
 """The CLI reference page stays in step with the real typer command tree.
 
-The page ``docs/(05-reference)/02-cli.mdx`` gives every command a heading whose
+The page ``docs/(06-reference)/02-cli.mdx`` gives every command a heading whose
 text is the command path: ``## init`` for a top-level command, ``## nodes`` for
 a group and ``### nodes list`` for its subcommands. Headings with any other text
 (``## 終了コード``) are prose. A subcommand's section includes its group's
@@ -46,7 +46,7 @@ import typer
 from rdetoolkit.cli.app import app
 from tests.v2.docs._doc_examples import DOCS_DIR, fences, page_path, twin_or_skip, written_pages
 
-CLI_PAGE = "(05-reference)/02-cli.mdx"
+CLI_PAGE = "(06-reference)/02-cli.mdx"
 PAGES = pytest.mark.parametrize(
     "doc",
     written_pages([CLI_PAGE]),

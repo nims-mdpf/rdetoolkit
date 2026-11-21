@@ -1,20 +1,27 @@
 ---
-title: csv2graph ユーザーマニュアル
+title: CSV をグラフにする(csv2graph と rdetoolkit plot)
 slug: usage/structured_process/csv2graph
 sidebar:
-  hidden: true
-  label: csvをグラフ化する
+  label: CSV をグラフにする
 ---
 
 ## 概要
 
-`csv2graph`は、CSVファイルやPandas DataFrameから静的なグラフ画像（PNG）やインタラクティブなHTMLグラフ（Plotly）を自動生成するPythonモジュールです。バッテリーサイクルデータ、X線回折（XRD）、X線光電子分光（XPS）などの実験データの可視化に対応しています。
+このページでは、CSV ファイルや pandas の DataFrame から、グラフの画像(PNG)と操作できる HTML のグラフ(Plotly)を作る方法を説明します。Python からは関数 `csv2graph` と `plot_from_dataframe` を、コマンドラインからは `rdetoolkit plot` を使います。バッテリーのサイクルデータ、X 線回折(XRD)、X 線光電子分光(XPS)などの実験データを想定しています。
 
-詳細な実行例は[csv2graphサンプル集](/usage/structured_process/csv2graph_samples)を参照してください。
+コマンド名は `rdetoolkit plot` です。以前の `csv2graph` というコマンド名は非推奨の別名として残っていますが、実行すると警告が出て、v2.1 で削除されます。Python の関数名 `csv2graph` は変わりません。
+
+| 以前のコマンド | 現在のコマンド |
+|---|---|
+| `rdetoolkit csv2graph data.csv` | `rdetoolkit plot data.csv` |
+
+詳細な実行例は[csv2graph サンプル集](/usage/structured_process/csv2graph_samples)を参照してください。`csv2graph` の土台になっている仕様起点の API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン、`OutputContextSink`、成果物のマニフェスト)は[グラフエンジンで描く](/usage/structured_process/graph_engine)を参照してください。
+
+> 2.0.0rc1 では、コマンド名は `csv2graph` のままです。`rdetoolkit plot`、`--csv-format auto`、`--detect`、`--xmin` などの片側の範囲指定は、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
 
 ## 主な機能
 
-- **多様なCSVフォーマット対応**: 標準CSV、転置CSV、ヘッダー無しCSVに対応
+- **多様なCSVフォーマット対応**: 標準CSV、転置CSV、ヘッダー無しCSV、メタデータ行付きCSVに対応し、形式の自動判定もできる
 - **柔軟なプロットモード**: 統合プロット（overlay）と個別プロット（individual）
 - **Direction機能**: Charge/Discharge/Restなどの状態変化を色分けして可視化
 - **表示制御**: グリッド表示、軸反転、軸範囲指定、ログスケール
@@ -59,7 +66,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     plot_csv(paths.rawfiles[0], out)
 ```
 
-`csv2graph` はノードではないため、`@flow` から直接呼ぶと実行記録（コールログ）に残りません。記録に残したい場合は、上の例のように `@node` を付けた関数で包みます。DataFrame から折れ線グラフを1枚描くだけなら、組み込みノード `rdetoolkit.nodes.plot_lines` も使えます。`plot_lines` は DataFrame と `OutputContext` とファイル名を受け取り、`main_image` に画像を保存します。2.0.0rc1 の `plot_lines` はすべての列をインデックスに対して描きます。列を選ぶ `x=` / `y=` などのオプションは、2.0.0rc1 の次のリリースで追加されます（CHANGELOG_v2 の Unreleased）。凡例の配置ポリシー、Direction による色分け、個別プロット、HTML 出力が必要な場合は `csv2graph` を使ってください。
+`csv2graph` はノードではないため、`@flow` から直接呼ぶと実行記録（コールログ）に残りません。記録に残したい場合は、上の例のように `@node` を付けた関数で包みます。DataFrame から折れ線グラフを1枚描くだけなら、組み込みノード `rdetoolkit.nodes.plot_lines` も使えます。`plot_lines` は DataFrame と `OutputContext` とファイル名を受け取り、`main_image` に画像を保存します([組込ノード](/usage/builtin-nodes#グラフを描く)を参照)。2.0.0rc1 の `plot_lines` はすべての列をインデックスに対して描きます。列を選ぶ `x=` / `y=` などのオプションは、2.0.0rc1 の次のリリースで追加されます（CHANGELOG_v2 の Unreleased）。凡例の配置ポリシー、Direction による色分け、個別プロット、HTML 出力が必要な場合は `csv2graph` を使ってください。
 
 ## CSVフォーマット対応
 
@@ -94,6 +101,20 @@ Y2,20,25,30
 3,20,30
 ```
 
+### meta_block・auto・インストール済みの読み取り
+
+- `csv_format="meta_block"` は、先頭に `#` で始まるメタデータ行があり、その後にヘッダー行が続くファイルを読みます。組込ノード `save_csv` の `preamble=` で書いたファイルがこの形です。
+- `csv_format="auto"`(CLI では `--csv-format auto`)は、ファイルの先頭(最大 64 KiB・50 行)を読み取り専用で調べ、形式・文字コード・区切り文字を判定します。確信が持てないファイルは推測せずに `AmbiguousFormatError` になり、メッセージに候補とその根拠、対処方法(形式を明示する)が示されます。空のファイルは `InvalidCSVFormatError` です。
+- `csv_format` には、エントリーポイント `rdetoolkit.graph.readers` でインストールされた読み取りの ID も指定できます([グラフエンジンで描く](/usage/structured_process/graph_engine)を参照)。
+- `rdetoolkit plot data.csv --detect` は、`auto` の判定結果(選ばれる読み取り、根拠、列名、行数)を表示し、描画せずに終了します。
+
+既定は従来どおり `standard` です。
+
+```bash
+rdetoolkit plot data.csv --detect
+rdetoolkit plot data.csv --csv-format auto
+```
+
 ## プロットモード
 
 ### overlay（統合プロット）
@@ -105,7 +126,21 @@ Y2,20,25,30
 
 ### individual（個別プロット）
 
-各系列を個別のグラフとして生成します。統合プロットはスキップされます。
+各系列を個別のグラフとして生成します。統合プロットはスキップされます。`mode="individual"` と `no_individual=True` は同時に指定できません(`PlotRequestError`)。
+
+### 単位の異なる系列
+
+統合プロットで単位が混在し(たとえば `voltage (V)` と `current (A)`)、`y_label` を指定していない場合も統合プロットは作成されますが、`GraphUserWarning` が出て、y 軸ラベルにすべての単位が並びます(`Voltage (V) / Current (A)`)。個別プロットはそれぞれの列に合わせたラベルになります。単位は文字列として比較し、換算はしません。`render_graph` は既定ではこのような統合プロットを拒否し、`GraphSpec(unit_policy="split")` で単位ごとに 1 枚ずつ作れます。
+
+### 2 軸プロットには対応していません
+
+第 2 の y 軸を持つプロット(2 軸プロット)には対応していません。`mode` に指定できるのは `"overlay"` と `"individual"` だけです。`mode="dual_axis"` は `PlotRequestError`(`reason="invalid_mode"`)になり、`rdetoolkit plot --mode dual_axis` は終了コード 2 で終わります。互換性のため `PlotMode.DUAL_AXIS`、`PlotConfigBuilder.set_y2_axis`、`PlotConfig.y2_axis` は引き続き import できますが、これらを使った設定を描画すると、何かを描画・出力する前に `PlotRequestError`(`reason="dual_axis_unsupported"`)になります。
+
+単位の異なる系列を表示するには、次のどれかを使ってください。
+
+- `render_graph` に `GraphSpec(unit_policy="split")` を渡す: 単位ごとに統合プロットを作成
+- `mode="individual"`: 系列ごとに 1 枚、それぞれの単位をラベルに表示
+- `Axes.twinx()` で Matplotlib の図を自分で作成し、組込ノード `save_figure` で保存する
 
 ## Direction機能
 
@@ -158,7 +193,7 @@ csv2graph("data.csv", grid=True)
 
 ### 軸反転
 
-X軸やY軸を反転できます。XPSスペクトルなどで有用です。
+X軸やY軸を反転できます。XPSスペクトルなどで有用です。HTML出力の軸も同じく反転します。
 
 ```python
 csv2graph(
@@ -178,6 +213,16 @@ csv2graph(
     xlim=(0, 100),    # X軸範囲: 0-100
     ylim=(0, 50),     # Y軸範囲: 0-50
 )
+```
+
+片側だけの指定もできます。`xlim=(0, None)` は下限だけを固定し、上限は自動のままです(`ylim=(None, 10)` は上限だけを固定します)。CLI では `--xmin`、`--xmax`、`--ymin`、`--ymax` でそれぞれ片側だけを指定できます。同じ軸で `--xlim` / `--ylim` と併用すると使い方の誤り(終了コード 2)です。逆順の範囲(`min > max`)は軸を反転します。有限でない値、等しい上下限、対数軸での 0 以下の値は、何かを書き込む前に `PlotRequestError`(`reason="invalid_axis_limits"`)になります。HTML 出力にも同じ範囲が適用されます。
+
+```python
+csv2graph("data.csv", xlim=(0, None))   # X軸は 0 から、上限は自動
+```
+
+```bash
+rdetoolkit plot data.csv --xmin 0
 ```
 
 ### ログスケール
@@ -211,7 +256,7 @@ csv2graph(
 ```
 
 ```bash
-rdetoolkit csv2graph data.csv --y-tick-format eng
+rdetoolkit plot data.csv --y-tick-format eng
 ```
 
 軸ラベルは、CSVヘッダから求めたラベルに単位を付けて作られます。ヘッダ `Voltage (V)` からは `Voltage (V)` が作られ、単位が二重に付くことはありません。`plot_from_dataframe` の `x_label` / `y_label` で軸ラベルを指定した場合は、その文字列がそのまま表示されます。CSVヘッダから軸ラベルや単位がどのように導出されるかについては、後述の「ヘッダ名の自動変換」セクションを参照してください。
@@ -524,34 +569,36 @@ csv2graph(
 
 ## CLI実行例
 
+コマンドラインでは `rdetoolkit plot CSV_PATH` を使います。オプションの名前は Python の引数名の `_` を `-` にしたものです(`output_dir` は `--output-dir`、`x_col` は `--x-col`)。列や値を複数指定するオプション(`--y-cols`、`--direction-filter` など)は、値ごとにオプションを繰り返します。すべてのオプションは `rdetoolkit plot --help` で確認できます。
+
 ### 基本的な使用方法
 
 ```bash
 # 最もシンプルな実行
-python -m rdetoolkit.graph.api.csv2graph data.csv
+rdetoolkit plot data.csv
 
 # 出力先を指定
-python -m rdetoolkit.graph.api.csv2graph experiment.csv --output_dir plots --logy --title "Experiment Summary"
+rdetoolkit plot experiment.csv --output-dir plots --logy --title "Experiment Summary"
 ```
 
 ### 列選択と個別プロット
 
 ```bash
 # 統合プロットと個別プロットの両方を生成
-python -m rdetoolkit.graph.api.csv2graph measurements.csv \
-    --output_dir overlay_and_series \
+rdetoolkit plot measurements.csv \
+    --output-dir overlay_and_series \
     --mode overlay \
-    --x_col time_s \
-    --y_cols voltage_v current_ma \
-    --legend_loc "upper right" \
-    --max_legend_items 5
+    --x-col time_s \
+    --y-cols voltage_v --y-cols current_ma \
+    --legend-loc "upper right" \
+    --max-legend-items 5
 
 # 個別プロットのみを生成
-python -m rdetoolkit.graph.api.csv2graph multi_sensor.csv \
-    --output_dir per_series \
+rdetoolkit plot multi_sensor.csv \
+    --output-dir per_series \
     --mode individual \
-    --x_col 0 \
-    --y_cols 1 2 3 4 \
+    --x-col 0 \
+    --y-cols 1 --y-cols 2 --y-cols 3 --y-cols 4 \
     --grid
 ```
 
@@ -559,39 +606,42 @@ python -m rdetoolkit.graph.api.csv2graph multi_sensor.csv \
 
 ```bash
 # バッテリーサイクルデータの可視化
-python -m rdetoolkit.graph.api.csv2graph battery_cycles.csv \
-    --output_dir battery \
-    --direction_cols direction \
-    --direction_filter Charge Discharge \
-    --legend_info "Cell: 18650\n25C" \
+rdetoolkit plot battery_cycles.csv \
+    --output-dir battery \
+    --direction-cols direction \
+    --direction-filter Charge --direction-filter Discharge \
+    --legend-info "Cell: 18650" \
     --html
-
-# Direction色のカスタマイズ（Pythonスクリプトでのみサポート）
 ```
 
-### 転置CSVの処理
+Direction の色は `--direction-colors Charge=red` のように `値=色` の形で指定します。
+
+### 形式を指定する・判定させる
 
 ```bash
 # 転置形式のCSVを処理
-python -m rdetoolkit.graph.api.csv2graph transposed_data.csv \
-    --csv_format transpose \
-    --output_dir plots \
-    --mode overlay
+rdetoolkit plot transposed_data.csv \
+    --csv-format transpose \
+    --output-dir plots
 
 # ヘッダー無しCSVを処理
-python -m rdetoolkit.graph.api.csv2graph no_header_data.csv \
-    --csv_format noheader \
-    --output_dir plots
+rdetoolkit plot no_header_data.csv \
+    --csv-format noheader \
+    --output-dir plots
+
+# 形式を自動で判定する(判定結果だけを見るなら --detect)
+rdetoolkit plot unknown.csv --csv-format auto --output-dir plots
 ```
 
 ### 出力ディレクトリの制御
 
 ```bash
 # 統合プロットと個別プロットを別ディレクトリに保存
-python -m rdetoolkit.graph.api.csv2graph series.csv \
-    --output_dir other_images \
-    --main_image_dir main_image \
+rdetoolkit plot series.csv \
+    --output-dir other_images \
+    --main-image-dir main_image \
     --html \
+    --html-output-dir html \
     --grid
 ```
 
@@ -599,9 +649,9 @@ python -m rdetoolkit.graph.api.csv2graph series.csv \
 
 ```bash
 # X軸反転でXPSスペクトルを表示
-python -m rdetoolkit.graph.api.csv2graph xps_spectrum.csv \
-    --output_dir xps_plots \
-    --invert_x \
+rdetoolkit plot xps_spectrum.csv \
+    --output-dir xps_plots \
+    --invert-x \
     --xlim 1200 0 \
     --grid
 ```
@@ -610,52 +660,65 @@ python -m rdetoolkit.graph.api.csv2graph xps_spectrum.csv \
 
 ```bash
 # ログスケールとグリッド表示
-python -m rdetoolkit.graph.api.csv2graph data.csv \
-    --output_dir plots \
+rdetoolkit plot data.csv \
+    --output-dir plots \
     --logy \
     --grid
 
 # 軸範囲指定
-python -m rdetoolkit.graph.api.csv2graph data.csv \
-    --output_dir plots \
+rdetoolkit plot data.csv \
+    --output-dir plots \
     --xlim 0 100 \
     --ylim 0 50
 
+# 片側だけの軸範囲(Y軸の下限だけを 0 にする)
+rdetoolkit plot data.csv \
+    --output-dir plots \
+    --ymin 0
+
 # 軸反転
-python -m rdetoolkit.graph.api.csv2graph data.csv \
-    --output_dir plots \
-    --invert_x \
-    --invert_y
+rdetoolkit plot data.csv \
+    --output-dir plots \
+    --invert-x \
+    --invert-y
 ```
 
 ### 凡例制御
 
 ```bash
 # 凡例項目数を制限
-python -m rdetoolkit.graph.api.csv2graph multi_series_data.csv \
-    --output_dir plots \
-    --max_legend_items 10 \
-    --legend_loc "upper right"
+rdetoolkit plot multi_series_data.csv \
+    --output-dir plots \
+    --max-legend-items 10 \
+    --legend-loc "upper right"
 
 # 系列数が多い場合に凡例を自動でプロット外へ配置
-python -m rdetoolkit.graph.api.csv2graph multi_series_data.csv \
-    --output_dir plots \
+rdetoolkit plot multi_series_data.csv \
+    --output-dir plots \
     --legend-policy auto \
     --legend-outside-threshold 8 \
     --legend-bottom-threshold 21 \
     --max-legend-items 30
 
 # 凡例を強制的にグラフ下側に3列で配置
-python -m rdetoolkit.graph.api.csv2graph multi_series_data.csv \
-    --output_dir plots \
+rdetoolkit plot multi_series_data.csv \
+    --output-dir plots \
     --legend-policy outside_bottom \
     --legend-ncol 3
 
 # 個別プロットをスキップ
-python -m rdetoolkit.graph.api.csv2graph data.csv \
-    --output_dir plots \
-    --no_individual
+rdetoolkit plot data.csv \
+    --output-dir plots \
+    --no-individual
 ```
+
+### 終了コード
+
+| 終了コード | 意味 |
+|---|---|
+| 0 | 成功(`--detect` で判定結果を表示したときを含む) |
+| 1 | CSV を読めなかった、または描けなかった |
+| 2 | コマンドラインの誤り(不明なオプション、引数の不足、`--mode dual_axis` のような受け付けない値) |
 
 ## 出力仕様
 
@@ -673,7 +736,7 @@ python -m rdetoolkit.graph.api.csv2graph data.csv \
 
 ### ディレクトリ構造
 
-```
+```text
 output_dir/
 ├── plot.png              # 統合プロット（overlayモード）
 ├── plot_series1.png      # 個別プロット
@@ -703,9 +766,17 @@ html_output_dir/          # csv2graph() ではデフォルトでCSVと同じ場�
 - **`ColumnNotFoundError`**: 指定された列が存在しない
 - **`ValueError`**: X列とY列の設定が不整合
 - **`ImportError`**: `html=True`だがPlotlyがインストールされていない
-- **`PlotConfigError`**: dual_axisモードが使用されている（現在無効化）
+- **`PlotRequestError`**（`reason="invalid_mode"`）: `mode` が `"overlay"` / `"individual"` 以外（`"dual_axis"` を含む）
+- **`PlotRequestError`**（`reason="dual_axis_unsupported"`）: `PlotMode.DUAL_AXIS` または `y2_axis` を含む `PlotConfig` を描画した（2軸プロットは非対応）
+- **`PlotRequestError`**（`reason="contradictory_switches"`）: `mode="individual"` と `no_individual=True` を同時に指定した
+- **`PlotRequestError`**（`reason="invalid_axis_limits"`）: 有限でない値、等しい上下限、対数軸での 0 以下の値
+- **`AmbiguousFormatError`**（`InvalidCSVFormatError` かつ `ValueError`）: `csv_format="auto"` で形式を決められなかった。メッセージに候補とその根拠が示されます
+
+`PlotRequestError` は `PlotConfigError` であり、同時に `ValueError` でもあります。これらのエラーはすべて、ファイルやディレクトリを作る前に発生します。
+
+個別プロットのファイル名は、最初の図を描く前に全系列分が確保されます。大文字小文字・空白・Unicode 正規化の違いしかない 2 つの系列には、どちらにも系列 ID が付き(`plot_voltage_s000.png`、`plot_voltage_s001.png`)、`GraphUserWarning` が出るため、1 回の実行の中で図が互いを上書きすることはありません。
 
 ### 推奨事項
 
 - 出力ディレクトリが存在するか、作成可能であることを確認してください
-- HTML出力を使用する場合は、Plotlyをインストールしてください（`pip install plotly`）
+- HTML出力を使用する場合は、Plotlyをインストールしてください（`pip install "rdetoolkit[plotly]"`）。Plotly がないと、何かを描く前に `RendererUnavailableError`(`ImportError` の一種)になります

@@ -230,13 +230,13 @@ def load_settings(custom: dict[str, Any], invoice_org: dict[str, Any]) -> XpsSet
 
 - テンプレート独自の設定セクション:
   - v1 は、`rdeconfig.yaml` のトップレベルにある `xps:` を自前で読んでいました。v2 の設定は厳格で、知らないキーを受け付けません。
-  - トップレベルの `xps:` は `config.custom["xps"]` に移されて残ります。そのとき、実行のたびに UserWarning(`Legacy configuration key 'xps' is preserved under custom.`)が出ます。
-  - この事例では、tasksupport を変えずに済ませるため、この警告を受け入れました。tasksupport を変えられるなら、`custom:` の下へ移すとよいでしょう。
+  - トップレベルの `xps:` は `config.custom["xps"]` に移されて残ります。記録した版では、そのとき実行のたびに UserWarning(`Legacy configuration key 'xps' is preserved under custom.`)が出ていました。
+  - この事例では、tasksupport を変えずに済ませるため、この警告を受け入れました。現在は、マッピングの節はこの警告を出さずに `config.custom` へ入ります([#624](https://github.com/nims-mdpf/rdetoolkit/issues/624))。プロジェクト直下の v2 形式の `rdeconfig.yaml` に書く場合は、`custom:` の下に置きます。
 - job.failed のメッセージ:
   - v1 は `Error: end of file: XPS_empty` と書き、v2 の `@flow(error_code=1)` は `end of file: XPS_empty` と書きます。
   - 記録した版では、`error_message=` を指定すると内側のメッセージが置き換わって消え、接頭辞を付ける書式の指定もありませんでした。
   - 現在は、本体で送出した `StructuredError` は `error_message=` があっても自分のメッセージを保ちます([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。`error_message` の `{error}` が使えるのは、それ以外の例外だけです([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。そのため、`StructuredError` で止める失敗に `Error: ` の接頭辞を付けるには、送出するメッセージ自体に接頭辞を書くことになります。この書き直しでは接頭辞の違いを許容しました。
-- `default_value.csv`: 組込ノードには、`key,value` 形式の tasksupport ファイルを辞書として読むものがありません。`read_csv_with_header` は DataFrame を返します。数行の自前ノード(`csv.DictReader`)で書きました。
+- `default_value.csv`: 記録した版の組込ノードには、`key,value` 形式の tasksupport ファイルを辞書として読むものがありませんでした。`read_csv_with_header` は DataFrame を返します。数行の自前ノード(`csv.DictReader`)で書きました。記録の後に、v1 の `get_default_values` と同じ結果を返す組込ノード `read_key_values` が追加されました([#629](https://github.com/nims-mdpf/rdetoolkit/issues/629))。置き換えての比較は取り直していません。
 - 画像の保存: 記録した版の `save_figure` は常に `bbox_inches="tight"` で保存したので、v1 の `fig.savefig` とは画像の大きさが変わりました(ファイル名は同じ)。現在は `bbox_inches=None` で v1 と同じく図の全体を書けます([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。画像の比較は取り直していません。
 - 行単位のパーサの細かい規則: 移植でいちばん手間がかかったのは、v1 の行の扱いを 1 バイトも変えずに保つことでした。再現した細部は、パーサのコメントに書き残しました。
   - ヘッダの 4 行は、ファイルの終わりを確かめずに読みます。そのため、ここに空行があると `ValueError` になります。
@@ -249,7 +249,7 @@ def load_settings(custom: dict[str, Any], invoice_org: dict[str, Any]) -> XpsSet
   - XRD テンプレートから残った XML のモデル(`models.py`)は、型の別名にしか使われていないので、v2 には移しませんでした。
 - ULVAC-PHI の経路(移植していません):
   - v1 のこの経路は、変換ツール `MPExport.exe` を wine で動かし、その結果のテキストを `structured/` に書いてから読みます。v1 では、`.spe` / `.pro` の読み込み、メタ、グラフのコードだけで約 1,900 行あります。
-  - 外部の変換ツールを呼ぶ組込ノードはありません。実行ファイルを subprocess で呼ぶ自前ノードを書けば置き換えられる見込みですが、試していません。
+  - 記録した版には、外部の変換ツールを呼ぶ組込ノードがありませんでした。記録の後に、組込ノード `run_program` が追加されました([#630](https://github.com/nims-mdpf/rdetoolkit/issues/630))。`wine="auto"` で Windows 以外では `wine` を前に付け、パスの引数を Windows の形式に変えます。この経路を `run_program` で移植できるかは、試していません。
   - この経路は検証できません(「検証」を参照)。そのため v2 のフローでは、`select_input` がこの経路の入力を `StructuredError`(コード 1)で明示的に止めます。黙って違う出力を作ることはありません。
 
 ```python

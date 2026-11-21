@@ -5,7 +5,7 @@ sidebar:
   label: 対応ディレクトリ
 ---
 
-このページでは、構造化処理が読み書きする `data/` 以下のディレクトリの役割と命名規則を説明します。ディレクトリの構成は v1 と同じです。v2 では、`data/logs/` に実行記録のファイルが加わります。
+このページでは、構造化処理が読み書きする `data/` 以下のディレクトリの役割と命名規則を説明します。ローカルで実行するために入力を用意するときや、出力がどこにできるかを確かめるときに読んでください。ディレクトリの構成は v1 と同じです。v2 では、`data/logs/` に実行記録のファイルが加わります。
 
 ## 入力ディレクトリ
 
@@ -37,7 +37,14 @@ sidebar:
 └── requirements.txt
 ```
 
-`main.py` を置いたディレクトリに `data/` があれば、Runner はその `data/` を使います。`inputdata/`、`invoice/`、`tasksupport/` のいずれかが `main.py` と同じ階層に直接ある場合は、その階層を `data/` の代わりに使います。
+Runner は、実行したディレクトリ(`main.py` を置いたディレクトリ)から、次の順に `data/` に当たるディレクトリを 1 回だけ決めます。
+
+1. 実行したディレクトリの名前が `data` なら、そのディレクトリ
+2. その下に `data/` があれば、その `data/`
+3. `inputdata/`、`invoice/`、`tasksupport/` のどれかが直下にあれば、実行したディレクトリそのもの
+4. どれでもなければ、その下の `data/`(なければ作る)
+
+同じ `data/` に対して 2 つの実行を同時に始めると、後から始めた実行は何も書かずにエラー(3008 `RunRootBusy`)で終わります。先の実行がレポートを書き終えるまで、`data/` はその実行のものになります。
 
 ## 出力ディレクトリ
 
@@ -54,7 +61,7 @@ Runner は、データタイルごとに次のディレクトリを作ってか�
 | `raw` | `out.raw` | 共有する生データを置く |
 | `structured` | `out.struct` | 構造化処理で作ったファイルを置く |
 | `invoice` | `out.invoice` | そのタイルの `invoice.json` を置く |
-| `logs` | `out.logs` | ログを置く。データセットには登録されません |
+| `logs` | `out.logs` | 実行記録とログを置く。データセットには登録されません |
 | `temp` | なし | 一時ファイルを置く。データセットには登録されません |
 | `invoice_patch` | なし | 送り状の差分ファイル用。データセットには登録されません |
 
@@ -68,15 +75,17 @@ Runner は、データタイルごとに次のディレクトリを作ってか�
 
 v2 の Runner は、どちらの入口(`run(flow=...)` と `run(custom_dataset_function=...)`)で実行しても、`data/logs/` に次のファイルを書きます。
 
-| ファイル | 内容 |
-|---|---|
-| `run_report_<run_id>.json` | 実行結果の RunReport。タイルごとの成否、ノードの呼び出し順と所要時間、エラー |
-| `events_<run_id>.jsonl` | 実行中のイベントを 1 行 1 件で記録したログ。1 実行あたり 64 MiB が上限 |
-| `iterations/iteration_<n>.json` | タイルごとの実行結果 |
+| ファイル | いつ書くか | 内容 |
+|---|---|---|
+| `run_report_<run_id>.json` | 毎回 | 実行結果の RunReport。タイルごとの成否、ノードの呼び出し順と所要時間、エラー |
+| `events_<run_id>.jsonl` | 毎回 | 実行中のイベントを 1 行 1 件で記録したログ。1 実行あたり 64 MiB が上限 |
+| `iterations/iteration_<n>.json` | タイルを処理したとき | タイルごとの実行結果 |
+| `diagnostics_<run_id>.json` | 失敗したときだけ | どの段階で、どの例外が、どのファイルの何行目で起きたか。変数の値は記録しない |
+| `invoice_org.json` | SmartTable モードのとき | 実行を始めたときの送り状の写し。どのタイルからも元の送り状を読めるようにするため |
 
-`iterations/` はタイルの繰り返しを始めるときに空にされます。`run_report_*`、`events_*`、`job.failed` は実行をまたいで残ります。v1 の入口(`run(custom_dataset_function=...)`)では、これに加えて `rdesys_<タイムスタンプ>.log` も書かれます。`run(flow=...)` では `rdesys_*.log` は書かれません。
+`iterations/` はタイルの繰り返しを始めるときに空にされます。`run_report_*`、`events_*`、`diagnostics_*` は実行をまたいで残ります。v1 の入口(`run(custom_dataset_function=...)`)では、これに加えて `rdesys_<タイムスタンプ>.log` も書かれます。`run(flow=...)` では `rdesys_*.log` は書かれません。
 
-失敗した実行では、`data/job.failed` にエラーコードとメッセージが書かれます。RunReport の読み方は[実行結果を確認・再現する](/usage/run-reports)を、書式の仕様は[RunReport / Events スキーマ](/reference/run-report)を参照してください。
+失敗した実行では、`data/job.failed` にエラーコードとメッセージが書かれます。`job.failed` は状態が `failed` のときだけ書かれ、後の実行が成功しても消えません。前回の `job.failed` が残っていないかは、ファイルの日時か最新の RunReport の状態で確かめてください。RunReport の読み方は[実行結果を確認・再現する](/usage/run-reports)を、書式の仕様は[RunReport / Events スキーマ](/reference/run-report)を参照してください。
 
 ### 実行後のディレクトリの例
 
@@ -117,7 +126,7 @@ v2 の Runner は、どちらの入口(`run(flow=...)` と `run(custom_dataset_f
 
 ### 概要
 
-ExcelInvoice モードやマルチデータタイルモードのように、1 回の登録で複数のデータタイルを作るモードでは、2 つ目以降のタイルの出力を `data/divided/` の下に置きます。Runner がタイルごとにディレクトリを作るので、flow でディレクトリを作る必要はありません。flow に渡される `OutputContext` は、そのタイルのディレクトリを指しています。
+ExcelInvoice、SmartTable、マルチデータタイル、RDEFormat のように、1 回の登録で複数のデータタイルを作るモードでは、2 つ目以降のタイルの出力を `data/divided/` の下に置きます。Runner がタイルごとにディレクトリを作るので、flow でディレクトリを作る必要はありません。flow に渡される `OutputContext` は、そのタイルのディレクトリを指しています。
 
 ### 命名規則
 
@@ -128,7 +137,7 @@ ExcelInvoice モードやマルチデータタイルモードのように、1 �
 
 ### 構造の例
 
-```shell
+```text
 data/
 ├── divided/
 │   ├── 0001/
