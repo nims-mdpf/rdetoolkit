@@ -4,7 +4,7 @@
 
 | バージョン | リリース日 | 主な変更点 | 詳細セクション |
 | ---------- | ---------- | ---------- | -------------- |
-| v1.7.2     | unreleased | `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 | [v1.7.2](#v172-unreleased) |
+| v1.7.2     | unreleased | `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 / csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 / `polars`を2.0未満、`charset-normalizer`を3.5未満に制限 | [v1.7.2](#v172-unreleased) |
 | v1.7.1     | unreleased | 日本語Windowsで作成されたZIPのcp932ファイル名を正しくデコード / ZIP展開時のパストラバーサルを防止 | [v1.7.1](#v171-unreleased) |
 | v1.7.0     | 2026-07-13 | **破壊的変更**: SmartTableの行CSVを`rawfiles`から除外 / `smarttable_rowfile`を`smarttable_rawfile`に改名 / `save_table_file: true`時の元ファイル登録先を`divided/0001`に変更 / SmartTableの`meta/`列に`metadata-def.json`を必須化 / csv2graphに凡例配置ポリシーと軸目盛りフォーマットを追加 | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4     | 2026-06-03 | SmartTableデータ登録順序をテーブル行順に修正 / CLIからclick直接依存を除去 | [v1.6.4](#v164-2026-06-03) |
@@ -32,13 +32,23 @@
 
 !!! info "参照"
     - 主な課題: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)
-    - プルリクエスト: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650)
+    - プルリクエスト: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650)、
+      [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551)、
+      [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544)、
+      [#530](https://github.com/nims-mdpf/rdetoolkit/pull/530)、
+      [#552](https://github.com/nims-mdpf/rdetoolkit/pull/552)
 
 #### ハイライト
 
 - `format`が`"uri"`、`"uuid"`、`"markdown"`の文字列項目が、Excelインボイス、
   SmartTableの`custom/`・`meta/`列、metadata-defの値で失敗しなくなり、
   値がそのまま保持されるように修正
+- csv2graphの既定の軸フォーマットが、文字列(カテゴリ)軸と日時軸の目盛り
+  ラベルを数値に置き換えていた問題を修正
+- polars 2.xが入った環境で`make-excelinvoice`が失敗するため、`polars`を
+  2.0未満に制限
+- `charset-normalizer`を3.5未満に制限
+- 32bit Linux(glibc、manylinux i686)向けwheelの提供を終了
 
 ### バグ修正
 
@@ -57,6 +67,64 @@
   変更。それ以外の`format`は、`format`が無い場合と同じく値をそのまま返す
 - `castval`を使うすべての箇所(Excelインボイスのcustom列、SmartTableの
   `custom/`・`meta/`列、`Meta.assign_vals`)に修正が適用される
+
+#### csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 (PR #551)
+
+**問題**: v1.7.0 (Issue #483) 以降、既定の`tick_format="auto"`は、対数軸以外の
+すべての軸に数値用のフォーマッタとロケータ(`ScalarFormatter`と
+`MaxNLocator`)を適用していました。そのため、Matplotlibが文字列(カテゴリ)
+データや日時データ用に設定する目盛りが上書きされ、試料名を入れたX列は
+`0.0, 0.4, ... 2.0`、日付の列はオフセット付きの小数で描画されていました。
+
+**修正内容**:
+
+- `auto`が数値用のフォーマットを適用するのは数値軸だけに変更。カテゴリ軸と
+  日時軸では、Matplotlibが設定したフォーマッタとロケータを保持
+- 明示的に指定した`plain`、`sci`、`eng`は、これまでどおり対数軸以外の
+  すべての軸に適用
+- Plotlyレンダラは既定で目盛りフォーマットを適用しないため、影響なし
+
+### 依存関係
+
+#### `polars`を2.0未満に制限 (PR #544)
+
+**問題**: polars 2.0.0で、行のシーケンスからDataFrameを作る処理の挙動が
+変わりました。Excelインボイステンプレートの生成はpolars 1.x系の挙動に
+依存しているため、polars 2.xが入った環境では`make-excelinvoice`が
+`row at index 1 has length 14 (expected 13)`で失敗していました。v1.7.1までの
+依存関係は`polars>=1.9.0`で上限がなく、新規にインストールすると2.xが
+入ります。
+
+**修正内容**:
+
+- 依存関係を`polars>=1.9.0,<2`に変更
+- v1.7.1以前を使う場合は、`pip install "polars<2"`で同じ状態にできる
+
+#### `charset-normalizer`を3.5未満に制限 (PR #530)
+
+- 依存関係を`charset-normalizer>=3.2.0,<3.5`に変更
+- charset-normalizer 3.5系で文字コード検出の結果が変わり、UTF-8のZIP
+  エントリ名を別の文字コードと誤判定する事例が旧実装で確認されたため、
+  検証済みの3.4系に制限
+- v1.7.1以降、UTF-8フラグ付きのZIPエントリ名は文字コード検出を通さないため、
+  この事例自体は発生しない。文字コード検出を使う残りの経路に対する予防的な
+  制限
+
+### 移行 / 互換性
+
+- **32bit Linux(glibc)向けwheelの提供を終了 (PR #552)**: ビルドに使う
+  `manylinux2014_i686`イメージがパッケージリポジトリに接続できなくなり、
+  後継のイメージも提供されていないため、manylinux i686のwheelをビルド
+  対象から外した。該当する環境では、pipがsdistからビルドする。x86_64、
+  aarch64などのほかのLinux向けwheel、musllinux i686、macOS、Windowsの
+  wheelは変更なし
+
+### テスト
+
+- CLIが`rdetoolkit.workflows`を公開する遅延プロキシを、pytest 9.2以降の
+  `monkeypatch.setattr`で差し替えても元に戻るように修正(v2系のPR #557を
+  移植)。pytest 9.2.0では差し替えの解除に失敗し、スタブが後続のテストに
+  残っていた
 
 ## v1.7.1 (unreleased)
 
