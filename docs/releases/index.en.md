@@ -4,7 +4,7 @@
 
 | Version | Release Date | Key Changes | Details |
 | ------- | ------------ | ----------- | ------- |
-| v1.7.2  | unreleased   | Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates | [v1.7.2](#v172-unreleased) |
+| v1.7.2  | unreleased   | Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates / Keep categorical and datetime tick labels under the default csv2graph axis formatting / Cap `polars` below 2.0 and `charset-normalizer` below 3.5 | [v1.7.2](#v172-unreleased) |
 | v1.7.1  | unreleased   | Decode cp932 filenames correctly when extracting ZIP archives created on Japanese Windows / Protect ZIP extraction from path traversal | [v1.7.1](#v171-unreleased) |
 | v1.7.0  | 2026-07-13   | **BREAKING**: SmartTable row CSV excluded from `rawfiles` / `smarttable_rowfile` renamed to `smarttable_rawfile` / `save_table_file: true` original file now registers at `divided/0001` / SmartTable `meta/` columns now require `metadata-def.json` / csv2graph legend placement policy and axis tick label formatting added | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4  | 2026-06-03   | Fix SmartTable data registration order to follow table row order / Remove direct click dependency from CLI | [v1.6.4](#v164-2026-06-03) |
@@ -32,13 +32,23 @@
 
 !!! info "References"
     - Key issue: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)
-    - Pull request: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650)
+    - Pull requests: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650),
+      [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551),
+      [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544),
+      [#530](https://github.com/nims-mdpf/rdetoolkit/pull/530),
+      [#552](https://github.com/nims-mdpf/rdetoolkit/pull/552)
 
 #### Highlights
 
 - String fields with `format: "uri"`, `"uuid"` or `"markdown"` no longer fail
   in Excel invoice, SmartTable `custom/` and `meta/` columns, and metadata-def
   values; the value is kept as given
+- The default csv2graph axis formatting no longer replaces the tick labels of
+  string (categorical) and datetime axes with numbers
+- `polars` is capped below 2.0, because `make-excelinvoice` fails in an
+  environment that has polars 2.x
+- `charset-normalizer` is capped below 3.5
+- Wheels for 32-bit Linux (glibc, manylinux i686) are no longer provided
 
 ### Bug Fixes
 
@@ -57,6 +67,64 @@ date (for example `"12"` in a markdown field).
   any other format returns the value unchanged, as `format` absent already did
 - The fix applies to every caller of `castval`: Excel invoice custom columns,
   SmartTable `custom/` and `meta/` columns, and `Meta.assign_vals`
+
+#### Keep Categorical and Datetime Tick Labels Under the Default csv2graph Axis Formatting (PR #551)
+
+**Problem**: Since v1.7.0 (Issue #483), the default `tick_format="auto"` applied
+the numeric formatter and locator (`ScalarFormatter` and `MaxNLocator`) to every
+non-log axis. This replaced the ticks that Matplotlib sets up for string
+(categorical) and datetime data: an X column of sample names was drawn as
+`0.0, 0.4, ... 2.0`, and a date column as offset floats.
+
+**Changes**:
+
+- `auto` applies the numeric formatting only to numeric axes; categorical and
+  datetime axes keep the formatter and locator that Matplotlib set
+- An explicit `plain`, `sci` or `eng` still applies to every non-log axis
+- The Plotly renderer applies no default tick formatting and is not affected
+
+### Dependencies
+
+#### Cap `polars` Below 2.0 (PR #544)
+
+**Problem**: polars 2.0.0 changed how a DataFrame is built from a sequence of
+rows. The Excel invoice template generator relies on the polars 1.x behaviour,
+so `make-excelinvoice` failed with
+`row at index 1 has length 14 (expected 13)` in an environment that has
+polars 2.x. Up to v1.7.1 the dependency was `polars>=1.9.0` with no upper
+bound, so a new installation resolves to 2.x.
+
+**Changes**:
+
+- The dependency is now `polars>=1.9.0,<2`
+- On v1.7.1 or earlier, `pip install "polars<2"` gives the same state
+
+#### Cap `charset-normalizer` Below 3.5 (PR #530)
+
+- The dependency is now `charset-normalizer>=3.2.0,<3.5`
+- Encoding detection changed in the charset-normalizer 3.5 series: with the
+  earlier implementation, a UTF-8 ZIP entry name was detected as a different
+  encoding. The cap keeps the 3.4 series that the detection paths were
+  verified with
+- Since v1.7.1, ZIP entry names that carry the UTF-8 flag do not go through
+  encoding detection, so that case itself no longer occurs. The cap is a
+  precaution for the remaining paths that use detection
+
+### Migration / Compatibility
+
+- **Wheels for 32-bit Linux (glibc) are no longer provided (PR #552)**: the
+  `manylinux2014_i686` build image can no longer reach its package
+  repositories and has no successor image, so the manylinux i686 wheel was
+  removed from the build. On such an environment pip builds from the sdist.
+  The other Linux wheels (x86_64, aarch64 and so on), the musllinux i686
+  wheel, and the macOS and Windows wheels are unchanged
+
+### Testing
+
+- The lazy proxy through which the CLI exposes `rdetoolkit.workflows` is now
+  restored correctly after `monkeypatch.setattr` under pytest 9.2 or later
+  (port of PR #557 from the v2 line). Under pytest 9.2.0 the patch could not
+  be undone, and the stub stayed in place for later tests
 
 ## v1.7.1 (unreleased)
 
