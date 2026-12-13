@@ -4,8 +4,8 @@ on:
     branches:
       - master
       - main
-    tags:
-      - "v*.*.*"
+    # No tag trigger on the v1 maintenance line: the public site is deployed
+    # from main, and a v1.x tag would replace it with the v1 documentation.
 
 permissions:
   contents: write
