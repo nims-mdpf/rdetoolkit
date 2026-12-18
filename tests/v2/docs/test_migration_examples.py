@@ -6,10 +6,9 @@ EP table
 ====================  ======================  =============================  ====================
 Example               Partition               Expected                       Test ID
 ====================  ======================  =============================  ====================
-migrate commands      check, dry-run, write,  exit 0, page output, inputs    TC-DOC-MIG-EP-001
-                      cross-module apply      left unchanged
+migrate check         legacy.py               exit 0, page output, input     TC-DOC-MIG-EP-001
+                                              left unchanged
 ``as_node`` bridge    legacy handler method  callable node preserves result TC-DOC-MIG-EP-002
-converted flow        CLI and added entry     structured output written      TC-DOC-MIG-EP-003
 import and decorator  ``@flow(error_code=)``  Runner accepts the flow        TC-DOC-MIG-EP-004
 ``load_run_config``   tasksupport + override  override and settings kept     TC-600-DOC-001
 custom field cast     label-keyed row         keys resolved, values cast     GA603-DOC
@@ -67,12 +66,6 @@ EXECUTED = {
     "multi-mode-registration",
     "legacy-source",
     "migrate-check",
-    "migrate-apply-dry-run",
-    "migrate-apply-write",
-    "run-converted",
-    "converted-entry",
-    "cross-module-main",
-    "migrate-apply-cross-module",
     "as-node-bridge",
     "v2-imports",
     "error-code-decorator",
@@ -87,7 +80,6 @@ EXECUTED = {
     "template-settings-v1",
     "template-settings-v2",
 }
-V1_CALLBACK = "def dataset(srcpaths, resource_paths):\n    pass\n"
 _CODE_RE = re.compile(r"^```.*?^```[ \t]*$|`[^`\n]+`|\{/\*.*?\*/\}", re.DOTALL | re.MULTILINE)
 _MENTION_RE = re.compile(r"@[A-Za-z]")
 
@@ -107,27 +99,17 @@ def _shown(fence: Fence, cwd: Path) -> tuple[int, str, str]:
 
 
 @LANGUAGES
-def test_migrate_commands_print_documented_output__tc_doc_mig_ep_001(language: Language, tmp_path: Path) -> None:
-    """TC-DOC-MIG-EP-001: each documented migrate command succeeds and prints what the page shows."""
-    # Given: the documented legacy source, and a v1 project whose callback lives in modules/
+def test_migrate_check_prints_documented_output__tc_doc_mig_ep_001(language: Language, tmp_path: Path) -> None:
+    """TC-DOC-MIG-EP-001: the documented migrate check succeeds and prints what the page shows."""
+    # Given: the documented legacy source
     legacy = tmp_path / "legacy.py"
     legacy.write_text(_doc(language, "legacy-source").code, encoding="utf-8")
-    title = _doc(language, "cross-module-main").title
-    assert title is not None
-    entry = tmp_path / "cross" / title
-    (entry.parent / "modules").mkdir(parents=True)
-    entry.write_text(_doc(language, "cross-module-main").code, encoding="utf-8")
-    (entry.parent / "modules" / "datasets_process.py").write_text(V1_CALLBACK, encoding="utf-8")
-    # When: running check, dry-run apply and the written apply on legacy.py, then apply on the project
-    runs = [_shown(_doc(language, name), tmp_path) for name in ("migrate-check", "migrate-apply-dry-run", "migrate-apply-write")]
-    runs.append(_shown(_doc(language, "migrate-apply-cross-module"), tmp_path / "cross"))
-    # Then: every command exits 0 with the page's output, writing only the requested --out copy
-    assert [(code, output) for code, output, _ in runs] == [(0, shown) for _, _, shown in runs]
+    # When: running the documented check on legacy.py
+    code, output, shown = _shown(_doc(language, "migrate-check"), tmp_path)
+    # Then: it exits 0 with the page's output and leaves the source unchanged
+    assert (code, output) == (0, shown)
     assert legacy.read_text(encoding="utf-8") == _doc(language, "legacy-source").code
-    assert (tmp_path / "converted" / "legacy.py").is_file()
-    assert not (tmp_path / "legacy_migrated").exists()
-    assert entry.read_text(encoding="utf-8") == _doc(language, "cross-module-main").code
-    assert not (tmp_path / "cross" / "container_migrated").exists()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["legacy.py"]
 
 
 @pytest.fixture
@@ -151,33 +133,6 @@ def test_as_node_bridge_executes__tc_doc_mig_ep_002(language: Language) -> None:
     exec(_doc(language, "as-node-bridge").code, namespace)  # noqa: S102
     # Then: the example's own assertion ran and produced the documented value
     assert namespace["result"] == "SAMPLE.TXT"
-
-
-@LANGUAGES
-def test_converted_flow_runs__tc_doc_mig_ep_003(language: Language, tmp_path: Path) -> None:
-    """TC-DOC-MIG-EP-003: the converted legacy.py runs from the CLI and with the added entry."""
-    # Given: legacy.py converted as documented, placed in an init container with one .txt input
-    (tmp_path / "legacy.py").write_text(_doc(language, "legacy-source").code, encoding="utf-8")
-    assert run_bash(_doc(language, "migrate-apply-write").code, tmp_path).returncode == 0
-    assert run_bash("rdetoolkit init", tmp_path).returncode == 0
-    container = tmp_path / "container"
-    converted = container / "legacy.py"
-    converted.write_text((tmp_path / "converted" / "legacy.py").read_text(encoding="utf-8"), encoding="utf-8")
-    (container / "data" / "inputdata" / "sample.txt").write_text("sample", encoding="utf-8")
-    structured = container / "data" / "structured" / "structured.txt"
-    # When: running the documented CLI command, then python legacy.py after appending the documented entry
-    via_cli = run_bash(_doc(language, "run-converted").code, container)
-    from_cli = structured.read_text(encoding="utf-8")
-    structured.unlink()
-    converted.write_text(
-        converted.read_text(encoding="utf-8") + "\nfrom rdetoolkit import workflows\n\n" + _doc(language, "converted-entry").code,
-        encoding="utf-8",
-    )
-    via_entry = run_bash("python legacy.py", container)
-    # Then: both runs succeed and copy the input to data/structured/structured.txt
-    assert (via_cli.returncode, via_entry.returncode) == (0, 0), via_cli.stdout + via_entry.stdout
-    assert from_cli == "sample"
-    assert structured.read_text(encoding="utf-8") == "sample"
 
 
 @LANGUAGES

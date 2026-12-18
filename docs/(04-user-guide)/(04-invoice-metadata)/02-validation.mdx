@@ -138,7 +138,7 @@ Warnings:
      Message: templates/tasksupport/ is deprecated and was read because template/tasksupport/ does not exist. Run 'rdetoolkit migrate apply' to rename templates/ to template/.
 ```
 
-この警告は `--strict` を付けたときだけ失敗(終了コード 1)になります。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。手で `templates/` を `template/` に改名してもかまいません。`--require-files` を付けても、この警告だけでは「検証したファイル」に数えません。
+この警告は `--strict` を付けたときだけ失敗(終了コード 1)になります。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、プロジェクトのコピーを出力先に書くときに `templates/` を `template/` に改名します。手で `templates/` を `template/` に改名してもかまいません。`--require-files` を付けても、この警告だけでは「検証したファイル」に数えません。
 
 ### 終了コード
 

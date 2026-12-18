@@ -306,13 +306,7 @@ rdetoolkit migrate check container
 container/main_v1.py:8: custom_dataset_function keyword
 ```
 
-`migrate apply` は v1 のコールバックを v2 の flow に変換します。既定は変換結果の表示だけで、`--no-dry-run` を付けると `-o` で指定したディレクトリに書き出します。元のファイルは変更しません。
-
-```bash
-rdetoolkit migrate apply container --no-dry-run -o container_v2
-```
-
-変換できる範囲と手作業が必要な場合は [migrate コマンドで移行する](/migration/migrate-command) を参照してください。
+報告された行は手で書き換えます。報告の読み方と、v1 の `templates/` を `template/` に改名する手順は [migrate check で移行箇所を探す](/migration/migrate-command) を参照してください。
 
 ## バージョンを確かめる・補完を設定する
 

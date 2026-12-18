@@ -7,7 +7,7 @@ sidebar:
 
 このページでは、v1 で書いた構造化処理を、AI コーディングエージェントと `rdetoolkit-v1-migration` Skill を使って v2 に移行する手順を説明します。どのコマンドで何が分かり、何が分からないか、人がどこで判断するかを順に示します。
 
-移行の全体像と v1・v2 の対応は [v1 から v2 への移行](/migration) に、`migrate` コマンドの詳しい使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。このページはその作業をエージェントに任せるときの進め方です。
+移行の全体像と v1・v2 の対応は [v1 から v2 への移行](/migration) に、`migrate check` の詳しい使い方は [migrate check で移行箇所を探す](/migration/migrate-command) にあります。このページはその作業をエージェントに任せるときの進め方です。
 
 :::note[前提]
 プロジェクトに Agent Skills パックが入っていることが前提です。導入方法は [Agent Skills を導入する](/usage/agent_skills)を参照してください。移行の作業はすべて手元で完結し、外部の LLM サービスや API キーは要りません。
@@ -46,7 +46,7 @@ v1 互換のまま動かす形は v2 でも正式にサポートされていて�
 
 ### 2. 書き換えが必要な箇所を調べる
 
-`migrate check` は v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。次の出力は[migrate check / apply で書き換える](/migration/migrate-command)の例の `legacy.py` を調べたときのものです。
+`migrate check` は v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。次の出力は [migrate check で移行箇所を探す](/migration/migrate-command) の例の `legacy.py` を調べたときのものです。
 
 ```bash
 rdetoolkit migrate check legacy.py
@@ -57,40 +57,15 @@ legacy.py:4: possible old handler class TextHandler
 legacy.py:16: custom_dataset_function keyword
 ```
 
-### 3. 変換結果をプレビューする
+### 3. check の一覧をもとに書き換える
 
-`migrate apply` は `custom_dataset_function` のコールバックを v2 の `@flow` に変換します。既定はプレビューで、何も書き込みません。
+エージェントは、`migrate check` が報告した行を起点に、v1 のコールバックとハンドラーを v2 の `@flow` に書き換えます。書き換えたコードは元のソースとは別のディレクトリ(例: `migrated/`)に作らせ、元のファイルは変更させません。書き方は [実装レシピ](/migration/recipes) と [v1 → v2 API 対応表](/migration/api-mapping) にあります。
 
-```bash
-rdetoolkit migrate apply legacy.py -o migrated
-```
+一覧は書き換えの出発点で、手を入れる場所のすべてではありません。たとえば非推奨のデコレータ `catch_exception_with_message` は報告されません。報告された行から呼ばれているコードも合わせて見直させてください。
 
-プレビューには、変換後のソースと、自動では安全に変換できなかった箇所を示す `# TODO(rdetoolkit-migrate)` のコメントが表示されます。
+### 4. 書き換えた処理を見直す
 
-```text
-# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
-# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
-```
-
-### 4. 別のディレクトリに書き出す
-
-プレビューの内容を人が確認し、書き出してよいと判断してから `--no-dry-run` を付けて実行します。
-
-```bash
-rdetoolkit migrate apply legacy.py -o migrated --no-dry-run
-```
-
-```text
-Converted 1 of 1 file(s) to migrated
-```
-
-出力先は入力の外にある新しいディレクトリだけです。既に存在するディレクトリや入力の内側を指定すると、終了コード 3 で拒否されます。入力のファイルが書き換えられることはありません。
-
-`migrate apply` の終了コード 0 は、変換器が動いたという意味でしかありません。変換結果が正しいことは意味しません。すべての指摘と `TODO(rdetoolkit-migrate)` を読んでから、変換後の処理を実行してください。
-
-### 5. 変換後の処理を見直す
-
-変換器はコールバックを `pipeline(paths: InputPaths, out: OutputContext)` という `@flow` に改名し、v1 の入口の呼び出しを削除します。次のような場合は自動で変換しきれないので、人かエージェントが手で直します。Skill はこれらの場合に作業を止めて確認を求めるようエージェントに指示しています。
+Skill は、次の場合に作業を止めて人に確認を求めるようエージェントに指示しています。書き換えの結果は、エージェントの説明と合わせて人が見直します。
 
 - コールバックが別のモジュールから import されている、動的に選ばれている(`globals`、`getattr`、辞書による振り分け)、インスタンスのメソッドである、lambda やラップ・別名で渡されている。
 - ハンドラが v1 のパスの束をまるごと受け取っている。
@@ -101,9 +76,9 @@ Converted 1 of 1 file(s) to migrated
 
 エラー時の方針にも違いがあります。v1 の入口は最初に失敗したタイルで止まります(`multidata_tile.ignore_errors` を設定した場合を除く)。flow の入口での既定の方針は設定をどこから読んだかで変わります。v1 形式の `data/tasksupport/rdeconfig.yaml` から読んだ場合は v1 と同じ `fail_fast` です。プロジェクト直下の v2 形式の `rdeconfig.yaml` から読んだ場合や設定ファイルがない場合は `continue` で、失敗したタイルのあとも残りのタイルを処理します。v1 と同じ動きにそろえるなら、`execution.on_iteration_error: fail_fast` を書いておきます([v1 と v2 の動作の違い](/migration/differences))。一部のタイルだけ失敗する新しい動き(partial)を選ぶかどうかは、人が決めます。
 
-### 6. 同じ入力で v2 の処理を実行して比べる
+### 5. 同じ入力で v2 の処理を実行して比べる
 
-手順 1 と同じ入力の新しいコピーで、変換後の処理を実行します。`rdetoolkit run legacy:pipeline` のように CLI から実行するか、テストから `rdetoolkit.testing.run_flow(pipeline, data_root=...)` で実行します。`run_flow(fixture_dir=...)` は合成した送り状で動き、実行後に出力を消すので、比較の証拠には使えません。
+手順 1 と同じ入力の新しいコピーで、書き換えた処理を実行します。`rdetoolkit run legacy:pipeline` のように CLI から実行するか、テストから `rdetoolkit.testing.run_flow(pipeline, data_root=...)` で実行します。`run_flow(fixture_dir=...)` は合成した送り状で動き、実行後に出力を消すので、比較の証拠には使えません。
 
 成否は次の点で比べます。
 
@@ -147,7 +122,7 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/compare_artifacts.py v1/da
 
 比較を通すために、除外するパスを増やしたり、v1 のベースラインを作り直したりしてはいけません。Skill もエージェントにそう指示しています。
 
-### 7. 採用するか、v1 に戻すかを決める
+### 6. 採用するか、v1 に戻すかを決める
 
 次のどちらかを満たすときだけ、v2 の処理を採用します。
 
@@ -156,7 +131,7 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/compare_artifacts.py v1/da
 
 それ以外の場合は、変更前の v1 のソース(または v1 互換のまま動かす形)で運用を続けます。v1 に戻すとは、ベースラインの方を使い続けると決めることで、ファイルを削除することではありません。失敗した候補は原因を調べるために残しておきます。
 
-判断の記録として、バージョン、チェックサム、入出力のパス、書き出しに同意したこと、指摘とその対処、実行したコマンドと結果、run report、違いごとの確認理由を手元に残します。
+判断の記録として、バージョン、チェックサム、入出力のパス、指摘とその対処、実行したコマンドと結果、run report、違いごとの確認理由を手元に残します。
 
 ## 補助スクリプトが示すことと示さないこと
 
@@ -208,7 +183,7 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/exercise_migration.py --wo
 python .agents/skills/rdetoolkit-v1-migration/scripts/check_mode_parity.py
 ```
 
-利用者のプロジェクトに入れた Skill から実行しても、検査対象のテストがないため何も実行されず、失敗します。利用者のプログラムの移行を確かめるには、手順 6 のように自分の v1 と v2 の結果を比べてください。
+利用者のプロジェクトに入れた Skill から実行しても、検査対象のテストがないため何も実行されず、失敗します。利用者のプログラムの移行を確かめるには、手順 5 のように自分の v1 と v2 の結果を比べてください。
 
 ## エージェントへの依頼の例
 
@@ -217,8 +192,8 @@ python .agents/skills/rdetoolkit-v1-migration/scripts/check_mode_parity.py
 ```text title="移行を始める"
 rdetoolkit-v1-migration に従って、main.py の v1 の処理を v2 に移行してください。
 まず入力のコピーで v1 の処理を実行し、結果を v1/data に保存してください。
-次に migrate check と migrate apply のプレビューの結果を見せてください。
---no-dry-run での書き出しは、私が確認してから migrated/ に行ってください。
+次に migrate check の結果を見せ、報告された行ごとに書き換え方を説明してください。
+書き換えは私が方針を確認してから migrated/ に作り、main.py と modules/ は変更しないでください。
 ```
 
 ```text title="比べて判断する"
@@ -238,7 +213,7 @@ exercise_migration.py を --work-dir migration-exercise で実行して、
 エージェントに任せず、人が判断するのは次の点です。
 
 - 移行先(v1 互換のまま動かすか、v2 の書き方に置き換えるか)
-- `migrate apply --no-dry-run` で書き出してよいか
+- エージェントが示した書き換えの方針を受け入れてよいか
 - 代表的な入力として何を選ぶか。壊れた入力のケースは十分か
 - エラー時の方針を `fail_fast` にするか、`continue` を受け入れるか
 - `compare_artifacts.py` が示した違いのそれぞれが、意図した変更か不具合か
@@ -249,6 +224,7 @@ v1 と v2 で意図的に結果が変わる箇所は [v1 と結果が変わる�
 ## 次に読むページ
 
 - [v1 から v2 への移行](/migration): 移行の全体像
-- [migrate check / apply で書き換える](/migration/migrate-command): `migrate` コマンドの詳細
+- [migrate check で移行箇所を探す](/migration/migrate-command): `migrate check` の詳細
+- [実装レシピ](/migration/recipes): よくある処理を v2 の flow で書いた例
 - [v1 → v2 API 対応表](/migration/api-mapping): v1 の API が v2 の何にあたるか
 - [登録モードの考え方](/concepts/registration-modes): v2 の flow と v1 のコールバックの選び方

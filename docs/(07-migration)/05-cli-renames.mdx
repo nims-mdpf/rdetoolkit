@@ -58,7 +58,7 @@ rdetoolkit migrate check .
 
 見つかった箇所は 1 か所につき 1 行で `<ファイル>:<行>: renamed CLI command '<旧>' -> use '<新>'` の形で表示されます。v1 の `templates/` ディレクトリが残っている場合も、`<ディレクトリ>/templates: legacy templates/ directory; rename it to template/ (migrate apply does this)` と報告します。何も見つからなくても、見つかっても、終了コードは 0 です。
 
-`migrate check` は報告するだけで、ファイルを書き換えません。`rdetoolkit migrate apply` もコマンド名の書き換えはしません。見つかった行は上の対応表を見ながら手で直してください。`migrate check` と `migrate apply` の使い方は [migrate check / apply で書き換える](/migration/migrate-command) にあります。
+`migrate check` は報告するだけで、ファイルを書き換えません。見つかった行は上の対応表を見ながら手で直してください。`migrate check` の使い方は [migrate check で移行箇所を探す](/migration/migrate-command) にあります。
 
 ## 次のステップ
 

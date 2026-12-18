@@ -306,13 +306,7 @@ rdetoolkit migrate check container
 container/main_v1.py:8: custom_dataset_function keyword
 ```
 
-`migrate apply` converts v1 callbacks to v2 flows. By default it only shows the conversion result; with `--no-dry-run`, it writes the result to the directory given by `-o`. It does not change the original files.
-
-```bash
-rdetoolkit migrate apply container --no-dry-run -o container_v2
-```
-
-For what can be converted and when manual work is needed, see [Migrating with the migrate command](/migration/migrate-command).
+Rewrite the reported lines by hand. For how to read the findings, and how to rename the v1 `templates/` to `template/`, see [Find what to migrate with migrate check](/migration/migrate-command).
 
 ## Check the version and set up completion
 

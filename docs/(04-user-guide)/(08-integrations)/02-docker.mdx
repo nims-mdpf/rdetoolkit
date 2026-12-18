@@ -37,7 +37,7 @@ RDEToolKitを使った構造化処理をDocker上で動作させる方法につ�
         └── metadata-def.json
 ```
 
-RDE のデータセットテンプレートによっては、`template/` に `catalog.schema.json` などのファイルが加わります。v1 の `rdetoolkit init` で作ったプロジェクトは `templates/`（複数形）を使っています。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、変換したコピーを出力先に書くときに `templates/` を `template/` に改名します。元のディレクトリは変更しません。
+RDE のデータセットテンプレートによっては、`template/` に `catalog.schema.json` などのファイルが加わります。v1 の `rdetoolkit init` で作ったプロジェクトは `templates/`（複数形）を使っています。`rdetoolkit migrate apply --no-dry-run -o <出力先>` は、プロジェクトのコピーを出力先に書くときに `templates/` を `template/` に改名します。元のディレクトリは変更しません。
 
 ## Dockerfileの作成
 

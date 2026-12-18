@@ -14,7 +14,7 @@ v2 removes the v1 execution path (the iteration loop and the per-mode processing
 The first decision is whether to keep using the v1 entry point or to rewrite your code as a function with the flow decorator (`@flow`).
 
 - Keep the v1 entry point: if you do not import anything listed under "Removed" below directly, your code runs on v2 without changing `main.py` or the callback. The returned JSON, `SystemExit(1)` on failure, stopping at the first failure, the format of `job.failed`, and the output directory layout are the same as in v1. However, a few cases produce different results from v1. For example, a plain exception raised by the callback is recorded in `job.failed` as 3001, not 999. Check [Cases where results differ from v1](/migration/differences).
-- Rewrite as a flow: you gain the run report (RunReport), per-node call records, inspection with `rdetoolkit report show` / `rdetoolkit report trace`, and testing with `rdetoolkit.testing`. The mapping from v1 APIs is in the [v1 → v2 API mapping](/migration/api-mapping). You can generate a draft of the rewrite with `rdetoolkit migrate apply`.
+- Rewrite as a flow: you gain the run report (RunReport), per-node call records, inspection with `rdetoolkit report show` / `rdetoolkit report trace`, and testing with `rdetoolkit.testing`. The mapping from v1 APIs is in the [v1 → v2 API mapping](/migration/api-mapping).
 
 You can also move to v2 with the v1 entry point first, confirm that it works, and then move to a flow step by step.
 
@@ -80,12 +80,11 @@ Cases where the results themselves differ from v1 are collected in [Cases where 
 
 ## How to migrate
 
-When you rewrite as a flow, do not throw away your existing handler classes all at once. Combine mechanical conversion with small manual changes.
+When you rewrite as a flow, do not throw away your existing handler classes all at once. Proceed in small rewrites.
 
-1. Inspect: `rdetoolkit migrate check` lists the locations of `custom_dataset_function` calls, v1 handler classes, and renamed CLI commands. It is a read-only command.
-2. Generate a draft: `rdetoolkit migrate apply` generates a draft that converts the callback into a flow function. It runs as a dry run by default and does not rewrite the input files. It converts only a two-argument (`srcpaths, resource_paths`) callback defined in the same file as the v1 entry point. A callback in a separate file under `modules/`, the standard layout of the v1 template, and a callback that takes a single `RdeDatasetPaths` are left unchanged and reported as needing manual migration. For the steps, see [Rewriting with `migrate check / apply`](/migration/migrate-command).
-3. Bridge handlers with an intermediate form: for the migration period only, you can turn methods of existing handler classes into ordinary nodes with `as_node`.
-4. Choose the final form: for routine processing that has a matching processing skeleton (a template that shares the shape of the processing), fill in its slots. For processing without a skeleton, write one flow function and use the built-in nodes from `rdetoolkit.nodes` for saving.
+1. Inspect: `rdetoolkit migrate check` lists the locations of `custom_dataset_function` calls, v1 handler classes, and renamed CLI commands. It is a read-only command. For how to use it, see [Find what to migrate with migrate check](/migration/migrate-command).
+2. Rewrite by hand: rewrite the listed places as a flow, using [Implementation recipes](/migration/recipes) and the [v1 → v2 API mapping](/migration/api-mapping). For the migration period only, you can bridge methods of existing handler classes by turning them into ordinary nodes with `as_node`. The final form is one of two. For routine processing that has a matching processing skeleton (a template that shares the shape of the processing), fill in its slots. For processing without a skeleton, write one flow function and use the built-in nodes from `rdetoolkit.nodes` for saving.
+3. Test and compare with v1: write tests for the rewritten flow, run v1 and v2 on the same inputs, and confirm that the contents of the output directories and the outcomes match. How to write the tests is in [Test your flow and nodes](/tutorials/testing).
 
 `as_node` builds a node from an instance and a method name.
 
@@ -123,7 +122,7 @@ The first general availability (GA) release of v2 is `2.0.1`. The version number
 ## Next steps
 
 - [v1 → v2 API mapping](/migration/api-mapping): Look up how to write each v1 API in v2.
-- [Rewriting with `migrate check / apply`](/migration/migrate-command): How to use the conversion command, and what it does not convert.
+- [Find what to migrate with migrate check](/migration/migrate-command): How to find the places to rewrite, and how to rename `templates/`.
 - [Cases where results differ from v1](/migration/differences): The list of cases where error codes, outputs, or the choice of registration mode differ from v1.
 - [CLI command renames](/migration/cli-renames): The mapping table to use when you rewrite scripts and CI.
 - [Build a structuring process from scratch with v2](/tutorials/first-flow): Walk through writing a structuring process as a flow from the beginning.

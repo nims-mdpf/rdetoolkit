@@ -7,7 +7,7 @@ sidebar:
 
 This page shows how to migrate a structuring process written for v1 to v2 with an AI coding agent and the `rdetoolkit-v1-migration` Skill. It goes step by step through which command tells you what, what it does not tell you, and where you make the decisions.
 
-For the big picture of the migration and how v1 maps to v2, see [Migrating from v1 to v2](/migration). For the details of the `migrate` command, see [Rewriting with migrate check / apply](/migration/migrate-command). This page covers how to proceed when you hand that work to an agent.
+For the big picture of the migration and how v1 maps to v2, see [Migrating from v1 to v2](/migration). For the details of `migrate check`, see [Find what to migrate with migrate check](/migration/migrate-command). This page covers how to proceed when you hand that work to an agent.
 
 :::note[Prerequisites]
 Your project must have the Agent Skills pack installed. For how to install it, see [Install the Agent Skills](/usage/agent_skills). All migration work stays on your machine, and you need no external LLM service or API key.
@@ -44,7 +44,7 @@ First, record the results of the v1 processing before you change anything. These
 
 ### 2. Find the places that need rewriting
 
-`migrate check` lists the lines you need to change for v2 in the form `path:line: description`. It does not change any files. The output below is for the `legacy.py` example on [Rewriting with migrate check / apply](/migration/migrate-command).
+`migrate check` lists the lines you need to change for v2 in the form `path:line: description`. It does not change any files. The output below is for the `legacy.py` example on [Find what to migrate with migrate check](/migration/migrate-command).
 
 ```bash
 rdetoolkit migrate check legacy.py
@@ -55,40 +55,15 @@ legacy.py:4: possible old handler class TextHandler
 legacy.py:16: custom_dataset_function keyword
 ```
 
-### 3. Preview the conversion
+### 3. Rewrite from the check list
 
-`migrate apply` converts the `custom_dataset_function` callback into a v2 `@flow`. By default it only previews and writes nothing.
+The agent starts from the lines that `migrate check` reported and rewrites the v1 callback and handlers as a v2 `@flow`. Have it create the rewritten code in a directory separate from the original source (for example, `migrated/`) and leave the original files unchanged. How to write it is in [Implementation recipes](/migration/recipes) and the [v1 → v2 API mapping](/migration/api-mapping).
 
-```bash
-rdetoolkit migrate apply legacy.py -o migrated
-```
+The list is a starting point for the rewrite, not every place you need to change. For example, the deprecated `catch_exception_with_message` decorator is not reported. Have the agent also review the code that the reported lines call.
 
-The preview shows the converted source, with `# TODO(rdetoolkit-migrate)` comments at the places that could not be converted safely and automatically.
+### 4. Review the rewritten processing
 
-```text
-# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
-# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
-```
-
-### 4. Write the result to another directory
-
-After you review the preview and decide that it can be written, run the command with `--no-dry-run`.
-
-```bash
-rdetoolkit migrate apply legacy.py -o migrated --no-dry-run
-```
-
-```text
-Converted 1 of 1 file(s) to migrated
-```
-
-The destination must be a new directory outside the input. If you give a directory that already exists or one inside the input, the command refuses with exit code 3. The input files are never rewritten.
-
-Exit code 0 from `migrate apply` only means that the converter ran. It does not mean that the conversion is correct. Read every finding and every `TODO(rdetoolkit-migrate)` before you run the converted processing.
-
-### 5. Review the converted processing
-
-The converter renames the callback to a `@flow` named `pipeline(paths: InputPaths, out: OutputContext)` and removes the call to the v1 entry point. In the following cases the conversion cannot be completed automatically, so you or the agent fix the code by hand. The Skill tells the agent to stop and ask for confirmation in these cases.
+The Skill tells the agent to stop and ask you for confirmation in the following cases. Review the rewritten code together with the agent's explanation.
 
 - The callback is imported from another module, is chosen dynamically (`globals`, `getattr`, dispatch through a dict), is an instance method, or is passed as a lambda, a wrapper or an alias.
 - The handler receives the whole v1 path bundle.
@@ -99,9 +74,9 @@ Do not let the agent rewrite the error codes and messages of user-defined `Struc
 
 The error policy also differs. The v1 entry point stops at the first tile that fails (unless you set `multidata_tile.ignore_errors`). The default at the flow entry point depends on where the configuration was read from. Read from a v1-format `data/tasksupport/rdeconfig.yaml`, it is `fail_fast`, as in v1. Read from a v2-format `rdeconfig.yaml` at the project root, or with no configuration file, it is `continue`, and the remaining tiles are processed after a failed one. To keep the v1 behavior, write `execution.on_iteration_error: fail_fast` ([Behavior differences between v1 and v2](/migration/differences)). You decide whether to adopt the new behavior in which only some tiles fail (partial).
 
-### 6. Run the v2 processing on the same input and compare
+### 5. Run the v2 processing on the same input and compare
 
-Run the converted processing on a fresh copy of the same input as in step 1. Run it from the CLI, as in `rdetoolkit run legacy:pipeline`, or from a test with `rdetoolkit.testing.run_flow(pipeline, data_root=...)`. `run_flow(fixture_dir=...)` runs with a synthesized invoice and deletes the output after the run, so you cannot use it as evidence for the comparison.
+Run the rewritten processing on a fresh copy of the same input as in step 1. Run it from the CLI, as in `rdetoolkit run legacy:pipeline`, or from a test with `rdetoolkit.testing.run_flow(pipeline, data_root=...)`. `run_flow(fixture_dir=...)` runs with a synthesized invoice and deletes the output after the run, so you cannot use it as evidence for the comparison.
 
 Compare the outcome on the following points.
 
@@ -145,7 +120,7 @@ The comparison works as follows. `invoice/invoice.json` and `meta/metadata.json`
 
 Do not add excluded paths or rebuild the v1 baseline to make the comparison pass. The Skill gives the agent the same instruction.
 
-### 7. Decide whether to adopt v2 or go back to v1
+### 6. Decide whether to adopt v2 or go back to v1
 
 Adopt the v2 processing only when one of the following holds.
 
@@ -154,7 +129,7 @@ Adopt the v2 processing only when one of the following holds.
 
 Otherwise, keep operating with the unchanged v1 source (or the v1-compatible form). Going back to v1 means deciding to keep using the baseline; it does not mean deleting files. Keep the failed candidate so that you can investigate the cause.
 
-As a record of the decision, keep the following on your machine: the versions, checksums, input and output paths, your consent to writing the conversion, the findings and how they were handled, the commands you ran and their results, the run reports, and the reason you accepted each difference.
+As a record of the decision, keep the following on your machine: the versions, checksums, input and output paths, the findings and how they were handled, the commands you ran and their results, the run reports, and the reason you accepted each difference.
 
 ## What the helper scripts show and do not show
 
@@ -206,7 +181,7 @@ Partway through, the v1 traceback of the failing case is printed to standard err
 python .agents/skills/rdetoolkit-v1-migration/scripts/check_mode_parity.py
 ```
 
-If you run it from a Skill installed in your own project, there are no tests to check, so it runs nothing and fails. To check the migration of your own program, compare your v1 and v2 results as in step 6.
+If you run it from a Skill installed in your own project, there are no tests to check, so it runs nothing and fails. To check the migration of your own program, compare your v1 and v2 results as in step 5.
 
 ## Example requests to the agent
 
@@ -215,8 +190,8 @@ The following requests are written as examples for this page. They are not quote
 ```text title="Start the migration"
 Following rdetoolkit-v1-migration, migrate the v1 process in main.py to v2.
 First run the v1 process on a copy of the input and save the result to v1/data.
-Next, show me the results of migrate check and the migrate apply preview.
-Write the files with --no-dry-run to migrated/ only after I have checked them.
+Next, show me the results of migrate check and explain how you will rewrite each reported line.
+After I approve the plan, create the rewrite in migrated/ and leave main.py and modules/ unchanged.
 ```
 
 ```text title="Compare and decide"
@@ -236,7 +211,7 @@ what each stage of the migration checks and what the parity verdict means.
 Do not leave the following decisions to the agent; you make them.
 
 - The target (keep running v1-compatible code, or replace it with the v2 style)
-- Whether the conversion can be written with `migrate apply --no-dry-run`
+- Whether to accept the rewrite plan the agent proposes
 - Which inputs to choose as representative, and whether there are enough broken-input cases
 - Whether to set the error policy to `fail_fast` or accept `continue`
 - Whether each difference that `compare_artifacts.py` shows is an intended change or a bug
@@ -247,6 +222,7 @@ Do not leave the following decisions to the agent; you make them.
 ## Next steps
 
 - [Migrating from v1 to v2](/migration): The big picture of the migration
-- [Rewriting with migrate check / apply](/migration/migrate-command): Details of the `migrate` command
+- [Find what to migrate with migrate check](/migration/migrate-command): Details of `migrate check`
+- [Implementation recipes](/migration/recipes): Common processing written as v2 flows
 - [v1 → v2 API mapping](/migration/api-mapping): What each v1 API corresponds to in v2
 - [Registration modes](/concepts/registration-modes): How to choose between a v2 flow and a v1 callback

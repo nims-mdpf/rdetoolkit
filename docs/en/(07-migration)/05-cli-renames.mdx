@@ -58,7 +58,7 @@ rdetoolkit migrate check .
 
 Each finding is shown on one line in the form `<file>:<line>: renamed CLI command '<old>' -> use '<new>'`. If a v1 `templates/` directory remains, it also reports `<directory>/templates: legacy templates/ directory; rename it to template/ (migrate apply does this)`. The exit code is 0 whether or not anything is found.
 
-`migrate check` only reports; it does not rewrite files. `rdetoolkit migrate apply` does not rewrite command names either. Fix the reported lines by hand, using the table above. For how to use `migrate check` and `migrate apply`, see [Rewriting with `migrate check / apply`](/migration/migrate-command).
+`migrate check` only reports; it does not rewrite files. Fix the reported lines by hand, using the table above. For how to use `migrate check`, see [Find what to migrate with migrate check](/migration/migrate-command).
 
 ## Next steps
 

@@ -1,16 +1,15 @@
 ---
-title: Rewriting with migrate check / apply
+title: Find what to migrate with migrate check
 slug: migration/migrate-command
 sidebar:
-  label: migrate command
+  label: migrate check
 ---
 
-`rdetoolkit migrate` is a command that finds the places in a v1 structuring process's source that need migration, and generates a draft that converts the callback into a flow function. This page explains how to use its two subcommands and what they do not convert. It is the first tool you use when you move a v1 project to v2.
+`rdetoolkit migrate check` scans the source of a v1 structuring process and lists the lines you need to change when you rewrite it as a v2 flow. It is read-only and changes no files. This page explains how to use check and read its findings, and how to rename the v1 `templates/` directory to `template/`.
 
-- `migrate check`: Lists the places that need migration. It is read-only.
-- `migrate apply`: Converts the callback into a flow function and renames the v1 `templates/` directory to `template/`. It runs as a dry run by default and only shows the result of the conversion.
+You do the rewrite itself by hand. For how to write it, see [Implementation recipes](/migration/recipes) and the [v1 → v2 API mapping](/migration/api-mapping). To have an AI coding agent do it, follow [Replace v1 processing with v2 using an AI agent](/ai/migrate-v1).
 
-Neither rewrites the input files. The output on this page comes from running the commands with v2.0.1 (absolute paths are shortened).
+The output on this page comes from running the commands with v2.0.1 (absolute paths are shortened).
 
 ## The v1 code used in the examples
 
@@ -36,7 +35,7 @@ if __name__ == "__main__":
     legacy_workflows.run(custom_dataset_function=custom_dataset_function)
 ```
 
-## Find migration points with migrate check
+## Check legacy.py
 
 {/* test: migrate-check */}
 ```bash
@@ -58,139 +57,40 @@ It reports five kinds of findings.
 
 Without an argument, it checks the current directory; given a directory, it checks everything under it recursively. The exit code is 0 whether or not it finds something. It is 3 only when the given path does not exist.
 
-## Generate a draft with migrate apply
+## Reading the findings
 
-In the default dry run, it only shows the result of the conversion and creates no files.
+A finding marks a place to change when you rewrite; it does not mean that the v1 processing fails on v2. When we tried the published v1 templates, templates with `direct RdeOutputResourcePath reference` or `possible old handler class` findings still ran on v2 as long as they kept the v1 entry point `workflows.run(custom_dataset_function=...)`. These findings show what to change when you rewrite into a flow. To decide whether to keep the v1 entry point, see [Migrating from v1 to v2](/migration).
 
-{/* test: migrate-apply-dry-run */}
-```bash
-rdetoolkit migrate apply legacy.py
-```
+The following pages show how to rewrite the reported lines.
 
-```text
-legacy.py:16: removed legacy entry legacy_workflows.run(custom_dataset_function=custom_dataset_function). Run the converted flow using rdetoolkit run <module>:pipeline.
---- legacy.py -> legacy_migrated/legacy.py (dry-run) ---
-# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
-# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
-from rdetoolkit import flow
-from rdetoolkit.types import InputPaths, OutputContext
-import rdetoolkit.workflows as legacy_workflows
+- `custom_dataset_function keyword` and `possible old handler class`: "Entry point and callback" in the [v1 → v2 API mapping](/migration/api-mapping), and [Implementation recipes](/migration/recipes).
+- `direct RdeOutputResourcePath reference`: "Output destinations" in the [v1 → v2 API mapping](/migration/api-mapping).
+- `renamed CLI command`: [CLI command renames](/migration/cli-renames).
 
-
-class TextHandler:
-    def process(self, srcpaths, resource_paths):
-        source = next(srcpaths.inputdata.glob("*.txt"))
-        destination = resource_paths.struct / "structured.txt"
-        destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-
-
-@flow
-def pipeline(paths: InputPaths, out: OutputContext):
-    TextHandler().process(paths, out)
-
-
-pass
-```
-
-The conversion does the following.
-
-- The callback is renamed to `pipeline` and decorated with the flow decorator (`@flow`). The first argument becomes `paths: InputPaths`, and the second becomes `out: OutputContext`.
-- Attributes inside the callback such as `srcpaths.inputdata` and `resource_paths.struct` are rewritten to `paths.` / `out.`. `resource_paths.rawfiles` and `resource_paths.smarttable_rawfile` move to `paths.`.
-- The call to the v1 entry point inside `if __name__ == "__main__":` is removed.
-- Places it cannot decide mechanically are left at the top of the file as `# TODO(rdetoolkit-migrate): ...`. In the example above, `srcpaths` and `resource_paths` are passed unchanged to `TextHandler().process`, so the TODOs ask you to check the code that receives them.
-
-`srcpaths.inputdata` and `resource_paths.struct` inside `TextHandler.process` also exist under the same names on `InputPaths` and `OutputContext`, so this example works as is.
-
-## Write the result and run it
-
-After checking the content, write it out with `--no-dry-run`. Specify the destination with `-o` (`--output`). If you omit it, `<file name>_migrated/` is created for a file input, or `<directory name>_migrated/` for a directory input, next to the input.
-
-{/* test: migrate-apply-write */}
-```bash
-rdetoolkit migrate apply legacy.py --no-dry-run -o converted
-```
-
-```text
-legacy.py:16: removed legacy entry legacy_workflows.run(custom_dataset_function=custom_dataset_function). Run the converted flow using rdetoolkit run <module>:pipeline.
-Converted 1 of 1 file(s) to converted
-```
-
-`converted/legacy.py` is created, and the original `legacy.py` is unchanged. If the destination already exists, it writes nothing and stops with exit code 3. When the input is a directory, the destination must be outside the input directory. Files in the directory that are not Python are copied to the destination unchanged.
-
-The converted file has no entry point, so run it from the CLI by naming the flow in the form `module-name:function-name`. Putting `converted/legacy.py` in a `container/` created by `rdetoolkit init`, placing one `.txt` file in `data/inputdata/`, and running the following created `data/structured/structured.txt`.
-
-{/* test: run-converted */}
-```bash
-python -m rdetoolkit run legacy:pipeline
-```
-
-To run it with `python main.py`, add an entry point at the end of the file.
-
-{/* test: converted-entry */}
-```python
-if __name__ == "__main__":
-    workflows.run(flow=pipeline)
-```
-
-You also need `from rdetoolkit import workflows` in this case. The leftover `import rdetoolkit.workflows as legacy_workflows` and the trailing `pass` from the conversion are not needed, so delete them.
-
-## What is not converted
-
-`migrate apply` converts only callback functions defined in the same file as the v1 entry point. When the callback is in a different file from the entry point, it changes neither the callback nor the entry point, and reports that manual migration is needed. This is the layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`. A callback that takes a single `RdeDatasetPaths` is likewise reported and left unchanged.
-
-{/* test: cross-module-main */}
-```python title="container/main.py"
-import rdetoolkit
-from modules import datasets_process
-
-rdetoolkit.workflows.run(custom_dataset_function=datasets_process.dataset)
-```
-
-{/* test: migrate-apply-cross-module */}
-```bash
-rdetoolkit migrate apply container
-```
-
-```text
-container/main.py:4: manual migration required for datasets_process.dataset; source and entry call left unchanged. Convert the callback to a flow and update this entry together.
---- container/main.py -> container_migrated/main.py (dry-run) ---
-Unchanged; see any manual-migration diagnostic above.
---- container/modules/datasets_process.py -> container_migrated/modules/datasets_process.py (dry-run) ---
-Unchanged; see any manual-migration diagnostic above.
-```
-
-In this case, rewrite `dataset` in `modules/datasets_process.py` as a flow function and change the entry point in `main.py` to `workflows.run(flow=...)` together. For how to rewrite, see the [v1 → v2 API mapping](/migration/api-mapping).
-
-Even inside a converted callback, attributes that have no v2 counterpart are not rewritten and are left as TODOs. For example, converting a callback that uses `resource_paths.temp` and `srcpaths.config` adds the following two lines at the top.
-
-```text
-# TODO(rdetoolkit-migrate): line 9: resource_paths.temp has no InputPaths/OutputContext equivalent and was left unconverted; migrate it manually.
-# TODO(rdetoolkit-migrate): line 10: srcpaths.config has no InputPaths equivalent and was left unconverted; migrate it manually.
-```
-
-Replace `resource_paths.temp` with `tempfile.TemporaryDirectory()`, and `srcpaths.config` with the flow argument `config: RdeConfig`. TODOs are also added to files with dynamic calls that use `globals()`, `locals()`, or `getattr()`, and to files that cannot be parsed because of syntax errors.
-
-Even when there are no TODOs, write tests for the generated code and compare the contents of the output directories with the v1 output before adopting it. How to write the tests is in [Test your flow and nodes](/tutorials/testing).
+Some things are not reported. `migrate check` does not report uses of the deprecated `catch_exception_with_message` decorator. For how to replace it, see [Specifying error codes](/migration/api-mapping#error-codes).
 
 ## Rename templates/ to template/ [#rename-templates]
 
-Starting with GA (2.0.1), `rdetoolkit init` creates `template/tasksupport/` instead of `templates/tasksupport/` (#615). The directories it creates (`container/`, `input/`, and `template/`) are all singular. A project created with v1 still has `templates/tasksupport/`, so rename it with the following steps.
+Starting with GA (2.0.1), `rdetoolkit init` creates `template/tasksupport/` instead of `templates/tasksupport/` (#615). The directories it creates (`container/`, `input/`, and `template/`) are all singular. A project created with v1 still has `templates/tasksupport/`, so rename it with the following steps. The hint `Run 'rdetoolkit migrate apply' to rename templates/ to template/.` that `rdetoolkit init` and `rdetoolkit validate` print refers to these steps.
 
 1. Run `rdetoolkit migrate check <project>` on the project root. If `templates/` remains, it reports `<project>/templates: legacy templates/ directory; ...`.
-2. Run `rdetoolkit migrate apply <project>`. In the dry run, it shows the move from `templates` to `template` (`directory rename`) next to the Python conversion results.
-3. After checking the content, write it out with `rdetoolkit migrate apply <project> --no-dry-run`. `template/` is created in the destination (`-o`; `<project>_migrated` if omitted), and `Renamed templates/ to template/ in <destination>` is shown. The input directory is unchanged.
+2. Run `rdetoolkit migrate apply <project> --no-dry-run -o <destination>`. It copies the project to the destination and renames `templates/` to `template/` in the copy. It prints `Renamed templates/ to template/ in <destination>`, and the input directory is unchanged.
 
 Note the following about the rename.
 
+- Only a `templates/tasksupport/` directly under the directory you pass is reported and renamed. A layout that groups directories by instrument or format, such as `templates/<variant>/tasksupport/`, is not reported, and `migrate apply` copies `templates/` as is without renaming it. Reorganize such a layout by hand.
+- The whole project is copied to the destination. Python files in the copy may be rewritten, so to take over only the rename, use the `template/` in the destination. You can also rename `templates/` to `template/` by hand.
 - If both `templates/` and `template/` exist, `migrate apply` stops with exit code 3 and does not merge them. Move the files you want to keep into `template/`, delete `templates/`, and run it again.
+- If the destination already exists, or is inside the input directory, it also writes nothing and stops with exit code 3.
 - Until you migrate, `rdetoolkit validate all` reads `templates/tasksupport/` when `template/tasksupport/` does not exist, and emits a `deprecated_layout` warning. The warning does not change the exit code, but with `--strict` it becomes a failure.
 - If you run `rdetoolkit init` in a directory that has `templates/tasksupport/`, it does not create `template/` and shows a warning that points you to `migrate apply`.
-- `migrate apply` renames only the directory. Rewrite by hand any paths you wrote yourself, such as `[tool.rdetoolkit.init]` in `pyproject.toml` or CI scripts that copy schemas to `templates/tasksupport/`.
-- `migrate apply` does not rewrite old command names in scripts or CI definitions either. Fix the lines that `migrate check` reports, using the table in [CLI command renames](/migration/cli-renames).
+- Paths written inside files do not change. Rewrite by hand any paths you wrote yourself, such as `[tool.rdetoolkit.init]` in `pyproject.toml` or CI scripts that copy schemas to `templates/tasksupport/`.
+- Old command names in scripts or CI definitions are not rewritten either. Fix the lines that `migrate check` reports, using the table in [CLI command renames](/migration/cli-renames).
 
 ## Next steps
 
-- [v1 → v2 API mapping](/migration/api-mapping): The mapping table to use when rewriting the TODO places.
-- [Cases where results differ from v1](/migration/differences): Check the cases where the output or error codes differ from v1 after conversion.
+- [Implementation recipes](/migration/recipes): Runnable examples of common processing written as v2 flows.
+- [v1 → v2 API mapping](/migration/api-mapping): The mapping table to use when rewriting the reported lines.
+- [Cases where results differ from v1](/migration/differences): After the rewrite, check the cases where the output or error codes differ from v1.
 - [CLI command renames](/migration/cli-renames): The replacements for the old command names that `migrate check` reports.
-- [Case studies](/migration/cases): Records of rewriting real templates by hand.
+- [Replace v1 processing with v2 using an AI agent](/ai/migrate-v1): Steps for rewriting with an agent, starting from the check list.

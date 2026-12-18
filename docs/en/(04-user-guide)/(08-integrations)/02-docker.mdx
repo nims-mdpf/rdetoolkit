@@ -37,7 +37,7 @@ This is the recommended directory structure for a structuring processing project
         └── metadata-def.json
 ```
 
-Depending on the RDE dataset template, `template/` contains additional files such as `catalog.schema.json`. Projects created with the v1 `rdetoolkit init` use `templates/` (plural). `rdetoolkit migrate apply --no-dry-run -o <output directory>` renames `templates/` to `template/` when it writes the converted copy to the output directory. It does not change the original directory.
+Depending on the RDE dataset template, `template/` contains additional files such as `catalog.schema.json`. Projects created with the v1 `rdetoolkit init` use `templates/` (plural). `rdetoolkit migrate apply --no-dry-run -o <output directory>` renames `templates/` to `template/` when it writes a copy of the project to the output directory. It does not change the original directory.
 
 ## Creating the Dockerfile
 

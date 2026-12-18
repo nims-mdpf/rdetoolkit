@@ -136,7 +136,7 @@ Warnings:
      Type: deprecated_layout
      Message: templates/tasksupport/ is deprecated and was read because template/tasksupport/ does not exist. Run 'rdetoolkit migrate apply' to rename templates/ to template/.
 ```
-This warning causes a failure (exit code 1) only with `--strict`. `rdetoolkit migrate apply --no-dry-run -o <output>` renames `templates/` to `template/` when it writes the converted copy to the output location. You can also rename `templates/` to `template/` by hand. Even with `--require-files`, this warning alone does not count as a "validated file".
+This warning causes a failure (exit code 1) only with `--strict`. `rdetoolkit migrate apply --no-dry-run -o <output>` renames `templates/` to `template/` when it writes a copy of the project to the output location. You can also rename `templates/` to `template/` by hand. Even with `--require-files`, this warning alone does not count as a "validated file".
 
 ### Exit codes
 
