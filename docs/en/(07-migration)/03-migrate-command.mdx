@@ -136,7 +136,7 @@ You also need `from rdetoolkit import workflows` in this case. The leftover `imp
 
 ## What is not converted
 
-`migrate apply` converts only callback functions defined in the same file as the v1 entry point. When the callback is in a different file from the entry point, it changes neither the callback nor the entry point, and reports that manual migration is needed. This is the layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`.
+`migrate apply` converts only callback functions defined in the same file as the v1 entry point. When the callback is in a different file from the entry point, it changes neither the callback nor the entry point, and reports that manual migration is needed. This is the layout common in v1 templates, where `main.py` calls a callback in a separate file under `modules/`. A callback that takes a single `RdeDatasetPaths` is likewise reported and left unchanged.
 
 {/* test: cross-module-main */}
 ```python title="container/main.py"

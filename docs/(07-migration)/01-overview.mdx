@@ -11,7 +11,7 @@ v2 では v1 の実行経路(反復ループとモード別の処理)を削除�
 
 最初に決めるのは、v1 の入口のまま使い続けるか、flow デコレータ(`@flow`)を付けた関数に書き換えるかです。
 
-- v1 の入口のまま使う場合: 下の「削除されたもの」を直接 import していなければ、`main.py` もコールバックも変えずに v2 で動きます。戻り値の JSON、失敗時の `SystemExit(1)`、最初の失敗で止まる動作、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。ただし、v1 と結果が変わるケースがいくつかあります。[v1 と結果が変わるケース](/migration/differences) を確認してください。
+- v1 の入口のまま使う場合: 下の「削除されたもの」を直接 import していなければ、`main.py` もコールバックも変えずに v2 で動きます。戻り値の JSON、失敗時の `SystemExit(1)`、最初の失敗で止まる動作、`job.failed` の書式、出力ディレクトリの構成は v1 と同じです。ただし、v1 と結果が変わるケースがいくつかあります。たとえば、コールバックが送出した素の例外は、`job.failed` に 999 ではなく 3001 として記録されます。[v1 と結果が変わるケース](/migration/differences) を確認してください。
 - flow に書き換える場合: 実行レポート(RunReport)、ノード単位の呼び出し記録、`rdetoolkit report show` / `rdetoolkit report trace` による確認、`rdetoolkit.testing` によるテストが使えるようになります。v1 の API との対応は [v1 → v2 API 対応表](/migration/api-mapping) にまとめています。書き換えの下書きは `rdetoolkit migrate apply` で作れます。
 
 v1 の入口のまま v2 に上げ、動作を確かめてから flow へ少しずつ移る進め方もできます。
@@ -81,7 +81,7 @@ v1 と結果そのものが変わるケースは [v1 と結果が変わるケー
 flow へ書き換える場合は、既存のハンドラークラスを一度に捨てず、機械的な変換と小さな手作業を組み合わせて進めます。
 
 1. 検査する: `rdetoolkit migrate check` で、`custom_dataset_function` の呼び出し、v1 のハンドラークラス、名前が変わった CLI コマンドの位置を一覧にします。読み取り専用のコマンドです。
-2. 下書きを作る: `rdetoolkit migrate apply` で、コールバックを flow 関数に変換した下書きを作ります。既定は dry-run で、入力ファイルは書き換えません。手順は [migrate check / apply で書き換える](/migration/migrate-command) を参照してください。
+2. 下書きを作る: `rdetoolkit migrate apply` で、コールバックを flow 関数に変換した下書きを作ります。既定は dry-run で、入力ファイルは書き換えません。変換するのは、v1 の入口と同じファイルにある 2 引数(`srcpaths, resource_paths`)のコールバックだけです。v1 のテンプレートの標準構成である `modules/` の別ファイルにあるコールバックと、`RdeDatasetPaths` を 1 つだけ受け取るコールバックは変換せず、手作業での移行が必要だと報告します。手順は [migrate check / apply で書き換える](/migration/migrate-command) を参照してください。
 3. ハンドラーを中間形でつなぐ: 既存のハンドラークラスのメソッドは、移行の間だけ `as_node` で通常のノードにできます。
 4. 最終形を選ぶ: 定型の処理で、対応する処理スケルトン(処理の骨格を共有する雛形)がある場合は、その穴(slot)を埋めます。スケルトンがない処理は、flow 関数を 1 つ書き、保存には `rdetoolkit.nodes` の組込ノードを使います。
 

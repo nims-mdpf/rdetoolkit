@@ -5,6 +5,8 @@ slug: migration/api-mapping
 
 This page is a mapping table: for each API you used in a v1 structuring process, look up how to write it in a v2 flow. If you keep using the v1 entry point `run(custom_dataset_function=...)`, you do not need the rewrites in this table.
 
+v1 APIs that are not in this table (such as `rdetoolkit.img2thumb`, `rdetoolkit.storage.minio.MinIOStorage`, and `rdetoolkit.rdelogger`) can still be imported from the same modules in v2, and you can call them from a flow as you did in v1. The ones that can no longer be used are listed under "Removed" in [Migrating from v1 to v2](/migration). For their v1 arguments and return values, see the [v1 API reference](/v1/api).
+
 ## Entry point and callback
 
 | v1 | v2 | Notes |
@@ -88,7 +90,7 @@ You cannot construct an `OutputContext` directly. In tests, use `rdetoolkit.test
 | Selecting rows by cell fill color | `read_excel_fills(path, column="A", ...)` | With the same sheet and row selection as `read_excel`, returns each row's fill color (an ARGB hex string, `theme:<n>`, or `None`) |
 | Reading text | `read_text(path)` | Detects the character encoding and reads. Accepts `encoding=` |
 | `f.read().splitlines()` | `read_lines(path)` | Same encoding detection as `read_text`. `keepends=True` keeps line endings |
-| Calling v1's encoding detection helper directly | `detect_encoding(path)` | Detects with the same rules as the built-in reading nodes |
+| Calling v1's encoding detection helper directly | `rdetoolkit.nodes.detect_encoding(path)` | Detects with the same rules as the built-in reading nodes |
 | Reading JSON | `read_json(path)` | Detects the character encoding and reads |
 | Reading `default_value.csv` with `rde2util.get_default_values(path)` | `read_key_values(path)` | See "Read a defaults file" below |
 | Extracting a ZIP | `unzip_inputs(src_zip, dst_dir)` | Returns the list of extracted files. Also supports tar |

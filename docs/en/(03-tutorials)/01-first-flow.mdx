@@ -154,7 +154,7 @@ Before you run the process, find mistakes in the files and files you forgot to p
 
 ### Validate the JSON files
 
-Run `rdetoolkit validate all` at the project root (`my-first-flow/`). It validates invoice.schema.json, metadata-def.json, and invoice.json together.
+Run `rdetoolkit validate all` at the project root (`my-first-flow/`). It validates invoice.schema.json and metadata-def.json in `container/data/tasksupport/` and `template/tasksupport/`, and `input/invoice/invoice.json`, together. The `container/data/invoice/invoice.json` that the flow reads is not among them; `doctor`, in the next step, checks it.
 
 {/* test: validate-all */}
 ```bash

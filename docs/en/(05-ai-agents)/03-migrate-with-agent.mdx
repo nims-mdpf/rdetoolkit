@@ -44,15 +44,15 @@ First, record the results of the v1 processing before you change anything. These
 
 ### 2. Find the places that need rewriting
 
-`migrate check` lists the lines you need to change for v2 in the form `path:line: description`. It does not change any files.
+`migrate check` lists the lines you need to change for v2 in the form `path:line: description`. It does not change any files. The output below is for the `legacy.py` example on [Rewriting with migrate check / apply](/migration/migrate-command).
 
 ```bash
 rdetoolkit migrate check legacy.py
 ```
 
 ```text
-legacy.py:6: possible old handler class TextHandler
-legacy.py:18: custom_dataset_function keyword
+legacy.py:4: possible old handler class TextHandler
+legacy.py:16: custom_dataset_function keyword
 ```
 
 ### 3. Preview the conversion
@@ -66,8 +66,8 @@ rdetoolkit migrate apply legacy.py -o migrated
 The preview shows the converted source, with `# TODO(rdetoolkit-migrate)` comments at the places that could not be converted safely and automatically.
 
 ```text
-# TODO(rdetoolkit-migrate): line 14: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
-# TODO(rdetoolkit-migrate): line 14: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
+# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
+# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
 ```
 
 ### 4. Write the result to another directory
@@ -97,7 +97,7 @@ The converter renames the callback to a `@flow` named `pipeline(paths: InputPath
 
 Do not let the agent rewrite the error codes and messages of user-defined `StructuredError`, the data formats, or the substance of non-trivial processing, unless a comparison shows that the result is equivalent.
 
-The error policy also differs. The v1 entry point stops at the first tile that fails (unless you set `multidata_tile.ignore_errors`). A v2 flow defaults to `execution.on_iteration_error: continue` and processes the remaining tiles after a failed one. To get the v1 behavior, set `fail_fast` in `rdeconfig.yaml`. You decide whether to adopt the new behavior in which only some tiles fail (partial).
+The error policy also differs. The v1 entry point stops at the first tile that fails (unless you set `multidata_tile.ignore_errors`). The default at the flow entry point depends on where the configuration was read from. Read from a v1-format `data/tasksupport/rdeconfig.yaml`, it is `fail_fast`, as in v1. Read from a v2-format `rdeconfig.yaml` at the project root, or with no configuration file, it is `continue`, and the remaining tiles are processed after a failed one. To keep the v1 behavior, write `execution.on_iteration_error: fail_fast` ([Behavior differences between v1 and v2](/migration/differences)). You decide whether to adopt the new behavior in which only some tiles fail (partial).
 
 ### 6. Run the v2 processing on the same input and compare
 

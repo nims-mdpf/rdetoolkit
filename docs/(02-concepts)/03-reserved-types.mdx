@@ -120,6 +120,8 @@ Runner が正規化した設定です。次のセクションを持ちます。
 | `provenance` | コールログに値の `repr` を残すかどうか(`repr_head`、`repr_head_len`) |
 | `custom` | ユーザーが自由に使う値 |
 | `smarttable` | SmartTable の設定(`save_table_file`) |
+| `multidata_tile` | MultiDataTile のタイルの処理順(`order`) |
+| `registration` | 受け付ける登録モードの方針(`selection`、`mode`、`supported_modes`、`fallback_mode`)。書いていなければ `None` |
 
 `RdeConfig` とその下のモデルは未知のキーを受け付けません。キーの書き間違いは設定を読み込んだ時点でエラーになります。flow に固有のパラメータは `config.custom` に置いて、`config.custom.get("normalize", True)` のように読みます。設定ファイルの書き方は [設定ファイル](/user-guide/config) を参照してください。
 

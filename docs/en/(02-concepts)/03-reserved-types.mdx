@@ -120,6 +120,8 @@ The configuration as normalized by the Runner. It has the following sections:
 | `provenance` | Whether to keep the `repr` of values in the call log (`repr_head`, `repr_head_len`) |
 | `custom` | Values for the user's own use |
 | `smarttable` | SmartTable settings (`save_table_file`) |
+| `multidata_tile` | The order in which MultiDataTile tiles are processed (`order`) |
+| `registration` | The policy for accepted registration modes (`selection`, `mode`, `supported_modes`, `fallback_mode`); `None` when not set |
 
 `RdeConfig` and the models under it do not accept unknown keys. A misspelled key causes an error when the configuration is loaded. Put flow-specific parameters in `config.custom` and read them like `config.custom.get("normalize", True)`. For how to write the configuration file, see [Configuration file](/user-guide/config).
 

@@ -38,7 +38,7 @@ if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-Put a CSV file in `container/data/inputdata/` and run `python main.py`. A CSV file with the added normalized column is written to `container/data/structured/`. RDEToolKit reads the argument type annotations `InputPaths` and `OutputContext` and passes in the list of input files and the output destination. The [Quick start](/quick-start) explains the steps.
+In a project created with `rdetoolkit init`, replace `container/main.py` with this code, put a CSV file with an `intensity` column in `container/data/inputdata/`, and run `python main.py`. A CSV file with the added normalized column is written to `container/data/structured/`. RDEToolKit reads the argument type annotations `InputPaths` and `OutputContext` and passes in the list of input files and the output destination. The [Quick start](/quick-start) explains the steps.
 
 Structuring processing written for v1 with `workflows.run(custom_dataset_function=...)` keeps working without changes.
 

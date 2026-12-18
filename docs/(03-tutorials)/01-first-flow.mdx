@@ -154,7 +154,7 @@ metadata-def.json の書き方の詳細は [メタデータ定義ファイル](/
 
 ### JSON ファイルを検証する
 
-プロジェクトのルート(`my-first-flow/`)で `rdetoolkit validate all` を実行します。invoice.schema.json、metadata-def.json、invoice.json をまとめて検証します。
+プロジェクトのルート(`my-first-flow/`)で `rdetoolkit validate all` を実行します。`container/data/tasksupport/` と `template/tasksupport/` の invoice.schema.json と metadata-def.json、`input/invoice/invoice.json` をまとめて検証します。flow が読む `container/data/invoice/invoice.json` は対象外で、次の `doctor` が点検します。
 
 {/* test: validate-all */}
 ```bash

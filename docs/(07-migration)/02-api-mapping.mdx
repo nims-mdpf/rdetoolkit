@@ -5,6 +5,8 @@ slug: migration/api-mapping
 
 このページは v1 の構造化処理で使っていた API ごとに、v2 の flow でどう書くかを引くための対応表です。v1 の入口 `run(custom_dataset_function=...)` を使い続ける場合は、この表の書き換えは要りません。
 
+この表にない v1 の API(`rdetoolkit.img2thumb`、`rdetoolkit.storage.minio.MinIOStorage`、`rdetoolkit.rdelogger` など)は、v2 でも同じモジュールから import できます。flow の中からも、v1 と同じ関数として呼べます。使えなくなったものは[v1 から v2 への移行](/migration)の「削除されたもの」にまとめています。v1 での引数や戻り値は [v1 の API リファレンス](/v1/api) を参照してください。
+
 ## 入口とコールバック
 
 | v1 | v2 | 補足 |
@@ -88,7 +90,7 @@ v1 にあって `OutputContext` にないものは次のとおりです。
 | セルの塗りつぶし色で行を選ぶ | `read_excel_fills(path, column="A", ...)` | `read_excel` と同じシート・行の指定で、各行の塗りつぶし色(ARGB の 16 進文字列、`theme:<n>`、または `None`)を返す |
 | テキストを読む | `read_text(path)` | 文字コードを判定して読む。`encoding=` を指定できる |
 | `f.read().splitlines()` | `read_lines(path)` | `read_text` と同じ文字コードの判定。`keepends=True` で改行を残す |
-| v1 の文字コード判定ヘルパーを直接呼ぶ | `detect_encoding(path)` | 組込の読み込みノードと同じ規則で判定する |
+| v1 の文字コード判定ヘルパーを直接呼ぶ | `rdetoolkit.nodes.detect_encoding(path)` | 組込の読み込みノードと同じ規則で判定する |
 | JSON を読む | `read_json(path)` | 文字コードを判定して読む |
 | `rde2util.get_default_values(path)` で `default_value.csv` を読む | `read_key_values(path)` | 下の「既定値のファイルを読む」を参照 |
 | ZIP を展開する | `unzip_inputs(src_zip, dst_dir)` | 展開したファイルの一覧を返す。tar にも対応する |

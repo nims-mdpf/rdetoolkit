@@ -46,15 +46,15 @@ v1 互換のまま動かす形は v2 でも正式にサポートされていて�
 
 ### 2. 書き換えが必要な箇所を調べる
 
-`migrate check` は v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。
+`migrate check` は v2 への移行で手を入れる行を `パス:行: 内容` の形で一覧にします。ファイルは変更しません。次の出力は、[migrate check / apply で書き換える](/migration/migrate-command)の例の `legacy.py` を調べたときのものです。
 
 ```bash
 rdetoolkit migrate check legacy.py
 ```
 
 ```text
-legacy.py:6: possible old handler class TextHandler
-legacy.py:18: custom_dataset_function keyword
+legacy.py:4: possible old handler class TextHandler
+legacy.py:16: custom_dataset_function keyword
 ```
 
 ### 3. 変換結果をプレビューする
@@ -68,8 +68,8 @@ rdetoolkit migrate apply legacy.py -o migrated
 プレビューには、変換後のソースと、自動では安全に変換できなかった箇所を示す `# TODO(rdetoolkit-migrate)` のコメントが表示されます。
 
 ```text
-# TODO(rdetoolkit-migrate): line 14: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
-# TODO(rdetoolkit-migrate): line 14: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
+# TODO(rdetoolkit-migrate): line 12: resource_paths is now passed on as a v2 OutputContext (renamed to out); update the code that receives it.
+# TODO(rdetoolkit-migrate): line 12: srcpaths is now passed on as a v2 InputPaths (renamed to paths); update the code that receives it.
 ```
 
 ### 4. 別のディレクトリに書き出す
@@ -99,7 +99,7 @@ Converted 1 of 1 file(s) to migrated
 
 ユーザーが定義した `StructuredError` のエラーコードとメッセージ、データの形式、自明でない処理の中身は、比較で等価性を示せない限り書き換えさせないでください。
 
-エラー時の方針にも違いがあります。v1 の入口は最初に失敗したタイルで止まります(`multidata_tile.ignore_errors` を設定した場合を除く)。v2 の flow は既定で `execution.on_iteration_error: continue` となり、失敗したタイルのあとも残りのタイルを処理します。v1 と同じ動きにするには、`rdeconfig.yaml` で `fail_fast` を指定します。一部のタイルだけ失敗する新しい動き(partial)を選ぶかどうかは、人が決めます。
+エラー時の方針にも違いがあります。v1 の入口は最初に失敗したタイルで止まります(`multidata_tile.ignore_errors` を設定した場合を除く)。flow の入口の既定は、設定をどこから読んだかで変わります。v1 形式の `data/tasksupport/rdeconfig.yaml` から読んだ場合は v1 と同じ `fail_fast` です。プロジェクト直下の v2 形式の `rdeconfig.yaml` から読んだ場合や設定ファイルがない場合は `continue` で、失敗したタイルのあとも残りのタイルを処理します。v1 と同じ動きにそろえるなら、`execution.on_iteration_error: fail_fast` を書いておきます([v1 と v2 の動作の違い](/migration/differences))。一部のタイルだけ失敗する新しい動き(partial)を選ぶかどうかは、人が決めます。
 
 ### 6. 同じ入力で v2 の処理を実行して比べる
 

@@ -28,7 +28,7 @@ The thousands digit of a code shows its category.
 | --- | --- | --- | --- |
 | 1xxx | Configuration and how you call rdetoolkit | Arguments of `run()` (1001), configuration files (1002), arguments of the testing and metadata helpers (1003, 1004), mismatches between the registration mode and the input (1005, 1007, 1008, 1009), the output stage setting (1006) | `RdeConfigError` |
 | 2xxx | Registration and declaration | Duplicate and unstable node IDs (2001, 2005), flow arguments (2003, 2006), duplicate flow IDs (2007), processing skeleton validation (2101 to 2105), notebooks (22xx) | `RdeRegistryError` |
-| 3xxx | Runtime | Exceptions in a node or flow (3001), type mismatches (3002), interruption (3004), failures in the output stage after the flow succeeded (3005, 3006), `ProcessingError` (3007), concurrent runs on the same data root (3008) | `RdeExecutionError` |
+| 3xxx | Runtime | Exceptions in a node or flow (3001), type mismatches (3002), interruption (3004), failures in the output stage after the flow succeeded (3005, 3006), `ProcessingError` (3007), concurrent runs on the same data root (3008). 3003 is in the catalog but is not raised at present | `RdeExecutionError` |
 | 4xxx | Validation | Invoice schema (4001), metadata definition (4002), missing required files (4003), empty Excel invoice (4004), SmartTable mapping (4005), input grouping (4006), magic variable interpolation (4007 to 4010), invoice custom field helpers (4011 to 4013) | `RdeValidationError` |
 | 5xxx | Bugs inside rdetoolkit | 5001 | `RdeInternalError` |
 | W1xxx | Warnings (the run does not stop) | Mode override (W1001), event log limit (W1002), `self` state in a processing skeleton (W1101), interpolation diagnostics (W1102) | None |

@@ -92,7 +92,7 @@ v2 では元の invoice を `logs/invoice_org.json` にバックアップしま�
 |---|---|---|
 | 戻り値 | 各タイルの status の一覧の JSON 文字列 | `RunReport`(`status` は `success` / `partial` / `failed`) |
 | 失敗時のプロセス | `SystemExit(1)` | 既定では `RunReport` を返すだけで、プロセスは 0 で終わる。`exit_on_failure=True` で失敗 1、一部失敗 2 |
-| `rdetoolkit run` CLI の終了コード | v1 に `run` コマンドはない | `0` 成功 / `1` 失敗 / `2` 一部失敗 / `3` 使い方の誤り |
+| `rdetoolkit run` CLI の終了コード | `run <モジュールまたはファイル>::<関数>` は成功で `0`、例外で `1`(この形は v2 でも使える。[CLI コマンド名の変更](/migration/cli-renames)を参照) | `0` 成功 / `1` 失敗 / `2` 一部失敗 / `3` 使い方の誤り |
 
 `exit_on_failure=True` を指定すると、RunReport、`job.failed`、完了済みの成果物を確定してから終了します。同じ値は `RunReport.exit_code` でも得られます。`exit_code` は `status` から決まる値で、run report の JSON には書かれません。本番の `main.py` では、失敗をプロセスの終了コードに反映するため、次のように書いてください。
 
