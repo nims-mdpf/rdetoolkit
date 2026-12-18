@@ -5,22 +5,20 @@ slug: migration/api-mapping
 
 This page is a mapping table: for each API you used in a v1 structuring process, look up how to write it in a v2 flow. If you keep using the v1 entry point `run(custom_dataset_function=...)`, you do not need the rewrites in this table.
 
-The "rc1" column shows whether the API is available in 2.0.0rc1 on PyPI. "Next" means it is on develop/v2 and ships in the release after 2.0.0rc1. The rc1 column was checked against the 2.0.0rc1 source.
-
 ## Entry point and callback
 
-| v1 | v2 | rc1 | Notes |
-|---|---|---|---|
-| `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline)` | ○ | Returns a `RunReport`. The process ends with 0 even on failure |
-| (v1 raises `SystemExit(1)` on failure) | `workflows.run(flow=pipeline, exit_on_failure=True)` | Next | After post-processing finishes, exits with 1 on failure and 2 on partial failure |
-| `def dataset(srcpaths, resource_paths)` | `def pipeline(paths: InputPaths, out: OutputContext)` with the flow decorator | ○ | Arguments are injected by type annotation. Argument names are free |
-| `def dataset(paths: RdeDatasetPaths)` | Same as above | ○ | |
-| Rewriting `data/inputdata/` in `main.py` before `run()` | `@flow(prepare=prepare_inputs)` | Next | See "Prepare inputs before the run" below |
-| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)`, or raise `ProcessingError` | Next | `catch_exception_with_message` is deprecated. See "Specifying error codes" below |
-| Handler class (`process(self, srcpaths, resource_paths)`) | `as_node(instance, method="...")` during migration, finally a flow function or a node function | ○ | [How to migrate](/migration) |
-| `Pipeline` / `Processor` / `ProcessingContext` in `rdetoolkit.processing` | None | | The whole package was removed. The Runner handles validation, iteration, and artifact creation |
-| Per-mode functions such as `workflows.invoice_mode_process` | None | | Removed. The Runner decides the mode |
-| The returned JSON (a list of `WorkflowExecutionStatus`) | `status`, `iterations`, and `error` of `RunReport` | ○ | `report.to_legacy_statuses()` gives JSON in the same shape as v1 |
+| v1 | v2 | Notes |
+|---|---|---|
+| `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline)` | Returns a `RunReport`. The process ends with 0 even on failure |
+| (v1 raises `SystemExit(1)` on failure) | `workflows.run(flow=pipeline, exit_on_failure=True)` | After post-processing finishes, exits with 1 on failure and 2 on partial failure |
+| `def dataset(srcpaths, resource_paths)` | `def pipeline(paths: InputPaths, out: OutputContext)` with the flow decorator | Arguments are injected by type annotation. Argument names are free |
+| `def dataset(paths: RdeDatasetPaths)` | Same as above | |
+| Rewriting `data/inputdata/` in `main.py` before `run()` | `@flow(prepare=prepare_inputs)` | See "Prepare inputs before the run" below |
+| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)`, or raise `ProcessingError` | `catch_exception_with_message` is deprecated. See "Specifying error codes" below |
+| Handler class (`process(self, srcpaths, resource_paths)`) | `as_node(instance, method="...")` during migration, finally a flow function or a node function | [How to migrate](/migration) |
+| `Pipeline` / `Processor` / `ProcessingContext` in `rdetoolkit.processing` | None | The whole package was removed. The Runner handles validation, iteration, and artifact creation |
+| Per-mode functions such as `workflows.invoice_mode_process` | None | Removed. The Runner decides the mode |
+| The returned JSON (a list of `WorkflowExecutionStatus`) | `status`, `iterations`, and `error` of `RunReport` | `report.to_legacy_statuses()` gives JSON in the same shape as v1 |
 
 The imports are as follows.
 
@@ -34,7 +32,7 @@ Five types can be injected into a flow: `InputPaths`, `OutputContext`, `RdeConfi
 
 ### Prepare inputs before the run: `prepare=`
 
-Some v1 `main.py` files rewrite `data/inputdata/` before they call `run()`: for example, they split concatenated instrument files or build a SmartTable CSV or ZIP. In v2, you declare this processing as `prepare=prepare_inputs` on the flow decorator (next release, #573). The signature is `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None`.
+Some v1 `main.py` files rewrite `data/inputdata/` before they call `run()`: for example, they split concatenated instrument files or build a SmartTable CSV or ZIP. In v2, you declare this processing as `prepare=prepare_inputs` on the flow decorator (#573). The signature is `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None`.
 
 - The Runner calls it once, after it loads the configuration and before it decides the mode. So with both `workflows.run(flow=...)` and `rdetoolkit run <pkg.mod:flow>`, the mode is decided from the prepared inputs. Without the declaration, `rdetoolkit run` decides the mode from the files before preparation.
 - It also runs with `--validate-only`. The pre-check validates with the same mode as the real run, but it can change `inputdata/`.
@@ -46,17 +44,17 @@ Some v1 `main.py` files rewrite `data/inputdata/` before they call `run()`: for 
 
 ## Input paths: `RdeInputDirPaths` and `rawfiles`
 
-| v1 | v2 | rc1 | Notes |
-|---|---|---|---|
-| `srcpaths.inputdata` | `paths.inputdata` | ○ | |
-| `srcpaths.invoice` | `paths.invoice` | ○ | |
-| `srcpaths.tasksupport` | `paths.tasksupport` | ○ | |
-| `srcpaths.config` | The argument `config: RdeConfig` | ○ | See "Configuration" below |
-| `resource_paths.rawfiles` | `paths.rawfiles` | ○ | The input files of that data tile. They are on `InputPaths`, not `OutputContext` |
-| `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | ○ | The SmartTable row CSV. `None` in other modes |
-| `resource_paths.invoice_org` | `paths.invoice_org` | Next | The original invoice of the whole run. `data/temp/invoice_org.json` in MultiDataTile, ExcelInvoice, and RDEFormat, and `data/logs/invoice_org.json` in SmartTable (#525). Read-only; writing to it is not supported (#603) |
-| `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | ○ | There is no dedicated field |
-| `resource_paths.smarttable_row_data` | None | | Not passed to the flow |
+| v1 | v2 | Notes |
+|---|---|---|
+| `srcpaths.inputdata` | `paths.inputdata` | |
+| `srcpaths.invoice` | `paths.invoice` | |
+| `srcpaths.tasksupport` | `paths.tasksupport` | |
+| `srcpaths.config` | The argument `config: RdeConfig` | See "Configuration" below |
+| `resource_paths.rawfiles` | `paths.rawfiles` | The input files of that data tile. They are on `InputPaths`, not `OutputContext` |
+| `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | The SmartTable row CSV. `None` in other modes |
+| `resource_paths.invoice_org` | `paths.invoice_org` | The original invoice of the whole run. `data/temp/invoice_org.json` in MultiDataTile, ExcelInvoice, and RDEFormat, and `data/logs/invoice_org.json` in SmartTable (#525). Read-only; writing to it is not supported (#603) |
+| `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | There is no dedicated field |
+| `resource_paths.smarttable_row_data` | None | Not passed to the flow |
 
 The paths in `InputPaths` are relative to the working directory, as in v1.
 
@@ -82,24 +80,24 @@ You cannot construct an `OutputContext` directly. In tests, use `rdetoolkit.test
 
 ### Reading
 
-| What you often wrote in v1 | v2 built-in node | rc1 | Notes |
-|---|---|---|---|
-| `pd.read_csv(path)` | `read_csv_with_header(path)` | ○ | Detects the character encoding with the same rules as v1. `encoding=`, `skiprows=`, `header=`, and pandas arguments: Next |
-| `pd.read_excel(path, ...)` | `read_excel(path, sheet_name=, header=, skiprows=, nrows=, usecols=)` | ○ (arguments: Next) | `read_excel` in rc1 has no selection arguments |
-| `pd.ExcelFile(path).sheet_names` | `list_excel_sheets(path)` | Next | Lets you find "the sheet whose name contains X" and pass it to `read_excel(path, sheet_name=...)` |
-| Selecting rows by cell fill color | `read_excel_fills(path, column="A", ...)` | Next | With the same sheet and row selection as `read_excel`, returns each row's fill color (an ARGB hex string, `theme:<n>`, or `None`) |
-| Reading text | `read_text(path)` | ○ | Detects the character encoding and reads. `encoding=`: Next |
-| `f.read().splitlines()` | `read_lines(path)` | Next | Same encoding detection as `read_text`. `keepends=True` keeps line endings |
-| Calling v1's encoding detection helper directly | `detect_encoding(path)` | Next | Detects with the same rules as the built-in reading nodes |
-| Reading JSON | `read_json(path)` | Next | Detects the character encoding and reads |
-| Reading `default_value.csv` with `rde2util.get_default_values(path)` | `read_key_values(path)` | Next | See "Read a defaults file" below |
-| Extracting a ZIP | `unzip_inputs(src_zip, dst_dir)` | ○ | The return value (the list of extracted files) and tar support: Next |
+| What you often wrote in v1 | v2 built-in node | Notes |
+|---|---|---|
+| `pd.read_csv(path)` | `read_csv_with_header(path)` | Detects the character encoding with the same rules as v1. Accepts `encoding=`, `skiprows=`, `header=`, and pandas arguments |
+| `pd.read_excel(path, ...)` | `read_excel(path, sheet_name=, header=, skiprows=, nrows=, usecols=)` | |
+| `pd.ExcelFile(path).sheet_names` | `list_excel_sheets(path)` | Lets you find "the sheet whose name contains X" and pass it to `read_excel(path, sheet_name=...)` |
+| Selecting rows by cell fill color | `read_excel_fills(path, column="A", ...)` | With the same sheet and row selection as `read_excel`, returns each row's fill color (an ARGB hex string, `theme:<n>`, or `None`) |
+| Reading text | `read_text(path)` | Detects the character encoding and reads. Accepts `encoding=` |
+| `f.read().splitlines()` | `read_lines(path)` | Same encoding detection as `read_text`. `keepends=True` keeps line endings |
+| Calling v1's encoding detection helper directly | `detect_encoding(path)` | Detects with the same rules as the built-in reading nodes |
+| Reading JSON | `read_json(path)` | Detects the character encoding and reads |
+| Reading `default_value.csv` with `rde2util.get_default_values(path)` | `read_key_values(path)` | See "Read a defaults file" below |
+| Extracting a ZIP | `unzip_inputs(src_zip, dst_dir)` | Returns the list of extracted files. Also supports tar |
 
-`unzip_inputs` returns the absolute paths of the extracted files in archive order. It leaves out directory entries and unsafe destinations, and when members with the same name overlap, it returns the overlapping path. With `include_dirs=True`, it also returns directory entries, including empty directories. In the next release, it also extracts tar (`.tar`, `.tar.gz`, `.tar.bz2`, `.tar.xz`) in addition to ZIP. ZIP member names without the UTF-8 flag are restored as CP932, so file names can differ from v1 code that extracted them as cp437 with `ZipFile.extractall`.
+`unzip_inputs` returns the absolute paths of the extracted files in archive order. It leaves out directory entries and unsafe destinations, and when members with the same name overlap, it returns the overlapping path. With `include_dirs=True`, it also returns directory entries, including empty directories. It also extracts tar (`.tar`, `.tar.gz`, `.tar.bz2`, `.tar.xz`) in addition to ZIP. ZIP member names without the UTF-8 flag are restored as CP932, so file names can differ from v1 code that extracted them as cp437 with `ZipFile.extractall`.
 
 ### Read a defaults file: `read_key_values`
 
-Read `tasksupport/default_value.csv` (two columns, `key,value`), which v1 read with `rde2util.get_default_values`, with `read_key_values(path)` (next release, #629). By default, it detects the character encoding with chardet as v1 did and returns every value as a string. So the result matches `get_default_values`. Pass it to `build_meta` together with the measured values.
+Read `tasksupport/default_value.csv` (two columns, `key,value`), which v1 read with `rde2util.get_default_values`, with `read_key_values(path)` (#629). By default, it detects the character encoding with chardet as v1 did and returns every value as a string. So the result matches `get_default_values`. Pass it to `build_meta` together with the measured values.
 
 {/* test: read-key-values */}
 ```python
@@ -113,17 +111,17 @@ You can specify the column names with `key=` / `value=` and the character encodi
 
 ### Writing
 
-| What you often wrote in v1 | v2 built-in node | rc1 | Notes |
-|---|---|---|---|
-| `df.to_csv(resource_paths.struct / name, index=False)` | `save_csv(df, out, name)` | ○ | Defaults to `index=False`. `float_format=`, `header=`, `encoding=`, `quoting=`, `lineterminator=`, and `preamble=`: Next |
-| Writing to `struct/` with `json.dump(obj, ...)` | `save_json(obj, out, name)` | ○ | `kind=`, `indent=`, and `ensure_ascii=`: Next |
-| Writing a text file | `save_text(text, out, name)` | Next | `kind=` selects the destination |
-| Editing and saving invoice.json | `save_invoice(content, out)` | Next | Writes to the tile's `invoice/invoice.json`. Accepts `indent=` and `drop_none=` |
-| Updating `invoice.custom` with `castval` / `_assign_invoice_val` | `set_custom_fields(invoice, updates)` | Next | See "Custom invoice values" below |
-| Writing metadata with `_feature` into the description yourself | `describe_features(invoice, metadata, metadef_path)` | Next | See the note below |
-| Running an external converter with `subprocess.run` | `run_program(args, ...)` | Next | See "Run an external converter" below |
-| Writing a processing log to a file with `rdelogger.get_logger(name, file_path=...)` | `with artifact_logger(out, filename, name=...):` | Next | See "Make the processing log a tile artifact" below |
-| Deleting or replacing files in `raw/` / `nonshared_raw/` that the Runner copied | `remove_raw_copy` / `replace_raw_copy` | Next | See "Remove or replace the Runner's raw copies" below |
+| What you often wrote in v1 | v2 built-in node | Notes |
+|---|---|---|
+| `df.to_csv(resource_paths.struct / name, index=False)` | `save_csv(df, out, name)` | Defaults to `index=False`. Accepts `float_format=`, `header=`, `encoding=`, `quoting=`, `lineterminator=`, and `preamble=` |
+| Writing to `struct/` with `json.dump(obj, ...)` | `save_json(obj, out, name)` | Accepts `kind=`, `indent=`, and `ensure_ascii=` |
+| Writing a text file | `save_text(text, out, name)` | `kind=` selects the destination |
+| Editing and saving invoice.json | `save_invoice(content, out)` | Writes to the tile's `invoice/invoice.json`. Accepts `indent=` and `drop_none=` |
+| Updating `invoice.custom` with `castval` / `_assign_invoice_val` | `set_custom_fields(invoice, updates)` | See "Custom invoice values" below |
+| Writing metadata with `_feature` into the description yourself | `describe_features(invoice, metadata, metadef_path)` | See the note below |
+| Running an external converter with `subprocess.run` | `run_program(args, ...)` | See "Run an external converter" below |
+| Writing a processing log to a file with `rdelogger.get_logger(name, file_path=...)` | `with artifact_logger(out, filename, name=...):` | See "Make the processing log a tile artifact" below |
+| Deleting or replacing files in `raw/` / `nonshared_raw/` that the Runner copied | `remove_raw_copy` / `replace_raw_copy` | See "Remove or replace the Runner's raw copies" below |
 
 Pass to `save_csv`'s `preamble=` the header lines, such as `#title` / `#legend`, that go before the table. Each header line can have a different number of fields, and they are written in the same CSV format as the table. You can also pass strings to write as is. `blank_line_after_preamble=True` puts one blank line between the header lines and the table.
 
@@ -133,19 +131,19 @@ Pass to `save_csv`'s `preamble=` the header lines, such as `#title` / `#legend`,
 
 ### Images and figures
 
-| What you often wrote in v1 | v2 built-in node | rc1 | Notes |
-|---|---|---|---|
-| `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | ○ | |
-| `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | ○ | |
-| `shutil.copy(src, <another destination>)` | `copy_file(src, out, name, kind=...)` | Next | Copies byte for byte to any destination, such as `struct`, `other_image`, `thumbnail`, or `attachment` |
-| Converting an image to PNG / JPEG | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | ○ (`kind=`: Next) | The default destination is `other_image`. To turn a TIF into the representative PNG image, use `kind="main_image"` |
-| Making a representative image from a PDF or SVG | `render_png(src, out, name, page=1, dpi=350)` | Next | See the note below |
-| Saving a NumPy array or Pillow image (`cv2.imwrite` and so on) | `save_image(image, out, name)` | Next | The format is set by the file name's extension. The default destination is `other_image`. For OpenCV arrays, use `channel_order="bgr"` |
-| `fig.savefig(path)` | `save_figure(fig, out, name)` | Next | Defaults to `bbox_inches="tight"`. See the note below |
-| Drawing and saving a line graph | `plot_lines(df, out, name, x=..., y=...)` | ○ (arguments: Next) | `plot_lines` in rc1 plots every column against the index |
-| `ax.set_xlim` / `ax.set_ylim`, `csv2graph(..., xlim=..., ylim=...)` | `plot_lines(..., xlim=..., ylim=..., xscale=...)` | Next | Setting one side to `None` keeps that side automatic. `ylim=(0, None)` starts the axis at 0 |
-| Overlaying several series of different lengths in one figure | `plot_lines([df1, df2], ...)` | Next | Accepts a list of data frames. You do not need to combine them with `pd.concat(axis=1)` |
-| Writing plotly's `fig.to_html()` to a file | `save_html_figure(fig, out, name)` | Next | See the note below |
+| What you often wrote in v1 | v2 built-in node | Notes |
+|---|---|---|
+| `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | |
+| `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | |
+| `shutil.copy(src, <another destination>)` | `copy_file(src, out, name, kind=...)` | Copies byte for byte to any destination, such as `struct`, `other_image`, `thumbnail`, or `attachment` |
+| Converting an image to PNG / JPEG | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | The default destination is `other_image`. To turn a TIF into the representative PNG image, use `kind="main_image"` |
+| Making a representative image from a PDF or SVG | `render_png(src, out, name, page=1, dpi=350)` | See the note below |
+| Saving a NumPy array or Pillow image (`cv2.imwrite` and so on) | `save_image(image, out, name)` | The format is set by the file name's extension. The default destination is `other_image`. For OpenCV arrays, use `channel_order="bgr"` |
+| `fig.savefig(path)` | `save_figure(fig, out, name)` | Defaults to `bbox_inches="tight"`. See the note below |
+| Drawing and saving a line graph | `plot_lines(df, out, name, x=..., y=...)` | |
+| `ax.set_xlim` / `ax.set_ylim`, `csv2graph(..., xlim=..., ylim=...)` | `plot_lines(..., xlim=..., ylim=..., xscale=...)` | Setting one side to `None` keeps that side automatic. `ylim=(0, None)` starts the axis at 0 |
+| Overlaying several series of different lengths in one figure | `plot_lines([df1, df2], ...)` | Accepts a list of data frames. You do not need to combine them with `pd.concat(axis=1)` |
+| Writing plotly's `fig.to_html()` to a file | `save_html_figure(fig, out, name)` | See the note below |
 
 `plot_lines` accepts x/y columns or pairs of columns. A pair of columns can also be given as `(x, y, label)`, and `labels=` sets the legend names of all series. When you pass a list of data frames, the x/y selection applies to each data frame, and `labels=` names all series in data frame order. `grid=True` draws a grid. Unless you set `label_fontsize`, the font size of the axis labels follows matplotlib's rcParams.
 
@@ -161,7 +159,7 @@ The list of built-in nodes and their arguments is in [Reading and writing with b
 
 ### Run an external converter: `run_program`
 
-To run an external converter, which v1 templates did with `subprocess.run`, use `run_program(args, ...)` (next release, #630).
+To run an external converter, which v1 templates did with `subprocess.run`, use `run_program(args, ...)` (#630).
 
 - The converter writes to the directories you pass as arguments, such as `out.struct` or `out.logs`.
 - Standard output and standard error are captured and returned as a `CompletedProgram` (`args`, `returncode`, `stdout`, `stderr`, and `duration` in seconds).
@@ -187,7 +185,7 @@ with tempfile.TemporaryDirectory() as struct:
 
 ### Make the processing log a tile artifact: `artifact_logger`
 
-To write a processing log as a tile artifact, as v1 did with `rdelogger.get_logger(name, file_path=Path(resource_paths.struct, "structured_log.txt"))`, use `artifact_logger(out, filename, name=..., kind="struct")` with `with` (next release, #631). It adds a file handler to the `name` logger only for the duration of the block and removes it at the end, whether or not an exception occurred. Only the lines recorded inside the block go into the file, so even with a logger shared across a module, lines do not spill into the next tile's file. The call is recorded as a node call in the call log and in the RunReport's `node_calls`.
+To write a processing log as a tile artifact, as v1 did with `rdelogger.get_logger(name, file_path=Path(resource_paths.struct, "structured_log.txt"))`, use `artifact_logger(out, filename, name=..., kind="struct")` with `with` (#631). It adds a file handler to the `name` logger only for the duration of the block and removes it at the end, whether or not an exception occurred. Only the lines recorded inside the block go into the file, so even with a logger shared across a module, lines do not spill into the next tile's file. The call is recorded as a node call in the call log and in the RunReport's `node_calls`.
 
 {/* test: ga631-artifact-logger */}
 ```python
@@ -240,7 +238,7 @@ What stays the same as v1, and what v2 decides, is as follows.
 
 ### Remove or replace the Runner's raw copies: `remove_raw_copy` / `replace_raw_copy`
 
-Before it runs the flow, the Runner copies the tile's input files to `raw/` if `system.save_raw` is enabled, and to `nonshared_raw/` if `system.save_nonshared_raw` is enabled. This is the same as v1 copying them before the dataset function. For processing in v1 templates that deleted or replaced these copies, use `remove_raw_copy(out, config, filename)` and `replace_raw_copy(out, config, filename, members)` (next release, #623).
+Before it runs the flow, the Runner copies the tile's input files to `raw/` if `system.save_raw` is enabled, and to `nonshared_raw/` if `system.save_nonshared_raw` is enabled. This is the same as v1 copying them before the dataset function. For processing in v1 templates that deleted or replaced these copies, use `remove_raw_copy(out, config, filename)` and `replace_raw_copy(out, config, filename, members)` (#623).
 
 - To save an uploaded `*_meta.json` to `meta/` without keeping it as raw data, use `remove_raw_copy`.
 - To save the extracted files as raw data instead of the ZIP, use `replace_raw_copy(out, config, archive.name, unzip_inputs(archive, tmp))`.
@@ -278,12 +276,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ## Metadata: `rde2util.Meta` → `build_meta` / `save_meta`
 
-| v1 | v2 | rc1 |
-|---|---|---|
-| `Meta(metadef_path)` + `assign_vals(values)` + `writefile(path)` | `save_meta(build_meta(values, metadef_path), out)` | Next |
-| `assign_vals` for repeated values (variable) | `build_meta(values, metadef_path, repeated={key: [...]})` | Next |
-| Adding defaults read with `get_default_values` | `build_meta({**read_key_values(...), **measured}, metadef_path)` | Next |
-| Validating the invoice's `custom` against metadata-def | `parse_invoice_meta(invoice, metadef_path)` | ○ |
+| v1 | v2 |
+|---|---|
+| `Meta(metadef_path)` + `assign_vals(values)` + `writefile(path)` | `save_meta(build_meta(values, metadef_path), out)` |
+| `assign_vals` for repeated values (variable) | `build_meta(values, metadef_path, repeated={key: [...]})` |
+| Adding defaults read with `get_default_values` | `build_meta({**read_key_values(...), **measured}, metadef_path)` |
+| Validating the invoice's `custom` against metadata-def | `parse_invoice_meta(invoice, metadef_path)` |
 
 `build_meta` follows metadata-def.json to filter keys, convert types, reorder items into definition order, and attach units (including references by `$Key`). `save_meta` writes `meta/metadata.json` with the same 4-space indentation as v1's `Meta.writefile` (you can change it with `indent=`).
 
@@ -306,7 +304,7 @@ The same rules apply to repeated values, and row positions are preserved. A non-
 
 ## Custom invoice values: `castval` → `set_custom_fields`
 
-To update `invoice.custom` the way v1's `castval` / `_assign_invoice_val` did, use `set_custom_fields(invoice, updates)` (next release, #603). It returns a new `InvoiceData` without changing the input invoice, and converts each value according to the `type` and `format` in `invoice.schema.json`.
+To update `invoice.custom` the way v1's `castval` / `_assign_invoice_val` did, use `set_custom_fields(invoice, updates)` (#603). It returns a new `InvoiceData` without changing the input invoice, and converts each value according to the `type` and `format` in `invoice.schema.json`.
 
 | Schema | Accepted values | Stored value |
 |---|---|---|
@@ -361,7 +359,7 @@ A flow receives the v2 configuration model `rdetoolkit.types.RdeConfig`. It is a
 | `srcpaths.config.system.<key>` | `config.system.<key>` | `extended_mode`, `save_raw`, `save_nonshared_raw`, `save_thumbnail_image`, `magic_variable`, `save_invoice_to_structured`, `feature_description` |
 | `system.extended_mode` | `config.system.extended_mode` | The values you can write, and how a mismatch with the input is handled, differ from v1. See the note below |
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error` (`continue` / `fail_fast`) | For the difference in default values, see [Cases where results differ from v1](/migration/differences) |
-| `multidata_tile.order` | `multidata_tile.order` (`name` / `filesystem`) | Next. The order in which tiles are assigned. Defaults to `name` (#597) |
+| `multidata_tile.order` | `multidata_tile.order` (`name` / `filesystem`) | The order in which tiles are assigned. Defaults to `name` (#597) |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `srcpaths.config.custom` or custom sections of the configuration file | `config.custom` | See "Template-specific settings" below |
 | `traceback` | None | The flow entry point does not use the traceback setting |
@@ -369,14 +367,14 @@ A flow receives the v2 configuration model `rdetoolkit.types.RdeConfig`. It is a
 `data/tasksupport/rdeconfig.yaml` is read in its v1 form, and the Runner converts it to `RdeConfig`. The type and default value of each field are in the [Configuration file specification](/reference/config).
 
 :::note[How to write `system.extended_mode`]
-The canonical v2 mode names are `invoice`, `multidatatile`, `smarttable`, `excelinvoice`, and `rdeformat`. The v1 names `Invoice`, `MultiDataTile`, `SmartTableInvoice`, `ExcelInvoice`, and `RDEFormat` also work if the spelling matches exactly. Any other spelling or difference in case is a configuration error (1002) that lists the valid names (next release). Omitting the key or setting `null` means automatic selection. At the flow entry point, if the explicit mode and the input disagree, the run fails with an error instead of overriding the mode. For details, see [Changes to how the registration mode is chosen](/migration/differences#mode-selection).
+The canonical v2 mode names are `invoice`, `multidatatile`, `smarttable`, `excelinvoice`, and `rdeformat`. The v1 names `Invoice`, `MultiDataTile`, `SmartTableInvoice`, `ExcelInvoice`, and `RDEFormat` also work if the spelling matches exactly. Any other spelling or difference in case is a configuration error (1002) that lists the valid names. Omitting the key or setting `null` means automatic selection. At the flow entry point, if the explicit mode and the input disagree, the run fails with an error instead of overriding the mode. For details, see [Changes to how the registration mode is chosen](/migration/differences#mode-selection).
 
 After validation, `config.system.extended_mode` is always a `str`. To leave the mode unspecified in typed Python code, omit the argument instead of writing `V2SystemSettings(extended_mode=None)`. You can pass `None` only through a mapping (`load_run_config(overrides=...)` or `RdeConfig.model_validate(...)`) or YAML `null`; type checkers report `extended_mode=None` as an `arg-type` error.
 :::
 
 ### Template-specific settings
 
-In v2, settings that the template itself uses, rather than rdetoolkit, go under `custom:`. Many v1 templates put them in a top-level section next to `system:` in `tasksupport/rdeconfig.yaml`. v2 reads such a section as `config.custom["<section-name>"]` without a warning, so the template works without changes (next release, #624). The following example is a v1-style `tasksupport/rdeconfig.yaml`.
+In v2, settings that the template itself uses, rather than rdetoolkit, go under `custom:`. Many v1 templates put them in a top-level section next to `system:` in `tasksupport/rdeconfig.yaml`. v2 reads such a section as `config.custom["<section-name>"]` without a warning, so the template works without changes (#624). The following example is a v1-style `tasksupport/rdeconfig.yaml`.
 
 {/* test: template-settings-v1 */}
 ```yaml
@@ -406,7 +404,7 @@ custom:
 
 ### Load the configuration in main.py and change part of it
 
-To load the configuration in `main.py`, change part of it, and run, use `rdetoolkit.runner.load_run_config` (next release). It searches for configuration files in the same order as the Runner and returns an `RdeConfig` with `overrides` merged recursively. The following example changes only the mode while keeping the other tasksupport values.
+To load the configuration in `main.py`, change part of it, and run, use `rdetoolkit.runner.load_run_config`. It searches for configuration files in the same order as the Runner and returns an `RdeConfig` with `overrides` merged recursively. The following example changes only the mode while keeping the other tasksupport values.
 
 {/* test: load-run-config */}
 ```python title="main.py"
@@ -432,8 +430,8 @@ Pass the project root or the data root as `root` of `load_run_config(root=None, 
 
 There are two ways to move v1's `@catch_exception_with_message(error_code=..., error_message=...)`.
 
-- If you need to keep the `ErrorCode` in `job.failed` the same as in v1, rewrite it as `@flow(error_code=..., error_message=...)` (next release).
-- If you do not, raise the failures you want to tell users about as `ProcessingError` and remove the decorator (next release).
+- If you need to keep the `ErrorCode` in `job.failed` the same as in v1, rewrite it as `@flow(error_code=..., error_message=...)`.
+- If you do not, raise the failures you want to tell users about as `ProcessingError` and remove the decorator.
 
 ### `error_code` / `error_message` on the flow decorator
 
@@ -463,7 +461,7 @@ If you do not need the `Error: ` prefix, `error_code=1, error_message="m"` is en
 
 ### Tell users about a failure with `ProcessingError`
 
-`catch_exception_with_message` is deprecated (next release). Applying the decorator emits a `DeprecationWarning`. Its behavior does not change, and v2 does not remove it.
+`catch_exception_with_message` is deprecated. Applying the decorator emits a `DeprecationWarning`. Its behavior does not change, and v2 does not remove it.
 
 If you do not need to keep the `ErrorCode` the same as in v1, raise the failures you want to tell users about as `ProcessingError(message, remediation=...)`. Do not specify an error code. The Runner writes it as 3007 (`ProcessingFailed`) to the `RunReport`, the iteration log, and `job.failed`, and appends `Remediation: <remediation>` after the message. If you omit `remediation`, the catalog's default text is used. `raise ... from exc` keeps the original exception. Ordinary exceptions such as `ValueError` are still 3001. The following example replaces the `FileNotFoundError` raised when a file is missing with a `ProcessingError`.
 

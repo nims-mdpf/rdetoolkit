@@ -11,13 +11,6 @@ This case rewrites a template that registers its input without analyzing it, usi
 The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. For the fixes made after the record (#589, #590), see [Case studies](/migration/cases). This case compares metadata.json as JSON, so the change to the `save_meta` indent does not affect the comparison result.
 :::
 
-:::note[Required rdetoolkit version]
-The code in this case does not run on 2.0.0rc1 (the version that `pip install --pre rdetoolkit` installs). The following APIs are not in 2.0.0rc1. They arrive in the next release (the "Unreleased" section of CHANGELOG_v2.md).
-
-- Built-in node `build_meta`
-- `workflows.run(..., exit_on_failure=True)`
-:::
-
 ## About this template
 
 - Target: a "simple registration" template that does not depend on a specific instrument. It registers the input files as they are, without analyzing them. Input files that can be treated as images (JPEG / PNG / GIF / BMP / TIFF / SVG / PDF, and so on) are published as the representative image (main_image) and other images (other_image). The metadata definition is empty (`metadata-def.json` is `{}`). The dataset templates dt0001 to dt0004 differ only in `invoice.schema.json`.

@@ -152,10 +152,6 @@ Nodes called in the inner flow are also recorded in the call log of the same run
 
 Sometimes you want to process the input before it is split into tiles, for example when an instrument writes several measurements into one file. When you declare a preprocessing function with `@flow(prepare=fn)`, the Runner calls `fn(inputdata, config)` exactly once, after loading the configuration and before detecting the registration mode. The files that the preprocessing writes to `inputdata/` are used to detect the mode and to split the tiles.
 
-:::note[Not included in 2.0.0rc1]
-The `prepare`, `error_code`, and `error_message` arguments are features of the release after 2.0.0rc1. In 2.0.0rc1, `@flow` accepts only `id`.
-:::
-
 ```python title="prep_flow.py"
 from pathlib import Path
 

@@ -17,8 +17,6 @@ The command name is `rdetoolkit plot`. The former command name `csv2graph` remai
 
 For detailed examples, see the [csv2graph sample gallery](/usage/structured_process/csv2graph_samples). For the API that `csv2graph` uses internally, where you describe what to draw with spec objects (`render_graph`, `GraphSpec`, custom table readers and renderers, `OutputContextSink`, and the artifact manifest), see [Drawing with the graph engine](/usage/structured_process/graph_engine).
 
-> In 2.0.0rc1, the command name is still `csv2graph`. `rdetoolkit plot`, `--csv-format auto`, `--detect`, and one-sided range options such as `--xmin` arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
-
 ## Key features
 
 - Multiple CSV formats: Supports standard CSV, transposed CSV, CSV without a header, and CSV with metadata rows, and can also detect the format automatically
@@ -66,7 +64,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     plot_csv(paths.rawfiles[0], out)
 ```
 
-`csv2graph` is not a node, so calling it directly from `@flow` leaves nothing in the run record (call log). To record it, wrap it in a function decorated with `@node`, as in the example above. If you only need to draw one line graph from a DataFrame, you can also use the built-in node `rdetoolkit.nodes.plot_lines`. `plot_lines` takes a DataFrame, an `OutputContext`, and a file name, and saves the image to `main_image` (see [Built-in nodes](/usage/builtin-nodes#plotting-graphs)). In 2.0.0rc1, `plot_lines` plots every column against the index. Options for choosing columns, such as `x=` / `y=`, will be added in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2). If you need legend placement policies, coloring by Direction, individual plots, or HTML output, use `csv2graph`.
+`csv2graph` is not a node, so calling it directly from `@flow` leaves nothing in the run record (call log). To record it, wrap it in a function decorated with `@node`, as in the example above. If you only need to draw one line graph from a DataFrame, you can also use the built-in node `rdetoolkit.nodes.plot_lines`. `plot_lines` takes a DataFrame, an `OutputContext`, and a file name, and saves the image to `main_image` (see [Built-in nodes](/usage/builtin-nodes#plotting-graphs)). If you need legend placement policies, coloring by Direction, individual plots, or HTML output, use `csv2graph`.
 
 ## Supported CSV formats
 

@@ -9,10 +9,6 @@ sidebar:
 
 SmartTableInvoice mode (the canonical name in the settings is `smarttable`; called SmartTable mode below) builds an invoice (`invoice.json`) automatically from each row of a table file (Excel / CSV / TSV) and registers many data items at once. It suits you if only some invoice fields change for each data item and you want to manage the data in a table while you register it. The Runner treats one table row as one tile and calls the `@flow` function for each row.
 
-:::note[Differences from 2.0.0rc1]
-The pre-check of the table with the flow entry point (errors 4005 / 4006, and ignoring undefined columns that are entirely empty), saving a copy of the original invoice to `data/logs/invoice_org.json`, and the rule that a mode conflict causes 1005 ship in the release after 2.0.0rc1.
-:::
-
 ## Features
 
 - Reads Excel (`.xlsx`), CSV, and TSV table files.

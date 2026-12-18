@@ -5,11 +5,7 @@ slug: tutorials/debugging
 
 In this tutorial, you make a structuring process fail on purpose and trace the records that rdetoolkit leaves back to the line that caused the failure. This page is for people who want to know which files and which commands to look at first when a run fails.
 
-You start from `my-first-flow/container/` after finishing [Build a structuring process from scratch with v2](/tutorials/first-flow) and [Test your flow and nodes](/tutorials/testing). The output on this page comes from running the commands with the development version on develop/v2 (`rdetoolkit version` shows `2.0.0rc1`).
-
-:::warning[Does not work with 2.0.0rc1 from PyPI]
-`rdetoolkit report diagnose`, `rdetoolkit report explain`, the failure diagnosis file `logs/diagnostics_<run_id>.json`, and the `error_code=` / `error_message=` arguments of `@flow` ship in the release after 2.0.0rc1.
-:::
+You start from `my-first-flow/container/` after finishing [Build a structuring process from scratch with v2](/tutorials/first-flow) and [Test your flow and nodes](/tutorials/testing). The output on this page is from rdetoolkit 2.0.1.
 
 ## The order to read the records in when a run fails
 

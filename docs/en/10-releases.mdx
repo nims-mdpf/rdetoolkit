@@ -9,15 +9,15 @@ This is the list of releases in the rdetoolkit v2 series. The full changes for e
 
 | Version | Release date | Published to | Summary |
 |---|---|---|---|
-| Next release | TBD | Unreleased (develop/v2 branch) | The `<noun> <verb>` CLI structure, diagnostic commands, `ProcessingError`, `@flow(prepare=)`, test kit extensions, the graph engine, the Agent Skills pack, and more. Fixes that bring the output closer to v1 |
+| 2.0.1 | TBD | PyPI | The `<noun> <verb>` CLI structure, diagnostic commands, `ProcessingError`, `@flow(prepare=)`, test kit extensions, the graph engine, the Agent Skills pack, and more. Fixes that bring the output closer to v1 |
 | 2.0.0rc1 | 2026-10-19 | PyPI (pre-release) | The first release candidate. Every entry point goes through a single Runner. Removes the v1 execution path |
 | 2.0.0a1 | 2026-07-14 | Git tag `v2.0.0a1` only | Alpha version. The first version of `@node` / `@flow`, the Runner, and RunReport |
 
-The general availability (GA) release is planned as `2.0.1`. The version number `2.0.0` cannot be used on PyPI, so it is skipped. `pip install rdetoolkit` installs the latest v1 release; to install a v2 release candidate, specify `pip install --pre rdetoolkit` or `pip install rdetoolkit==2.0.0rc1`.
+The general availability (GA) release is `2.0.1`. The version number `2.0.0` cannot be used on PyPI, so it is skipped.
 
-## Next release (unreleased)
+## 2.0.1
 
-These changes are on the develop/v2 branch and are not in 2.0.0rc1. Many pages of this manual are written for this version. [What's new in v2](/whats-new) gives the overall picture by area. The main changes are as follows.
+The first general availability release of v2. This manual is written for this version. [What's new in v2](/whats-new) gives the overall picture by area. The main changes since 2.0.0rc1 are as follows.
 
 - The CLI now follows the `rdetoolkit <noun> <verb>` structure. `run --flow` became `run <module>:<function>`, `graph` became `report trace`, and `templates` became `skeletons`. The old names inherited from v1 remain with a warning. The mapping is in [CLI command renames](/migration/cli-renames).
 - Added `doctor`, `run --validate-only --explain`, `report diagnose`, and `report explain` for diagnosis, and the failure diagnostics file `diagnostics_<run_id>.json`.

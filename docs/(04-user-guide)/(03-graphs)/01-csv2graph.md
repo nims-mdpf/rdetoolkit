@@ -17,8 +17,6 @@ sidebar:
 
 詳細な実行例は[csv2graph サンプル集](/usage/structured_process/csv2graph_samples)を参照してください。`csv2graph` が内部で使っている、何を描くかを仕様オブジェクトで指定する API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン、`OutputContextSink`、成果物のマニフェスト)は[グラフエンジンで描く](/usage/structured_process/graph_engine)を参照してください。
 
-> 2.0.0rc1 では、コマンド名は `csv2graph` のままです。`rdetoolkit plot`、`--csv-format auto`、`--detect`、`--xmin` などの片側の範囲指定は、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-
 ## 主な機能
 
 - 多様なCSVフォーマット対応: 標準CSV、転置CSV、ヘッダー無しCSV、メタデータ行付きCSVに対応し、形式の自動判定もできる
@@ -66,7 +64,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     plot_csv(paths.rawfiles[0], out)
 ```
 
-`csv2graph` はノードではないため、`@flow` から直接呼ぶと実行記録（コールログ）に残りません。記録に残したい場合は、上の例のように `@node` を付けた関数で包みます。DataFrame から折れ線グラフを1枚描くだけなら、組み込みノード `rdetoolkit.nodes.plot_lines` も使えます。`plot_lines` は DataFrame と `OutputContext` とファイル名を受け取り、`main_image` に画像を保存します([組込ノード](/usage/builtin-nodes#グラフを描く)を参照)。2.0.0rc1 の `plot_lines` はすべての列をインデックスに対して描きます。列を選ぶ `x=` / `y=` などのオプションは、2.0.0rc1 の次のリリースで追加されます（CHANGELOG_v2 の Unreleased）。凡例の配置ポリシー、Direction による色分け、個別プロット、HTML 出力が必要な場合は `csv2graph` を使ってください。
+`csv2graph` はノードではないため、`@flow` から直接呼ぶと実行記録（コールログ）に残りません。記録に残したい場合は、上の例のように `@node` を付けた関数で包みます。DataFrame から折れ線グラフを1枚描くだけなら、組み込みノード `rdetoolkit.nodes.plot_lines` も使えます。`plot_lines` は DataFrame と `OutputContext` とファイル名を受け取り、`main_image` に画像を保存します([組込ノード](/usage/builtin-nodes#グラフを描く)を参照)。凡例の配置ポリシー、Direction による色分け、個別プロット、HTML 出力が必要な場合は `csv2graph` を使ってください。
 
 ## CSVフォーマット対応
 

@@ -9,9 +9,7 @@ slug: rdetoolkit/report
 
 失敗した実行の原因を調べる `rdetoolkit report diagnose` と `rdetoolkit report explain` は、このパッケージの内部モジュールで実装されていますが、Python の公開 API ではありません。結果はコマンドの出力(テキストまたは JSON)として使ってください。JSON の形は [診断 JSON スキーマ](/reference/diagnostics) にあります。`RunReport.iterations` の各要素は dict なので、`report.iterations[0]["status"]` のようにキーで参照します。
 
-:::note[2.0.0rc1 との違い]
-`RunReport.exit_code` は develop/v2 の未リリース分(#572)で追加されたプロパティで、PyPI の 2.0.0rc1 にはありません。また、未リリース分では `config_digest` の計算方法が変わり、キーの順序に依存しなくなりました。2.0.0rc1 が書いた run report の `config_digest` は新しい計算と一致しません。
-:::
+`config_digest` は、キーの順序に依存しない方法で計算されます。
 
 ---
 

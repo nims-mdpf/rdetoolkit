@@ -7,10 +7,6 @@ sidebar:
 
 This page shows how to add the Agent Skills pack to your project. The pack teaches AI coding agents such as Claude Code and Codex how to write rdetoolkit v2 code. It is for people who build structuring processes together with an agent, and for people who want an agent to migrate their v1 processing.
 
-:::note[2.0.0rc1 has no Skills pack]
-The Skills pack is attached to GitHub Releases starting with the release after 2.0.0rc1. The published 2.0.0rc1 release carries only the wheel and the sdist. Also, the commands that the Skills ask the agent to run, such as `rdetoolkit doctor`, `rdetoolkit new` and `rdetoolkit skeletons`, do not exist in 2.0.0rc1. To try the Skills now, combine the development version from develop/v2 with a pack built from that source (see the "Build from the development version" section on this page).
-:::
-
 ## What Agent Skills are
 
 A Skill is a set of instructions that an agent loads when a task needs it. One Skill is one directory. It holds `SKILL.md` and the files `SKILL.md` refers to: `references/` (detailed procedures and worked examples), `scripts/` (helper scripts) and `examples/` (sample code). The top of `SKILL.md` contains only `name` and `description`. The agent reads `description` and picks the Skill that fits the current task by itself.
@@ -163,16 +159,6 @@ ERROR: modified installed Skill: rdetoolkit-metadata/SKILL.md; preserve changes 
 ```
 
 In that case, move your changes somewhere else, return the Skill to its installed state, and run uninstall again. For the same reason, write project-specific rules in your project's `CLAUDE.md` or `AGENTS.md` instead of editing the Skill files directly. Uninstall removes only the five Skills and the install record, and leaves other Skills in place.
-
-## Build from the development version
-
-If you use the development version from develop/v2, you can build the pack in a checkout of the rdetoolkit source. The command writes a ZIP and a `.sha256` file, in the same format as the ones attached to releases, to the directory you name.
-
-```bash
-python scripts/skills_pack.py build --output skill-dist
-```
-
-You can use that ZIP from step 3 above in the same way. However, the version number on develop/v2 is still `2.0.0rc1`. So this pack also installs into 2.0.0rc1 from PyPI, but 2.0.0rc1 does not have the commands the Skills use. Combine a development pack with rdetoolkit installed from the same checkout.
 
 ## Handling research data
 

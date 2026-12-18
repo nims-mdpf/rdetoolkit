@@ -7,10 +7,6 @@ sidebar:
 
 このページでは、Claude Code や Codex などの AI コーディングエージェントに rdetoolkit v2 の書き方を教える「Agent Skills パック」を、自分のプロジェクトに入れる方法を説明します。エージェントと一緒に構造化処理を作る人、v1 の処理をエージェントに移行させたい人が対象です。
 
-:::note[2.0.0rc1 には Skills パックがありません]
-Skills パックは 2.0.0rc1 の次のリリースから GitHub Release に添付されます。公開済みの 2.0.0rc1 のリリースに付いているのは wheel と sdist だけです。また、Skills がエージェントに実行させる `rdetoolkit doctor`、`rdetoolkit new`、`rdetoolkit skeletons` などのコマンドは 2.0.0rc1 にありません。いま試す場合は、develop/v2 の開発版と、そのソースから作ったパック(このページの「開発版から作る」の節を参照)を組み合わせてください。
-:::
-
 ## Agent Skills とは
 
 Skill(スキル)は、エージェントが作業に応じて読み込む手順書です。1 つの Skill は 1 つのディレクトリで、`SKILL.md` と、そこから参照される `references/`(詳しい手順や実行例)、`scripts/`(補助スクリプト)、`examples/`(見本のコード)でできています。`SKILL.md` の先頭には `name` と `description` だけが書かれていて、エージェントは `description` を見て、いまの作業に合う Skill を自分で選びます。
@@ -163,16 +159,6 @@ ERROR: modified installed Skill: rdetoolkit-metadata/SKILL.md; preserve changes 
 ```
 
 この場合は、変更を別の場所に退避し、Skill を導入時の状態に戻してからアンインストールし直してください。同じ理由で、プロジェクト独自のルールは Skill のファイルを直接編集せず、プロジェクトの `CLAUDE.md` や `AGENTS.md` に書くことを勧めます。アンインストールは 5 つの Skill と導入記録だけを消し、ほかの Skill はそのまま残します。
-
-## 開発版から作る
-
-develop/v2 の開発版を使う場合は、rdetoolkit のソースのチェックアウトでパックを作れます。リリースに添付されるものと同じ形式の ZIP と `.sha256` が、指定したディレクトリにできます。
-
-```bash
-python scripts/skills_pack.py build --output skill-dist
-```
-
-できた ZIP は、上の手順 3 から同じように使えます。ただし、develop/v2 のバージョン番号はまだ `2.0.0rc1` のままです。そのため、このパックは PyPI の 2.0.0rc1 にもインストールできてしまいますが、2.0.0rc1 には Skills が使うコマンドがありません。開発版のパックは、同じチェックアウトからインストールした rdetoolkit と組み合わせてください。
 
 ## 研究データの扱い
 

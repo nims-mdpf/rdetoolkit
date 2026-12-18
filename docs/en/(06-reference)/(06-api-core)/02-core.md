@@ -7,8 +7,6 @@ slug: rdetoolkit/core
 
 `@flow` takes four arguments: `id`, `error_code`, `error_message`, and `prepare`. When you pass `prepare=fn`, the Runner calls `fn(inputdata, config)` after it loads the configuration and before it decides the registration mode. Use it for preparation such as extracting or reordering input files. If you give the same flow id to another flow, the decorator raises 2007 `DuplicateFlowId` when it is evaluated.
 
-`@flow(prepare=...)` (#573) and 2007 `DuplicateFlowId` (#640) are not in 2.0.0rc1 on PyPI.
-
 This package also re-exports the functions and classes of the Rust extension that was named `rdetoolkit.core` in v1 (`DirectoryOps`, `ManagedDirectory`, `detect_encoding`, `read_file_with_encoding`, `resize_image_aspect_ratio`). In v2 the extension module was renamed `rdetoolkit._core`, but you can still import them as in v1, with `from rdetoolkit.core import DirectoryOps`.
 
 ---

@@ -5,27 +5,16 @@ slug: quick-start
 
 On this page, you write an `@flow` function of about 10 lines in a project created with `rdetoolkit init`, read a CSV file, and write structured data with an added normalized column. You check the project before the run, and after the run you check the result and the run record (RunReport).
 
-:::note[If you use 2.0.0rc1]
-This page uses the commands of the development version. 2.0.0rc1 on PyPI differs in the following places. To follow the steps as written, install the [development version](/installation#install-the-development-version).
-
-| Step | Development version (this page) | 2.0.0rc1 |
-|---|---|---|
-| 2 | `init` creates `template/tasksupport/` | Creates `templates/tasksupport/` |
-| 3 | `workflows.run(flow=pipeline, exit_on_failure=True)` | There is no `exit_on_failure`, so after `report = workflows.run(flow=pipeline)`, check `report.status` and raise `SystemExit(1)` |
-| 5, 6 | `rdetoolkit doctor`, `rdetoolkit run main:pipeline` | There is no `doctor` or `--explain`. Run with `python -m rdetoolkit run --flow main:pipeline` |
-| 7, 8 | `rdetoolkit report trace`, `rdetoolkit report explain` | `rdetoolkit graph`. There is no `report explain` |
-:::
-
 ## 1. Install RDEToolKit
 
-Create a virtual environment and install the development version of v2. This installs from source, so you need the Rust toolchain (`cargo`). To use 2.0.0rc1, change the last line to `pip install --pre rdetoolkit`. For details, see [Installation](/installation).
+Create a virtual environment and install RDEToolKit. For details, see [Installation](/installation).
 
 ```bash
 mkdir my-rde-project
 cd my-rde-project
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
+pip install rdetoolkit
 ```
 
 ## 2. Create a project

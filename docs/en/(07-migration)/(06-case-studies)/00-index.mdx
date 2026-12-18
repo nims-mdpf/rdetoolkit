@@ -39,10 +39,6 @@ The code is excerpted from the rewrites. Calls that start with `nodes.` refer to
 
 ## The recorded versions and later fixes
 
-:::note[Required rdetoolkit version]
-None of the case code runs on 2.0.0rc1 (the version that `pip install --pre rdetoolkit` installs). Built-in nodes such as `build_meta`, `read_json`, `save_invoice`, `save_text`, and `save_figure`, as well as `@flow(error_code=...)` and `workflows.run(..., exit_on_failure=True)`, are not in 2.0.0rc1. They arrive in the next release (the "Unreleased" section of CHANGELOG_v2.md). The fixes #586, #589, #590, and #603 below are in the same release. The top of each page lists the APIs that the page's code uses.
-:::
-
 The comparisons used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the records were made, the following four issues, which the cases had listed as "limitations of this version", were fixed. The body of each page has been rewritten to match the fixed behavior, but comparisons whose results the fixes could change were not rerun. Each such place carries a note.
 
 - [#589](https://github.com/nims-mdpf/rdetoolkit/issues/589). At the time of the record, `@flow(error_code=..., error_message=...)` also overwrote the code and message of a `StructuredError` raised in the body. Now a `StructuredError` keeps its own code and message, and `error_code` / `error_message` apply only to other exceptions. This is the same handling as v1's `catch_exception_with_message`.
@@ -54,7 +50,7 @@ The comparisons used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development b
 - [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586). In the recorded development build, `srcpaths.config.custom` was lost at the v1 entry point. Now, as in v1.7.1, the `custom:` section of the config file is passed as `srcpaths.config.custom`. The flow's `config.custom` is unchanged.
 - [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603). At the time of the record, there was no public API to cast invoice custom values with the schema. Now there is a built-in node `set_custom_fields` and a function `resolve_custom_key` ([Reading and writing with built-in nodes](/usage/builtin-nodes)). No way to write to the run-wide invoice (`invoice_org`) was added. That usage is documented as unsupported in [Cases where results differ from v1](/migration/differences). The cases still show their own cast functions as recorded.
 
-Also after the records were made, built-in APIs were added for much of the processing that the cases covered with their own nodes (all of them arrive in the release after 2.0.0rc1). The cases still show their code as recorded, and comparisons with these APIs swapped in were not rerun. Each such place carries a note.
+Also after the records were made, built-in APIs were added for much of the processing that the cases covered with their own nodes. The cases still show their code as recorded, and comparisons with these APIs swapped in were not rerun. Each such place carries a note.
 
 | Processing the cases covered themselves | Added API | Issue |
 |---|---|---|

@@ -7,10 +7,6 @@ slug: usage/testing
 
 テストを初めて書く場合は、先に [flow とノードをテストする](/tutorials/testing) を通して読んでください。このページはその続きとして、使える機能をまとめています。
 
-:::note[2.0.0rc1 との違い]
-`rde_runner`、`rde_case`、成果物のアサーション、ゴールデンスナップショット、`rde_check`、`rdetoolkit test`、`rdetoolkit repro to-pytest`、extra `rdetoolkit[testing]` は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 で使えるのは、`rde_paths`・`rde_out`・`rde_config`・`rde_invoice` の 4 つのフィクスチャと、`run_flow`・`make_input_paths` などの補助関数です。
-:::
-
 ## テストの 3 つの段階
 
 テストは Runner を動かすかどうかで 3 つの段階に分けられます。確かめたい範囲を満たす、いちばん小さい段階を選んでください。

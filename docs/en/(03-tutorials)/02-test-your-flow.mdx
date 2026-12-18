@@ -5,11 +5,7 @@ slug: tutorials/testing
 
 In this tutorial, you add pytest tests to the `pipeline` and `summarize` you wrote in [Build a structuring process from scratch with v2](/tutorials/first-flow). Even if you have never written tests, this page lets you write them in order, from a test of a single node to a test that goes through the real Runner.
 
-You start from `my-first-flow/container/` after finishing the previous tutorial. The output on this page comes from running pytest with the development version on develop/v2 (`rdetoolkit version` shows `2.0.0rc1`).
-
-:::warning[Does not work with 2.0.0rc1 from PyPI]
-Like the previous tutorial, this page uses features that ship in the release after 2.0.0rc1. Of the ones this page relies on, 2.0.0rc1 does not have the fixture `rde_runner`, the `rdetoolkit test` command, the extra `rdetoolkit[testing]`, or the `data_root=` argument of `run_flow`. Two behaviors of `make_input_paths(files=...)` also changed after 2.0.0rc1: it fills `rawfiles`, and it rejects out-of-range names with error code 1003.
-:::
+You start from `my-first-flow/container/` after finishing the previous tutorial. The pytest output on this page is from rdetoolkit 2.0.1.
 
 ## Three levels of testing
 

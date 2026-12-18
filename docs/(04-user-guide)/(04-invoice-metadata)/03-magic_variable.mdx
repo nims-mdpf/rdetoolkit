@@ -9,10 +9,6 @@ sidebar:
 
 大量のデータを登録すると、データ名にファイル名や実験 ID を毎回手で書くのは手間がかかり、書き間違いも起きます。送り状に式を 1 つ書いておけば、Runner がタイル（flow を 1 回呼ぶ単位）ごとに値を埋めます。
 
-:::note[2.0.0rc1 との違い]
-このページの v2 の補間仕様（自動有効化、`invoice-original:` / `invoice-current:`、`custom.interpolation`、エラーコード 4009 / 4010 / 4007、`run --explain` の `magic_preview`）は 2.0.0rc1 の次のリリースで入ります。2.0.0rc1 では flow の入口も含めて[v1 コールバック入口での挙動](#v1-のコールバック入口での挙動)の節のとおりに動きます。
-:::
-
 ## 最短の使い方
 
 flow の入口では、送り状の `basic.dataName` に `${...}` を書くだけで置換が有効になります。ただし、設定ファイルに `system.magic_variable: false` と書いてあると置換されません（[後述](#置換を有効にする無効にする)）。
@@ -229,7 +225,7 @@ for diagnostic in preview_invoice(context).diagnostics:
 
 ## v1 のコールバック入口での挙動
 
-`run(custom_dataset_function=...)` と `rdetoolkit run --legacy` では、v1 と同じ置換を行います。このページの v2 の補間仕様は適用されません。2.0.0rc1 では flow の入口もこの挙動です。
+`run(custom_dataset_function=...)` と `rdetoolkit run --legacy` では、v1 と同じ置換を行います。このページの v2 の補間仕様は適用されません。
 
 - `system.magic_variable: true` を書いたときだけ置換します。既定は `false` です。
 - 置換されるのは `basic.dataName` だけで、`basic.description` は置換しません。

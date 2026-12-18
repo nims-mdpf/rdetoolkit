@@ -9,10 +9,6 @@ slug: rdetoolkit/runner
 
 The `Runner` class can also be imported from `rdetoolkit.runner`, but run structuring processing through `rdetoolkit.workflows.run()`. `run()` resolves the data root, then creates and runs a `Runner`.
 
-:::note[Functions not in 2.0.0rc1]
-`load_run_config()` (#600), `resolve_mode_decision()`, and `ModeDecision` are not in 2.0.0rc1 on PyPI. It is available from the release after 2.0.0rc1. Using an `RdeConfig` object passed to `run(flow=..., config=...)` as is, without reading configuration files, is also a change in the same unreleased part.
-:::
-
 ---
 
 <include>/_api/src.rdetoolkit.runner.load_run_config.md</include>

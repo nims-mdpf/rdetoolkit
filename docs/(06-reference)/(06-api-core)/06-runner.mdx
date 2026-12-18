@@ -9,10 +9,6 @@ slug: rdetoolkit/runner
 
 `Runner` クラスも `rdetoolkit.runner` から import できますが、構造化処理は `rdetoolkit.workflows.run()` から実行してください。`run()` はデータルートを解決し、`Runner` を作って実行します。
 
-:::note[2.0.0rc1 にない関数]
-`load_run_config()`(#600)、`resolve_mode_decision()` と `ModeDecision` は、PyPI の 2.0.0rc1 にはありません。2.0.0rc1 の次のリリースから使えます。`RdeConfig` オブジェクトを `run(flow=..., config=...)` に渡したとき設定ファイルを読まずにそのまま使う挙動も、同じ未リリース分の変更です。
-:::
-
 ---
 
 <include>/_api/src.rdetoolkit.runner.load_run_config.md</include>

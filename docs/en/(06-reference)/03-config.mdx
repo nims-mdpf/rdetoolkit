@@ -268,19 +268,3 @@ The default of `execution.on_iteration_error` is `continue`, but when a v1-forma
 A v1-format configuration belongs in `data/tasksupport/`, so existing structuring processing run through the flow entry point usually runs with `fail_fast`. To continue with the remaining tiles through the flow entry point, write `execution.on_iteration_error: continue` in a v2-format configuration at the project root, or override it with `--config`.
 
 With `continue`, if only some tiles fail, the RunReport `status` is `partial`. Through the flow entry point, if every tile fails, it is `failed`. The v1 entry point keeps the v1 contract and treats the run as `partial` even when every tile fails with `continue`.
-
-## Differences from 2.0.0rc1
-
-The following behavior comes from changes in the unreleased part of develop/v2 and is not in 2.0.0rc1 on PyPI.
-
-| Item | 2.0.0rc1 | develop/v2 |
-| --- | --- | --- |
-| Values of `extended_mode` in the v2 format (#609, #705) | Accepts any string, and runs unknown values as invoice | Accepts only canonical and legacy names; anything else is 1002 |
-| The explicit mode and the input files disagree with the flow entry point (#705) | The input files win, with W1001 | Stops with 1005 |
-| Values of `execution.type_check` (#695) | Anything other than `off` / `warn` is treated as `strict` | Anything other than `off` / `warn` / `strict` is 1002 |
-| When `system.magic_variable` is omitted (#704) | Disabled | `auto` with the flow entry point |
-| `custom.interpolation` (#704) | None | You can set `policy` and `missing` |
-| Custom sections in the v1 format (such as `sem:`) (#624) | Moved to `custom`, with a `UserWarning` | Moved to `custom` without a warning |
-| `multidata_tile.order`, `load_run_config()`, and the handling of `extended_mode: null` (#597, #600) | None | Available |
-
-Because the structure of `RdeConfig` and the computation changed, the value of `RunReport.config_digest` does not match 2.0.0rc1 for any configuration.

@@ -15,16 +15,6 @@ v1 の出力と比べたのは `tiff_exif`(ZEISS と Thermo Fisher の TIFF)だ�
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_meta` の既定のインデントが 4 になりました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit のバージョン]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
-
-- 組込ノード `build_meta`
-- 組込ノード `read_json`
-- 組込ノード `save_invoice`
-- `@flow(error_code=..., error_message=...)`
-- `workflows.run(..., exit_on_failure=True)`
-:::
-
 ## このテンプレートについて
 
 - 対象は走査電子顕微鏡の画像です。`tasksupport/rdeconfig.yaml` の `sem.manufacturer` で次の 3 形式を切り替えます。

@@ -148,16 +148,12 @@ The exit code is decided by `status`.
 
 In the Python API, you can read the same value from `RunReport.exit_code` (it is not included in the JSON). With `run(flow=..., exit_on_failure=True)`, the process ends with the same exit code on `failed` and `partial`.
 
-:::note[Not included in 2.0.0rc1]
-`RunReport.exit_code` and `exit_on_failure` arrive in the release after 2.0.0rc1 (the Unreleased section of CHANGELOG_v2). In 2.0.0rc1, check `report.status` instead.
-:::
-
 ### `config_digest`
 
 `config_digest` is the sha256 of the configuration actually used, with its keys sorted and serialized as UTF-8 JSON without whitespace. Reordering the keys in YAML does not change the value. The order of lists and the types of values are distinguished.
 
 :::note[Compatibility with 2.0.0rc1]
-The calculation of `config_digest` changed after 2.0.0rc1. The digest in a RunReport written by 2.0.0rc1 does not match the current value, so `rdetoolkit repro export` rejects that RunReport (exit code 3). Even with the same configuration, rerun with the new version to recreate the RunReport.
+The calculation of `config_digest` changed in 2.0.1. The digest in a RunReport written by 2.0.0rc1 does not match the value in 2.0.1, so `rdetoolkit repro export` rejects that RunReport (exit code 3). Even with the same configuration, rerun with 2.0.1 to recreate the RunReport.
 :::
 
 ## Event log

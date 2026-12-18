@@ -5,22 +5,20 @@ slug: migration/api-mapping
 
 このページは v1 の構造化処理で使っていた API ごとに、v2 の flow でどう書くかを引くための対応表です。v1 の入口 `run(custom_dataset_function=...)` を使い続ける場合は、この表の書き換えは要りません。
 
-表の「rc1」列は PyPI の 2.0.0rc1 で使えるかどうかを示します。「次版」は develop/v2 にあり、2.0.0rc1 の次のリリースに入るものです。rc1 の列は 2.0.0rc1 のソースと比べて確かめました。
-
 ## 入口とコールバック
 
-| v1 | v2 | rc1 | 補足 |
-|---|---|---|---|
-| `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline)` | ○ | 戻り値は `RunReport`。失敗してもプロセスは 0 で終わる |
-| (v1 は失敗時に `SystemExit(1)`) | `workflows.run(flow=pipeline, exit_on_failure=True)` | 次版 | 後処理の完了後、失敗 1 / 一部失敗 2 で終了する |
-| `def dataset(srcpaths, resource_paths)` | flow デコレータを付けた `def pipeline(paths: InputPaths, out: OutputContext)` | ○ | 引数は型注釈で注入される。引数名は自由 |
-| `def dataset(paths: RdeDatasetPaths)` | 同上 | ○ | |
-| `main.py` で `run()` の前に `data/inputdata/` を書き換える | `@flow(prepare=prepare_inputs)` | 次版 | 下の「実行前に入力を準備する」を参照 |
-| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)`、または `ProcessingError` を送出 | 次版 | `catch_exception_with_message` は非推奨。下の「エラーコードの指定」を参照 |
-| ハンドラークラス(`process(self, srcpaths, resource_paths)`) | 移行の間は `as_node(instance, method="...")`、最終的には flow 関数かノード関数 | ○ | [移行の進め方](/migration) |
-| `rdetoolkit.processing` の `Pipeline` / `Processor` / `ProcessingContext` | なし | | パッケージごと削除。検証、反復、成果物の作成は Runner が行う |
-| `workflows.invoice_mode_process` などのモード別の関数 | なし | | 削除。モードは Runner が決める |
-| 戻り値の JSON(`WorkflowExecutionStatus` の一覧) | `RunReport` の `status`、`iterations`、`error` | ○ | v1 と同じ形の JSON は `report.to_legacy_statuses()` で得られる |
+| v1 | v2 | 補足 |
+|---|---|---|
+| `workflows.run(custom_dataset_function=dataset)` | `workflows.run(flow=pipeline)` | 戻り値は `RunReport`。失敗してもプロセスは 0 で終わる |
+| (v1 は失敗時に `SystemExit(1)`) | `workflows.run(flow=pipeline, exit_on_failure=True)` | 後処理の完了後、失敗 1 / 一部失敗 2 で終了する |
+| `def dataset(srcpaths, resource_paths)` | flow デコレータを付けた `def pipeline(paths: InputPaths, out: OutputContext)` | 引数は型注釈で注入される。引数名は自由 |
+| `def dataset(paths: RdeDatasetPaths)` | 同上 | |
+| `main.py` で `run()` の前に `data/inputdata/` を書き換える | `@flow(prepare=prepare_inputs)` | 下の「実行前に入力を準備する」を参照 |
+| `@catch_exception_with_message(error_code=..., error_message=...)` | `@flow(error_code=..., error_message=...)`、または `ProcessingError` を送出 | `catch_exception_with_message` は非推奨。下の「エラーコードの指定」を参照 |
+| ハンドラークラス(`process(self, srcpaths, resource_paths)`) | 移行の間は `as_node(instance, method="...")`、最終的には flow 関数かノード関数 | [移行の進め方](/migration) |
+| `rdetoolkit.processing` の `Pipeline` / `Processor` / `ProcessingContext` | なし | パッケージごと削除。検証、反復、成果物の作成は Runner が行う |
+| `workflows.invoice_mode_process` などのモード別の関数 | なし | 削除。モードは Runner が決める |
+| 戻り値の JSON(`WorkflowExecutionStatus` の一覧) | `RunReport` の `status`、`iterations`、`error` | v1 と同じ形の JSON は `report.to_legacy_statuses()` で得られる |
 
 `import` は次のとおりです。
 
@@ -34,7 +32,7 @@ flow に注入できる型は `InputPaths`、`OutputContext`、`RdeConfig`、`In
 
 ### 実行前に入力を準備する: `prepare=`
 
-v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換えるものがあります。連結された装置ファイルを分ける、SmartTable の CSV や ZIP を作る、といった処理です。v2 ではこの処理を flow デコレータの `prepare=prepare_inputs` として宣言します(次版、#573)。シグネチャは `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None` です。
+v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換えるものがあります。連結された装置ファイルを分ける、SmartTable の CSV や ZIP を作る、といった処理です。v2 ではこの処理を flow デコレータの `prepare=prepare_inputs` として宣言します(#573)。シグネチャは `def prepare_inputs(inputdata: Path, config: RdeConfig) -> None` です。
 
 - Runner は設定を読み込んだ後、モードを決める前に 1 回だけ呼びます。そのため `workflows.run(flow=...)` でも `rdetoolkit run <pkg.mod:flow>` でも、準備後の入力でモードが決まります。宣言しない場合、`rdetoolkit run` は準備前のファイルでモードを判定します。
 - `--validate-only` でも実行されます。事前チェックは本番と同じモードで検証しますが、`inputdata/` を変更することがあります。
@@ -46,17 +44,17 @@ v1 の `main.py` には、`run()` を呼ぶ前に `data/inputdata/` を書き換
 
 ## 入力パス: `RdeInputDirPaths` と `rawfiles`
 
-| v1 | v2 | rc1 | 補足 |
-|---|---|---|---|
-| `srcpaths.inputdata` | `paths.inputdata` | ○ | |
-| `srcpaths.invoice` | `paths.invoice` | ○ | |
-| `srcpaths.tasksupport` | `paths.tasksupport` | ○ | |
-| `srcpaths.config` | 引数 `config: RdeConfig` | ○ | 下の「設定」を参照 |
-| `resource_paths.rawfiles` | `paths.rawfiles` | ○ | そのデータタイルの入力ファイル。`OutputContext` ではなく `InputPaths` にある |
-| `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | ○ | SmartTable の行 CSV。他のモードでは `None` |
-| `resource_paths.invoice_org` | `paths.invoice_org` | 次版 | 実行全体の元の送り状(invoice)。MultiDataTile、ExcelInvoice、RDEFormat では `data/temp/invoice_org.json`、SmartTable では `data/logs/invoice_org.json`(#525)。読み取り専用で、書き込みはサポートしない(#603) |
-| `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | ○ | 専用のフィールドはない |
-| `resource_paths.smarttable_row_data` | なし | | flow には渡されない |
+| v1 | v2 | 補足 |
+|---|---|---|
+| `srcpaths.inputdata` | `paths.inputdata` | |
+| `srcpaths.invoice` | `paths.invoice` | |
+| `srcpaths.tasksupport` | `paths.tasksupport` | |
+| `srcpaths.config` | 引数 `config: RdeConfig` | 下の「設定」を参照 |
+| `resource_paths.rawfiles` | `paths.rawfiles` | そのデータタイルの入力ファイル。`OutputContext` ではなく `InputPaths` にある |
+| `resource_paths.smarttable_rawfile` | `paths.smarttable_rawfile` | SmartTable の行 CSV。他のモードでは `None` |
+| `resource_paths.invoice_org` | `paths.invoice_org` | 実行全体の元の送り状(invoice)。MultiDataTile、ExcelInvoice、RDEFormat では `data/temp/invoice_org.json`、SmartTable では `data/logs/invoice_org.json`(#525)。読み取り専用で、書き込みはサポートしない(#603) |
+| `resource_paths.invoice_schema_json` | `paths.tasksupport / "invoice.schema.json"` | 専用のフィールドはない |
+| `resource_paths.smarttable_row_data` | なし | flow には渡されない |
 
 `InputPaths` のパスは v1 と同じく作業ディレクトリからの相対パスです。
 
@@ -82,24 +80,24 @@ v1 にあって `OutputContext` にないものは次のとおりです。
 
 ### 読み込み
 
-| v1 でよく書いていた処理 | v2 の組込ノード | rc1 | 補足 |
-|---|---|---|---|
-| `pd.read_csv(path)` | `read_csv_with_header(path)` | ○ | 文字コードは v1 と同じ規則で判定する。`encoding=`、`skiprows=`、`header=` と pandas の引数は次版 |
-| `pd.read_excel(path, ...)` | `read_excel(path, sheet_name=, header=, skiprows=, nrows=, usecols=)` | ○(引数は次版) | rc1 の `read_excel` は選択の引数を持たない |
-| `pd.ExcelFile(path).sheet_names` | `list_excel_sheets(path)` | 次版 | 「名前に X を含むシート」を探して `read_excel(path, sheet_name=...)` に渡せる |
-| セルの塗りつぶし色で行を選ぶ | `read_excel_fills(path, column="A", ...)` | 次版 | `read_excel` と同じシート・行の指定で、各行の塗りつぶし色(ARGB の 16 進文字列、`theme:<n>`、または `None`)を返す |
-| テキストを読む | `read_text(path)` | ○ | 文字コードを判定して読む。`encoding=` は次版 |
-| `f.read().splitlines()` | `read_lines(path)` | 次版 | `read_text` と同じ文字コードの判定。`keepends=True` で改行を残す |
-| v1 の文字コード判定ヘルパーを直接呼ぶ | `detect_encoding(path)` | 次版 | 組込の読み込みノードと同じ規則で判定する |
-| JSON を読む | `read_json(path)` | 次版 | 文字コードを判定して読む |
-| `rde2util.get_default_values(path)` で `default_value.csv` を読む | `read_key_values(path)` | 次版 | 下の「既定値のファイルを読む」を参照 |
-| ZIP を展開する | `unzip_inputs(src_zip, dst_dir)` | ○ | 戻り値(展開したファイルの一覧)と tar への対応は次版 |
+| v1 でよく書いていた処理 | v2 の組込ノード | 補足 |
+|---|---|---|
+| `pd.read_csv(path)` | `read_csv_with_header(path)` | 文字コードは v1 と同じ規則で判定する。`encoding=`、`skiprows=`、`header=` と pandas の引数を渡せる |
+| `pd.read_excel(path, ...)` | `read_excel(path, sheet_name=, header=, skiprows=, nrows=, usecols=)` | |
+| `pd.ExcelFile(path).sheet_names` | `list_excel_sheets(path)` | 「名前に X を含むシート」を探して `read_excel(path, sheet_name=...)` に渡せる |
+| セルの塗りつぶし色で行を選ぶ | `read_excel_fills(path, column="A", ...)` | `read_excel` と同じシート・行の指定で、各行の塗りつぶし色(ARGB の 16 進文字列、`theme:<n>`、または `None`)を返す |
+| テキストを読む | `read_text(path)` | 文字コードを判定して読む。`encoding=` を指定できる |
+| `f.read().splitlines()` | `read_lines(path)` | `read_text` と同じ文字コードの判定。`keepends=True` で改行を残す |
+| v1 の文字コード判定ヘルパーを直接呼ぶ | `detect_encoding(path)` | 組込の読み込みノードと同じ規則で判定する |
+| JSON を読む | `read_json(path)` | 文字コードを判定して読む |
+| `rde2util.get_default_values(path)` で `default_value.csv` を読む | `read_key_values(path)` | 下の「既定値のファイルを読む」を参照 |
+| ZIP を展開する | `unzip_inputs(src_zip, dst_dir)` | 展開したファイルの一覧を返す。tar にも対応する |
 
-`unzip_inputs` は、展開したファイルの絶対パスをアーカイブの順で返します。ディレクトリのエントリーと危険な展開先は含めず、同じ名前のメンバーが重なれば重なったパスを返します。`include_dirs=True` を指定すると、空のディレクトリを含むディレクトリのエントリーも返します。次版では ZIP に加えて tar(`.tar`、`.tar.gz`、`.tar.bz2`、`.tar.xz`)も展開します。UTF-8 のフラグがない ZIP のメンバー名は CP932 として復元するので、`ZipFile.extractall` で cp437 のまま展開していた v1 のコードとはファイル名が変わる場合があります。
+`unzip_inputs` は、展開したファイルの絶対パスをアーカイブの順で返します。ディレクトリのエントリーと危険な展開先は含めず、同じ名前のメンバーが重なれば重なったパスを返します。`include_dirs=True` を指定すると、空のディレクトリを含むディレクトリのエントリーも返します。ZIP に加えて tar(`.tar`、`.tar.gz`、`.tar.bz2`、`.tar.xz`)も展開します。UTF-8 のフラグがない ZIP のメンバー名は CP932 として復元するので、`ZipFile.extractall` で cp437 のまま展開していた v1 のコードとはファイル名が変わる場合があります。
 
 ### 既定値のファイルを読む: `read_key_values`
 
-v1 の `rde2util.get_default_values` で読んでいた `tasksupport/default_value.csv`(`key,value` の 2 列)は、`read_key_values(path)` で読みます(次版、#629)。既定では v1 と同じく chardet で文字コードを判定し、値はすべて文字列のまま返します。そのため結果は `get_default_values` と一致します。測定値と合わせて `build_meta` に渡します。
+v1 の `rde2util.get_default_values` で読んでいた `tasksupport/default_value.csv`(`key,value` の 2 列)は、`read_key_values(path)` で読みます(#629)。既定では v1 と同じく chardet で文字コードを判定し、値はすべて文字列のまま返します。そのため結果は `get_default_values` と一致します。測定値と合わせて `build_meta` に渡します。
 
 {/* test: read-key-values */}
 ```python
@@ -113,17 +111,17 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 
 ### 書き出し
 
-| v1 でよく書いていた処理 | v2 の組込ノード | rc1 | 補足 |
-|---|---|---|---|
-| `df.to_csv(resource_paths.struct / name, index=False)` | `save_csv(df, out, name)` | ○ | 既定は `index=False`。`float_format=`、`header=`、`encoding=`、`quoting=`、`lineterminator=`、`preamble=` は次版 |
-| `json.dump(obj, ...)` で `struct/` に書く | `save_json(obj, out, name)` | ○ | `kind=`、`indent=`、`ensure_ascii=` は次版 |
-| テキストファイルを書く | `save_text(text, out, name)` | 次版 | `kind=` で出力先を選べる |
-| invoice.json を書き換えて保存する | `save_invoice(content, out)` | 次版 | タイルの `invoice/invoice.json` に書く。`indent=`、`drop_none=` を指定できる |
-| `castval` / `_assign_invoice_val` で `invoice.custom` を更新する | `set_custom_fields(invoice, updates)` | 次版 | 下の「invoice の custom の値」を参照 |
-| `_feature` 付きのメタデータを説明欄に自分で書く | `describe_features(invoice, metadata, metadef_path)` | 次版 | 下の注意を参照 |
-| `subprocess.run` で外部の変換プログラムを動かす | `run_program(args, ...)` | 次版 | 下の「外部の変換プログラムを実行する」を参照 |
-| `rdelogger.get_logger(name, file_path=...)` で処理ログをファイルに書く | `with artifact_logger(out, filename, name=...):` | 次版 | 下の「処理ログをタイルの成果物にする」を参照 |
-| Runner がコピーした `raw/` / `nonshared_raw/` のファイルを消す・差し替える | `remove_raw_copy` / `replace_raw_copy` | 次版 | 下の「Runner の raw コピーを消す・差し替える」を参照 |
+| v1 でよく書いていた処理 | v2 の組込ノード | 補足 |
+|---|---|---|
+| `df.to_csv(resource_paths.struct / name, index=False)` | `save_csv(df, out, name)` | 既定は `index=False`。`float_format=`、`header=`、`encoding=`、`quoting=`、`lineterminator=`、`preamble=` を指定できる |
+| `json.dump(obj, ...)` で `struct/` に書く | `save_json(obj, out, name)` | `kind=`、`indent=`、`ensure_ascii=` を指定できる |
+| テキストファイルを書く | `save_text(text, out, name)` | `kind=` で出力先を選べる |
+| invoice.json を書き換えて保存する | `save_invoice(content, out)` | タイルの `invoice/invoice.json` に書く。`indent=`、`drop_none=` を指定できる |
+| `castval` / `_assign_invoice_val` で `invoice.custom` を更新する | `set_custom_fields(invoice, updates)` | 下の「invoice の custom の値」を参照 |
+| `_feature` 付きのメタデータを説明欄に自分で書く | `describe_features(invoice, metadata, metadef_path)` | 下の注意を参照 |
+| `subprocess.run` で外部の変換プログラムを動かす | `run_program(args, ...)` | 下の「外部の変換プログラムを実行する」を参照 |
+| `rdelogger.get_logger(name, file_path=...)` で処理ログをファイルに書く | `with artifact_logger(out, filename, name=...):` | 下の「処理ログをタイルの成果物にする」を参照 |
+| Runner がコピーした `raw/` / `nonshared_raw/` のファイルを消す・差し替える | `remove_raw_copy` / `replace_raw_copy` | 下の「Runner の raw コピーを消す・差し替える」を参照 |
 
 `save_csv` の `preamble=` には表の前に書く `#title` / `#legend` などのヘッダー行を渡します。ヘッダー行は行ごとにフィールドの数が違ってよく、表と同じ CSV の形式で書かれます。そのまま書く文字列も渡せます。`blank_line_after_preamble=True` で、ヘッダー行と表の間に空行を 1 行入れます。
 
@@ -133,19 +131,19 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 
 ### 画像と図
 
-| v1 でよく書いていた処理 | v2 の組込ノード | rc1 | 補足 |
-|---|---|---|---|
-| `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | ○ | |
-| `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | ○ | |
-| `shutil.copy(src, <他の出力先>)` | `copy_file(src, out, name, kind=...)` | 次版 | `struct`、`other_image`、`thumbnail`、`attachment` など任意の出力先へ、バイト単位でそのまま複製する |
-| 画像を PNG / JPEG に変換する | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | ○(`kind=` は次版) | 既定の出力先は `other_image`。TIF を代表画像の PNG にするには `kind="main_image"` |
-| PDF や SVG から代表画像を作る | `render_png(src, out, name, page=1, dpi=350)` | 次版 | 下の注意を参照 |
-| NumPy 配列や Pillow 画像を保存する(`cv2.imwrite` など) | `save_image(image, out, name)` | 次版 | 形式はファイル名の拡張子で決まる。既定の出力先は `other_image`。OpenCV の配列は `channel_order="bgr"` |
-| `fig.savefig(path)` | `save_figure(fig, out, name)` | 次版 | 既定は `bbox_inches="tight"`。下の注意を参照 |
-| 折れ線グラフを描いて保存する | `plot_lines(df, out, name, x=..., y=...)` | ○(引数は次版) | rc1 の `plot_lines` は全列をインデックスに対して描く |
-| `ax.set_xlim` / `ax.set_ylim`、`csv2graph(..., xlim=..., ylim=...)` | `plot_lines(..., xlim=..., ylim=..., xscale=...)` | 次版 | 片側を `None` にするとその側は自動のまま。`ylim=(0, None)` で軸を 0 から始められる |
-| 長さの違う複数の系列を 1 枚に重ねる | `plot_lines([df1, df2], ...)` | 次版 | データフレームのリストで渡せる。`pd.concat(axis=1)` でまとめる必要はない |
-| plotly の `fig.to_html()` をファイルに書く | `save_html_figure(fig, out, name)` | 次版 | 下の注意を参照 |
+| v1 でよく書いていた処理 | v2 の組込ノード | 補足 |
+|---|---|---|
+| `shutil.copy(src, resource_paths.main_image)` | `save_main_image(src, out, name)` | |
+| `shutil.copy(src, resource_paths.raw)` | `copy_raw(src, out, name)` | |
+| `shutil.copy(src, <他の出力先>)` | `copy_file(src, out, name, kind=...)` | `struct`、`other_image`、`thumbnail`、`attachment` など任意の出力先へ、バイト単位でそのまま複製する |
+| 画像を PNG / JPEG に変換する | `to_png(src, out, name)` / `to_jpeg(src, out, name)` | 既定の出力先は `other_image`。TIF を代表画像の PNG にするには `kind="main_image"` |
+| PDF や SVG から代表画像を作る | `render_png(src, out, name, page=1, dpi=350)` | 下の注意を参照 |
+| NumPy 配列や Pillow 画像を保存する(`cv2.imwrite` など) | `save_image(image, out, name)` | 形式はファイル名の拡張子で決まる。既定の出力先は `other_image`。OpenCV の配列は `channel_order="bgr"` |
+| `fig.savefig(path)` | `save_figure(fig, out, name)` | 既定は `bbox_inches="tight"`。下の注意を参照 |
+| 折れ線グラフを描いて保存する | `plot_lines(df, out, name, x=..., y=...)` | |
+| `ax.set_xlim` / `ax.set_ylim`、`csv2graph(..., xlim=..., ylim=...)` | `plot_lines(..., xlim=..., ylim=..., xscale=...)` | 片側を `None` にするとその側は自動のまま。`ylim=(0, None)` で軸を 0 から始められる |
+| 長さの違う複数の系列を 1 枚に重ねる | `plot_lines([df1, df2], ...)` | データフレームのリストで渡せる。`pd.concat(axis=1)` でまとめる必要はない |
+| plotly の `fig.to_html()` をファイルに書く | `save_html_figure(fig, out, name)` | 下の注意を参照 |
 
 `plot_lines` は、x/y の列または列のペアを指定できます。列のペアは `(x, y, label)` でも指定でき、`labels=` で全系列の凡例名を指定することもできます。データフレームのリストを渡すと、x/y の指定は各データフレームに適用され、`labels=` はデータフレームの順に並んだ全系列に名前を付けます。`grid=True` でグリッドを描きます。軸ラベルの文字サイズは `label_fontsize` を指定しない限り matplotlib の rcParams に従います。
 
@@ -161,7 +159,7 @@ metadata = build_meta({**defaults, **measured}, paths.tasksupport / "metadata-de
 
 ### 外部の変換プログラムを実行する: `run_program`
 
-v1 のテンプレートが `subprocess.run` で行っていた外部の変換プログラムの実行には、`run_program(args, ...)` を使います(次版、#630)。
+v1 のテンプレートが `subprocess.run` で行っていた外部の変換プログラムの実行には、`run_program(args, ...)` を使います(#630)。
 
 - 変換プログラムは `out.struct` や `out.logs` など、引数で渡したディレクトリに書き込みます。
 - 標準出力と標準エラー出力は取り込まれ、`CompletedProgram`(`args`、`returncode`、`stdout`、`stderr`、秒単位の `duration`)として返ります。
@@ -187,7 +185,7 @@ with tempfile.TemporaryDirectory() as struct:
 
 ### 処理ログをタイルの成果物にする: `artifact_logger`
 
-v1 の `rdelogger.get_logger(name, file_path=Path(resource_paths.struct, "structured_log.txt"))` のように処理ログをタイルの成果物として書き出すには、`artifact_logger(out, filename, name=..., kind="struct")` を `with` で使います(次版、#631)。ブロックの間だけ `name` のロガーにファイルハンドラーを追加し、終わると例外の有無にかかわらず取り除きます。ブロックの中で記録した行だけがファイルに入るので、モジュールで共有するロガーでも、次のタイルのファイルに行が重なりません。呼び出しはノードの呼び出しとして、コールログと RunReport の `node_calls` に記録されます。
+v1 の `rdelogger.get_logger(name, file_path=Path(resource_paths.struct, "structured_log.txt"))` のように処理ログをタイルの成果物として書き出すには、`artifact_logger(out, filename, name=..., kind="struct")` を `with` で使います(#631)。ブロックの間だけ `name` のロガーにファイルハンドラーを追加し、終わると例外の有無にかかわらず取り除きます。ブロックの中で記録した行だけがファイルに入るので、モジュールで共有するロガーでも、次のタイルのファイルに行が重なりません。呼び出しはノードの呼び出しとして、コールログと RunReport の `node_calls` に記録されます。
 
 {/* test: ga631-artifact-logger */}
 ```python
@@ -240,7 +238,7 @@ v1 と同じ点と、v2 で決めた点は次のとおりです。
 
 ### Runner の raw コピーを消す・差し替える: `remove_raw_copy` / `replace_raw_copy`
 
-Runner は flow を実行する前に、タイルの入力ファイルを、`system.save_raw` が有効なら `raw/` に、`system.save_nonshared_raw` が有効なら `nonshared_raw/` にコピーします。v1 がデータセット関数の前にコピーしていたのと同じです。v1 のテンプレートがこのコピーを削除・置換していた処理には、`remove_raw_copy(out, config, filename)` と `replace_raw_copy(out, config, filename, members)` を使います(次版、#623)。
+Runner は flow を実行する前に、タイルの入力ファイルを、`system.save_raw` が有効なら `raw/` に、`system.save_nonshared_raw` が有効なら `nonshared_raw/` にコピーします。v1 がデータセット関数の前にコピーしていたのと同じです。v1 のテンプレートがこのコピーを削除・置換していた処理には、`remove_raw_copy(out, config, filename)` と `replace_raw_copy(out, config, filename, members)` を使います(#623)。
 
 - アップロードされた `*_meta.json` を `meta/` に保存し、raw データとしては残さない場合は `remove_raw_copy` を使います。
 - ZIP の代わりに、展開したファイルを raw データとして保存する場合は `replace_raw_copy(out, config, archive.name, unzip_inputs(archive, tmp))` とします。
@@ -278,12 +276,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ## メタデータ: `rde2util.Meta` → `build_meta` / `save_meta`
 
-| v1 | v2 | rc1 |
-|---|---|---|
-| `Meta(metadef_path)` + `assign_vals(values)` + `writefile(path)` | `save_meta(build_meta(values, metadef_path), out)` | 次版 |
-| 繰り返しの値(variable)の `assign_vals` | `build_meta(values, metadef_path, repeated={key: [...]})` | 次版 |
-| `get_default_values` で読んだ既定値を足す | `build_meta({**read_key_values(...), **measured}, metadef_path)` | 次版 |
-| invoice の `custom` を metadata-def で検証する | `parse_invoice_meta(invoice, metadef_path)` | ○ |
+| v1 | v2 |
+|---|---|
+| `Meta(metadef_path)` + `assign_vals(values)` + `writefile(path)` | `save_meta(build_meta(values, metadef_path), out)` |
+| 繰り返しの値(variable)の `assign_vals` | `build_meta(values, metadef_path, repeated={key: [...]})` |
+| `get_default_values` で読んだ既定値を足す | `build_meta({**read_key_values(...), **measured}, metadef_path)` |
+| invoice の `custom` を metadata-def で検証する | `parse_invoice_meta(invoice, metadef_path)` |
 
 `build_meta` は metadata-def.json に従って、キーの絞り込み、型の変換、定義の順への並べ替え、単位(`$Key` による参照を含む)の付与を行います。`save_meta` は v1 の `Meta.writefile` と同じ 4 スペースのインデントで `meta/metadata.json` を書きます(`indent=` で変えられます)。
 
@@ -306,7 +304,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 ## invoice の custom の値: `castval` → `set_custom_fields`
 
-v1 の `castval` / `_assign_invoice_val` のように `invoice.custom` を更新するには、`set_custom_fields(invoice, updates)` を使います(次版、#603)。入力の invoice は変えずに新しい `InvoiceData` を返し、各値を `invoice.schema.json` の `type` と `format` で変換します。
+v1 の `castval` / `_assign_invoice_val` のように `invoice.custom` を更新するには、`set_custom_fields(invoice, updates)` を使います(#603)。入力の invoice は変えずに新しい `InvoiceData` を返し、各値を `invoice.schema.json` の `type` と `format` で変換します。
 
 | スキーマ | 受け付ける値 | 格納される値 |
 |---|---|---|
@@ -361,7 +359,7 @@ flow には v2 の設定モデル `rdetoolkit.types.RdeConfig` が渡されま�
 | `srcpaths.config.system.<key>` | `config.system.<key>` | `extended_mode`、`save_raw`、`save_nonshared_raw`、`save_thumbnail_image`、`magic_variable`、`save_invoice_to_structured`、`feature_description` |
 | `system.extended_mode` | `config.system.extended_mode` | 書ける値と、入力との食い違いの扱いが v1 と違う。下の注意を参照 |
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error`(`continue` / `fail_fast`) | 既定値の違いは [v1 と結果が変わるケース](/migration/differences) を参照 |
-| `multidata_tile.order` | `multidata_tile.order`(`name` / `filesystem`) | 次版。タイルを割り当てる順序。既定は `name`(#597) |
+| `multidata_tile.order` | `multidata_tile.order`(`name` / `filesystem`) | タイルを割り当てる順序。既定は `name`(#597) |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | |
 | `srcpaths.config.custom` や設定ファイルの独自のセクション | `config.custom` | 下の「テンプレート固有の設定」を参照 |
 | `traceback` | なし | flow の入口ではトレースバックの設定を使わない |
@@ -369,14 +367,14 @@ flow には v2 の設定モデル `rdetoolkit.types.RdeConfig` が渡されま�
 `data/tasksupport/rdeconfig.yaml` は v1 形式のまま読み込まれ、Runner が `RdeConfig` に変換します。各フィールドの型と既定値は [設定ファイル仕様](/reference/config) にあります。
 
 :::note[`system.extended_mode` の書き方]
-v2 の正式なモード名は `invoice`、`multidatatile`、`smarttable`、`excelinvoice`、`rdeformat` です。v1 の `Invoice`、`MultiDataTile`、`SmartTableInvoice`、`ExcelInvoice`、`RDEFormat` も、綴りが完全に一致すれば使えます。それ以外の綴りや大文字小文字の違いは、有効な名前を示す設定エラー(1002)になります(次版)。省略と `null` は自動選択です。flow の入口では、明示したモードと入力が食い違うと、上書きせずにエラーにします。詳しくは [登録モードの選び方の変更](/migration/differences#mode-selection) を参照してください。
+v2 の正式なモード名は `invoice`、`multidatatile`、`smarttable`、`excelinvoice`、`rdeformat` です。v1 の `Invoice`、`MultiDataTile`、`SmartTableInvoice`、`ExcelInvoice`、`RDEFormat` も、綴りが完全に一致すれば使えます。それ以外の綴りや大文字小文字の違いは、有効な名前を示す設定エラー(1002)になります。省略と `null` は自動選択です。flow の入口では、明示したモードと入力が食い違うと、上書きせずにエラーにします。詳しくは [登録モードの選び方の変更](/migration/differences#mode-selection) を参照してください。
 
 検証後の `config.system.extended_mode` は常に `str` です。型付きの Python コードでモードを未指定にするときは、`V2SystemSettings(extended_mode=None)` とせず、引数を省略してください。`None` を渡せるのはマッピング(`load_run_config(overrides=...)` や `RdeConfig.model_validate(...)`)と YAML の `null` だけで、型チェッカーは `extended_mode=None` を `arg-type` エラーにします。
 :::
 
 ### テンプレート固有の設定
 
-rdetoolkit ではなくテンプレート自身が使う設定は、v2 では `custom:` の下に置きます。v1 のテンプレートの多くは、これを `tasksupport/rdeconfig.yaml` の `system:` と並ぶトップレベルのセクションに置いています。v2 はこのセクションを警告なしで `config.custom["<セクション名>"]` として読むので、テンプレートは変更せずに動きます(次版、#624)。次の例は v1 形式の `tasksupport/rdeconfig.yaml` です。
+rdetoolkit ではなくテンプレート自身が使う設定は、v2 では `custom:` の下に置きます。v1 のテンプレートの多くは、これを `tasksupport/rdeconfig.yaml` の `system:` と並ぶトップレベルのセクションに置いています。v2 はこのセクションを警告なしで `config.custom["<セクション名>"]` として読むので、テンプレートは変更せずに動きます(#624)。次の例は v1 形式の `tasksupport/rdeconfig.yaml` です。
 
 {/* test: template-settings-v1 */}
 ```yaml
@@ -406,7 +404,7 @@ custom:
 
 ### main.py で設定を読み込み、一部を変える
 
-`main.py` で設定を読み込み、一部だけ変えて実行するには `rdetoolkit.runner.load_run_config` を使います(次版)。Runner と同じ順序で設定ファイルを探し、`overrides` を再帰的にマージした `RdeConfig` を返します。次の例は tasksupport の他の値を保ったまま、モードだけを変えます。
+`main.py` で設定を読み込み、一部だけ変えて実行するには `rdetoolkit.runner.load_run_config` を使います。Runner と同じ順序で設定ファイルを探し、`overrides` を再帰的にマージした `RdeConfig` を返します。次の例は tasksupport の他の値を保ったまま、モードだけを変えます。
 
 {/* test: load-run-config */}
 ```python title="main.py"
@@ -432,8 +430,8 @@ if report.status != "success":
 
 v1 の `@catch_exception_with_message(error_code=..., error_message=...)` には、2 通りの移し方があります。
 
-- `job.failed` の `ErrorCode` を v1 と同じ値に保つ必要がある場合は、`@flow(error_code=..., error_message=...)` に書き換えます(次版)。
-- その必要がなければ、利用者に伝えたい失敗を `ProcessingError` で送出し、デコレータを外します(次版)。
+- `job.failed` の `ErrorCode` を v1 と同じ値に保つ必要がある場合は、`@flow(error_code=..., error_message=...)` に書き換えます。
+- その必要がなければ、利用者に伝えたい失敗を `ProcessingError` で送出し、デコレータを外します。
 
 ### flow デコレータの `error_code` / `error_message`
 
@@ -463,7 +461,7 @@ v1 の `catch_exception_with_message` を書き換えるときは、`error_code=
 
 ### `ProcessingError` で利用者に失敗を伝える
 
-`catch_exception_with_message` は非推奨になりました(次版)。デコレータを付けた時点で `DeprecationWarning` が出ます。動作は変わらず、v2 では削除しません。
+`catch_exception_with_message` は非推奨になりました。デコレータを付けた時点で `DeprecationWarning` が出ます。動作は変わらず、v2 では削除しません。
 
 `ErrorCode` を v1 と同じ値に保つ必要がなければ、利用者に伝えたい失敗を `ProcessingError(message, remediation=...)` で送出します。エラーコードは指定しません。Runner が 3007(`ProcessingFailed`)として `RunReport`、反復のログ、`job.failed` に書き込み、メッセージの後ろに `Remediation: <対処法>` を付けます。`remediation` を省略すると、カタログの既定の文になります。`raise ... from exc` で元の例外を残せます。`ValueError` などの通常の例外はこれまでどおり 3001 です。次の例は、ファイルが見つからないときの `FileNotFoundError` を `ProcessingError` に置き換えます。
 

@@ -11,13 +11,6 @@ sidebar:
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後の修正(#589、#590)については [置き換え事例](/migration/cases) を参照してください。この事例は metadata.json を JSON として比べているので、`save_meta` のインデントの変更は比較の結果に影響しません。
 :::
 
-:::note[必要な rdetoolkit のバージョン]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
-
-- 組込ノード `build_meta`
-- `workflows.run(..., exit_on_failure=True)`
-:::
-
 ## このテンプレートについて
 
 - 対象: 特定の装置に依存しない「単純登録」テンプレートです。入力ファイルを解析せず、そのまま登録します。入力のうち画像として扱えるもの(JPEG / PNG / GIF / BMP / TIFF / SVG / PDF など)を、代表画像(main_image)とその他画像(other_image)として公開します。メタデータ定義は空(`metadata-def.json` が `{}`)です。データセットテンプレート dt0001〜dt0004 の違いは `invoice.schema.json` だけです。

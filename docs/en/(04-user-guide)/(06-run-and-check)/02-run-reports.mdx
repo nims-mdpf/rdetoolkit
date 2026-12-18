@@ -161,16 +161,12 @@ raise SystemExit(report.exit_code)
 
 If you write `workflows.run(flow=pipeline, exit_on_failure=True)`, the process exits after writing the RunReport and `job.failed`, with exit code 1 on failure and 2 on partial failure.
 
-:::note[exit_on_failure and exit_code arrive in the release after 2.0.0rc1]
-`exit_on_failure=True` and `report.exit_code` were added on develop/v2 and do not exist in 2.0.0rc1. In 2.0.0rc1, check `report.status` and raise `SystemExit` yourself.
-:::
-
 ## Reproduce a run with repro
 
 `repro` exports a finished run to a zip so that you can run it again in another directory or on another machine with the same input and configuration. Use it to report a bug, to check a fix with the same input, and to create a regression test.
 
-:::note[Differences from 2.0.0rc1]
-`repro export --manifest-only`, `repro inspect`, `repro to-pytest`, manifest `schema_version: "3"` with checksum verification, and the warning before export arrive in the release after 2.0.0rc1. Also, because the way `config_digest` is computed changed, `repro export` rejects a RunReport written by 2.0.0rc1 even if the configuration is the same (exit code 3). Run again with the newer version before you export. Development builds of develop/v2 still carry the version number `2.0.0rc1`, so `rdetoolkit: 2.0.0rc1` in the output examples on this page comes from a development build.
+:::note[RunReports written by 2.0.0rc1]
+Because the way `config_digest` is computed changed, `repro export` rejects a RunReport written by 2.0.0rc1 even if the configuration is the same (exit code 3). Run again with 2.0.1 before you export.
 :::
 
 ### Export to a zip with repro export
@@ -242,7 +238,7 @@ Archive: full, manifest schema_version 3, replayable
 Config digest: sha256:b8d2bdd4a8ca0559e3cd129368e7804417080dad31886d6ef506ad977fb75825
 Verified inputs: 6 of 6 files match the manifest's SHA-256 digests
 Known provenance (captured at export):
-  rdetoolkit: 2.0.0rc1
+  rdetoolkit: 2.0.1
   python: CPython 3.13.7
   platform: Darwin 25.5.0 arm64
 Unknown or unavailable:

@@ -9,10 +9,6 @@ Data registration modes (modes) decide how many data tiles the files you put in 
 
 A data tile (tile) is one item of data registered in RDE. The Runner calls the `@flow` function once per tile. You write the `@flow` function the same way in every mode. The Runner decides the mode and splits the input into tiles.
 
-:::note[Differences from 2.0.0rc1]
-The mode selection for the v2 flow entry point described on this page (the rule that an explicit value takes priority and that conflicting input is rejected with error 1005 / 1007 / 1008, the lowercase canonical names, and `--explain`) ships in the release after 2.0.0rc1. In 2.0.0rc1, the flow entry point also decides the mode with [the same rules as the v1 callback entry point](#how-the-mode-is-decided-with-the-v1-callback-entry-point), and W1001 can appear even if you did not write `extended_mode`.
-:::
-
 ## The five modes
 
 | Mode | When to use it | How to enable it | Number of tiles |

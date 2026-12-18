@@ -18,10 +18,6 @@ rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages  
 
 `rdetoolkit` and `python -m rdetoolkit` behave the same way. On Windows, you can also write `py -m rdetoolkit`. In every form, the command can import modules in the current directory (`main.py` and `modules/`).
 
-:::note[If you use 2.0.0rc1]
-This page describes the latest command set on develop/v2. PyPI 2.0.0rc1 predates the reorganization, so some commands have different names, and `doctor`, `test`, `report diagnose`, `report explain`, `repro inspect`, and `repro to-pytest` do not exist. [CLI command renames](/migration/cli-renames) maps the old names to the new ones. Also, the installed `rdetoolkit` command in 2.0.0rc1 cannot import modules in the current directory, so run it as `python -m rdetoolkit`.
-:::
-
 ## Reading help and exit codes
 
 `rdetoolkit --help` groups the commands into panels by stage of work (Scaffold, Generate, Validate, Run, Inspect, Package, Migrate, Info). The `--help` of each command (for example, `rdetoolkit run --help`) shows its inputs, outputs and side effects, examples, exit codes, and related commands. Use `--help` to check the exact behavior of the version you have installed.
@@ -264,7 +260,7 @@ rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages
 ```
 
 :::warning[Without `-e`, the zip is empty]
-In the current version (and in `artifact` of 2.0.0rc1), if you give no `-e`, the default exclude pattern `.*` matches every file, and the command creates a zip with no content. The exit code is 0 and no error is reported. If you give `-e`, the default exclusion is not used and only the values you give are excluded. Each value is treated as a regular expression, and a file is excluded when the value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and add more such as `-e '\.git'` for other directories you want to leave out. Check the content of the resulting zip with a tool such as `unzip -l`.
+In the current version, if you give no `-e`, the default exclude pattern `.*` matches every file, and the command creates a zip with no content. The exit code is 0 and no error is reported. If you give `-e`, the default exclusion is not used and only the values you give are excluded. Each value is treated as a regular expression, and a file is excluded when the value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and add more such as `-e '\.git'` for other directories you want to leave out. Check the content of the resulting zip with a tool such as `unzip -l`.
 :::
 
 If you omit `-o`, the command creates `<YYYYMMDD>_<id>_rde_artifact.zip` next to the source directory. An existing zip is replaced. Each option is in [package in the CLI reference](/reference/cli#package).

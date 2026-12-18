@@ -138,8 +138,8 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 rdetoolkit run main:pipeline
 ```
 
-:::note[build_meta and describe_features arrive in the release after 2.0.0rc1]
-develop/v2 has a built-in node `build_meta` that converts value types according to `metadata-def.json` and then builds `Metadata` (Unreleased in CHANGELOG_v2). The same applies to `describe_features`, described later. Neither is in 2.0.0rc1.
+:::note[Converting value types with build_meta]
+To convert value types according to `metadata-def.json` and then build `Metadata`, use the built-in node `build_meta`.
 
 ```python
 from rdetoolkit.nodes import build_meta

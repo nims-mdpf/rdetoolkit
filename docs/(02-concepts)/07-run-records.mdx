@@ -148,16 +148,12 @@ RunReport は実行全体の結果です。`run(flow=...)` の戻り値であり
 
 Python の API では `RunReport.exit_code` で同じ値を読めます(JSON には含まれません)。`run(flow=..., exit_on_failure=True)` を使うと、`failed` と `partial` のときに同じ終了コードでプロセスを終えます。
 
-:::note[2.0.0rc1 には含まれません]
-`RunReport.exit_code` と `exit_on_failure` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。2.0.0rc1 では `report.status` を見て判断してください。
-:::
-
 ### `config_digest`
 
 `config_digest` は、実際に使った設定をキーの順に並べ、空白なしの UTF-8 JSON にしたものの sha256 です。YAML のキーの順序を入れ替えても値は変わりません。リストの順序と値の型は区別されます。
 
 :::note[2.0.0rc1 との互換性]
-`config_digest` の計算方法は 2.0.0rc1 の後に変わりました。2.0.0rc1 が書いた RunReport のダイジェストは今の値と一致しないので、`rdetoolkit repro export` はその RunReport を拒否します(終了コード 3)。同じ設定でも、新しいバージョンで再実行して RunReport を作り直してください。
+`config_digest` の計算方法は 2.0.1 で変わりました。2.0.0rc1 が書いた RunReport のダイジェストは 2.0.1 の値と一致しないので、`rdetoolkit repro export` はその RunReport を拒否します(終了コード 3)。同じ設定でも、2.0.1 で再実行して RunReport を作り直してください。
 :::
 
 ## イベントログ

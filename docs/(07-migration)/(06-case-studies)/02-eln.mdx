@@ -11,18 +11,6 @@ sidebar:
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に `save_meta` の既定のインデントが 2 から 4 に変わりました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。この事例はインデントの違いが比較の結果に出るので、該当する箇所に現在の挙動を書いています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit のバージョン]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
-
-- 組込ノード `read_json`
-- 組込ノード `save_invoice`
-- `@flow(error_code=...)`
-- `workflows.run(..., exit_on_failure=True)`
-- `InputPaths.invoice_org`
-- `Metadata(variable=...)`
-- `read_excel` の `sheet_name=` / `usecols=` / `skiprows=`
-:::
-
 ## このテンプレートについて
 
 - 対象データ: 電子実験ノートとして書いた Excel ブック(`.xlsx`)です。装置のデータではなく 1 行が 1 件の実験記録になる表です。ブックは 2 枚のシートを持ちます。

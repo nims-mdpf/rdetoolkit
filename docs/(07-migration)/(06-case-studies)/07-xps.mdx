@@ -15,19 +15,6 @@ v1 の出力と比べたのは VAMAS 形式(`.vms`)だけです。ULVAC-PHI 形�
 比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_figure` の余白の指定と `error_message` の `{error}` が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
-:::note[必要な rdetoolkit のバージョン]
-この事例のコードは 2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。次の API は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。
-
-- 組込ノード `build_meta`
-- `build_meta` の `repeated=`
-- 組込ノード `read_json`
-- 組込ノード `save_text`
-- 組込ノード `save_figure`
-- `@flow(error_code=...)`
-- `workflows.run(..., exit_on_failure=True)`
-- `InputPaths.invoice_org`
-:::
-
 ## このテンプレートについて
 
 - 対象: X 線光電子分光の測定ファイルです。装置のメーカーは `tasksupport/rdeconfig.yaml` の `xps.manufacturer` で選びます。

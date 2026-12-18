@@ -24,10 +24,6 @@ slug: rdetoolkit/nodes
 
 CSV からグラフを描く仕様起点の API(`render_graph`)は組込ノードではなく、[rdetoolkit.graph](<./12-graph.mdx>) にあります。
 
-:::note[2.0.0rc1 にある組込ノード]
-PyPI の 2.0.0rc1 にある組込ノードは `read_text`、`read_csv_with_header`、`read_excel`、`unzip_inputs`、`save_csv`、`save_json`、`parse_invoice_meta`、`save_meta`、`to_png`、`to_jpeg`、`make_thumbnail`、`save_main_image`、`copy_raw`、`plot_lines`、`plot_scatter` と `as_node` だけです。表のそれ以外の名前と、既存ノードに追加された引数(`save_csv` の `encoding` や `preamble`、`to_png` の `kind` など)は、2.0.0rc1 の次のリリースから使えます。
-:::
-
 ---
 
 <include>/_api/src.rdetoolkit.nodes.read_text.md</include>

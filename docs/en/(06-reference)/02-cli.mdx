@@ -9,10 +9,6 @@ Commands take the form `rdetoolkit <noun> <verb>` (for example, `rdetoolkit new 
 
 The `--help` output of each command shows its inputs, outputs and side effects, examples, and exit codes. To check the exact behavior of your installed version, use `--help`.
 
-:::note[If you use 2.0.0rc1]
-This page describes the latest command set of develop/v2 (reorganized in #616). 2.0.0rc1 on PyPI predates the reorganization and uses old names such as `run --flow`, `templates`, and `graph`. Also, the installed `rdetoolkit` command of 2.0.0rc1 cannot import modules from the current directory, so run it as `python -m rdetoolkit`. For the mapping from old names to new names, see [CLI command renames](/migration/cli-renames).
-:::
-
 ## Command overview
 
 `rdetoolkit --help` groups the commands into panels by stage of work.
@@ -656,7 +652,7 @@ rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv
 The report is written next to the zip, with the same name and the extension `.md`.
 
 :::warning[Without `-e`, the zip is empty]
-In the current version (and in `artifact` of 2.0.0rc1), if you give no `-e`, the default exclusion pattern `.*` matches every file and the zip has no contents. The exit code is 0, and no error is raised. When you give `-e`, the default exclusions are not used and only the values you give exclude files. The values are regular expressions, and a file is excluded if a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example, and add more, such as `-e '\.git'`, for other directories you do not want to include. Check the contents of the zip with `unzip -l` or a similar tool.
+If you give no `-e`, the default exclusion pattern `.*` matches every file and the zip has no contents. The exit code is 0, and no error is raised. When you give `-e`, the default exclusions are not used and only the values you give exclude files. The values are regular expressions, and a file is excluded if a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example, and add more, such as `-e '\.git'`, for other directories you do not want to include. Check the contents of the zip with `unzip -l` or a similar tool.
 :::
 
 Exit codes: 0 success, 1 the output name does not end with `.zip`, or creating the zip or the report failed, 2 command-line error.

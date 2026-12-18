@@ -7,10 +7,6 @@ slug: usage/builtin-nodes
 
 組込ノードは `@node` を付けた普通の関数です。flow から呼ぶと、呼び出しが実行記録(コールログ)に残ります。保存するノードは出力先を表す `OutputContext`(引数名は `out`)と、ディレクトリを含まないファイル名を受け取り、決まったディレクトリに書きます。どれも `from rdetoolkit.nodes import ...` で読み込めます。
 
-:::note[2.0.0rc1 で使えるノード]
-このページは develop/v2 の最新のコードに合わせています。2.0.0rc1 にあるのは `read_text`、`read_csv_with_header`、`read_excel`、`unzip_inputs`、`save_csv`、`save_json`、`parse_invoice_meta`、`save_meta`、`to_png`、`to_jpeg`、`make_thumbnail`、`save_main_image`、`copy_raw`、`plot_lines`、`plot_scatter` と `as_node` だけで、使えるのは位置引数だけの基本の呼び出し(たとえば `save_csv(df, out, "data.csv")`)です。それ以外のノードとキーワード引数は、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-:::
-
 ## 作業別の一覧
 
 | 作業 | ノード | 書き出す先 |

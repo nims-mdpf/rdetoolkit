@@ -12,10 +12,6 @@ The page has four parts.
 - What changes in graphs (`csv2graph`, `rdetoolkit plot`, `plot_lines`)
 - What changes in how you investigate failures and in repro
 
-:::note[Differences from 2.0.0rc1]
-This page describes the behavior of the latest develop/v2. ErrorCode 1005 to 1008, 3007, 3008, and 4004 to 4013 are not in the 2.0.0rc1 error catalog. Where 2.0.0rc1 behaves differently, each item says "next release".
-:::
-
 ## Changes even with the v1 entry point
 
 The v2 Runner performs part of the validation of the inputs and the invoice before calling the callback. So the error codes for invalid inputs, and the outputs left behind on failure, can differ from v1.
@@ -23,20 +19,20 @@ The v2 Runner performs part of the validation of the inputs and the invoice befo
 | Case | v1 (1.7.1) | v2 |
 |---|---|---|
 | The callback raises `StructuredError(msg, ecode)` | `ecode` and `msg` in `job.failed` | Same |
-| The callback raises a plain exception | `ErrorCode=999`, `Unexpected error in <mode> mode: ...` | `ErrorCode=3001`. The message names the callback and the exception type, and includes the user's exception message (for example, `Dataset callback main.dataset failed (BadZipFile): File is not a zip file Remediation: ...`; next release, #783). A failure inside a node called from the callback is reported with that node call's id |
+| The callback raises a plain exception | `ErrorCode=999`, `Unexpected error in <mode> mode: ...` | `ErrorCode=3001`. The message names the callback and the exception type, and includes the user's exception message (for example, `Dataset callback main.dataset failed (BadZipFile): File is not a zip file Remediation: ...`; #783). A failure inside a node called from the callback is reported with that node call's id |
 | `invoice.schema.json` itself is invalid, and the callback also fails | The callback's error code (validation runs after the callback) | `ErrorCode=4001` (with the schema validation reason). The callback is not called |
-| Required invoice items are filled in by the row or the callback | Validated after the row is applied and the callback runs | For ExcelInvoice and SmartTable, both entry points skip validating the contents of the original invoice and validate the tile after the row is applied. The v1 entry point defers content validation in every mode, so the callback can fill in required items (next release, #647). The file existence check (4003) and the validation of the schema itself (4001) run first |
+| Required invoice items are filled in by the row or the callback | Validated after the row is applied and the callback runs | For ExcelInvoice and SmartTable, both entry points skip validating the contents of the original invoice and validate the tile after the row is applied. The v1 entry point defers content validation in every mode, so the callback can fill in required items (#647). The file existence check (4003) and the validation of the schema itself (4001) run first |
 | The final invoice violates the schema | A different code per mode. In some modes, the callback has already run and its outputs have been generated | `ErrorCode=4001` from the validation of the final artifacts. Artifacts already created remain. This validation runs after the last tile, so in a multi-tile run every callback has already run (1.7.1 stopped at the first tile with an invalid invoice). For the difference at the flow entry point, see "Pre-validation of the original invoice" below |
 | Configuration file discovery (`config=None`) | Loaded from `data/tasksupport` | Same. An invalid configuration file gives `ErrorCode=999`, as in v1 |
 | Location of `rdesys_<timestamp>.log` | `data/logs` | Same in the standard layout |
 | SIGTERM during a run | The process just exits, leaving neither `job.failed` nor any record | `ErrorCode=3004` (`RunInterrupted`) in `job.failed`. The `RunReport` is also written, and the artifacts of completed tiles remain. The exit code of the public entry point is 1 |
-| Two runs on the same data root at the same time | Both runs write to the same tile files. One could fail by reading an invoice the other was rewriting (for example, `ErrorCode=4010`, `4003`, `1`), or the published invoice could mix both runs | The run that started later is rejected with `ErrorCode=3008` (`RunRootBusy`) (next release, #737). See "Concurrent runs on the same data root" below |
+| Two runs on the same data root at the same time | Both runs write to the same tile files. One could fail by reading an invoice the other was rewriting (for example, `ErrorCode=4010`, `4003`, `1`), or the published invoice could mix both runs | The run that started later is rejected with `ErrorCode=3008` (`RunRootBusy`) (#737). See "Concurrent runs on the same data root" below |
 | All tiles fail with `multidata_tile.ignore_errors: true` | Only MultiDataTile returns JSON with every tile `failed` and exit code 0. Other modes ignore the flag and stop at the first failure | The v1 entry point matches v1 in every mode. At the flow entry point, all tiles failing gives `failed` and writes `job.failed` |
-| Reading the original invoice from `invoice_org` in SmartTable | Later tiles could not read the original invoice | Every tile can read the original invoice (next release, #525). See "SmartTable invoice_org" below |
+| Reading the original invoice from `invoice_org` in SmartTable | Later tiles could not read the original invoice | Every tile can read the original invoice (#525). See "SmartTable invoice_org" below |
 
 ### Excel invoice with no data rows
 
-An Excel invoice that has only a header and no data rows is detected before any tile runs. The v1 entry point keeps v1's generic error (999). The flow entry point returns the input validation error `EmptyExcelInvoice` (4004, next release) with guidance to add data rows. The handling of existing errors for workbooks with no invoice sheet at all is unchanged.
+An Excel invoice that has only a header and no data rows is detected before any tile runs. The v1 entry point keeps v1's generic error (999). The flow entry point returns the input validation error `EmptyExcelInvoice` (4004) with guidance to add data rows. The handling of existing errors for workbooks with no invoice sheet at all is unchanged.
 
 ### Tracebacks when the callback fails
 
@@ -63,7 +59,7 @@ This is a bug fix in a Tier 1 API, so it applies to the v1 entry point too. The 
 
 ### Concurrent runs on the same data root (#737)
 
-In v2, the run that started first holds the data root until it finishes writing its report (next release).
+In v2, the run that started first holds the data root until it finishes writing its report.
 
 - The second run is rejected immediately with `ErrorCode=3008` (`RunRootBusy`) and writes nothing to that root. No `job.failed`, run report, or event log is created (except the `rdesys_<timestamp>.log` that the v1 entry point creates itself).
 - The exit code of the v1 entry point and of `rdetoolkit run` is 1. `Runner.run` returns a failed `RunReport`.
@@ -78,13 +74,13 @@ v2 does not support a callback or flow writing, during processing, to the invoic
 
 - In v1 (1.7.1), the invoices of later tiles were built from the rewritten file, so values written by an earlier tile carried over to later tiles in tile order.
 - In v2, `paths.invoice_org` is a read-only input. The Runner builds each tile's invoice from the invoice at registration time (ExcelInvoice and SmartTable overwrite it with the tile's row). Compute tile-specific values inside that tile's flow and write them to that tile's `invoice.json` with `save_invoice`.
-- With the development version on develop/v2, in MultiDataTile, we confirmed that a value the first tile writes to `invoice_org` appears in the invoices of the second and later tiles, at both the v1 entry point and the flow entry point. However, v2 does not define whether writes to `invoice_org` reach later tiles. Do not rely on this behavior.
+- In v2 MultiDataTile, we confirmed that a value the first tile writes to `invoice_org` appears in the invoices of the second and later tiles, at both the v1 entry point and the flow entry point. However, v2 does not define whether writes to `invoice_org` reach later tiles. Do not rely on this behavior.
 
 ### SmartTable invoice_org (#525)
 
 In v1 SmartTable mode, `invoice_org` was `invoice/invoice.json` itself. Tile 0 overwrote this file with the invoice merged with its row, so tiles processed after the overwrite could not read the original invoice.
 
-v2 backs up the original invoice to `logs/invoice_org.json` (next release). Both the flow's `paths.invoice_org` and the callback's `resource_paths.invoice_org` point to this file. Every tile can read the original invoice, and `${invoice:...}` magic variables also refer to the original invoice. SmartTable extracts the uploaded ZIP into `temp/`, so the backup is not placed in `temp/`, to avoid overwriting a ZIP member named `invoice_org.json`.
+v2 backs up the original invoice to `logs/invoice_org.json`. Both the flow's `paths.invoice_org` and the callback's `resource_paths.invoice_org` point to this file. Every tile can read the original invoice, and `${invoice:...}` magic variables also refer to the original invoice. SmartTable extracts the uploaded ZIP into `temp/`, so the backup is not placed in `temp/`, to avoid overwriting a ZIP member named `invoice_org.json`.
 
 ## Changes when you move to the flow entry point
 
@@ -95,10 +91,10 @@ From here on, the differences apply when you run with `run(flow=...)` or `rdetoo
 | Item | v1 entry point | Flow entry point |
 |---|---|---|
 | Return value | A JSON string listing each tile's status | `RunReport` (`status` is `success` / `partial` / `failed`) |
-| Process on failure | `SystemExit(1)` | By default, it only returns the `RunReport`, and the process ends with 0. With `exit_on_failure=True` (next release), 1 on failure and 2 on partial failure |
+| Process on failure | `SystemExit(1)` | By default, it only returns the `RunReport`, and the process ends with 0. With `exit_on_failure=True`, 1 on failure and 2 on partial failure |
 | Exit code of the `rdetoolkit run` CLI | v1 has no `run` command | `0` success / `1` failure / `2` partial failure / `3` usage error |
 
-With `exit_on_failure=True`, the process exits after the RunReport, `job.failed`, and the completed artifacts are finalized. You can get the same value from `RunReport.exit_code` (next release). `exit_code` is derived from `status` and is not written to the run report JSON. In a production `main.py`, write the following so that failures are reflected in the process exit code.
+With `exit_on_failure=True`, the process exits after the RunReport, `job.failed`, and the completed artifacts are finalized. You can get the same value from `RunReport.exit_code`. `exit_code` is derived from `status` and is not written to the run report JSON. In a production `main.py`, write the following so that failures are reflected in the process exit code.
 
 {/* test: ga572-main */}
 ```python title="main.py(末尾)"
@@ -128,7 +124,7 @@ We checked each case with a flow in which only the second of three files fails i
 | `rdeconfig.yaml` directly under the project (no `execution` setting) | 3 | `partial` |
 | `rdeconfig.yaml` directly under the project with `execution.on_iteration_error: fail_fast` | 2 | `failed` |
 
-We recommend that you state explicitly which behavior you need. The `rdeconfig.yaml` directly under the project is in v2 format, and you can write `execution.on_iteration_error` in it. Keys that exist only in v1 (such as `multidata_tile.ignore_errors`) are unknown keys there and cause a configuration error (1002). The only key you can write in the v2-format `multidata_tile` is `order` (next release).
+We recommend that you state explicitly which behavior you need. The `rdeconfig.yaml` directly under the project is in v2 format, and you can write `execution.on_iteration_error` in it. Keys that exist only in v1 (such as `multidata_tile.ignore_errors`) are unknown keys there and cause a configuration error (1002). The only key you can write in the v2-format `multidata_tile` is `order`.
 
 ```yaml title="rdeconfig.yaml (project root)"
 execution:
@@ -141,7 +137,7 @@ At the flow entry point, invoice, MultiDataTile, and RDEFormat also validate the
 
 ### Undefined SmartTable mapping columns (#782)
 
-The handling changes when the destination of a SmartTable mapping column (`custom/<key>`, `basic/<key>`, `sample/<key>`) is not defined in `invoice.schema.json` (next release).
+The handling changes when the destination of a SmartTable mapping column (`custom/<key>`, `basic/<key>`, `sample/<key>`) is not defined in `invoice.schema.json`.
 
 - v1 (1.7.1) skips empty cells (NaN, or empty after `strip()`) before looking up the schema, so a column whose rows are all empty is ignored. A non-empty `custom/` cell fails with `ErrorCode=1` (`Field 'custom.<key>' is not defined in invoice.schema.json.`) when processing reaches that row, after the earlier rows have been processed. Non-empty `basic/` / `sample/` cells are written into the tile's invoice as they are.
 - The v1 entry point in v2 is the same as v1.
@@ -149,7 +145,7 @@ The handling changes when the destination of a SmartTable mapping column (`custo
 
 ### Converting custom invoice values (#603)
 
-When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fields` (next release), the results change in the following ways. How to use it is in the [v1 → v2 API mapping](/migration/api-mapping).
+When you replace v1's `castval` / `_assign_invoice_val` with v2's `set_custom_fields`, the results change in the following ways. How to use it is in the [v1 → v2 API mapping](/migration/api-mapping).
 
 | Input | v1's `castval` / `_assign_invoice_val` | v2's `set_custom_fields` |
 |---|---|---|
@@ -165,7 +161,7 @@ Except that the #622 fix makes `castval` behave the same as `set_custom_fields`,
 
 ### How the registration mode is chosen [#mode-selection]
 
-The registration mode is the rule for how the inputs are split into data tiles for registration (invoice, MultiDataTile, SmartTable, ExcelInvoice, RDEFormat). At the flow entry point, `system.extended_mode` is treated as an explicit choice of the registration unit (next release, #609, #705). The ideas behind this are in [How registration modes work](/concepts/registration-modes).
+The registration mode is the rule for how the inputs are split into data tiles for registration (invoice, MultiDataTile, SmartTable, ExcelInvoice, RDEFormat). At the flow entry point, `system.extended_mode` is treated as an explicit choice of the registration unit (#609, #705). The ideas behind this are in [How registration modes work](/concepts/registration-modes).
 
 The mode names are as follows.
 
@@ -218,7 +214,7 @@ Past archives in which the mode was omitted or saved as the default, and archive
 
 #### Check the mode and tiles before the run
 
-`rdetoolkit run pkg.mod:pipeline --validate-only --explain --format json` explains the current inputs read-only (next release). It runs neither the user's prepare nor the flow, and writes no artifacts or reports. You can check the tile groups, their order, their destinations, and the stages for each mode. With `--validate-only` alone, it runs prepare and writes a report as before. If prepare changes the inputs, later runs work on the changed inputs.
+`rdetoolkit run pkg.mod:pipeline --validate-only --explain --format json` explains the current inputs read-only. It runs neither the user's prepare nor the flow, and writes no artifacts or reports. You can check the tile groups, their order, their destinations, and the stages for each mode. With `--validate-only` alone, it runs prepare and writes a report as before. If prepare changes the inputs, later runs work on the changed inputs.
 
 #### How each mode builds tiles
 
@@ -268,15 +264,15 @@ Distinct identifiers alone do not guarantee the correct match. Each row is assig
 
 ### Other differences
 
-- The flow entry point does not write `data/logs/rdesys_<timestamp>.log`. The run record remains in `data/logs/run_report_<run_id>.json`, `data/logs/events_<run_id>.jsonl`, and `data/logs/iterations/`. With the development version on develop/v2, we confirmed that a run at the v1 entry point creates `rdesys_*.log` and a run at the flow entry point does not.
+- The flow entry point does not write `data/logs/rdesys_<timestamp>.log`. The run record remains in `data/logs/run_report_<run_id>.json`, `data/logs/events_<run_id>.jsonl`, and `data/logs/iterations/`. We confirmed that a run at the v1 entry point creates `rdesys_*.log` and a run at the flow entry point does not.
 - The paths in the `InputPaths` injected into a flow are relative to the working directory, as in v1. User error messages that contain input paths look the same as in v1.
-- The flow decorator's `error_code` / `error_message` (next release) map exceptions from the flow body and prepare to the code and message you specify. A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`. For details, see the [v1 → v2 API mapping](/migration/api-mapping#error-codes).
-- MultiDataTile tiles (`data/`, `divided/0001`, ...) are assigned in file name order, as in v1 MultiDataTile. If a v1 structuring process built tiles by listing `inputdata` itself, as in `for f in inputdata.glob("*")`, the order was directory listing order. If you need the same order, set `multidata_tile.order: filesystem` (the default is `name`; next release, #597). The listing order depends on the file system. For how to write the setting, see [What is MultiDataTile mode](/usage/mode/mode_multidatatile).
+- The flow decorator's `error_code` / `error_message` map exceptions from the flow body and prepare to the code and message you specify. A `StructuredError` raised in the flow body keeps its own code and message, as with v1's `catch_exception_with_message`. For details, see the [v1 → v2 API mapping](/migration/api-mapping#error-codes).
+- MultiDataTile tiles (`data/`, `divided/0001`, ...) are assigned in file name order, as in v1 MultiDataTile. If a v1 structuring process built tiles by listing `inputdata` itself, as in `for f in inputdata.glob("*")`, the order was directory listing order. If you need the same order, set `multidata_tile.order: filesystem` (the default is `name`; #597). The listing order depends on the file system. For how to write the setting, see [What is MultiDataTile mode](/usage/mode/mode_multidatatile).
 - `rdetoolkit report trace` prints the order of calls recorded after the run (the Call Sequence), not a DAG built before the run. Inside a flow, you can use Python syntax such as `if` and `for` as is.
 
 ## What changes in graphs (csv2graph / Graph Engine)
 
-Behavior that was changed on purpose at the graph entry points has fixed IDs, IC-1 to IC-16 (next release). The tables below are grouped by topic, and the rows in each table are in ID order. For the spec-first API (`render_graph`, `GraphSpec`, custom table readers, and rendering engines), see [Drawing with the graph engine](/usage/structured_process/graph_engine).
+Behavior that was changed on purpose at the graph entry points has fixed IDs, IC-1 to IC-16. The tables below are grouped by topic, and the rows in each table are in ID order. For the spec-first API (`render_graph`, `GraphSpec`, custom table readers, and rendering engines), see [Drawing with the graph engine](/usage/structured_process/graph_engine).
 
 ### Request validation
 
@@ -354,11 +350,11 @@ The built-in nodes `plot_lines` and `plot_scatter` use the same planning and val
 
 ## What changes in investigating failures and in repro
 
-To investigate a failure in v2, use `rdetoolkit report diagnose <run_report.json> --json`, whether or not you use a coding agent (next release). Its versioned output does not include exception messages, local variables, environment variable values, or input file paths. How to use it is in [Finding the cause with the diagnostic commands](/usage/diagnostics).
+To investigate a failure in v2, use `rdetoolkit report diagnose <run_report.json> --json`, whether or not you use a coding agent. Its versioned output does not include exception messages, local variables, environment variable values, or input file paths. How to use it is in [Finding the cause with the diagnostic commands](/usage/diagnostics).
 
 The traditional traceback APIs (`handle_exception`, `CompactTraceFormatter`, `SecretsSanitizer`, `Config.traceback`, `TRACE_VERBOSE` / `TRACE_FORMAT`) are unchanged and emit no new deprecation warnings. The `<STACKTRACE>` format is kept for local use at the v1 entry point, but we do not recommend it as the format to give to an agent. Masking by variable name is not anonymization. For details, see the compatibility table in [Compatibility with the legacy traceback feature](/usage/structured_process/traceback).
 
-`repro export` now produces two kinds of archives (next release). One is a complete archive that contains the raw inputs; check its contents before it leaves your machine. The other is a `--manifest-only` archive that contains only digests and diagnostics and cannot be used for a rerun. `repro export` no longer replaces an existing `-o` file, and `repro import` rejects unsafe or inconsistent archives. Neither uploads anything automatically. How to use the commands is in [Using the CLI](/usage/cli).
+`repro export` now produces two kinds of archives. One is a complete archive that contains the raw inputs; check its contents before it leaves your machine. The other is a `--manifest-only` archive that contains only digests and diagnostics and cannot be used for a rerun. `repro export` no longer replaces an existing `-o` file, and `repro import` rejects unsafe or inconsistent archives. Neither uploads anything automatically. How to use the commands is in [Using the CLI](/usage/cli).
 
 ## Next steps
 

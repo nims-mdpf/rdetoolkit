@@ -18,10 +18,6 @@ rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages  
 
 `rdetoolkit` と `python -m rdetoolkit` は同じように動きます。Windows では `py -m rdetoolkit` とも書けます。どの形でも、カレントディレクトリのモジュール(`main.py` や `modules/`)を import できます。
 
-:::note[2.0.0rc1 を使っている場合]
-このページは develop/v2 の最新のコマンド体系を説明しています。PyPI の 2.0.0rc1 は再編前のバージョンなので、いくつかのコマンドの名前が違い、`doctor`、`test`、`report diagnose`、`report explain`、`repro inspect`、`repro to-pytest` はありません。旧名と新名の対応は [CLI コマンド名の変更](/migration/cli-renames) にあります。また 2.0.0rc1 のインストール済み `rdetoolkit` コマンドはカレントディレクトリのモジュールを import できないため、`python -m rdetoolkit` で実行してください。
-:::
-
 ## ヘルプと終了コードの読み方
 
 `rdetoolkit --help` はコマンドを作業の段階ごとのパネル(Scaffold、Generate、Validate、Run、Inspect、Package、Migrate、Info)に分けて表示します。各コマンドの `--help`(例: `rdetoolkit run --help`)には、入力、出力と副作用、例、終了コード、関連コマンドが載っています。手元のバージョンの正確な仕様は `--help` で確かめてください。
@@ -264,7 +260,7 @@ rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages
 ```
 
 :::warning[`-e` を省くと空の zip になります]
-現在のバージョン(2.0.0rc1 の `artifact` も同じ)では、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+現在のバージョンでは、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
 :::
 
 `-o` を省くと、ソースディレクトリの隣に `<YYYYMMDD>_<id>_rde_artifact.zip` という名前で作ります。既存の zip は置き換えられます。各オプションは [CLI リファレンスの package](/reference/cli#package) にあります。

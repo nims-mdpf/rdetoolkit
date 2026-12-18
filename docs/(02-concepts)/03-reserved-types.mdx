@@ -84,9 +84,9 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 | `raw` | `Path \| None` | タイル単位のモードで使う raw 入力のディレクトリ |
 | `rawfiles` | `tuple[Path, ...]` | このタイルの入力ファイル |
 | `smarttable_rawfile` | `Path \| None` | SmartTable モードで、このタイルの行から生成された CSV。それ以外のモードと、元のテーブルを保持するタイルでは `None` |
-| `invoice_org` | `Path \| None` | Runner がこの実行の invoice の元として選んだファイル。全タイルで共通の読み取り専用の入力で、処理中に書き込むことはサポートしません(2.0.0rc1 の次のリリースから) |
+| `invoice_org` | `Path \| None` | Runner がこの実行の invoice の元として選んだファイル。全タイルで共通の読み取り専用の入力で、処理中に書き込むことはサポートしません |
 
-flow に渡されるパスは、v1 と同じく作業ディレクトリからの相対パスです(例: `data/inputdata/sample.csv`)。この挙動と `invoice_org` は 2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2 の Unreleased)。
+flow に渡されるパスは、v1 と同じく作業ディレクトリからの相対パスです(例: `data/inputdata/sample.csv`)。
 
 `rawfiles` に何が入るかはモードで決まります。たとえば invoice モードでは入力ファイルすべて、MultiDataTile モードではファイル 1 つです。SmartTable モードでは、その行が参照するファイルだけが入り、行から生成された CSV は入りません(行の CSV は `smarttable_rawfile` で受け取ります)。モードごとのタイルの切り方は [登録モードの考え方](/concepts/registration-modes) を参照してください。
 
@@ -162,10 +162,8 @@ def pipeline(out: OutputContext) -> None:
 
 - `custom`: 値の辞書。`set(key, value)` で設定し、`get(key, default=None)` で読みます。
 - `basic`: 基本情報。`save_meta` は `metadata.json` に書きません。
-
-:::note[2.0.0rc1 の次のリリースで追加されるもの]
-単位を持つ `units`、繰り返し値の行を持つ `variable`、`set(key, value, unit=...)` の `unit` 引数は、2.0.0rc1 には含まれません(CHANGELOG_v2 の Unreleased)。
-:::
+- `units`: 値の単位。`set(key, value, unit=...)` の `unit` 引数で設定します。
+- `variable`: 繰り返し値の行。
 
 ## 実行時の型チェック
 

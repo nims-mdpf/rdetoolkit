@@ -61,10 +61,7 @@ if __name__ == "__main__":
     report = workflows.run(flow=pipeline)
     for iteration in report.iterations:
         print(iteration["index"], iteration["status"])
-    if report.status == "failed":
-        raise SystemExit(1)
-    if report.status == "partial":
-        raise SystemExit(2)
+    raise SystemExit(report.exit_code)
 ```
 
 ## Directory structure
@@ -112,10 +109,6 @@ data/
 By default, the input files are sorted by their path strings and assigned to tiles in that order. If `inputdata` is empty, one tile without input files is created. This is the same order as v1 MultiDataTile. Numbers are compared as characters, so `10.txt` comes before `2.txt`.
 
 If your v1 structuring processing listed `inputdata` itself, as in `for f in inputdata.glob("*")`, and built tiles from that, its tiles followed the directory listing order. If you need the same order when you rewrite it for v2, set `multidata_tile.order: filesystem` (#597).
-
-:::note[Feature coming in the release after 2.0.0rc1]
-`multidata_tile.order` is not in 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
-:::
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:
@@ -189,10 +182,10 @@ If only the second of three files fails, the flow entry point gives the followin
 
 In both cases, standard error shows the number of failed tiles, as in `1 iteration(s) failed`, and `RunReport.warnings` records the same count. If every tile fails, `status` is `failed` even with `continue`, and `job.failed` is written.
 
-`run(flow=...)` returns a RunReport without raising an exception, whether the run fails or partly fails. Each element of `report.iterations` is a dict, so read it as `iteration["status"]`. To reflect the result in the process exit code, check `report.status` and raise `SystemExit`, as in the example above.
+`run(flow=...)` returns a RunReport without raising an exception, whether the run fails or partly fails. Each element of `report.iterations` is a dict, so read it as `iteration["status"]`. To reflect the result in the process exit code, pass `report.exit_code` (0 on success, 1 on failure, 2 on partial failure) to `SystemExit`, as in the example above.
 
-:::note[Feature coming in the release after 2.0.0rc1]
-develop/v2 adds `run(flow=..., exit_on_failure=True)` (exit code 1 on failure and 2 on partial failure) and `RunReport.exit_code`, which returns the same value. Neither is in 2.0.0rc1.
+:::note[exit_on_failure and RunReport.exit_code]
+With `run(flow=..., exit_on_failure=True)`, the process ends with exit code 1 on failure and 2 on partial failure. `RunReport.exit_code` returns the same value.
 :::
 
 ## What stays the same with the v1 entry point

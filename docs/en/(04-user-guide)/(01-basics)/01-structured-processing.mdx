@@ -1014,10 +1014,6 @@ If you want to check the customized input form in your local environment, see th
 }
 ```
 
-:::note[APIs not available in 2.0.0rc1]
-This example follows the latest code on develop/v2. `build_meta`, keyword arguments of `plot_lines` such as `x=` and `title=`, `@flow(error_code=..., error_message=...)`, and `workflows.run(..., exit_on_failure=True)` are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
-:::
-
 ### Preparing the environment
 
 #### Creating a project
@@ -1027,7 +1023,7 @@ If you use uv, create the project as follows.
 ```bash
 uv init rde-struct-project
 cd rde-struct-project
-uv add --prerelease allow rdetoolkit
+uv add rdetoolkit
 ```
 
 If you use pip, create a virtual environment and then install.
@@ -1037,10 +1033,10 @@ mkdir rde-struct-project
 cd rde-struct-project
 python3 -m venv .venv
 source .venv/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
-Without `--pre` (`--prerelease allow` in uv), the latest v1 release is installed. For installation details and the supported Python versions, see [Installation](/installation). Installing RDEToolKit also installs libraries used for data processing and visualization, such as `pandas`, `numpy`, and `matplotlib`.
+For installation details and the supported Python versions, see [Installation](/installation). Installing RDEToolKit also installs libraries used for data processing and visualization, such as `pandas`, `numpy`, and `matplotlib`.
 
 #### Creating a structuring processing skeleton
 
@@ -1160,7 +1156,7 @@ if __name__ == "__main__":
     workflows.run(flow=xrd_pipeline, exit_on_failure=True)
 ```
 
-With `exit_on_failure=True`, the process ends with exit code 1 on failure, and with exit code 2 when only some tiles fail. Use it in your production `main.py` so that RDE and containers can detect failures. `exit_on_failure` is not in 2.0.0rc1. In 2.0.0rc1, take the return value of `report = workflows.run(flow=xrd_pipeline)`, and if `report.status` is not `"success"`, exit with `raise SystemExit(1)`.
+With `exit_on_failure=True`, the process ends with exit code 1 on failure, and with exit code 2 when only some tiles fail. Use it in your production `main.py` so that RDE and containers can detect failures.
 
 ### Writing the flow
 
@@ -1407,7 +1403,7 @@ cd container
 rdetoolkit run modules.xrd:xrd_pipeline
 ```
 
-`rdetoolkit run` adds the current directory to the import path before it loads `modules.xrd`. In 2.0.0rc1, run it in the form `python3 -m rdetoolkit run modules.xrd:xrd_pipeline`.
+`rdetoolkit run` adds the current directory to the import path before it loads `modules.xrd`.
 
 ### When an error occurs
 
@@ -1430,15 +1426,11 @@ If everything works, submit the structuring processing to RDE. Run the following
 rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages
 ```
 
-`-e` specifies directories to leave out of the zip. In 2.0.0rc1, this command is named `artifact`.
+`-e` specifies directories to leave out of the zip.
 
 :::warning[Without `-e`, the zip is empty]
-In the current version (and in the 2.0.0rc1 `artifact` command), if you specify no `-e` at all, the default exclusion pattern `.*` matches every file, and you get a zip with nothing in it. The exit code is 0, and no error occurs. When you specify `-e`, the default exclusion is not used, and only the values you specify are excluded. The values are treated as regular expressions, and a file is excluded when a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and if there are other directories you do not want to include, add them, as in `-e '\.git'`. Check the contents of the resulting zip with `unzip -l` or a similar tool.
+In the current version, if you specify no `-e` at all, the default exclusion pattern `.*` matches every file, and you get a zip with nothing in it. The exit code is 0, and no error occurs. When you specify `-e`, the default exclusion is not used, and only the values you specify are excluded. The values are treated as regular expressions, and a file is excluded when a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and if there are other directories you do not want to include, add them, as in `-e '\.git'`. Check the contents of the resulting zip with `unzip -l` or a similar tool.
 :::
-
-| 2.0.0rc1 | The next release and later |
-|---|---|
-| `rdetoolkit artifact -s container -o rde_submit_files.zip -e venv -e site-packages` | `rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages` |
 
 ## Next steps
 

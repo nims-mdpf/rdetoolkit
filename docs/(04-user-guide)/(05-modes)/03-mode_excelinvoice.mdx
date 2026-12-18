@@ -7,14 +7,6 @@ sidebar:
 
 ExcelInvoice モードは、Excel ファイルに書いた複数の送り状を使って、複数のデータを一括登録するモードです。試料情報や実験条件がデータごとに異なるデータを、まとめて登録したい人に向いています。Invoice モードの登録を Excel の行の数だけ束ねたものと考えてください。Runner は Excel の 1 行を 1 タイルとして扱い、行ごとに `@flow` 関数を呼び出します。
 
-:::note[2.0.0rc1 との違い]
-雛形を作る `rdetoolkit new excelinvoice`、flow の入口での入力の事前検証（エラー 4004 / 4006 / 1005 / 1007）、`--explain` による対応の確認は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 で雛形を作るコマンドは次のとおりです。
-
-| 次のリリース以降 | 2.0.0rc1 |
-| --- | --- |
-| `rdetoolkit new excelinvoice` | `rdetoolkit make-excelinvoice` |
-:::
-
 ## 特徴
 
 - 複数の送り状を 1 つの Excel ファイルに書いて、一括でデータを登録できます。

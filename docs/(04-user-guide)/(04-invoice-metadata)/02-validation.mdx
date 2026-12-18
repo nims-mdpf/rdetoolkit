@@ -14,10 +14,6 @@ slug: usage/validation
 | `rdetoolkit validate` | ファイル単体、またはプロジェクト全体を検証する。CI 向き |
 | Python の API（`rdetoolkit.validation`） | 自分のスクリプトやテストから検証する |
 
-:::note[2.0.0rc1 との違い]
-`validate all --require-files`、`template/` への改名と `deprecated_layout` 警告、v1 コールバック入口と ExcelInvoice / SmartTable モードで送り状の内容の検証を後回しにする挙動（#647）は、2.0.0rc1 の次のリリースで入ります。
-:::
-
 ## 検証の対象
 
 | ファイル | 検証の内容 |
@@ -230,7 +226,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install rdetoolkit
-        run: pip install --pre rdetoolkit
+        run: pip install rdetoolkit
 
       - name: Validate the RDE project
         run: rdetoolkit validate all ./rde-project --strict --require-files
@@ -241,11 +237,9 @@ validate:
   stage: test
   image: python:3.12
   script:
-    - pip install --pre rdetoolkit
+    - pip install rdetoolkit
     - rdetoolkit validate all ./rde-project --strict --require-files
 ```
-
-`pip install rdetoolkit` は v1 系の最新版をインストールします。v2 系を使うには `--pre` を付けるか、バージョンを指定してください。詳しくは[インストール](/installation)を参照してください。
 
 ## Python から検証する
 

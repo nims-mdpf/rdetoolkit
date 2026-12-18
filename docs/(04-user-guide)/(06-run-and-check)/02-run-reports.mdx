@@ -161,16 +161,12 @@ raise SystemExit(report.exit_code)
 
 `workflows.run(flow=pipeline, exit_on_failure=True)` と書くと、RunReport と `job.failed` を書き終えたあとで、失敗なら 1、一部失敗なら 2 の終了コードでプロセスを終了します。
 
-:::note[exit_on_failure と exit_code は 2.0.0rc1 の次のリリースから]
-`exit_on_failure=True` と `report.exit_code` は develop/v2 で追加され、2.0.0rc1 にはありません。2.0.0rc1 では `report.status` を見て `SystemExit` を送出してください。
-:::
-
 ## repro で実行を再現する
 
 `repro` は終わった実行を zip に書き出し、別のディレクトリや別のマシンで同じ入力と設定のまま実行し直せるようにします。不具合を報告するとき、修正後に同じ入力で確かめるとき、回帰テストを作るときに使います。
 
-:::note[2.0.0rc1 との違い]
-`repro export --manifest-only`、`repro inspect`、`repro to-pytest`、manifest の `schema_version: "3"` とチェックサムの照合、書き出し前の警告は、2.0.0rc1 の次のリリースで入ります。また `config_digest` の計算方法が変わったため、2.0.0rc1 が書いた RunReport は、設定が同じでも `repro export` で拒否されます(終了コード 3)。新しいバージョンで実行し直してから書き出してください。develop/v2 の開発版もバージョン番号は `2.0.0rc1` のままなので、このページの出力例の `rdetoolkit: 2.0.0rc1` は開発版での結果です。
+:::note[2.0.0rc1 が書いた RunReport]
+`config_digest` の計算方法が変わったため、2.0.0rc1 が書いた RunReport は、設定が同じでも `repro export` で拒否されます(終了コード 3)。2.0.1 で実行し直してから書き出してください。
 :::
 
 ### repro export で zip に書き出す
@@ -242,7 +238,7 @@ Archive: full, manifest schema_version 3, replayable
 Config digest: sha256:b8d2bdd4a8ca0559e3cd129368e7804417080dad31886d6ef506ad977fb75825
 Verified inputs: 6 of 6 files match the manifest's SHA-256 digests
 Known provenance (captured at export):
-  rdetoolkit: 2.0.0rc1
+  rdetoolkit: 2.0.1
   python: CPython 3.13.7
   platform: Darwin 25.5.0 arm64
 Unknown or unavailable:

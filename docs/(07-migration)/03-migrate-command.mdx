@@ -10,7 +10,7 @@ sidebar:
 - `migrate check`: 移行が必要な箇所を一覧にします。読み取り専用です。
 - `migrate apply`: コールバックを flow 関数に変換し、v1 の `templates/` ディレクトリを `template/` に改名します。既定は dry-run で、変換結果を表示するだけです。
 
-どちらも入力ファイルを書き換えません。このページの出力は develop/v2 ブランチの開発版で実際に実行して得たものです(絶対パスは短くしています)。
+どちらも入力ファイルを書き換えません。このページの出力は v2.0.1 で実行したときのものです(絶対パスは短くしています)。
 
 ## 例に使う v1 のコード
 
@@ -53,8 +53,8 @@ legacy.py:16: custom_dataset_function keyword
 - `custom_dataset_function keyword`: `custom_dataset_function=` を渡している呼び出し。
 - `possible old handler class <名前>`: `(self, 入力, resource_paths)` の形のメソッドを持つクラス。v1 にはハンドラーの共通基底クラスがないため、形からの推定です。
 - `direct RdeOutputResourcePath reference`: `RdeOutputResourcePath` を名前で参照している箇所。
-- `renamed CLI command '<旧>' -> use '<新>'`: v2.0 で名前が変わった `rdetoolkit` のコマンド(次版)。Python の文字列リテラルと、`*.sh`、`*.yml`、`*.yaml`、`*.toml`、`*.cfg`、`Makefile`、`Dockerfile` から探します。置き換え先は [CLI コマンド名の変更](/migration/cli-renames) にあります。
-- `legacy templates/ directory; rename it to template/ (migrate apply does this)`: v1 のレイアウトの `templates/` ディレクトリ(次版)。下の [templates/ を template/ に改名する](#rename-templates) を参照してください。
+- `renamed CLI command '<旧>' -> use '<新>'`: v2.0 で名前が変わった `rdetoolkit` のコマンド。Python の文字列リテラルと、`*.sh`、`*.yml`、`*.yaml`、`*.toml`、`*.cfg`、`Makefile`、`Dockerfile` から探します。置き換え先は [CLI コマンド名の変更](/migration/cli-renames) にあります。
+- `legacy templates/ directory; rename it to template/ (migrate apply does this)`: v1 のレイアウトの `templates/` ディレクトリ。下の [templates/ を template/ に改名する](#rename-templates) を参照してください。
 
 引数を省略するとカレントディレクトリを、ディレクトリを渡すとその下を再帰的に調べます。見つかった箇所があってもなくても、終了コードは 0 です。指定したパスがない場合だけ 3 になります。
 
@@ -98,10 +98,6 @@ pass
 - コールバックの中の `srcpaths.inputdata` や `resource_paths.struct` などの属性は、`paths.` / `out.` に書き換わります。`resource_paths.rawfiles` と `resource_paths.smarttable_rawfile` は `paths.` に移ります。
 - `if __name__ == "__main__":` の中の v1 の入口の呼び出しは削除されます。
 - 機械的に判断できない箇所は、ファイルの先頭に `# TODO(rdetoolkit-migrate): ...` として残ります。上の例では、`srcpaths` と `resource_paths` がそのまま `TextHandler().process` に渡されているので、受け取る側のコードを確認するよう求めています。
-
-:::note[2.0.0rc1 との違い]
-上の出力は 2.0.0rc1 の次のリリースに入るバージョンのものです。2.0.0rc1 の `migrate apply` で同じファイルを変換すると、変換後のコードは構文木から組み立て直されるため、コメントや空行、文字列の引用符が元のとおりには残りません。この例では `TODO(rdetoolkit-migrate)` の行と、入口を削除したことを知らせるメッセージも出ません。また 2.0.0rc1 では、書き出し先は `-o` ではなく `--out` で指定し、変換後の flow は `run --flow legacy:pipeline` の形で実行します。古いコマンド名と `templates/` の検出もありません。
-:::
 
 `TextHandler.process` の中の `srcpaths.inputdata` と `resource_paths.struct` は、`InputPaths` と `OutputContext` にも同じ名前であるので、この例ではそのまま動きます。
 

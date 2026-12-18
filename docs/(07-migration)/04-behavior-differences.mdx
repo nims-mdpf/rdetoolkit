@@ -12,10 +12,6 @@ slug: migration/differences
 - グラフ(`csv2graph`、`rdetoolkit plot`、`plot_lines`)で変わるもの
 - 失敗の調べ方と repro で変わるもの
 
-:::note[2.0.0rc1 との違い]
-このページは develop/v2 の最新版の動作を書いています。ErrorCode 1005〜1008、3007、3008、4004〜4013 は 2.0.0rc1 のエラーカタログにありません。2.0.0rc1 で動作が異なる箇所は、各項目で「次版」と示します。
-:::
-
 ## v1 の入口でも変わるもの
 
 v2 の Runner は入力と送り状(invoice)の検証の一部をコールバックの前に行います。そのため、異常な入力に対するエラーコードや、失敗したときに残る出力が v1 と異なる場合があります。
@@ -23,20 +19,20 @@ v2 の Runner は入力と送り状(invoice)の検証の一部をコールバッ
 | ケース | v1(1.7.1) | v2 |
 |---|---|---|
 | コールバックが `StructuredError(msg, ecode)` を送出 | `job.failed` に `ecode` と `msg` | 同じ |
-| コールバックが素の例外を送出 | `ErrorCode=999`、`Unexpected error in <mode> mode: ...` | `ErrorCode=3001`。メッセージはコールバックの名前と例外の型を示し、ユーザーの例外メッセージを含む(例: `Dataset callback main.dataset failed (BadZipFile): File is not a zip file Remediation: ...`、次版、#783)。コールバックから呼んだノードの中の失敗は、そのノード呼び出しの id で報告される |
+| コールバックが素の例外を送出 | `ErrorCode=999`、`Unexpected error in <mode> mode: ...` | `ErrorCode=3001`。メッセージはコールバックの名前と例外の型を示し、ユーザーの例外メッセージを含む(例: `Dataset callback main.dataset failed (BadZipFile): File is not a zip file Remediation: ...`、#783)。コールバックから呼んだノードの中の失敗は、そのノード呼び出しの id で報告される |
 | `invoice.schema.json` 自体が不正で、コールバックも失敗 | コールバック側のエラーコード(検証はコールバックの後) | `ErrorCode=4001`(スキーマの検証の理由付き)。コールバックは呼ばれない |
-| invoice の必須項目を、行やコールバックで補う | 行の反映とコールバックの後に検証する | ExcelInvoice と SmartTable は、両方の入口で元の invoice の内容の検証を省き、行を反映した後のタイルを検証する。v1 の入口では、すべてのモードで内容の検証を後に回すので、コールバックで必須項目を補える(次版、#647)。ファイルの存在の確認(4003)とスキーマ自体の検証(4001)は先に行う |
+| invoice の必須項目を、行やコールバックで補う | 行の反映とコールバックの後に検証する | ExcelInvoice と SmartTable は、両方の入口で元の invoice の内容の検証を省き、行を反映した後のタイルを検証する。v1 の入口では、すべてのモードで内容の検証を後に回すので、コールバックで必須項目を補える(#647)。ファイルの存在の確認(4003)とスキーマ自体の検証(4001)は先に行う |
 | 最終的な invoice がスキーマに違反 | モードごとに異なるコード。一部のモードではコールバックが実行済みで、出力も生成済み | 最終成果物の検証で `ErrorCode=4001`。作成済みの成果物は残る。この検証は最後のタイルの後に行うので、複数タイルの実行ではすべてのコールバックが実行済み(1.7.1 は invoice が不正な最初のタイルで停止)。flow の入口の違いは下の「元の invoice の事前検証」を参照 |
 | 設定ファイルの探索(`config=None`) | `data/tasksupport` から読み込む | 同じ。不正な設定ファイルは v1 と同じく `ErrorCode=999` |
 | `rdesys_<タイムスタンプ>.log` の場所 | `data/logs` | 標準構成では同じ |
 | 実行中の SIGTERM | プロセスが終了するだけで、`job.failed` も記録も残らない | `job.failed` に `ErrorCode=3004`(`RunInterrupted`)。`RunReport` も書き出し、完了済みのタイルの成果物は残る。公開入口の終了コードは 1 |
-| 同じデータルートで 2 つの実行が同時に動く | 両方の実行が同じタイルのファイルに書き込む。片方が書き換え中の送り状を読んで失敗する(例: `ErrorCode=4010`、`4003`、`1`)か、公開される送り状に両方の実行が混ざることがあった | 後から始めた実行を `ErrorCode=3008`(`RunRootBusy`)で拒否する(次版、#737)。下の「同じデータルートでの同時実行」を参照 |
+| 同じデータルートで 2 つの実行が同時に動く | 両方の実行が同じタイルのファイルに書き込む。片方が書き換え中の送り状を読んで失敗する(例: `ErrorCode=4010`、`4003`、`1`)か、公開される送り状に両方の実行が混ざることがあった | 後から始めた実行を `ErrorCode=3008`(`RunRootBusy`)で拒否する(#737)。下の「同じデータルートでの同時実行」を参照 |
 | `multidata_tile.ignore_errors: true` で全タイルが失敗 | MultiDataTile だけ、全件 `failed` の JSON を返して終了コード 0。他のモードではフラグは無視され、最初の失敗で停止 | v1 の入口は全モードで v1 と同じ。flow の入口では、全タイルの失敗は `failed` となり `job.failed` を書く |
-| SmartTable で `invoice_org` から元の invoice を読む | 後のタイルは元の invoice を読めなかった | どのタイルからも元の invoice を読める(次版、#525)。下の「SmartTable の invoice_org」を参照 |
+| SmartTable で `invoice_org` から元の invoice を読む | 後のタイルは元の invoice を読めなかった | どのタイルからも元の invoice を読める(#525)。下の「SmartTable の invoice_org」を参照 |
 
 ### データ行のない Excel invoice
 
-ヘッダーだけでデータ行がない Excel invoice は、タイルを実行する前に検出されます。v1 の入口では v1 の汎用エラー(999)を保ち、flow の入口では入力検証のエラー `EmptyExcelInvoice`(4004、次版)と、データ行を追加するよう求める案内を返します。invoice シート自体がないブックについては、既存のエラーの扱いを変えていません。
+ヘッダーだけでデータ行がない Excel invoice は、タイルを実行する前に検出されます。v1 の入口では v1 の汎用エラー(999)を保ち、flow の入口では入力検証のエラー `EmptyExcelInvoice`(4004)と、データ行を追加するよう求める案内を返します。invoice シート自体がないブックについては、既存のエラーの扱いを変えていません。
 
 ### コールバックが失敗したときのトレースバック
 
@@ -63,7 +59,7 @@ v2 では、そのキーは代入されません。`metadata.json` はそのキ�
 
 ### 同じデータルートでの同時実行(#737)
 
-v2 では、先に始まった実行がレポートを書き終えるまでデータルートを占有します(次版)。
+v2 では、先に始まった実行がレポートを書き終えるまでデータルートを占有します。
 
 - 2 つ目の実行は直ちに `ErrorCode=3008`(`RunRootBusy`)で拒否され、そのルートには何も書きません。`job.failed`、実行レポート、イベントログは作られません(v1 の入口が自分で作る `rdesys_<タイムスタンプ>.log` は除きます)。
 - v1 の入口と `rdetoolkit run` の終了コードは 1 です。`Runner.run` は失敗の `RunReport` を返します。
@@ -78,13 +74,13 @@ v2 では、先に始まった実行がレポートを書き終えるまでデ�
 
 - v1(1.7.1)では、後続のタイルの invoice が書き換え後のファイルから作られるため、前のタイルが書いた値がタイルの順に後続へ引き継がれました。
 - v2 では、`paths.invoice_org` は読み取り専用の入力です。Runner は各タイルの invoice を登録時の invoice から作ります(ExcelInvoice と SmartTable は、その行で上書きします)。タイル固有の値はそのタイルの flow の中で求め、`save_invoice` でそのタイルの `invoice.json` に書いてください。
-- develop/v2 の開発版の MultiDataTile では、v1 の入口でも flow の入口でも、1 つ目のタイルが `invoice_org` に書いた値が 2 つ目以降のタイルの invoice に現れることを確かめました。ただし、`invoice_org` への書き込みが後続のタイルに届くかどうかは v2 では定めていません。この挙動に頼らないでください。
+- v2 の MultiDataTile では、v1 の入口でも flow の入口でも、1 つ目のタイルが `invoice_org` に書いた値が 2 つ目以降のタイルの invoice に現れることを確かめました。ただし、`invoice_org` への書き込みが後続のタイルに届くかどうかは v2 では定めていません。この挙動に頼らないでください。
 
 ### SmartTable の invoice_org(#525)
 
 v1 の SmartTable モードでは、`invoice_org` は `invoice/invoice.json` そのものでした。タイル 0 がこのファイルをその行とマージした invoice で上書きするため、上書きの後に処理されるタイルは元の invoice を読めませんでした。
 
-v2 では元の invoice を `logs/invoice_org.json` にバックアップします(次版)。flow の `paths.invoice_org` も、コールバックの `resource_paths.invoice_org` も、このファイルを指します。どのタイルからも元の invoice を読め、`${invoice:...}` のマジック変数も元の invoice を参照します。SmartTable はアップロードされた ZIP を `temp/` に展開するので、`invoice_org.json` という名前の ZIP のメンバーを上書きしないよう、バックアップは `temp/` に置きません。
+v2 では元の invoice を `logs/invoice_org.json` にバックアップします。flow の `paths.invoice_org` も、コールバックの `resource_paths.invoice_org` も、このファイルを指します。どのタイルからも元の invoice を読め、`${invoice:...}` のマジック変数も元の invoice を参照します。SmartTable はアップロードされた ZIP を `temp/` に展開するので、`invoice_org.json` という名前の ZIP のメンバーを上書きしないよう、バックアップは `temp/` に置きません。
 
 ## flow の入口に移ると変わるもの
 
@@ -95,10 +91,10 @@ v2 では元の invoice を `logs/invoice_org.json` にバックアップしま�
 | 項目 | v1 の入口 | flow の入口 |
 |---|---|---|
 | 戻り値 | 各タイルの status の一覧の JSON 文字列 | `RunReport`(`status` は `success` / `partial` / `failed`) |
-| 失敗時のプロセス | `SystemExit(1)` | 既定では `RunReport` を返すだけで、プロセスは 0 で終わる。`exit_on_failure=True`(次版)で失敗 1、一部失敗 2 |
+| 失敗時のプロセス | `SystemExit(1)` | 既定では `RunReport` を返すだけで、プロセスは 0 で終わる。`exit_on_failure=True` で失敗 1、一部失敗 2 |
 | `rdetoolkit run` CLI の終了コード | v1 に `run` コマンドはない | `0` 成功 / `1` 失敗 / `2` 一部失敗 / `3` 使い方の誤り |
 
-`exit_on_failure=True` を指定すると、RunReport、`job.failed`、完了済みの成果物を確定してから終了します。同じ値は `RunReport.exit_code`(次版)でも得られます。`exit_code` は `status` から決まる値で、run report の JSON には書かれません。本番の `main.py` では、失敗をプロセスの終了コードに反映するため、次のように書いてください。
+`exit_on_failure=True` を指定すると、RunReport、`job.failed`、完了済みの成果物を確定してから終了します。同じ値は `RunReport.exit_code` でも得られます。`exit_code` は `status` から決まる値で、run report の JSON には書かれません。本番の `main.py` では、失敗をプロセスの終了コードに反映するため、次のように書いてください。
 
 {/* test: ga572-main */}
 ```python title="main.py(末尾)"
@@ -128,7 +124,7 @@ if __name__ == "__main__":
 | プロジェクト直下の `rdeconfig.yaml`(`execution` の指定なし) | 3 | `partial` |
 | プロジェクト直下の `rdeconfig.yaml` に `execution.on_iteration_error: fail_fast` | 2 | `failed` |
 
-どちらの動作が必要かは、明示的に書くことをすすめます。プロジェクト直下の `rdeconfig.yaml` は v2 形式で、`execution.on_iteration_error` を書けます。v1 にしかないキー(`multidata_tile.ignore_errors` など)を書くと、未知のキーとして設定エラー(1002)になります。v2 形式の `multidata_tile` に書けるのは `order` だけです(次版)。
+どちらの動作が必要かは、明示的に書くことをすすめます。プロジェクト直下の `rdeconfig.yaml` は v2 形式で、`execution.on_iteration_error` を書けます。v1 にしかないキー(`multidata_tile.ignore_errors` など)を書くと、未知のキーとして設定エラー(1002)になります。v2 形式の `multidata_tile` に書けるのは `order` だけです。
 
 ```yaml title="rdeconfig.yaml(プロジェクト直下)"
 execution:
@@ -141,7 +137,7 @@ invoice、MultiDataTile、RDEFormat の flow の入口は、元の invoice も�
 
 ### SmartTable の未定義のマッピング列(#782)
 
-SmartTable のマッピング列の書き込み先(`custom/<key>`、`basic/<key>`、`sample/<key>`)が `invoice.schema.json` に定義されていない場合の扱いが変わります(次版)。
+SmartTable のマッピング列の書き込み先(`custom/<key>`、`basic/<key>`、`sample/<key>`)が `invoice.schema.json` に定義されていない場合の扱いが変わります。
 
 - v1(1.7.1)は、空のセル(NaN、または `strip()` の後に空)をスキーマを引く前に読み飛ばすので、全行が空の列は無視されます。空でない `custom/` のセルは、それより前の行を処理した後、その行に着いた時点で `ErrorCode=1`(`Field 'custom.<key>' is not defined in invoice.schema.json.`)で失敗します。空でない `basic/` / `sample/` のセルはそのままタイルの invoice に書き込まれます。
 - v2 の v1 の入口は v1 と同じです。
@@ -149,7 +145,7 @@ SmartTable のマッピング列の書き込み先(`custom/<key>`、`basic/<key>
 
 ### invoice の custom の値の変換(#603)
 
-v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)に置き換えると、次の点で結果が変わります。使い方は [v1 → v2 API 対応表](/migration/api-mapping) にあります。
+v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields` に置き換えると、次の点で結果が変わります。使い方は [v1 → v2 API 対応表](/migration/api-mapping) にあります。
 
 | 入力 | v1 の `castval` / `_assign_invoice_val` | v2 の `set_custom_fields` |
 |---|---|---|
@@ -165,7 +161,7 @@ v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)�
 
 ### 登録モードの選び方 [#mode-selection]
 
-登録モードは、入力をどのデータタイルに分けて登録するかの決まりです(invoice、MultiDataTile、SmartTable、ExcelInvoice、RDEFormat)。flow の入口では `system.extended_mode` を登録の単位の明示的な指定として扱います(次版、#609、#705)。考え方は [登録モードの考え方](/concepts/registration-modes) にあります。
+登録モードは、入力をどのデータタイルに分けて登録するかの決まりです(invoice、MultiDataTile、SmartTable、ExcelInvoice、RDEFormat)。flow の入口では `system.extended_mode` を登録の単位の明示的な指定として扱います(#609、#705)。考え方は [登録モードの考え方](/concepts/registration-modes) にあります。
 
 モードの名前は次のとおりです。
 
@@ -218,7 +214,7 @@ registration:
 
 #### 実行前にモードとタイルを確かめる
 
-`rdetoolkit run pkg.mod:pipeline --validate-only --explain --format json` は、現在の入力を読み取り専用で説明します(次版)。ユーザーの prepare も flow も実行せず、成果物もレポートも出力しません。タイルのグループ、順序、出力先、モードごとの段階(stage)を確認できます。`--validate-only` だけを付けた場合は、従来どおり prepare を実行し、レポートを出力します。prepare が入力を変更する場合、後の実行では変更後の入力が対象になります。
+`rdetoolkit run pkg.mod:pipeline --validate-only --explain --format json` は、現在の入力を読み取り専用で説明します。ユーザーの prepare も flow も実行せず、成果物もレポートも出力しません。タイルのグループ、順序、出力先、モードごとの段階(stage)を確認できます。`--validate-only` だけを付けた場合は、従来どおり prepare を実行し、レポートを出力します。prepare が入力を変更する場合、後の実行では変更後の入力が対象になります。
 
 #### モードごとのタイルの作り方
 
@@ -268,15 +264,15 @@ v1 との違いは 1 点です。v1 は展開先の絶対パスの要素とも�
 
 ### その他の違い
 
-- flow の入口は `data/logs/rdesys_<タイムスタンプ>.log` を書きません。実行の記録は `data/logs/run_report_<run_id>.json`、`data/logs/events_<run_id>.jsonl`、`data/logs/iterations/` に残ります。develop/v2 の開発版で、v1 の入口の実行では `rdesys_*.log` が作られ、flow の入口の実行では作られないことを確かめました。
+- flow の入口は `data/logs/rdesys_<タイムスタンプ>.log` を書きません。実行の記録は `data/logs/run_report_<run_id>.json`、`data/logs/events_<run_id>.jsonl`、`data/logs/iterations/` に残ります。v1 の入口の実行では `rdesys_*.log` が作られ、flow の入口の実行では作られないことを確かめました。
 - flow に注入される `InputPaths` のパスは v1 と同じく作業ディレクトリからの相対パスです。入力パスを含むユーザーのエラーメッセージも、v1 と同じ表記になります。
-- flow デコレータの `error_code` / `error_message`(次版)は、flow 本体と prepare の例外を、指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping#error-codes) を参照してください。
-- MultiDataTile のタイル(`data/`、`divided/0001`、…)は、v1 の MultiDataTile と同じくファイル名の順に割り当てられます。v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合は、ディレクトリの列挙の順でした。同じ順序が必要なら、`multidata_tile.order: filesystem` を設定してください(既定は `name`、次版、#597)。列挙の順はファイルシステムに依存します。設定の書き方は [MultiDataTile モード](/usage/mode/mode_multidatatile) を参照してください。
+- flow デコレータの `error_code` / `error_message` は、flow 本体と prepare の例外を、指定したコードとメッセージにまとめます。flow 本体で送出した `StructuredError` は v1 の `catch_exception_with_message` と同じく自身のコードとメッセージを保ちます。詳しくは [v1 → v2 API 対応表](/migration/api-mapping#error-codes) を参照してください。
+- MultiDataTile のタイル(`data/`、`divided/0001`、…)は、v1 の MultiDataTile と同じくファイル名の順に割り当てられます。v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合は、ディレクトリの列挙の順でした。同じ順序が必要なら、`multidata_tile.order: filesystem` を設定してください(既定は `name`、#597)。列挙の順はファイルシステムに依存します。設定の書き方は [MultiDataTile モード](/usage/mode/mode_multidatatile) を参照してください。
 - `rdetoolkit report trace` が出力するのは、実行前の DAG ではなく、実行後に記録された呼び出しの順(Call Sequence)です。flow の中では `if` や `for` などの Python の構文をそのまま使えます。
 
 ## グラフ(csv2graph / Graph Engine)で変わるもの
 
-グラフの入口で意図して変えた振る舞いには、IC-1 から IC-16 までの固定の ID が付いています(次版)。以下の表は話題ごとにまとめ、各表の行は ID の順に並べています。仕様から始める API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン)は [Graph Engine](/usage/structured_process/graph_engine) を参照してください。
+グラフの入口で意図して変えた振る舞いには、IC-1 から IC-16 までの固定の ID が付いています。以下の表は話題ごとにまとめ、各表の行は ID の順に並べています。仕様から始める API(`render_graph`、`GraphSpec`、独自の表の読み取りと描画エンジン)は [Graph Engine](/usage/structured_process/graph_engine) を参照してください。
 
 ### 依頼の検証
 
@@ -354,11 +350,11 @@ Matplotlib(PNG / SVG / PDF)と Plotly(HTML)の図は、1 つに解決された�
 
 ## 失敗の調べ方と repro で変わるもの
 
-v2 で失敗を調べるときは、コーディングエージェントを使うかどうかにかかわらず、`rdetoolkit report diagnose <run_report.json> --json` を使います(次版)。バージョン付きの出力は、例外のメッセージ、ローカル変数、環境変数の値、入力ファイルのパスを含みません。使い方は [診断コマンド](/usage/diagnostics) にあります。
+v2 で失敗を調べるときは、コーディングエージェントを使うかどうかにかかわらず、`rdetoolkit report diagnose <run_report.json> --json` を使います。バージョン付きの出力は、例外のメッセージ、ローカル変数、環境変数の値、入力ファイルのパスを含みません。使い方は [診断コマンド](/usage/diagnostics) にあります。
 
 従来のトレースバックの API(`handle_exception`、`CompactTraceFormatter`、`SecretsSanitizer`、`Config.traceback`、`TRACE_VERBOSE` / `TRACE_FORMAT`)は変えておらず、新しい非推奨の警告も出しません。`<STACKTRACE>` の形式は v1 の入口での手元の利用のために残しますが、エージェントに渡す形式としてはすすめません。変数名によるマスクは匿名化ではありません。詳しくは [トレースバック](/usage/structured_process/traceback) の互換性の表を参照してください。
 
-`repro export` のアーカイブは 2 種類になりました(次版)。1 つは生の入力を含む完全なアーカイブで、手元から外に出す前に中身の確認が要ります。もう 1 つは、ダイジェストと診断だけを含み、再実行には使えない `--manifest-only` のアーカイブです。`repro export` は既存の `-o` のファイルを置き換えなくなり、`repro import` は安全でないアーカイブや整合しないアーカイブを拒否します。どちらも自動でアップロードはしません。コマンドの使い方は [コマンドライン](/usage/cli) にあります。
+`repro export` のアーカイブは 2 種類になりました。1 つは生の入力を含む完全なアーカイブで、手元から外に出す前に中身の確認が要ります。もう 1 つは、ダイジェストと診断だけを含み、再実行には使えない `--manifest-only` のアーカイブです。`repro export` は既存の `-o` のファイルを置き換えなくなり、`repro import` は安全でないアーカイブや整合しないアーカイブを拒否します。どちらも自動でアップロードはしません。コマンドの使い方は [コマンドライン](/usage/cli) にあります。
 
 ## 次のステップ
 

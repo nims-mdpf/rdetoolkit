@@ -60,15 +60,15 @@ COPY modules/ /app/modules/
 使用するDockerイメージや各種実行文は、各プロジェクトの要件に応じて自由に変更してください。
 :::
 
-`requirements.txt` には rdetoolkit のバージョンを書いておきます。バージョンを書かないと、v1 系の最新版が入ります。
+`requirements.txt` には rdetoolkit のバージョンを書いておきます。`rdetoolkit init` が作る `requirements.txt` には、実行した RDEToolKit のバージョンが書き込まれています。
 
 ```text title="container/requirements.txt"
-rdetoolkit==2.0.0rc1
+rdetoolkit==2.0.1
 ```
 
 ## main.py の作成
 
-コンテナの終了コードで処理の成否が分かるように、`main.py` で RunReport の `status` を終了コードに反映させます。`workflows.run(flow=...)` は既定では失敗しても例外を送出せず、終了コードも変えません。
+コンテナの終了コードで処理の成否が分かるように、`main.py` で `exit_on_failure=True` を指定します。`workflows.run(flow=...)` は既定では失敗しても例外を送出せず、終了コードも変えません。
 
 ```python title="container/main.py"
 from rdetoolkit import workflows
@@ -76,18 +76,10 @@ from rdetoolkit import workflows
 from modules.processing import pipeline
 
 if __name__ == "__main__":
-    report = workflows.run(flow=pipeline)
-    if report.status == "failed":
-        raise SystemExit(1)
-    if report.status == "partial":
-        raise SystemExit(2)
+    workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
 `pipeline` は `container/modules/processing.py` に書いた `@flow` 関数です。終了コードは成功で 0、失敗で 1、一部のタイルだけ失敗した場合に 2 になります。どの場合も、`data/job.failed`（失敗時）と `data/logs/run_report_<run_id>.json` は終了前に書き出されます。
-
-:::note[exit_on_failure は 2.0.0rc1 の次のリリースから]
-develop/v2 では、上の判定を `workflows.run(flow=pipeline, exit_on_failure=True)` の1行で書けます（失敗で 1、一部失敗で 2 で終了します）。CHANGELOG_v2 の Unreleased にあり、2.0.0rc1 にはありません。
-:::
 
 v1 形式の `workflows.run(custom_dataset_function=...)` を使う `main.py` は、v1 と同じく、失敗すると `job.failed` を書いてから `SystemExit(1)` で終了します。
 

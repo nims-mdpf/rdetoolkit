@@ -57,8 +57,6 @@ slug: rdetoolkit/types
 
 <include>/_api/src.rdetoolkit.types.V2MultiDataTileSettings.md</include>
 
-`V2MultiDataTileSettings` と `RdeConfig.multidata_tile` は develop/v2 の未リリース分(#597)で追加されたもので、PyPI の 2.0.0rc1 にはありません。
-
 ---
 
 <include>/_api/src.rdetoolkit.types.RunContext.md</include>

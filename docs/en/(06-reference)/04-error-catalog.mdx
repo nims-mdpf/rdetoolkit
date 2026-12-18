@@ -43,10 +43,6 @@ When you do not need to choose a code yourself, raise `ProcessingError(message, 
 
 `rdetoolkit report diagnose` does not look up a code written by `StructuredError` in the catalog, and shows its name as `ExecutionError`. This is because the number can overlap with a catalog number. The codes 4011 to 4013 from the built-in `set_custom_fields()` and `resolve_custom_key()` are also raised as `StructuredError`, so `report diagnose` shows them as, for example, `ExecutionError (4011)`. Check the message in `job.failed` for the detailed reason.
 
-:::note[Codes not in 2.0.0rc1]
-The following codes were added in the unreleased part of develop/v2 and are not in the catalog of 2.0.0rc1 on PyPI: 1003 to 1008, 2007, 3007, 3008, 4004 to 4013, and W1102.
-:::
-
 ## Mapping from v1 codes
 
 Even for existing structuring processing run through the v1 entry point `run(custom_dataset_function=...)`, the code or message in `job.failed` can change in v2.

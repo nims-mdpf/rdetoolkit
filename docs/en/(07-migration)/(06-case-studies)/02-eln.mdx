@@ -11,18 +11,6 @@ This case rewrites, for v2, a template that splits an electronic lab notebook (E
 The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, the default indent of `save_meta` changed from 2 to 4 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). In this case the indent difference shows up in the comparison result, so the affected places describe the current behavior. The comparison was not rerun.
 :::
 
-:::note[Required rdetoolkit version]
-The code in this case does not run on 2.0.0rc1 (the version that `pip install --pre rdetoolkit` installs). The following APIs are not in 2.0.0rc1. They arrive in the next release (the "Unreleased" section of CHANGELOG_v2.md).
-
-- Built-in node `read_json`
-- Built-in node `save_invoice`
-- `@flow(error_code=...)`
-- `workflows.run(..., exit_on_failure=True)`
-- `InputPaths.invoice_org`
-- `Metadata(variable=...)`
-- `sheet_name=` / `usecols=` / `skiprows=` of `read_excel`
-:::
-
 ## About this template
 
 - Target data: an Excel workbook (`.xlsx`) written as an electronic lab notebook. It is not instrument data but a table in which each row is one experiment record. The workbook has two sheets.

@@ -99,10 +99,6 @@ The flow entry point also raises an error in these cases: 1007 (`AmbiguousModeIn
 
 If one template has to accept more than one mode, write a `registration` section instead of `extended_mode` (it can go in both the v1 format and the v2 format). Writing both `registration` and `extended_mode` fails with 1002. For how to write it, see the [configuration reference](/reference/config#registration) and [Registration modes](/concepts/registration-modes#multi-mode-templates).
 
-:::note[Differences from 2.0.0rc1]
-Validation of mode names in the v2 format, the errors (1005, 1007, 1008) for disagreeing input at the flow entry point, validation of the `execution.type_check` value, putting custom v1-format sections into `custom` without a warning, and treating an unset `magic_variable` as `auto` arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md, #705, #695, #624, #704).
-:::
-
 For details on each mode, see [What are data registration modes](/usage/mode/mode).
 
 ## Continuing when a tile fails
@@ -140,10 +136,6 @@ execution:
 The v1 entry point (`run(custom_dataset_function=...)`) follows the same rules as v1 with either format. For how failures are handled and for exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
 
 ## Tile order
-
-:::note[Feature arriving in the release after 2.0.0rc1]
-`multidata_tile.order` was added on develop/v2 (Unreleased in CHANGELOG_v2.md, #597). It is not in 2.0.0rc1.
-:::
 
 In MultiDataTile mode, `multidata_tile.order` decides the order in which input files are assigned to data tiles (`data/`, `divided/0001`, ...). You can write it in both the v1 and v2 formats.
 
@@ -323,10 +315,6 @@ if report.status != "success":
 
 If you set `"extended_mode": None` in `overrides`, you can cancel the mode set in the configuration file and return it to not set.
 
-:::note[Features not available in 2.0.0rc1]
-`load_run_config`, `exit_on_failure` of `workflows.run`, the behavior of not reading configuration files when an `RdeConfig` object is passed, and the behavior of treating `extended_mode: null` as not set are not in 2.0.0rc1. They arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
-:::
-
 ### Overriding settings from the CLI
 
 If you pass a YAML file to `--config` of `rdetoolkit run`, its contents override the configuration file found. `--config` works only with the flow entry point.
@@ -361,16 +349,6 @@ traceback: # custom traceback settings
 
 :::warning
 The file that `new config` creates includes a `traceback:` section. If you put it at the project root, it is read as the v2 format and causes an error (1002). Specify `data/tasksupport` as the output destination.
-:::
-
-:::note[Command names in 2.0.0rc1]
-`new config` is not in 2.0.0rc1. In 2.0.0rc1, use the old command name.
-
-| 2.0.0rc1 | The next release and later |
-|---|---|
-| `rdetoolkit gen-config data/tasksupport --template minimal` | `rdetoolkit new config -o data/tasksupport --preset minimal` |
-
-For the mapping of other commands, see [CLI renames](/migration/cli-renames).
 :::
 
 ## Configuration examples

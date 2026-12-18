@@ -5,19 +5,9 @@ slug: tutorials/first-flow
 
 このチュートリアルでは、CSV を 1 つ受け取り、構造化データ・メタデータ・グラフを書き出す構造化処理を、v2 の書き方で 1 から作ります。rdetoolkit を初めて使う人が、プロジェクトの作成から実行結果の確認までを一通り体験するためのページです。
 
-所要時間は 20 分ほどです。このページの出力は develop/v2 ブランチの開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際にコマンドを実行して得たものです。実行 ID・時刻・処理時間は実行ごとに変わります。
+所要時間は 20 分ほどです。このページに載せた出力は rdetoolkit 2.0.1 のものです。実行 ID・時刻・処理時間は実行ごとに変わります。
 
-:::warning[PyPI の 2.0.0rc1 では動きません]
-このチュートリアルは 2.0.0rc1 の次のリリースに入る機能を使います。PyPI で公開されている 2.0.0rc1 には、`rdetoolkit doctor`、`rdetoolkit run --validate-only --explain`、組込ノード `build_meta`、`plot_lines` の `x=` / `y=` 引数、`workflows.run` の `exit_on_failure=` 引数がありません。次のものは名前が違います。
-
-| 2.0.0rc1 | このページ |
-|---|---|
-| `rdetoolkit run --flow main:pipeline` | `rdetoolkit run main:pipeline` |
-| `rdetoolkit graph REPORT` | `rdetoolkit report trace REPORT` |
-| `init` が作る `templates/` | `init` が作る `template/` |
-
-試すには develop/v2 ブランチの開発版が必要です。インストール方法は [インストール](/installation) を参照してください。
-:::
+始める前に `pip install rdetoolkit` で rdetoolkit を入れておいてください。詳しくは [インストール](/installation) を参照してください。
 
 ## 作るものと流れ
 

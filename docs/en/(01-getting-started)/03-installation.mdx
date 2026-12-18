@@ -3,7 +3,7 @@ title: Installation
 slug: installation
 ---
 
-This page explains how to install RDEToolKit v2 and how to add extra features (extras). v2 is still a release candidate, so note that pip installs v1 unless you specify otherwise.
+This page explains how to install RDEToolKit v2 and how to add extra features (extras).
 
 ## Prerequisites
 
@@ -12,11 +12,7 @@ This page explains how to install RDEToolKit v2 and how to add extra features (e
 
 Supported operating systems are Linux, Windows, and macOS. When you use the prebuilt wheels from PyPI, you do not need Rust or any other compiler.
 
-:::warning[`pip install rdetoolkit` alone installs v1]
-`2.0.0rc1` is a release candidate, so pip does not choose it unless you ask for it. As of 2026-11-21, running `pip install rdetoolkit` installs the v1 release `1.7.1`.
-:::
-
-## Install the release candidate
+## Install
 
 We recommend creating a virtual environment before you install.
 
@@ -25,67 +21,57 @@ We recommend creating a virtual environment before you install.
 ```bash title="macOS / Linux"
 python3 -m venv .venv
 source .venv/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 ```powershell title="Windows"
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 </CodeGroup>
 
-To pin the version, specify the version number.
+If you manage your project with uv, add it with `uv add rdetoolkit`.
+
+To set a version range, specify it as follows.
 
 ```bash
-pip install "rdetoolkit==2.0.0rc1"
+pip install "rdetoolkit>=2.0.1,<3"
 ```
 
-Write the same specifier in the `requirements.txt` of your structuring processing. The `requirements.txt` that `rdetoolkit init` generates contains the version of RDEToolKit that ran it (for example, `rdetoolkit==2.0.0rc1`).
-
-## Install the development version
-
-This manual describes the latest state of the develop/v2 branch. The current command structure, such as `rdetoolkit run <module>:<function>`, and `rdetoolkit doctor`, `report explain`, `@flow(prepare=...)`, and `exit_on_failure` are not in 2.0.0rc1. The list of features missing from 2.0.0rc1 is in [What's new in v2](/whats-new#differences-between-200rc1-and-the-development-version). To try the steps in this manual as written, install the development version from GitHub.
-
-```bash
-pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
-```
-
-RDEToolKit contains a Rust extension module, so installing from source requires the Rust toolchain (`cargo`). The development version is a work in progress, so use a released version for production structuring processing. The development version also shows `2.0.0rc1` in `rdetoolkit version`.
+You can write the same specifier in the `requirements.txt` of your structuring processing. The `requirements.txt` that `rdetoolkit init` generates contains the version of RDEToolKit that ran it (for example, `rdetoolkit==2.0.1`).
 
 ## Install with extra features
 
 Some features are available only when you install extra dependency packages (extras). Specify the names of the features you use in square brackets.
 
-| extra | What it installs | Features that use it | 2.0.0rc1 |
-|---|---|---|---|
-| `minio` | `minio` | Integration with object storage (MinIO) ([details](/usage/object_storage)) | Yes |
-| `plotly` | `plotly` | Interactive HTML graphs with Plotly (`rdetoolkit plot --html`, the built-in node `save_html_figure`, and others) | Yes |
-| `render` | `pypdfium2`, `cairosvg` | Conversion from PDF and SVG to PNG with the built-in node `render_png` | Next release |
-| `testing` | `pytest` | `rdetoolkit test` and the test kit `rdetoolkit.testing` ([details](/usage/testing)) | Next release |
+| extra | What it installs | Features that use it |
+|---|---|---|
+| `minio` | `minio` | Integration with object storage (MinIO) ([details](/usage/object_storage)) |
+| `plotly` | `plotly` | Interactive HTML graphs with Plotly (`rdetoolkit plot --html`, the built-in node `save_html_figure`, and others) |
+| `render` | `pypdfium2`, `cairosvg` | Conversion from PDF and SVG to PNG with the built-in node `render_png` |
+| `testing` | `pytest` | `rdetoolkit test` and the test kit `rdetoolkit.testing` ([details](/usage/testing)) |
 
 ```bash
-pip install --pre "rdetoolkit[testing]"
-pip install --pre "rdetoolkit[minio,plotly]"
+pip install "rdetoolkit[testing]"
+pip install "rdetoolkit[minio,plotly]"
 ```
-
-To add extras to the development version, specify them as in `pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"`.
 
 ## Get the Agent Skills for AI agents separately
 
-The Agent Skills that teach coding agents such as Claude Code and Codex how to write v2 are not included in the package that pip installs. For each release, they are attached to the GitHub Release as `rdetoolkit-skills-<version>.zip`, and you can use only the pack whose version matches the installed RDEToolKit. The 2.0.0rc1 release has no pack attached. [Install the Agent Skills](/usage/agent_skills) explains how to get and install them.
+The Agent Skills that teach coding agents such as Claude Code and Codex how to write v2 are not included in the package that pip installs. For each release, they are attached to the GitHub Release as `rdetoolkit-skills-<version>.zip`, and you can use only the pack whose version matches the installed RDEToolKit. [Install the Agent Skills](/usage/agent_skills) explains how to get and install them.
 
 ## Verify the installation
 
-`rdetoolkit version` shows the version.
+`rdetoolkit version` shows the version. If it shows `2.0.1` or later, v2 is installed.
 
 ```bash
 rdetoolkit version
 ```
 
 ```text title="Output"
-2.0.0rc1
+2.0.1
 ```
 
 You can also check that the v2 API can be imported from Python.
@@ -93,6 +79,18 @@ You can also check that the v2 API can be imported from Python.
 ```bash
 python -c "from rdetoolkit import flow, node; import rdetoolkit; print(rdetoolkit.__version__)"
 ```
+
+## Install the development version
+
+To try changes that are not released yet, or to contribute to RDEToolKit, install the development version from GitHub.
+
+```bash
+pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
+```
+
+RDEToolKit contains a Rust extension module, so installing from source requires the Rust toolchain (`cargo`). The development version is a work in progress, so use a released version for production structuring processing.
+
+To add extras to the development version, specify them as in `pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"`.
 
 ## Roll back to v1
 
@@ -106,7 +104,7 @@ In `requirements.txt`, write `rdetoolkit==1.7.1`. A development version that kee
 
 ## 32-bit x86 Linux
 
-Starting with 2.0.0rc1, manylinux wheels for i686 are no longer built. On 32-bit x86 Linux, use the musllinux wheel for i686 or the source distribution (sdist). The targets of the other wheels are unchanged.
+v2 does not provide manylinux wheels for i686. On 32-bit x86 Linux, use the musllinux wheel for i686 or the source distribution (sdist). The targets of the other wheels are the same as in v1.
 
 ## Dependency conflicts
 
@@ -115,7 +113,7 @@ If pip reports a dependency conflict in an existing environment, create a new vi
 ```bash
 python3 -m venv clean_env
 source clean_env/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 ## Next steps

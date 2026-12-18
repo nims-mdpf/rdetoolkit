@@ -136,10 +136,6 @@ The remediation you write in `ProcessingError` goes into `job.failed` and into `
 
 v1's `rdetoolkit.errors.catch_exception_with_message` decorator still works, but it emits a `DeprecationWarning` when you apply it. For failures you want to show to the user, raise `ProcessingError`, and leave other exceptions to the Runner. To rewrite flows that used `catch_exception_with_message` in v1 all at once, use `@flow(error_code=..., error_message=...)`. The v1 default code was 1, so to get the same behavior, set `error_code=1` explicitly.
 
-:::note[Not included in 2.0.0rc1]
-`ProcessingError` (3007), 2007, 3008, 4005 to 4013, `@flow(error_code=)`, and the deprecation of `catch_exception_with_message` arrive in the release after 2.0.0rc1.
-:::
-
 ## Changes from v1
 
 Some codes also change from v1 at the v1 entry point `workflows.run(custom_dataset_function=...)`. For example, the code for a plain exception from a callback changes from v1's 999 to 3001. The code and message of `StructuredError` reach `job.failed` as they are, the same as v1. The list is in [Cases where results differ from v1](/migration/differences).

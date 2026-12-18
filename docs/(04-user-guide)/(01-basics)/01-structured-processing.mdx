@@ -1014,10 +1014,6 @@ invoice.schema.jsonを変更することで、登録フォームをカスタマ�
 }
 ```
 
-:::note[2.0.0rc1 では動かない API]
-この例は develop/v2 の最新のコードに合わせています。`build_meta`、`plot_lines` の `x=` や `title=` などのキーワード引数、`@flow(error_code=..., error_message=...)`、`workflows.run(..., exit_on_failure=True)` は 2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-:::
-
 ### 環境を準備する
 
 #### プロジェクトを作る
@@ -1027,7 +1023,7 @@ uv を使う場合は、次のようにプロジェクトを作ります。
 ```bash
 uv init rde-struct-project
 cd rde-struct-project
-uv add --prerelease allow rdetoolkit
+uv add rdetoolkit
 ```
 
 pip を使う場合は、仮想環境を作ってからインストールします。
@@ -1037,10 +1033,10 @@ mkdir rde-struct-project
 cd rde-struct-project
 python3 -m venv .venv
 source .venv/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
-`--pre`(uv では `--prerelease allow`)を付けないと、v1 系の最新版がインストールされます。インストールの詳細と対応する Python のバージョンは[インストール](/installation)を参照してください。RDEToolKit をインストールすると、`pandas`、`numpy`、`matplotlib` など、データ処理と可視化に使うライブラリも一緒にインストールされます。
+インストールの詳細と対応する Python のバージョンは[インストール](/installation)を参照してください。RDEToolKit をインストールすると、`pandas`、`numpy`、`matplotlib` など、データ処理と可視化に使うライブラリも一緒にインストールされます。
 
 #### 構造化処理の雛形を作る
 
@@ -1160,7 +1156,7 @@ if __name__ == "__main__":
     workflows.run(flow=xrd_pipeline, exit_on_failure=True)
 ```
 
-`exit_on_failure=True` を付けると、失敗時は終了コード 1、一部のタイルだけ失敗したときは終了コード 2 でプロセスが終わります。RDE やコンテナで失敗を検知するために、本番の `main.py` では付けてください。`exit_on_failure` は 2.0.0rc1 にはありません。2.0.0rc1 では `report = workflows.run(flow=xrd_pipeline)` の戻り値を受け取り、`report.status` が `"success"` でなければ `raise SystemExit(1)` で終了してください。
+`exit_on_failure=True` を付けると、失敗時は終了コード 1、一部のタイルだけ失敗したときは終了コード 2 でプロセスが終わります。RDE やコンテナで失敗を検知するために、本番の `main.py` では付けてください。
 
 ### flow を書く
 
@@ -1407,7 +1403,7 @@ cd container
 rdetoolkit run modules.xrd:xrd_pipeline
 ```
 
-`rdetoolkit run` はカレントディレクトリを import できる場所に加えてから `modules.xrd` を読み込みます。2.0.0rc1 では `python3 -m rdetoolkit run modules.xrd:xrd_pipeline` の形で実行してください。
+`rdetoolkit run` はカレントディレクトリを import できる場所に加えてから `modules.xrd` を読み込みます。
 
 ### エラーが発生したときは
 
@@ -1430,15 +1426,11 @@ rdetoolkit report diagnose data/logs/run_report_<run_id>.json
 rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages
 ```
 
-`-e` で、zip に含めないディレクトリを指定します。2.0.0rc1 では、このコマンドは `artifact` という名前です。
+`-e` で、zip に含めないディレクトリを指定します。
 
 :::warning[`-e` を省くと空の zip になります]
-現在のバージョン(2.0.0rc1 の `artifact` も同じ)では、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+現在のバージョンでは、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
 :::
-
-| 2.0.0rc1 | 次のリリース以降 |
-|---|---|
-| `rdetoolkit artifact -s container -o rde_submit_files.zip -e venv -e site-packages` | `rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages` |
 
 ## 次のステップ
 

@@ -268,19 +268,3 @@ Runner が v1 形式の設定を `RdeConfig` に変換するときの規則で�
 v1 形式の設定は `data/tasksupport/` に置くものなので、既存の構造化処理を flow の入口で実行すると、多くの場合 `fail_fast` で動きます。flow の入口で残りのタイルを続けたい場合は、プロジェクト直下の v2 形式の設定に `execution.on_iteration_error: continue` を書くか、`--config` で上書きしてください。
 
 `continue` で一部のタイルだけが失敗すると、RunReport の `status` は `partial` になります。flow の入口ではすべてのタイルが失敗すると `failed` です。v1 の入口は v1 の契約を保ち、`continue` で全タイルが失敗しても `partial` として扱います。
-
-## 2.0.0rc1 との違い
-
-次の挙動は develop/v2 の未リリース分の変更で、PyPI の 2.0.0rc1 にはありません。
-
-| 項目 | 2.0.0rc1 | develop/v2 |
-| --- | --- | --- |
-| v2 形式の `extended_mode` の値(#609、#705) | どの文字列も受け付け、知らない値は invoice として実行 | 正式名と旧名だけを受け付け、それ以外は 1002 |
-| flow の入口で、明示したモードと入力ファイルが食い違う(#705) | 入力ファイルが優先し、W1001 | 1005 で止まる |
-| `execution.type_check` の値(#695) | `off` / `warn` 以外は `strict` として扱う | `off` / `warn` / `strict` 以外は 1002 |
-| `system.magic_variable` を省略したとき(#704) | 無効 | flow の入口では `auto` |
-| `custom.interpolation`(#704) | なし | `policy` と `missing` を指定できる |
-| v1 形式の独自の節(`sem:` など)(#624) | `custom` に移し、`UserWarning` | 警告なしで `custom` に移す |
-| `multidata_tile.order`、`load_run_config()`、`extended_mode: null` の扱い(#597、#600) | なし | あり |
-
-`RdeConfig` の構成や計算方法が変わったため、どの設定でも `RunReport.config_digest` の値は 2.0.0rc1 と一致しません。

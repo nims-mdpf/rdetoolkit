@@ -136,10 +136,6 @@ iteration 0: no node call: ExecutionError (42)
 
 v1 の `rdetoolkit.errors.catch_exception_with_message` デコレータは今も動きますが、付けた時点で `DeprecationWarning` が出ます。利用者に見せたい失敗には `ProcessingError` を送出し、それ以外の例外は Runner に任せてください。v1 で `catch_exception_with_message` を使っていた flow をまとめて書き換えるときは、`@flow(error_code=..., error_message=...)` が対応します。v1 の既定のコードは 1 だったので、同じ動作にするには `error_code=1` を明示します。
 
-:::note[2.0.0rc1 には含まれません]
-`ProcessingError`(3007)、2007、3008、4005〜4013、`@flow(error_code=)` と、`catch_exception_with_message` の非推奨化は、2.0.0rc1 の次のリリースで入ります。
-:::
-
 ## v1 からの変化
 
 v1 の入口 `workflows.run(custom_dataset_function=...)` でも、いくつかのコードが v1 と変わります。たとえば、コールバックから素の例外が出たときのコードは v1 の 999 から 3001 になります。`StructuredError` のコードとメッセージは、v1 と同じくそのまま `job.failed` に届きます。一覧は[v1 と結果が変わるケース](/migration/differences)にあります。

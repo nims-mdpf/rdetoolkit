@@ -60,15 +60,15 @@ COPY modules/ /app/modules/
 Change the Docker image and the instructions freely to fit each project's requirements.
 :::
 
-Write the rdetoolkit version in `requirements.txt`. Without a version, the latest v1 release is installed.
+Write the rdetoolkit version in `requirements.txt`. The `requirements.txt` that `rdetoolkit init` creates already contains the version of RDEToolKit that ran it.
 
 ```text title="container/requirements.txt"
-rdetoolkit==2.0.0rc1
+rdetoolkit==2.0.1
 ```
 
 ## Creating main.py
 
-So that the container's exit code shows whether processing succeeded, reflect the RunReport `status` in the exit code in `main.py`. By default, `workflows.run(flow=...)` does not raise an exception on failure and does not change the exit code.
+So that the container's exit code shows whether processing succeeded, specify `exit_on_failure=True` in `main.py`. By default, `workflows.run(flow=...)` does not raise an exception on failure and does not change the exit code.
 
 ```python title="container/main.py"
 from rdetoolkit import workflows
@@ -76,18 +76,10 @@ from rdetoolkit import workflows
 from modules.processing import pipeline
 
 if __name__ == "__main__":
-    report = workflows.run(flow=pipeline)
-    if report.status == "failed":
-        raise SystemExit(1)
-    if report.status == "partial":
-        raise SystemExit(2)
+    workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
 `pipeline` is the `@flow` function written in `container/modules/processing.py`. The exit code is 0 on success, 1 on failure, and 2 when only some tiles failed. In every case, `data/job.failed` (on failure) and `data/logs/run_report_<run_id>.json` are written before the process exits.
-
-:::note[exit_on_failure arrives in the release after 2.0.0rc1]
-On develop/v2, you can write the check above as a single line, `workflows.run(flow=pipeline, exit_on_failure=True)` (it exits with 1 on failure and 2 on partial failure). It is listed under Unreleased in CHANGELOG_v2 and is not in 2.0.0rc1.
-:::
 
 A `main.py` that uses the v1-style `workflows.run(custom_dataset_function=...)` behaves as in v1: on failure it writes `job.failed` and then exits with `SystemExit(1)`.
 

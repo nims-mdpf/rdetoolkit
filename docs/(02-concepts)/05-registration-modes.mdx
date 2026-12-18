@@ -163,10 +163,6 @@ Tiles: 3 (table_registration_order)
 
 `Reasons` はモードを選んだ理由です。`explicit_mode` は設定で明示した値、`unique_file_evidence` は特殊な入力ファイルが 1 つあったこと、`default_invoice` は何もなかったので既定のインボイスにしたこと、`fallback_mode` は `registration` の `fallback_mode` にしたことを表します。`Selection` は選び方の設定で、`auto`(入力から選ぶ)か `fixed`(1 つに決める)か、どこで決めたか(`default`、`system.extended_mode`、`registration`)、受け付けるモード、`fallback_mode` を示します。v1 のコールバックの入口では `legacy` と表示します。`--format json` を付けると、同じ内容を JSON で出力します(`decision.selection`)。
 
-:::note[2.0.0rc1 との違い]
-flow の入口で明示したモードと入力の食い違いをエラーにする規則(E1005、E1007、E1008)と `--explain` は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 の flow の入口は、v1 のコールバックと同じ優先順位と W1001 で動きます。
-:::
-
 ## 次に読むページ
 
 - [データ登録モード](/usage/mode/mode)

@@ -34,8 +34,6 @@ You can also import `ProcessingError` with `from rdetoolkit.exceptions import Pr
 
 `ErrorCode` (string codes starting at `E001`), `RdeIOError`, `RdeCompileError`, `RdeGraphError`, `UnconnectedInputError`, and the `E_*` constants were leftovers of the pre-GA design, and they have been removed (#646). If you pass a string as the `code` of `RdeError`, it is still accepted at runtime, but the only official codes are the ints in the catalog.
 
-The 2.0.0rc1 release on PyPI does not have `ProcessingError` and 3007 (#634) or the `DeprecationWarning` of `catch_exception_with_message` yet. Conversely, the removed names above are still present in rc1.
-
 ---
 
 <include>/_api/src.rdetoolkit.errors.ErrorDef.md</include>

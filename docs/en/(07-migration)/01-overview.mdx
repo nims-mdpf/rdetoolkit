@@ -3,7 +3,7 @@ title: Migrating from v1 to v2
 slug: migration
 ---
 
-This page is the starting point if you want to run a structuring process written for v1 on v2. It explains what still works, what was removed, and how to proceed with the migration. The content matches the latest develop/v2. Anything not yet in 2.0.0rc1 on PyPI is marked "next release" on each page.
+This page is the starting point if you want to run a structuring process written for v1 on v2. It explains what still works, what was removed, and how to proceed with the migration. The content matches v2.0.1.
 
 v2 removes the v1 execution path (the iteration loop and the per-mode processing), and every entry point goes through a single Runner. Even so, the v1 entry point `workflows.run(custom_dataset_function=...)` remains. The v1 promises (the contract) about the entry point, the artifacts, and how a run exits also stay the same. Tests that compare against a snapshot frozen from the v1.7.1 behavior protect this contract.
 
@@ -38,7 +38,7 @@ If you use a coding agent such as Claude Code, follow the steps in [Replace v1 p
 
 Code that imports these directly should either go back to calling through `run(custom_dataset_function=...)` or move to a flow function.
 
-### Removed after 2.0.0rc1, before GA (next release)
+### Removed in GA (2.0.1)
 
 - The AI agent guide bundled in the package, added in v1.6.0: `rdetoolkit.get_agent_guide()`, the CLI `agent-guide` command, the internal module `rdetoolkit._agent` and its bundled Markdown, and the `.agents/` guide inside the package (#644). There is no replacement API. Remove the calls from your code and scripts. Guidance for agents working with v2 is provided by the [Agent Skills](/usage/agent_skills), distributed separately with matching versions.
 - The draft error system from the v2 pre-releases: the string `rdetoolkit.errors.ErrorCode` enum (`E001` to `E025`), `RdeGraphError`, `RdeCompileError`, `RdeIOError`, `UnconnectedInputError`, and the constants `E_CYCLE` / `E_UNCONNECTED_INPUT` / `E_DUPLICATE_ID` / `E_AMBIGUOUS_DEPENDENCY` (#646). All of them existed only in the 2.0.0a1 / 2.0.0rc1 pre-releases, not in v1. Use the `RdeError` subclasses that carry an integer code from `ERROR_CATALOG` (`RdeConfigError`, `RdeRegistryError`, `RdeExecutionError`, `RdeValidationError`, and `RdeInternalError`).
@@ -53,7 +53,7 @@ The following two have no callers and remain only for compatibility. Do not use 
 
 The `smarttable_rowfile=` argument of `RdeOutputResourcePath` is also, as in v1.7, a deprecated alias for `smarttable_rawfile`.
 
-The `catch_exception_with_message` decorator is also deprecated (next release). Applying it emits a `DeprecationWarning`, but its behavior does not change, and v2 does not remove it. For how to replace it, see [Specifying error codes](/migration/api-mapping#error-codes).
+The `catch_exception_with_message` decorator is also deprecated. Applying it emits a `DeprecationWarning`, but its behavior does not change, and v2 does not remove it. For how to replace it, see [Specifying error codes](/migration/api-mapping#error-codes).
 
 ## Behavior changes
 
@@ -114,9 +114,9 @@ Records of actually rewriting the published v1 templates are in [Case studies](/
 
 If you run into problems with v2, pin the latest v1 release, `1.7.1` (for example, `rdetoolkit==1.7.1` in `requirements.txt`). The development version that contains the old path is not on PyPI; you can install it only from source at the git tag `v2.0.0a1`. It is meant for isolating problems. The `__version__` of this tag shows `2.0.0`.
 
-## Release schedule
+## Version numbers
 
-Releases go out in the order `2.0.0rc1` → GA `2.0.1`. The version number `2.0.0` is skipped and will not be published as a release.
+The first general availability (GA) release of v2 is `2.0.1`. The version number `2.0.0` is skipped and was not published as a release.
 
 ## Next steps
 

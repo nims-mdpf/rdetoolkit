@@ -34,8 +34,6 @@ v2 の例外は `RdeError` を基底とし、コードの帯ごとにサブク�
 
 GA 前の設計の名残りだった `ErrorCode`(`E001` からの文字列コード)、`RdeIOError`、`RdeCompileError`、`RdeGraphError`、`UnconnectedInputError`、`E_*` 定数は削除されました(#646)。`RdeError` の `code` に文字列を渡しても実行時には受け付けますが、正式なコードはカタログの int だけです。
 
-PyPI の 2.0.0rc1 には、`ProcessingError` と 3007(#634)、`catch_exception_with_message` の `DeprecationWarning` はまだありません。反対に、上の削除された名前は rc1 には残っています。
-
 ---
 
 <include>/_api/src.rdetoolkit.errors.ErrorDef.md</include>

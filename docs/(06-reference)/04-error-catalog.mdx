@@ -43,10 +43,6 @@ RDEToolKit v2 が使うエラーコードと警告コードの一覧です。`da
 
 `rdetoolkit report diagnose` は `StructuredError` で書かれたコードをカタログで引かず、名前を `ExecutionError` として表示します。番号がカタログの番号と重なることがあるためです。組込ノードの `set_custom_fields()` と `resolve_custom_key()` が出す 4011〜4013 も `StructuredError` として送出されるので、`report diagnose` では `ExecutionError (4011)` のように表示されます。詳しい理由は `job.failed` のメッセージで確かめてください。
 
-:::note[2.0.0rc1 にないコード]
-次のコードは develop/v2 の未リリース分で追加されたもので、PyPI の 2.0.0rc1 のカタログにはありません: 1003〜1008、2007、3007、3008、4004〜4013、W1102。
-:::
-
 ## v1 のコードとの対応
 
 v1 の入口 `run(custom_dataset_function=...)` で動く既存の構造化処理でも、v2 では `job.failed` のコードやメッセージが変わる場合があります。

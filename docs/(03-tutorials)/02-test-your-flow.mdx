@@ -5,11 +5,7 @@ slug: tutorials/testing
 
 このチュートリアルでは、[v2 で構造化処理を 1 から作る](/tutorials/first-flow) で書いた `pipeline` と `summarize` に pytest のテストを付けます。テストを書いたことがない人でも、ノード単体のテストから、本物の Runner を通したテストまでを順に書けるようにするページです。
 
-前のチュートリアルを最後まで終えた `my-first-flow/container/` から始めます。このページの出力は develop/v2 の開発版(`rdetoolkit version` の表示は `2.0.0rc1`)で実際に pytest を実行して得たものです。
-
-:::warning[PyPI の 2.0.0rc1 では動きません]
-前のチュートリアルと同じく、2.0.0rc1 の次のリリースに入る機能を使います。このページに関係するものでは、フィクスチャ `rde_runner`、`rdetoolkit test` コマンド、extra `rdetoolkit[testing]`、`run_flow` の `data_root=` 引数が 2.0.0rc1 にはありません。`make_input_paths(files=...)` が `rawfiles` を埋める動作と、範囲外の名前をエラーコード 1003 で拒否する動作も、2.0.0rc1 の後に入った変更です。
-:::
+前のチュートリアルを最後まで終えた `my-first-flow/container/` から始めます。このページに載せた pytest の出力は rdetoolkit 2.0.1 のものです。
 
 ## テストの 3 つの段階
 

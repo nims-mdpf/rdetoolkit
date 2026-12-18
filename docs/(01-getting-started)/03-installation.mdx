@@ -3,7 +3,7 @@ title: インストール
 slug: installation
 ---
 
-このページでは、RDEToolKit v2 をインストールする方法と、追加機能(extras)の入れ方を説明します。v2 はまだリリース候補版なので、指定がないと v1 が入る点に注意してください。
+このページでは、RDEToolKit v2 をインストールする方法と、追加機能(extras)の入れ方を説明します。
 
 ## 前提条件
 
@@ -12,11 +12,7 @@ slug: installation
 
 対応 OS は Linux、Windows、macOS です。PyPI のビルド済み wheel を使う場合、Rust などのコンパイラは不要です。
 
-:::warning[`pip install rdetoolkit` だけでは v1 が入ります]
-`2.0.0rc1` はリリース候補版のため、pip は指定がない限り選びません。2026-11-21 時点で `pip install rdetoolkit` を実行すると、v1 系の `1.7.1` がインストールされます。
-:::
-
-## リリース候補版をインストールする
+## インストールする
 
 仮想環境を作ってからインストールすることを勧めます。
 
@@ -25,67 +21,57 @@ slug: installation
 ```bash title="macOS / Linux"
 python3 -m venv .venv
 source .venv/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 ```powershell title="Windows"
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 </CodeGroup>
 
-バージョンを固定する場合は、バージョン番号を指定します。
+uv でプロジェクトを管理している場合は、`uv add rdetoolkit` で追加します。
+
+バージョンの範囲を決めておく場合は、次のように指定します。
 
 ```bash
-pip install "rdetoolkit==2.0.0rc1"
+pip install "rdetoolkit>=2.0.1,<3"
 ```
 
-構造化処理の `requirements.txt` にも同じ指定を書きます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit のバージョン(`rdetoolkit==2.0.0rc1` など)が書き込まれます。
-
-## 開発版をインストールする
-
-このマニュアルは develop/v2 ブランチの最新の状態を説明しています。`rdetoolkit run <モジュール>:<関数>` などの現在のコマンド体系、`rdetoolkit doctor`、`report explain`、`@flow(prepare=...)`、`exit_on_failure` は 2.0.0rc1 にはありません。2.0.0rc1 にない機能の一覧は[v2 の新機能](/whats-new#200rc1-と開発版の違い)にあります。マニュアルの手順をそのまま試すときは、GitHub から開発版をインストールします。
-
-```bash
-pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
-```
-
-RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。開発版も `rdetoolkit version` では `2.0.0rc1` と表示されます。
+構造化処理の `requirements.txt` にも同じ指定を書けます。`rdetoolkit init` が生成する `requirements.txt` には、実行した RDEToolKit のバージョン(`rdetoolkit==2.0.1` など)が書き込まれます。
 
 ## 追加機能を含めてインストールする
 
 一部の機能は追加の依存パッケージ(extras)を入れたときだけ使えます。使う機能の名前を角括弧で指定します。
 
-| extra | 入るもの | 使う機能 | 2.0.0rc1 |
-|---|---|---|---|
-| `minio` | `minio` | オブジェクトストレージ(MinIO)との連携([説明](/usage/object_storage)) | あり |
-| `plotly` | `plotly` | Plotly による対話的な HTML グラフ(`rdetoolkit plot --html`、組込ノード `save_html_figure` など) | あり |
-| `render` | `pypdfium2`、`cairosvg` | 組込ノード `render_png` による PDF・SVG から PNG への変換 | 次版 |
-| `testing` | `pytest` | `rdetoolkit test` とテストキット `rdetoolkit.testing`([説明](/usage/testing)) | 次版 |
+| extra | 入るもの | 使う機能 |
+|---|---|---|
+| `minio` | `minio` | オブジェクトストレージ(MinIO)との連携([説明](/usage/object_storage)) |
+| `plotly` | `plotly` | Plotly による対話的な HTML グラフ(`rdetoolkit plot --html`、組込ノード `save_html_figure` など) |
+| `render` | `pypdfium2`、`cairosvg` | 組込ノード `render_png` による PDF・SVG から PNG への変換 |
+| `testing` | `pytest` | `rdetoolkit test` とテストキット `rdetoolkit.testing`([説明](/usage/testing)) |
 
 ```bash
-pip install --pre "rdetoolkit[testing]"
-pip install --pre "rdetoolkit[minio,plotly]"
+pip install "rdetoolkit[testing]"
+pip install "rdetoolkit[minio,plotly]"
 ```
-
-開発版に extras を付けるときは、`pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"` のように指定します。
 
 ## AI エージェント用の Agent Skills は別に入手する
 
-Claude Code や Codex などのコーディングエージェントに v2 の書き方を教える Agent Skills は、pip でインストールするパッケージには含まれません。リリースごとに `rdetoolkit-skills-<version>.zip` として GitHub Release に添付され、インストールした RDEToolKit と同じバージョンのパックだけを使えます。2.0.0rc1 のリリースにはパックが添付されていません。入手と導入の手順は[Agent Skills を導入する](/usage/agent_skills)で説明します。
+Claude Code や Codex などのコーディングエージェントに v2 の書き方を教える Agent Skills は、pip でインストールするパッケージには含まれません。リリースごとに `rdetoolkit-skills-<version>.zip` として GitHub Release に添付され、インストールした RDEToolKit と同じバージョンのパックだけを使えます。入手と導入の手順は[Agent Skills を導入する](/usage/agent_skills)で説明します。
 
 ## インストールを確認する
 
-`rdetoolkit version` でバージョンを表示します。
+`rdetoolkit version` でバージョンを表示します。`2.0.1` 以降が表示されれば、v2 が入っています。
 
 ```bash
 rdetoolkit version
 ```
 
 ```text title="出力"
-2.0.0rc1
+2.0.1
 ```
 
 Python から v2 の API を読み込めることも確認できます。
@@ -93,6 +79,18 @@ Python から v2 の API を読み込めることも確認できます。
 ```bash
 python -c "from rdetoolkit import flow, node; import rdetoolkit; print(rdetoolkit.__version__)"
 ```
+
+## 開発版をインストールする
+
+まだリリースされていない変更を試すときや、RDEToolKit の開発に参加するときは、GitHub から開発版をインストールします。
+
+```bash
+pip install "git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"
+```
+
+RDEToolKit は Rust の拡張モジュールを含むため、ソースからインストールするには Rust のツールチェーン(`cargo`)が必要です。開発版は変更が入る途中の状態なので、本番の構造化処理ではリリース版を使ってください。
+
+開発版に extras を付けるときは、`pip install "rdetoolkit[testing] @ git+https://github.com/nims-mdpf/rdetoolkit.git@develop/v2"` のように指定します。
 
 ## v1 に戻す
 
@@ -106,7 +104,7 @@ pip install "rdetoolkit==1.7.1"
 
 ## 32 ビット x86 Linux の場合
 
-2.0.0rc1 から、manylinux の i686 向け wheel は作られなくなりました。32 ビット x86 の Linux では、musllinux の i686 向け wheel かソース配布物(sdist)を使います。ほかの wheel の対象は変わっていません。
+v2 では、manylinux の i686 向け wheel を作っていません。32 ビット x86 の Linux では、musllinux の i686 向け wheel かソース配布物(sdist)を使います。ほかの wheel の対象は v1 と変わりません。
 
 ## 依存関係が競合する場合
 
@@ -115,7 +113,7 @@ pip install "rdetoolkit==1.7.1"
 ```bash
 python3 -m venv clean_env
 source clean_env/bin/activate
-pip install --pre rdetoolkit
+pip install rdetoolkit
 ```
 
 ## 次のステップ

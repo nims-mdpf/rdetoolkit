@@ -16,11 +16,10 @@ MinIOStorageはオブジェクトストレージサービスであるMinIOと簡
 
 ## インストール方法
 
-rdetoolkitパッケージの追加機能 `minio` として提供されています。v2 のプレリリース版（2.0.0rc1）と一緒に入れるには、`--pre` を付けるかバージョンを指定します。`--pre` もバージョンの指定もないと、v1 系の最新版が入ります。
+rdetoolkitパッケージの追加機能 `minio` として提供されています。
 
 ```bash
-pip install --pre "rdetoolkit[minio]"
-pip install "rdetoolkit[minio]==2.0.0rc1"
+pip install "rdetoolkit[minio]"
 ```
 
 `rdetoolkit.storage` は v1 から変更されていません。`@flow` の中で使う場合、`MinIOStorage` のメソッドの呼び出しは実行記録（コールログ）に残りません。記録したい場合は、呼び出しを `@node` を付けた関数で包んでください。

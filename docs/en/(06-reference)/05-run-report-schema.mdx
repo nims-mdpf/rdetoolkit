@@ -237,14 +237,3 @@ The `code` of a `warning` event is the number of the warning code (`1001` for W1
 The event log is limited to 64 MiB per run. When writing an event whose name starts with `node.` exceeds this, the warning W1002 `EventsLogTruncated` is recorded once, and one line is also written to standard error. After that, no more `node.*` events are written for that run. `run.*`, `prepare.*`, `iteration.*`, and `warning` events continue to be written even past the limit.
 
 The event log is append-only and is flushed after each line. Even if a run is interrupted, the lines written up to that point remain as complete JSON. The RunReport is not built from the event log. It is built from the Runner's internal records.
-
-## Differences from 2.0.0rc1
-
-The following items were added in the unreleased part of develop/v2 and are not in 2.0.0rc1 on PyPI.
-
-- `RunReport.exit_code` and `run(flow=..., exit_on_failure=True)` (#572)
-- The events `prepare.*` (#573), `node.invocation_started` / `node.invocation_finished` (#689), and `node.argument_rejected` (#688)
-- `schema_version` and `run_id` in the detail files (#677), and the diagnostics file `diagnostics_<run_id>.json` (#686)
-- `iterations` remaining when `post_validate` fails (#685)
-
-The computation of `config_digest` also changed, so the `config_digest` in a RunReport written by 2.0.0rc1 does not match the new computation. `repro export` in the new version rejects that RunReport.

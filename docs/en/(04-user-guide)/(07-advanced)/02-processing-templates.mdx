@@ -15,20 +15,6 @@ In Python, you write a processing skeleton as a class that inherits from `rdetoo
 rdetoolkit itself provides only the mechanism and ships no processing skeletons for specific instruments or methods. Processing skeletons are loaded from modules in your project or from packages that have an `rdetoolkit.plugins` entry point. If no suitable processing skeleton is available, write your processing with a regular `@flow`.
 :::
 
-:::note[Differences from 2.0.0rc1]
-In 2.0.0rc1, the commands have different names. They changed as follows in the release after 2.0.0rc1. The old names were removed and do not remain as aliases.
-
-| 2.0.0rc1 | Current |
-|---|---|
-| `templates list` | `skeletons list` |
-| `templates describe` | `skeletons show` |
-| `init --processing-template X` | `new processing X` |
-| `run --flow X` | `run X` |
-| `graph REPORT` | `report trace REPORT` |
-
-Also, in 2.0.0rc1, omitting `--module` does not search the modules in your project, and the generated files do not include `main.py`.
-:::
-
 ## Use a processing skeleton
 
 This section assumes that the `instrument_template.py` written later in "Create a processing skeleton" is in the current directory.

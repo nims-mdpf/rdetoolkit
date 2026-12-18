@@ -237,14 +237,3 @@ flow の中で送出された例外は、次のように変換されます。
 イベントログは 1 実行あたり 64 MiB が上限です。`node.` で始まるイベントの書き込みでこれを超えると、警告 W1002 `EventsLogTruncated` を 1 回だけ記録し、標準エラー出力にも 1 行出します。以降のその実行の `node.*` イベントは書かれません。`run.*`、`prepare.*`、`iteration.*`、`warning` のイベントは上限を超えても書き続けます。
 
 イベントログは追記型で、1 行ごとにフラッシュされます。実行が中断されても、それまでに書かれた行は完全な JSON として残ります。RunReport はイベントログから作られるのではなく、Runner 内部の記録から作られます。
-
-## 2.0.0rc1 との違い
-
-次の項目は develop/v2 の未リリース分で追加され、PyPI の 2.0.0rc1 にはありません。
-
-- `RunReport.exit_code` と `run(flow=..., exit_on_failure=True)`(#572)
-- イベント `prepare.*`(#573)、`node.invocation_started` / `node.invocation_finished`(#689)、`node.argument_rejected`(#688)
-- 詳細ファイルの `schema_version` と `run_id`(#677)、失敗診断ファイル `diagnostics_<run_id>.json`(#686)
-- `post_validate` で失敗しても `iterations` が残る挙動(#685)
-
-また、`config_digest` の計算方法が変わったので、2.0.0rc1 が書いた RunReport の `config_digest` は新しい計算と一致しません。新しいバージョンの `repro export` はその RunReport を拒否します。

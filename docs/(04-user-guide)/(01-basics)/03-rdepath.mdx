@@ -56,10 +56,6 @@ SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行�
 
 `InputPaths` のパスはカレントディレクトリからの相対パスです。v1 と同じ表記なので、入力パスを含むエラーメッセージも v1 と同じになります。
 
-:::note[2.0.0rc1 との違い]
-`invoice_org` フィールド、SmartTable の `data/logs/invoice_org.json`、入力パスがカレントディレクトリからの相対パスになる動作は、2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-:::
-
 ### 補助ファイルを読む
 
 `tasksupport` には、テンプレートと一緒に登録したファイルが入っています。
@@ -76,10 +72,6 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     meta = build_meta({"sample_name": "alpha"}, metadef)
     save_meta(meta, out)
 ```
-
-:::note[2.0.0rc1 では動かない API]
-`build_meta` は 2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-:::
 
 送り状の内容を読むだけなら、パスから読み込むより `InvoiceData` を引数で受け取るほうが簡単です。`invoice.get_custom_fields()` で `custom` の値を辞書で得られます。
 

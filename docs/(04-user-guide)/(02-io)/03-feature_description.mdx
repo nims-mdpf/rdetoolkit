@@ -138,8 +138,8 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 rdetoolkit run main:pipeline
 ```
 
-:::note[build_meta と describe_features は 2.0.0rc1 の次のリリースから]
-develop/v2 には、`metadata-def.json` に従って値の型を変換してから `Metadata` を作る組み込みノード `build_meta` があります(CHANGELOG_v2 の Unreleased)。後述の `describe_features` も同じです。どちらも 2.0.0rc1 にはありません。
+:::note[build_meta で値の型を変換する]
+`metadata-def.json` に従って値の型を変換してから `Metadata` を作るには、組み込みノード `build_meta` を使います。
 
 ```python
 from rdetoolkit.nodes import build_meta

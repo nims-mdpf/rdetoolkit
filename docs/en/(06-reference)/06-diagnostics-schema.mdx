@@ -17,10 +17,6 @@ This page covers three formats.
 
 In every format, `schema_version` is `"1"`. When you read the output, check `schema_version` and `format` first. If unknown keys appear within the same version, you can ignore them.
 
-:::note[Not in 2.0.0rc1]
-The three formats on this page and the commands that print them (`doctor`, `report diagnose`, `report explain`, `repro inspect`, `nodes lint --json`, `run --explain`) were added in the unreleased part of develop/v2. They are not in 2.0.0rc1 on PyPI. The development version of develop/v2 still has the version number `2.0.0rc1`, so `producer.version` in the examples on this page is `"2.0.0rc1"`.
-:::
-
 ## Common diagnostics format
 
 The common diagnostics format is JSON in which a command returns what it checked as an array of findings. Standard output gets exactly one UTF-8 JSON object. Strings printed by the project modules that the command imports go to standard error.
@@ -29,7 +25,7 @@ The common diagnostics format is JSON in which a command returns what it checked
 {
   "schema_version": "1",
   "format": "rdetoolkit.diagnostics",
-  "producer": {"name": "rdetoolkit", "version": "2.0.0rc1"},
+  "producer": {"name": "rdetoolkit", "version": "2.0.1"},
   "command": "report diagnose",
   "status": "failed",
   "diagnostics": [
@@ -156,7 +152,7 @@ When a run records a failure, the Runner writes `data/logs/diagnostics_<run_id>.
 {
   "schema_version": "1",
   "format": "rdetoolkit.failure-diagnostics",
-  "producer": {"name": "rdetoolkit", "version": "2.0.0rc1"},
+  "producer": {"name": "rdetoolkit", "version": "2.0.1"},
   "run_id": "5b5ea49f19784c87822800fe809ef38b",
   "run_status": "failed",
   "diagnostics": [

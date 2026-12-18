@@ -11,18 +11,6 @@ This case rewrites a template for electron microscope data for v2. Processing th
 The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In the record, one failure case (`fail_baddm3`) had an ErrorCode that disagreed with v1, and #589 was given as the cause. It should match with the fixed code, but this case was not rerun. The loss of `srcpaths.config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)) and the missing public API for casting invoice values ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)) were also resolved after the record. Those comparisons were not rerun either.
 :::
 
-:::note[Required rdetoolkit version]
-The code in this case does not run on 2.0.0rc1 (the version that `pip install --pre rdetoolkit` installs). The following APIs are not in 2.0.0rc1. They arrive in the next release (the "Unreleased" section of CHANGELOG_v2.md).
-
-- Built-in node `build_meta`
-- Built-in node `read_json`
-- Built-in node `save_invoice`
-- Built-in node `save_figure`
-- `@flow(error_code=..., error_message=...)`
-- `workflows.run(..., exit_on_failure=True)`
-- `InputPaths.invoice_org`
-:::
-
 ## About this template
 
 - Target data: electron microscope data. The input formats are DigitalMicrograph (`.dm3` / `.dm4`), TIFF, and common image formats (png, bmp, gif, jpeg, and so on). HyperSpy is used for reading.

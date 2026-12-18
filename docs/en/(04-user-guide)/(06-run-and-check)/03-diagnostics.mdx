@@ -13,10 +13,6 @@ rdetoolkit report explain data/logs/run_report_<run_id>.json
 
 It shows the phase, tile, node, exception type, source file and line of the failure, and the remediation.
 
-:::note[If you use 2.0.0rc1]
-`doctor`, `report diagnose`, `report explain`, `run --validate-only --explain`, the failure diagnostics file (`diagnostics_<run_id>.json`), and the `node.invocation_started` / `node.invocation_finished` events arrive in the release after 2.0.0rc1. In 2.0.0rc1, read `report show` and `iterations[].stacktrace` of the RunReport.
-:::
-
 ## Which command to use when
 
 | When | Command | What it tells you |

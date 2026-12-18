@@ -99,10 +99,6 @@ flow の入口では、ほかに次の場合もエラーになります。特殊
 
 1 つのテンプレートで複数のモードを受け付けたいときは、`extended_mode` の代わりに `registration` の節を書きます(v1 形式と v2 形式のどちらにも書けます)。`registration` と `extended_mode` を両方書くと 1002 になります。書き方は[設定リファレンス](/reference/config#registration)と[登録モードの考え方](/concepts/registration-modes#multi-mode-templates)を参照してください。
 
-:::note[2.0.0rc1 との違い]
-v2 形式でのモード名の検証、flow の入口で食い違う入力をエラー(1005、1007、1008)にする動作、`execution.type_check` の値の検証、v1 形式の独自の節を警告なしで `custom` に入れる動作、`magic_variable` を書かなかったときの `auto` の扱いは、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased、#705、#695、#624、#704)。
-:::
-
 各モードの詳細は[データ登録モード](/usage/mode/mode)を参照してください。
 
 ## タイルが失敗したときの続け方
@@ -140,10 +136,6 @@ execution:
 v1 の入口(`run(custom_dataset_function=...)`)は、どちらの形式でも v1 と同じ規則で動きます。失敗の扱いと終了コードは[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
 
 ## タイルの順序
-
-:::note[2.0.0rc1 の次のリリースで入る機能]
-`multidata_tile.order` は develop/v2 で追加されたもので(CHANGELOG_v2.md の Unreleased、#597)、2.0.0rc1 にはありません。
-:::
 
 MultiDataTile モードで、入力ファイルをどの順にデータタイル(`data/`、`divided/0001`、…)へ割り当てるかは `multidata_tile.order` で決まります。v1 形式と v2 形式のどちらにも書けます。
 
@@ -323,10 +315,6 @@ if report.status != "success":
 
 `overrides` で `"extended_mode": None` を指定すると、設定ファイルで指定したモードを取り消して未指定に戻せます。
 
-:::note[2.0.0rc1 では使えない機能]
-`load_run_config`、`workflows.run` の `exit_on_failure`、`RdeConfig` オブジェクトを渡したときに設定ファイルを読まない動作、`extended_mode: null` を未指定として扱う動作は、2.0.0rc1 にはなく、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased)。
-:::
-
 ### CLI で設定を上書きする
 
 `rdetoolkit run` の `--config` に YAML ファイルを指定すると、その内容が見つけた設定ファイルに上書きされます。`--config` は flow の入口でだけ使えます。
@@ -361,16 +349,6 @@ traceback: # custom traceback settings
 
 :::warning
 `new config` が作るファイルには `traceback:` セクションが含まれます。プロジェクト直下に置くと v2 形式として読まれ、エラー(1002)になります。出力先には `data/tasksupport` を指定してください。
-:::
-
-:::note[2.0.0rc1 でのコマンド名]
-`new config` は 2.0.0rc1 にはありません。2.0.0rc1 では旧名のコマンドを使います。
-
-| 2.0.0rc1 | 次のリリース以降 |
-|---|---|
-| `rdetoolkit gen-config data/tasksupport --template minimal` | `rdetoolkit new config -o data/tasksupport --preset minimal` |
-
-ほかのコマンドの対応は[CLI の名前の変更](/migration/cli-renames)を参照してください。
 :::
 
 ## 設定例

@@ -14,10 +14,6 @@ There are four ways to validate.
 | `rdetoolkit validate` | Validate single files or the whole project. Suited to CI |
 | Python API (`rdetoolkit.validation`) | Validate from your own scripts or tests |
 
-:::note[Differences from 2.0.0rc1]
-`validate all --require-files`, the rename to `template/` with the `deprecated_layout` warning, and the behavior that defers validation of the invoice content for the v1 callback entry point and for ExcelInvoice / SmartTable modes (#647) ship in the release after 2.0.0rc1.
-:::
-
 ## What is validated
 
 | File | What is checked |
@@ -228,7 +224,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install rdetoolkit
-        run: pip install --pre rdetoolkit
+        run: pip install rdetoolkit
 
       - name: Validate the RDE project
         run: rdetoolkit validate all ./rde-project --strict --require-files
@@ -239,11 +235,9 @@ validate:
   stage: test
   image: python:3.12
   script:
-    - pip install --pre rdetoolkit
+    - pip install rdetoolkit
     - rdetoolkit validate all ./rde-project --strict --require-files
 ```
-
-`pip install rdetoolkit` installs the latest v1 release. To use v2, add `--pre` or specify the version. For details, see [Installation](/installation).
 
 ## Validating from Python
 

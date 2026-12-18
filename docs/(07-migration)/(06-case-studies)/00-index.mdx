@@ -39,10 +39,6 @@ v1 のテンプレートはどれも [nims-mdpf](https://github.com/nims-mdpf) �
 
 ## 記録したバージョンとその後の修正
 
-:::note[必要な rdetoolkit のバージョン]
-どの事例のコードも、2.0.0rc1(`pip install --pre rdetoolkit` で入るバージョン)では動きません。`build_meta`、`read_json`、`save_invoice`、`save_text`、`save_figure` などの組込ノード、`@flow(error_code=...)`、`workflows.run(..., exit_on_failure=True)` は 2.0.0rc1 には無く、その次のリリースで入ります(CHANGELOG_v2.md の「Unreleased」)。下の #586、#589、#590、#603 の修正も同じリリースに含まれます。各ページの冒頭に、そのページのコードが使う API を挙げています。
-:::
-
 比較は、v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、事例が「この版の制約」として挙げていた次の 4 件が修正されています。各ページの本文は修正後の挙動に合わせて書き直しましたが、修正で結果が変わりうる比較は取り直していません。該当する箇所にはそのつど注記しています。
 
 - [#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)。記録の時点では、`@flow(error_code=..., error_message=...)` が本体で送出した `StructuredError` のコードとメッセージまで上書きしていました。現在は、`StructuredError` は自分のコードとメッセージを保ち、`error_code` / `error_message` が当てはまるのはそれ以外の例外だけです。v1 の `catch_exception_with_message` と同じ扱いです。
@@ -54,7 +50,7 @@ v1 のテンプレートはどれも [nims-mdpf](https://github.com/nims-mdpf) �
 - [#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)。記録した開発版では、v1 の入口で `srcpaths.config.custom` が失われていました。現在は v1.7.1 と同じく、設定ファイルの `custom:` セクションが `srcpaths.config.custom` として渡されます。flow の `config.custom` は変わりません。
 - [#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)。記録の時点では、invoice の custom の値を schema でキャストする公開 API がありませんでした。現在は組込ノード `set_custom_fields` と関数 `resolve_custom_key` があります([組込ノードで読み書きする](/usage/builtin-nodes))。実行全体の invoice(`invoice_org`)に書き込む手段は追加されず、サポートしない使い方として [v1 と結果が変わるケース](/migration/differences) に書かれました。事例の自前のキャスト関数は記録したときのまま載せています。
 
-さらに記録の後に、事例が自前のノードで補っていた処理の多くに、組込の API が追加されました(どれも 2.0.0rc1 の次のリリースに入ります)。事例のコードは記録したときのまま載せ、置き換えての比較は取り直していません。該当する箇所にはそのつど注記しています。
+さらに記録の後に、事例が自前のノードで補っていた処理の多くに、組込の API が追加されました。事例のコードは記録したときのまま載せ、置き換えての比較は取り直していません。該当する箇所にはそのつど注記しています。
 
 | 事例で補っていた処理 | 追加された API | Issue |
 |---|---|---|

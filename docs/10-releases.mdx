@@ -9,15 +9,15 @@ rdetoolkit v2 系のリリースの一覧です。各版の変更の全文は、
 
 | バージョン | 公開日 | 公開先 | 概要 |
 |---|---|---|---|
-| 次のリリース | 未定 | 未公開(develop/v2 ブランチ) | CLI の `<名詞> <動詞>` 体系、診断コマンド、`ProcessingError`、`@flow(prepare=)`、テストキットの拡張、グラフエンジン、Agent Skills パックなど。v1 との出力の一致を詰めた修正 |
+| 2.0.1 | 未定 | PyPI | CLI の `<名詞> <動詞>` 体系、診断コマンド、`ProcessingError`、`@flow(prepare=)`、テストキットの拡張、グラフエンジン、Agent Skills パックなど。v1 との出力の一致を詰めた修正 |
 | 2.0.0rc1 | 2026-10-19 | PyPI(プレリリース) | 最初のリリース候補。すべての入口が 1 つの Runner を通る。v1 の実行経路を削除 |
 | 2.0.0a1 | 2026-07-14 | git タグ `v2.0.0a1` のみ | アルファ版。`@node` / `@flow`、Runner、RunReport の最初の版 |
 
-正式版(GA)は `2.0.1` として公開する予定です。版番号 `2.0.0` は PyPI で使えないため欠番です。`pip install rdetoolkit` でインストールされるのは v1 系の最新版で、v2 のリリース候補を入れるには `pip install --pre rdetoolkit` または `pip install rdetoolkit==2.0.0rc1` と指定します。
+正式版(GA)は `2.0.1` です。版番号 `2.0.0` は PyPI で使えないため欠番です。
 
-## 次のリリース(未公開)
+## 2.0.1
 
-develop/v2 ブランチに入っていて、2.0.0rc1 には含まれない変更です。このマニュアルの多くのページは、この版を前提に書いています。分野ごとの全体像は[v2 の新機能](/whats-new)にまとめています。主な変更は次のとおりです。
+v2 の最初の正式版です。このマニュアルは、この版を前提に書いています。分野ごとの全体像は[v2 の新機能](/whats-new)にまとめています。2.0.0rc1 からの主な変更は次のとおりです。
 
 - CLI を `rdetoolkit <名詞> <動詞>` の体系に揃えました。`run --flow` は `run <モジュール>:<関数>` に、`graph` は `report trace` に、`templates` は `skeletons` になりました。v1 由来の旧名は警告付きで残ります。対応は[CLI のコマンド名の変更](/migration/cli-renames)にあります。
 - 診断のための `doctor`、`run --validate-only --explain`、`report diagnose`、`report explain` と、失敗診断ファイル `diagnostics_<run_id>.json` を追加しました。

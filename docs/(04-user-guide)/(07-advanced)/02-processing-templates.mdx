@@ -15,20 +15,6 @@ Python では、処理スケルトンは `rdetoolkit.templates.ProcessingTemplat
 rdetoolkit 本体は仕組みだけを提供し、装置や手法ごとの処理スケルトンは同梱していません。処理スケルトンはプロジェクト内のモジュールか、`rdetoolkit.plugins` エントリポイントを持つパッケージから読み込みます。使える処理スケルトンがなければ、通常の `@flow` で処理を書いてください。
 :::
 
-:::note[2.0.0rc1 との違い]
-2.0.0rc1 では、コマンドの名前が違います。2.0.0rc1 の次のリリースで次のように変わりました。旧名は別名として残らず、削除されています。
-
-| 2.0.0rc1 | 現在 |
-|---|---|
-| `templates list` | `skeletons list` |
-| `templates describe` | `skeletons show` |
-| `init --processing-template X` | `new processing X` |
-| `run --flow X` | `run X` |
-| `graph REPORT` | `report trace REPORT` |
-
-また 2.0.0rc1 では、`--module` を省略したときにプロジェクト内のモジュールを探す動作がなく、生成されるファイルに `main.py` は含まれません。
-:::
-
 ## 処理スケルトンを使う
 
 ここでは後の「処理スケルトンを作る」で書く `instrument_template.py` がカレントディレクトリにあるものとして説明します。

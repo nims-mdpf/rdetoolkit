@@ -152,10 +152,6 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
 
 装置が 1 つのファイルに複数の測定をまとめて出力する場合など、タイルに分ける前に入力を加工したいことがあります。`@flow(prepare=fn)` で前処理の関数を宣言すると、Runner は設定を読み込んだ後、登録モードを判定する前に `fn(inputdata, config)` を 1 回だけ呼びます。前処理で `inputdata/` に書いたファイルが、モードの判定とタイルの切り方に使われます。
 
-:::note[2.0.0rc1 には含まれません]
-`prepare`、`error_code`、`error_message` の引数は 2.0.0rc1 の次のリリースで入る機能です。2.0.0rc1 の `@flow` は `id` だけを受け取ります。
-:::
-
 ```python title="prep_flow.py"
 from pathlib import Path
 

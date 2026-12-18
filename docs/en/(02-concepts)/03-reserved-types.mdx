@@ -84,9 +84,9 @@ The input paths of the current tile.
 | `raw` | `Path \| None` | Directory of raw input used in per-tile modes |
 | `rawfiles` | `tuple[Path, ...]` | Input files of this tile |
 | `smarttable_rawfile` | `Path \| None` | In SmartTable mode, the CSV generated from this tile's row. `None` in other modes and in the tile that keeps the original table |
-| `invoice_org` | `Path \| None` | The file the Runner chose as the source of this run's invoice. It is a read-only input shared by all tiles, and writing to it during processing is not supported (from the release after 2.0.0rc1) |
+| `invoice_org` | `Path \| None` | The file the Runner chose as the source of this run's invoice. It is a read-only input shared by all tiles, and writing to it during processing is not supported |
 
-Paths passed to a flow are relative to the working directory, the same as in v1 (for example, `data/inputdata/sample.csv`). This behavior and `invoice_org` arrive in the release after 2.0.0rc1 (the Unreleased section of CHANGELOG_v2).
+Paths passed to a flow are relative to the working directory, the same as in v1 (for example, `data/inputdata/sample.csv`).
 
 What goes into `rawfiles` depends on the mode. For example, in invoice mode it holds all input files, and in MultiDataTile mode it holds one file. In SmartTable mode, it holds only the files that the row references, and not the CSV generated from the row (you receive the row's CSV through `smarttable_rawfile`). For how each mode splits tiles, see [How registration modes work](/concepts/registration-modes).
 
@@ -162,10 +162,8 @@ def pipeline(out: OutputContext) -> None:
 
 - `custom`: a dictionary of values. Set with `set(key, value)` and read with `get(key, default=None)`.
 - `basic`: basic information. `save_meta` does not write it to `metadata.json`.
-
-:::note[Added in the release after 2.0.0rc1]
-`units` for units, `variable` for rows of repeated values, and the `unit` argument of `set(key, value, unit=...)` are not included in 2.0.0rc1 (the Unreleased section of CHANGELOG_v2).
-:::
+- `units`: the units of values. Set them with the `unit` argument of `set(key, value, unit=...)`.
+- `variable`: rows of repeated values.
 
 ## Runtime type checking
 

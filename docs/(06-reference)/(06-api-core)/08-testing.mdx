@@ -33,10 +33,6 @@ slug: rdetoolkit/testing
 
 `rdetoolkit.testing` を import しても pytest は import されません。`RdeTestRunner` などは初めて参照したときに読み込まれます。
 
-:::note[2.0.0rc1 との違い]
-PyPI の 2.0.0rc1 にあるのは `make_input_paths`、`make_output_context`、`make_invoice`、`run_flow`、`assert_output_tree` と、フィクスチャ `rde_paths`、`rde_out`、`rde_config`、`rde_invoice` だけです。`RdeTestRunner`、`RdeTestResult`、`rde_case`、`rde_check`、フィクスチャ `rde_runner` と `rde_run`、成果物のアサーション、スナップショット、`rdetoolkit test` コマンド、`run_flow(flow, data_root=...)`、`make_input_paths(files=...)` の入力パス検査(エラー 1003)は、2.0.0rc1 の次のリリースから使えます。
-:::
-
 ---
 
 <include>/_api/src.rdetoolkit.testing.make_input_paths.md</include>

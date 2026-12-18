@@ -5,19 +5,9 @@ slug: tutorials/first-flow
 
 In this tutorial, you build a structuring process from scratch in the v2 style. The process takes one CSV and writes structured data, metadata, and a graph. This page is for people who use rdetoolkit for the first time: it walks you through every step from creating a project to checking the results of a run.
 
-It takes about 20 minutes. The output on this page comes from running the commands with the development version on the develop/v2 branch (`rdetoolkit version` shows `2.0.0rc1`). Run IDs, timestamps, and durations change on every run.
+It takes about 20 minutes. The output on this page is from rdetoolkit 2.0.1. Run IDs, timestamps, and durations change on every run.
 
-:::warning[Does not work with 2.0.0rc1 from PyPI]
-This tutorial uses features that ship in the release after 2.0.0rc1. The 2.0.0rc1 published on PyPI does not have `rdetoolkit doctor`, `rdetoolkit run --validate-only --explain`, the built-in node `build_meta`, the `x=` / `y=` arguments of `plot_lines`, or the `exit_on_failure=` argument of `workflows.run`. The following have different names.
-
-| 2.0.0rc1 | This page |
-|---|---|
-| `rdetoolkit run --flow main:pipeline` | `rdetoolkit run main:pipeline` |
-| `rdetoolkit graph REPORT` | `rdetoolkit report trace REPORT` |
-| `templates/` created by `init` | `template/` created by `init` |
-
-To try it, you need the development version on the develop/v2 branch. See [Installation](/installation) for how to install it.
-:::
+Before you start, install rdetoolkit with `pip install rdetoolkit`. For details, see [Installation](/installation).
 
 ## What you build and the steps
 

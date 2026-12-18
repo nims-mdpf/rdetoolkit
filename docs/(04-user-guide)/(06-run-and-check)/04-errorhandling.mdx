@@ -94,10 +94,6 @@ def read_text(path: Path) -> str:
 - `@flow(error_code=...)` を付けた flow の中でも、`ProcessingError` は変換されず 3007 のままです。
 - v1 のコールバック(`rdetoolkit run --legacy`)から送出しても 3007 になります。
 
-:::note[ProcessingError は 2.0.0rc1 の次のリリースから]
-`ProcessingError` と 3007 は develop/v2 で追加され、2.0.0rc1 にはありません。2.0.0rc1 では次の `StructuredError` を使ってください。
-:::
-
 ### StructuredError で独自のコードを返す
 
 RDE 側の取り決めで独自のエラーコードが必要なときは、v1 と同じく `StructuredError` を送出します。コードとメッセージは変換されずに `job.failed` と RunReport の `error` に入ります。
@@ -154,10 +150,6 @@ ErrorMessage=試料データを読めません: cannot parse bad.dat (ValueError
 | 本体が `ProcessingError` を送出 | 3007 | `ProcessingError` のメッセージと対処法 |
 
 この変換は Runner から実行したときだけ行われます。テストなどで `pipeline(...)` を直接呼んだ場合は、元の例外がそのまま送出されます。実行中の停止(SIGTERM、3004)も変換されません。
-
-:::note[2.0.0rc1 の次のリリースで入る機能]
-`@flow` の `error_code` と `error_message` は develop/v2 で追加され、2.0.0rc1 にはありません。
-:::
 
 ### prepare= の失敗
 
@@ -243,7 +235,7 @@ if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-`exit_on_failure=True` は RunReport、`job.failed`、完了済みの成果物を書き終えてから、失敗なら 1、一部失敗なら 2 でプロセスを終了します。2.0.0rc1 にはこの引数がないので、`report.status` を見て `SystemExit` を送出してください。
+`exit_on_failure=True` は RunReport、`job.failed`、完了済みの成果物を書き終えてから、失敗なら 1、一部失敗なら 2 でプロセスを終了します。
 
 ### 停止された場合と同時に実行した場合
 

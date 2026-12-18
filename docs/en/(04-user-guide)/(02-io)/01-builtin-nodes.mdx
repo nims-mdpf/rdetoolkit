@@ -7,10 +7,6 @@ This page explains how to use the built-in nodes provided by `rdetoolkit.nodes` 
 
 A built-in node is an ordinary function decorated with `@node`. When you call it from a flow, the call is kept in the run record (call log). The save nodes take an `OutputContext` (argument name `out`), which represents the output destination, and a file name without a directory, and write to a fixed directory. You can import all of them with `from rdetoolkit.nodes import ...`.
 
-:::note[Nodes available in 2.0.0rc1]
-This page follows the latest code on develop/v2. 2.0.0rc1 has only `read_text`, `read_csv_with_header`, `read_excel`, `unzip_inputs`, `save_csv`, `save_json`, `parse_invoice_meta`, `save_meta`, `to_png`, `to_jpeg`, `make_thumbnail`, `save_main_image`, `copy_raw`, `plot_lines`, `plot_scatter`, and `as_node`, and you can use only the basic calls with positional arguments (for example, `save_csv(df, out, "data.csv")`). The other nodes and the keyword arguments arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md).
-:::
-
 ## List by task
 
 | Task | Nodes | Output destination |

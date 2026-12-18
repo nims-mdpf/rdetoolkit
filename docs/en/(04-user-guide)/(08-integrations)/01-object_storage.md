@@ -16,11 +16,10 @@ MinIOStorage is a Python interface that makes it easy to work with MinIO, an obj
 
 ## Installation
 
-It is provided as the `minio` extra of the rdetoolkit package. To install it together with the v2 pre-release (2.0.0rc1), add `--pre` or specify the version. Without `--pre` or a version, the latest v1 release is installed.
+It is provided as the `minio` extra of the rdetoolkit package.
 
 ```bash
-pip install --pre "rdetoolkit[minio]"
-pip install "rdetoolkit[minio]==2.0.0rc1"
+pip install "rdetoolkit[minio]"
 ```
 
 `rdetoolkit.storage` is unchanged from v1. When you use it inside a `@flow`, calls to `MinIOStorage` methods are not recorded in the run record (call log). To record them, wrap the calls in a function decorated with `@node`.
