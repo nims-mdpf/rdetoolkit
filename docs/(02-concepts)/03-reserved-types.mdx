@@ -41,13 +41,13 @@ def pipeline(
 
 1. 型注釈が 5 つの予約型のどれかなら、その値を渡します。引数名は判定に使いません。
 2. そうでなく、引数にデフォルト値があれば、何も渡しません(デフォルト値が使われます)。
-3. どちらでもなければ、E2003(`UnresolvableFlowParam`)になります。
+3. どちらでもなければ、[E2003](/reference/error-catalog#e2003)(`UnresolvableFlowParam`)になります。
 
 引数名は自由です。`input_paths: InputPaths` と書いても注入されます。推奨名(`paths`、`out`、`config`、`invoice`、`iteration`)はドキュメントと雛形で揃えるための慣習です。
 
 型注釈は予約型そのものを書いてください。`InputPaths | None` や `Optional[InputPaths]` は予約型として扱われないので、デフォルト値がなければ E2003 になります。予約型の注釈にデフォルト値を付けた場合は、規則 1 が優先されて値が注入されます。`*args` と `**kwargs` は判定の対象外です。
 
-同じ予約型を 2 つ以上の引数に書くと、E2006(`DuplicateReservedTypeAnnotation`)になります。`rdetoolkit nodes lint` でも事前に検出できます。flow の引数の注入は `rdetoolkit doctor --ref <モジュール>:<関数>` で、実行の前に確かめられます。
+同じ予約型を 2 つ以上の引数に書くと、[E2006](/reference/error-catalog#e2006)(`DuplicateReservedTypeAnnotation`)になります。`rdetoolkit nodes lint` でも事前に検出できます。flow の引数の注入は `rdetoolkit doctor --ref <モジュール>:<関数>` で、実行の前に確かめられます。
 
 E2003 と E2006 は各タイルで flow を呼ぶ直前に判定されます。この場合、flow は一度も呼ばれず、すべてのタイルが失敗として記録され、実行全体は `failed` になります。
 
@@ -178,7 +178,7 @@ execution:
 
 - `off`: 照合しません。
 - `warn`: 合わないときに Python の `UserWarning` を出し、処理を続けます。
-- `strict`: 合わないときに E3002(`NodeTypeMismatch`)で失敗します。引数が合わなかった場合は、ノード id、引数名、期待した型、実際の型名がエラーの `detail` と失敗診断ファイル(phase は `node_argument_validation`)に入り、イベントログに `node.argument_rejected` が書かれます。値そのものは記録しません。
+- `strict`: 合わないときに [E3002](/reference/error-catalog#e3002)(`NodeTypeMismatch`)で失敗します。引数が合わなかった場合は、ノード id、引数名、期待した型、実際の型名がエラーの `detail` と失敗診断ファイル(phase は `node_argument_validation`)に入り、イベントログに `node.argument_rejected` が書かれます。値そのものは記録しません。
 
 照合は `isinstance` による浅い検査です。`list[int]` なら値が `list` かどうかだけを見て、要素は見ません。引数が合わない場合はノードの本体を実行しないので、コールログにも記録されません。戻り値が合わない場合は、そのノードの呼び出しが `failed` として記録されます。照合は Runner の実行中に呼ばれたノードだけが対象で、flow の引数は照合しません。
 

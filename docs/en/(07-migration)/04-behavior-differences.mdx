@@ -40,7 +40,7 @@ In v1, when the callback fails, `errors.handle_exception` prints a traceback to 
 
 The v1 entry point in v2 also prints tracebacks with the same formatter, the same settings, and the same precedence, and gives no warning for this setting. There are three differences.
 
-- When the callback raises a plain exception, the outermost exception is a `TileExecutionError` with the E3001 message, not `StructuredError: Unexpected error in <mode> mode: ...`. The user's exception is chained as its cause.
+- When the callback raises a plain exception, the outermost exception is a `TileExecutionError` with the [E3001](/reference/error-catalog#e3001) message, not `StructuredError: Unexpected error in <mode> mode: ...`. The user's exception is chained as its cause.
 - Even when `run()` itself is called from inside an `except` block, the exception chain is shown as Python recorded it. In this case, 1.7.1 lost the callback's own implicit chain.
 - For failures outside the callback too (configuration, invoice validation, output validation, and so on), it prints the traceback of the error that `job.failed` reports, in the same format.
 

@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.runner
 slug: rdetoolkit/runner
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.runner` からは、Runner と同じ規則で設定を読み込む関数と、データ登録モードの判定関数を使えます。`load_run_config()` が返す `RdeConfig` を `run(flow=..., config=...)` に渡すと、その値が設定の全体として使われます。

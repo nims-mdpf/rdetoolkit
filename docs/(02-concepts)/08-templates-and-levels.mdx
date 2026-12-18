@@ -73,11 +73,11 @@ class MyInstrument(InstrumentTemplate):
 
 処理スケルトンは継承を使いますが、継承によくある問題(基底クラスの変更で動かなくなる、`self` に状態が溜まる)を避けるため、次の制約があります。1 から 5 はクラスを定義した時点(モジュールの import 時)に検査され、違反するとその場でエラーになります。実行して初めて `AttributeError` で失敗する、ということはありません。
 
-1. 利用者のクラスが `__flow__` を定義すると E2103(`TemplateFinalOverride`)です。骨格は上書きできません。
-2. 利用者のクラスをさらに継承すると E2104(`TemplateDeepInheritance`)です。継承は「`ProcessingTemplate` → 骨格 → 利用者のクラス」の 2 段までです。
-3. 必須の slot を実装していないと E2101(`TemplateSlotMissing`)です。
-4. slot のシグネチャが宣言と違うと E2102(`TemplateSlotSignatureMismatch`)です。引数の数・名前・種類、型注釈、戻り値の型注釈を比べます。エラーメッセージには、期待するシグネチャと実際のシグネチャが出ます。
-5. 利用者のクラスを引数なしで作れないと E2105(`TemplateCtorNotDefault`)です。Runner は `MyInstrument()` のように引数なしでインスタンスを作ります。パラメータは `config.custom` から受け取ってください。
+1. 利用者のクラスが `__flow__` を定義すると [E2103](/reference/error-catalog#e2103)(`TemplateFinalOverride`)です。骨格は上書きできません。
+2. 利用者のクラスをさらに継承すると [E2104](/reference/error-catalog#e2104)(`TemplateDeepInheritance`)です。継承は「`ProcessingTemplate` → 骨格 → 利用者のクラス」の 2 段までです。
+3. 必須の slot を実装していないと [E2101](/reference/error-catalog#e2101)(`TemplateSlotMissing`)です。
+4. slot のシグネチャが宣言と違うと [E2102](/reference/error-catalog#e2102)(`TemplateSlotSignatureMismatch`)です。引数の数・名前・種類、型注釈、戻り値の型注釈を比べます。エラーメッセージには、期待するシグネチャと実際のシグネチャが出ます。
+5. 利用者のクラスを引数なしで作れないと [E2105](/reference/error-catalog#e2105)(`TemplateCtorNotDefault`)です。Runner は `MyInstrument()` のように引数なしでインスタンスを作ります。パラメータは `config.custom` から受け取ってください。
 
 もう 1 つ、slot の間で `self` を通して値を受け渡さない、という規約があります。骨格が `n = self.read(paths)` のように値を明示的に渡し、slot は引数と戻り値だけでやり取りします。slot や hook が `__init__` で設定していない `self` の属性を使っていると、`rdetoolkit nodes lint` が W1101(`TemplateSelfStateUsage`)として報告します。これは警告で、`nodes lint` は終了コード 3 で終わりますが、Runner での実行は止まりません。
 

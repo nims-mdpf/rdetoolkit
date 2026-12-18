@@ -40,7 +40,7 @@ v1 では、コールバックが失敗すると `errors.handle_exception` が�
 
 v2 の v1 の入口も、同じフォーマッタ、同じ設定、同じ優先順でトレースバックを出し、この設定に警告は出しません。違いは次の 3 点です。
 
-- コールバックが素の例外を送出した場合、最も外側の例外は `StructuredError: Unexpected error in <mode> mode: ...` ではなく、E3001 のメッセージを持つ `TileExecutionError` になります。ユーザーの例外はその原因として連鎖します。
+- コールバックが素の例外を送出した場合、最も外側の例外は `StructuredError: Unexpected error in <mode> mode: ...` ではなく、[E3001](/reference/error-catalog#e3001) のメッセージを持つ `TileExecutionError` になります。ユーザーの例外はその原因として連鎖します。
 - `run()` 自体を `except` ブロックの中から呼んだ場合も、例外の連鎖は Python が記録したとおりに表示されます。1.7.1 はこの場合、コールバック自身の暗黙の連鎖を失っていました。
 - コールバックの外での失敗(設定、invoice の検証、出力の検証など)でも、`job.failed` が報告するエラーのトレースバックを同じ形式で出力します。
 

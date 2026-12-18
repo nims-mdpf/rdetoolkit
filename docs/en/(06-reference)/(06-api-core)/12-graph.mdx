@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.graph
 slug: rdetoolkit/graph
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.graph` is the graph engine that creates graph images from tabular data. Specify what to draw with `GraphSpec` and where to write with `OutputSpec`, then call `render_graph()`. The engine makes a drawing plan (`PlotPlan`), draws every figure, and returns the outputs it created as a `GraphResult`. `csv2graph`, `plot_from_dataframe`, and `rdetoolkit plot` also run on this engine. For usage, see [Draw with the graph engine](/usage/structured_process/graph_engine).

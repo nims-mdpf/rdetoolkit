@@ -50,8 +50,8 @@ def normalize(df: pd.DataFrame) -> pd.DataFrame:
     ...
 ```
 
-- Registering two nodes with the same id gives E2001 (`DuplicateNodeId`) at import time.
-- A function defined inside a function has `<locals>` in its qualname, so its id is not stable. `rdetoolkit nodes lint` reports it as E2005 (`UnstableNodeId`).
+- Registering two nodes with the same id gives [E2001](/reference/error-catalog#e2001) (`DuplicateNodeId`) at import time.
+- A function defined inside a function has `<locals>` in its qualname, so its id is not stable. `rdetoolkit nodes lint` reports it as [E2005](/reference/error-catalog#e2005) (`UnstableNodeId`).
 - The default id includes the module name. When you run with `python main.py`, the module name is `__main__`, and the id is `__main__.normalize`. With `rdetoolkit run main:pipeline`, it is `main.normalize`. To keep the same id regardless of the entry point, specify `id=`.
 
 `@node` also accepts `tags`, `version` (default `"0.0.0"`), and `idempotent` (default `False`). These are metadata stored in `NodeSpec` and do not change how the node runs.
@@ -115,7 +115,7 @@ Reserved-type injection happens only when the Runner calls the flow. When you ru
 
 The flow id is the value you pass to `@flow(id="...")`, or, if you pass none, `<module name>.<function qualname>`. This id becomes `flow_id` in the RunReport.
 
-If you register a flow with an id that another flow already uses, you get E2007 (`DuplicateFlowId`) when the decorator is evaluated. The message shows the duplicate id and both definition locations.
+If you register a flow with an id that another flow already uses, you get [E2007](/reference/error-catalog#e2007) (`DuplicateFlowId`) when the decorator is evaluated. The message shows the duplicate id and both definition locations.
 
 ```text
 rdetoolkit.errors.RdeRegistryError: [DuplicateFlowId] Duplicate flow id registered: xrd.pipeline is already owned by dup:pipeline_a; rejected dup:pipeline_b

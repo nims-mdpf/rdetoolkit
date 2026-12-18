@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.runner
 slug: rdetoolkit/runner
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.runner` provides a function that loads the configuration with the same rules as the Runner, and functions that determine the data registration mode. When you pass the `RdeConfig` returned by `load_run_config()` to `run(flow=..., config=...)`, that value is used as the whole configuration.

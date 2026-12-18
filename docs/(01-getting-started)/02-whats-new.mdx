@@ -81,13 +81,13 @@ v1 と結果が変わるケースは[v1 と結果が変わるケース](/migrati
 
 ### 登録モードの選び方が厳密になった
 
-v2 の flow の入口では、設定 `system.extended_mode` で明示したモードと入力ファイルが食い違うと、知らせずに上書きすることはせず、エラー(E1005)にします。特殊な入力ファイルが 2 つ以上ある場合は E1007、明示したモードの入力がない場合は E1008 です。`extended_mode` を書かなければ、入力ファイルから自動で選びます。v1 の入口は従来の優先順位と警告 W1001 を保ちます。[登録モードの考え方](/concepts/registration-modes)
+v2 の flow の入口では、設定 `system.extended_mode` で明示したモードと入力ファイルが食い違うと、知らせずに上書きすることはせず、エラー([E1005](/reference/error-catalog#e1005))にします。特殊な入力ファイルが 2 つ以上ある場合は [E1007](/reference/error-catalog#e1007)、明示したモードの入力がない場合は [E1008](/reference/error-catalog#e1008) です。`extended_mode` を書かなければ、入力ファイルから自動で選びます。v1 の入口は従来の優先順位と警告 W1001 を保ちます。[登録モードの考え方](/concepts/registration-modes)
 
-1 つのテンプレートで複数のモードを受け付けたい場合は、`registration` の節で受け付けるモードを宣言します(#781)。たとえば SmartTable の表があればスマートテーブル、なければマルチデータタイルで登録できます。宣言していないモードの入力は E1009 です。この宣言は v1 の入口にも効きます。[複数のモードを受け付けるテンプレート](/concepts/registration-modes#multi-mode-templates)
+1 つのテンプレートで複数のモードを受け付けたい場合は、`registration` の節で受け付けるモードを宣言します(#781)。たとえば SmartTable の表があればスマートテーブル、なければマルチデータタイルで登録できます。宣言していないモードの入力は [E1009](/reference/error-catalog#e1009) です。この宣言は v1 の入口にも効きます。[複数のモードを受け付けるテンプレート](/concepts/registration-modes#multi-mode-templates)
 
 ### 同じデータルートへの同時実行を拒否する
 
-同じ `data/` で 2 つの実行を同時に始めると、後から始めた実行は何も書かずに E3008(`RunRootBusy`)で止まります。[Runner と実行の流れ](/concepts/runner#同じデータルートで同時に実行しない)
+同じ `data/` で 2 つの実行を同時に始めると、後から始めた実行は何も書かずに [E3008](/reference/error-catalog#e3008)(`RunRootBusy`)で止まります。[Runner と実行の流れ](/concepts/runner#同じデータルートで同時に実行しない)
 
 ### タイルが失敗したときの既定動作
 

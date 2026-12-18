@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.workflows
 slug: rdetoolkit/workflows
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.workflows` は構造化処理の実行入口 `run()` を提供します。`run(flow=...)` と `run(custom_dataset_function=...)` はどちらも同じ Runner を通ります。前者は `RunReport` を返し、後者は v1 と同じ JSON 文字列と終了の仕方を保ちます。2 つの入口の違いは [Runner と実行の流れ](/concepts/runner) と [v1 から v2 への移行](/migration) を参照してください。

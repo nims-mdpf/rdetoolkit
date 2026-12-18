@@ -50,8 +50,8 @@ def normalize(df: pd.DataFrame) -> pd.DataFrame:
     ...
 ```
 
-- 同じ id のノードを 2 回登録すると、import 時に E2001(`DuplicateNodeId`)になります。
-- 関数の中で定義した関数は、qualname に `<locals>` が入り、id が安定しません。`rdetoolkit nodes lint` が E2005(`UnstableNodeId`)として報告します。
+- 同じ id のノードを 2 回登録すると、import 時に [E2001](/reference/error-catalog#e2001)(`DuplicateNodeId`)になります。
+- 関数の中で定義した関数は、qualname に `<locals>` が入り、id が安定しません。`rdetoolkit nodes lint` が [E2005](/reference/error-catalog#e2005)(`UnstableNodeId`)として報告します。
 - 既定の id はモジュール名を含みます。`python main.py` で実行すると、モジュール名は `__main__` になり、id は `__main__.normalize` です。`rdetoolkit run main:pipeline` では `main.normalize` になります。入口によらず同じ id にしたいときは `id=` を指定してください。
 
 `@node` は `tags`、`version`(既定 `"0.0.0"`)、`idempotent`(既定 `False`)も受け取ります。これらは `NodeSpec` に入るメタデータで、実行の仕方は変わりません。
@@ -115,7 +115,7 @@ assert label_even([1, 2, 3, 4]) == ["sample-2", "sample-4"]
 
 flow の id は `@flow(id="...")` で指定した値か、指定がなければ `モジュール名.関数の qualname` です。この id が RunReport の `flow_id` になります。
 
-別の flow がすでに使っている id で登録すると、デコレータが評価された時点で E2007(`DuplicateFlowId`)になります。メッセージには重複した id と、両方の定義場所が出ます。
+別の flow がすでに使っている id で登録すると、デコレータが評価された時点で [E2007](/reference/error-catalog#e2007)(`DuplicateFlowId`)になります。メッセージには重複した id と、両方の定義場所が出ます。
 
 ```text
 rdetoolkit.errors.RdeRegistryError: [DuplicateFlowId] Duplicate flow id registered: xrd.pipeline is already owned by dup:pipeline_a; rejected dup:pipeline_b

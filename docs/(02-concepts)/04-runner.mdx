@@ -17,7 +17,7 @@ RDE の構造化処理に必要な手続き(設定の読み込み、モードの
 | コマンドラインから flow を実行する | `rdetoolkit run main:pipeline`(`<モジュール>:<関数>`) |
 | v1 のコールバックを実行する | `workflows.run(custom_dataset_function=dataset)`、`rdetoolkit run --legacy main.py::dataset` |
 
-入口は 1 回の実行に 1 つだけです。`run()` に `flow` と `custom_dataset_function` を両方渡すと、Runner は動かず、何も書かずに E1001(`RunArgumentUsageError`)を送出します。
+入口は 1 回の実行に 1 つだけです。`run()` に `flow` と `custom_dataset_function` を両方渡すと、Runner は動かず、何も書かずに [E1001](/reference/error-catalog#e1001)(`RunArgumentUsageError`)を送出します。
 
 このマニュアルでは、`@flow` の関数を渡す入口(表の 1 行目と 2 行目)をまとめて「flow の入口」と呼びます。v1 のコールバック関数を渡す入口(表の 3 行目)は「v1 の入口」または「コールバックの入口」と呼びます。flow の入口と v1 の入口では、登録モードの選び方とタイルが失敗したときの既定動作が違います。v1 の入口に固有の規則は[登録モードの考え方](/concepts/registration-modes)と[v1 と結果が変わるケース](/migration/differences)を参照してください。
 
@@ -37,7 +37,7 @@ flowchart TD
 1. 設定の読み込み: 設定ファイルを探して読み込み、`RdeConfig` に正規化します。探す順は、プロジェクト直下の `rdeconfig.yaml`、プロジェクト直下の `pyproject.toml` の `[tool.rdetoolkit]`、`data/tasksupport/` の `rdeconfig.yaml`・`rdeconfig.yml`・`pyproject.toml`(v1 形式)です。どれもなければ既定値を使います。書き方は[設定ファイル](/user-guide/config)を参照してください。
 2. 入力の前処理: flow が `@flow(prepare=fn)` を宣言していれば、`fn(inputdata, config)` を 1 回呼びます。前処理が `inputdata/` に書いたファイルは、次のモードの決定とタイルの切り方に使われます。詳しくは[`@node` と `@flow`](/concepts/node-and-flow#入力の前処理を宣言する)を参照してください。
 3. 登録モードの決定: 入力ファイルと設定から、データ登録モードを 1 つに決めます。決まり方は[登録モードの考え方](/concepts/registration-modes)で説明します。
-4. 事前検証: `invoice/invoice.json` と `tasksupport/invoice.schema.json` が存在することを確かめ、スキーマ自体を検証します。どちらかのファイルがなければ E4003(`RequiredArtifactMissing`)です。flow の入口の invoice・MultiDataTile・RDEFormat モードでは、送り状の内容もここでスキーマと照合します(違反は E4001)。
+4. 事前検証: `invoice/invoice.json` と `tasksupport/invoice.schema.json` が存在することを確かめ、スキーマ自体を検証します。どちらかのファイルがなければ [E4003](/reference/error-catalog#e4003)(`RequiredArtifactMissing`)です。flow の入口の invoice・MultiDataTile・RDEFormat モードでは、送り状の内容もここでスキーマと照合します(違反は [E4001](/reference/error-catalog#e4001))。
 5. タイルごとの反復: モードに応じて入力をタイルに分け、タイルごとに flow を呼びます。開始時に `data/logs/iterations/` を空にします。
 6. 事後検証: 成功したタイルについて、タイルの `invoice.json` をスキーマで検証し、`metadata.json` があれば `metadata.json` の書式で検証します。
 7. 確定: `data/logs/run_report_<run_id>.json` を書き、実行全体が `failed` なら `data/job.failed` を書きます。失敗した実行では失敗診断ファイル `data/logs/diagnostics_<run_id>.json` も書きます。
@@ -143,7 +143,7 @@ Runner は失敗したタイルの成果物を削除しません。入力やコ�
 
 ## 同じデータルートで同時に実行しない
 
-1 回の実行は、始まってから RunReport を書き終えるまで、そのデータルート(通常は `data/`)を占有します。同じデータルートで別の実行を始めると、後から始めた実行はすぐに E3008(`RunRootBusy`)で拒否され、そのデータルートに何も書きません。RunReport のファイルも `job.failed` も書かれず、`rdetoolkit run` は拒否の RunReport を標準出力に表示して終了コード 1 で終わります。
+1 回の実行は、始まってから RunReport を書き終えるまで、そのデータルート(通常は `data/`)を占有します。同じデータルートで別の実行を始めると、後から始めた実行はすぐに [E3008](/reference/error-catalog#e3008)(`RunRootBusy`)で拒否され、そのデータルートに何も書きません。RunReport のファイルも `job.failed` も書かれず、`rdetoolkit run` は拒否の RunReport を標準出力に表示して終了コード 1 で終わります。
 
 ```text title="拒否された実行の error.message"
 The run was refused before writing anything: another run is using the data root 'data'. Remediation: Wait for the other run on this data root to finish, or give each concurrent run its own data root. Nothing of the refused run was written.

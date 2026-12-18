@@ -217,11 +217,11 @@ The user's class is checked when the class is defined (when its module is import
 
 | Code | Name | When it occurs |
 |---|---|---|
-| E2101 | `TemplateSlotMissing` | A required slot is not implemented |
-| E2102 | `TemplateSlotSignatureMismatch` | A slot's argument names, argument kinds, type annotations, or return type do not match the declaration |
-| E2103 | `TemplateFinalOverride` | The user's class defines `__flow__` |
-| E2104 | `TemplateDeepInheritance` | The user's class is inherited again (inheritance is limited to one level below the processing skeleton) |
-| E2105 | `TemplateCtorNotDefault` | The class cannot be instantiated with no arguments |
+| [E2101](/reference/error-catalog#e2101) | `TemplateSlotMissing` | A required slot is not implemented |
+| [E2102](/reference/error-catalog#e2102) | `TemplateSlotSignatureMismatch` | A slot's argument names, argument kinds, type annotations, or return type do not match the declaration |
+| [E2103](/reference/error-catalog#e2103) | `TemplateFinalOverride` | The user's class defines `__flow__` |
+| [E2104](/reference/error-catalog#e2104) | `TemplateDeepInheritance` | The user's class is inherited again (inheritance is limited to one level below the processing skeleton) |
+| [E2105](/reference/error-catalog#e2105) | `TemplateCtorNotDefault` | The class cannot be instantiated with no arguments |
 
 `rdetoolkit nodes lint --module <module>` runs the same checks. If it finds a violation, it shows it and exits with code 3. The following example checks a module in which the argument name of the slot `read` was changed from `paths` to `p`.
 
@@ -273,7 +273,7 @@ Demo CSV (.csv) -> rdetoolkit_demo:DemoTemplate [demo]
 When you distribute a plugin, keep the following in mind:
 
 - Plugins cannot insert processing into the Runner lifecycle. Only the commands `nodes list --plugin`, `skeletons list`, `skeletons show`, `new processing`, and `formats list` load plugins; the Runner does not. Plugin nodes and processing skeletons work through the same mechanism as the ones you write in your project and have no special privileges.
-- Prefix node IDs with the package name (for example, `rdetoolkit_demo.count_lines`). Registering the same ID as another package gives E2001 (`DuplicateNodeId`) at import time.
+- Prefix node IDs with the package name (for example, `rdetoolkit_demo.count_lines`). Registering the same ID as another package gives [E2001](/reference/error-catalog#e2001) (`DuplicateNodeId`) at import time.
 - You can check the nodes a plugin registered with `rdetoolkit nodes list --plugin`. From Python, `rdetoolkit.plugin.discover_plugins()` returns one `DiscoveredPlugin` (`name`, `node_ids`, `template_ids`, `format_handlers`) for each plugin it finds.
 - Before you distribute, run `rdetoolkit nodes lint --module rdetoolkit_demo` in CI. It finds registration mistakes, such as arguments without type annotations or unstable node IDs, before the code runs.
 

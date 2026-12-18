@@ -3,6 +3,8 @@ title: How error codes work
 slug: concepts/error-codes
 sidebar:
   label: How error codes work
+search:
+  keywords: ["job.failed", "ErrorCode", "StructuredError", "RdeError"]
 ---
 
 When structuring processing fails, an error code is written to `data/job.failed` and to the RunReport. The codes that rdetoolkit itself raises are 4-digit integers. This page explains how to read the code numbers, where codes come from and where they end up, and which method to choose when you report a failure from your own processing. Look up the meaning of each code in the [Error catalog](/reference/error-catalog).
@@ -27,7 +29,7 @@ Once a number is assigned, it is never reused for a different meaning. Codes tha
 
 `job.failed` and `error.code` in the RunReport contain only the number. In displays for people, errors are written with `E`, as in `E2001`.
 
-Warnings call attention to something without stopping the run. They are managed in a separate catalog (`WARNING_CATALOG`) and displayed with `W`, as in `W1001`. Warnings go to standard error and the event log. E1001 (`RunArgumentUsageError`) and W1001 (`ModeOverriddenByFileDetection`) have the same number but are different things.
+Warnings call attention to something without stopping the run. They are managed in a separate catalog (`WARNING_CATALOG`) and displayed with `W`, as in `W1001`. Warnings go to standard error and the event log. [E1001](/reference/error-catalog#e1001) (`RunArgumentUsageError`) and W1001 (`ModeOverriddenByFileDetection`) have the same number but are different things.
 
 ## The exception class hierarchy
 

@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.domain.magic
 slug: rdetoolkit/domain/magic
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.domain.magic` は、送り状(invoice)に書いたマジック変数(`${filename}` や `${invoice:custom:batch}` のような式)を、ファイルを書かずに展開・点検するための API です。flow を実行する前に、式がどう展開されるか、どの式が失敗するかを確かめたいときに使います。マジック変数の書き方は [マジック変数](/usage/config/magic_variable) を参照してください。

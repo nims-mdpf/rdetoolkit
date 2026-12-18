@@ -17,7 +17,7 @@ There are three entry points for running structuring processing, and all of them
 | Run a flow from the command line | `rdetoolkit run main:pipeline` (`<module>:<function>`) |
 | Run a v1 callback | `workflows.run(custom_dataset_function=dataset)`, `rdetoolkit run --legacy main.py::dataset` |
 
-A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises E1001 (`RunArgumentUsageError`).
+A run has exactly one entry point. If you pass both `flow` and `custom_dataset_function` to `run()`, the Runner does not start, writes nothing, and raises [E1001](/reference/error-catalog#e1001) (`RunArgumentUsageError`).
 
 In this manual, the entry points that take an `@flow` function (rows 1 and 2 of the table) are together called "the flow entry point". The entry point that takes a v1 callback function (row 3 of the table) is called "the v1 entry point" or "the callback entry point". The flow entry point and the v1 entry point differ in how they select the registration mode and in the default behavior when a tile fails. For the rules specific to the v1 entry point, see [How registration modes work](/concepts/registration-modes) and [Cases where results differ from v1](/migration/differences).
 
@@ -37,7 +37,7 @@ flowchart TD
 1. Load configuration: finds and loads the configuration file and normalizes it into `RdeConfig`. The search order is `rdeconfig.yaml` at the project root, `[tool.rdetoolkit]` in `pyproject.toml` at the project root, and then `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml` in `data/tasksupport/` (v1 style). If none exists, the defaults are used. For how to write it, see [Configuration file](/user-guide/config).
 2. Preprocess input: if the flow declares `@flow(prepare=fn)`, calls `fn(inputdata, config)` once. The files that the preprocessing writes to `inputdata/` are used to decide the mode and to split the tiles in the next steps. For details, see [`@node` and `@flow`](/concepts/node-and-flow#declare-input-preprocessing).
 3. Decide registration mode: decides a single data registration mode from the input files and the configuration. [How registration modes work](/concepts/registration-modes) explains how it is decided.
-4. Pre-validation: checks that `invoice/invoice.json` and `tasksupport/invoice.schema.json` exist, and validates the schema itself. If either file is missing, the error is E4003 (`RequiredArtifactMissing`). In invoice, MultiDataTile, and RDEFormat modes at the flow entry point, the content of the invoice is also checked against the schema here (a violation is E4001).
+4. Pre-validation: checks that `invoice/invoice.json` and `tasksupport/invoice.schema.json` exist, and validates the schema itself. If either file is missing, the error is [E4003](/reference/error-catalog#e4003) (`RequiredArtifactMissing`). In invoice, MultiDataTile, and RDEFormat modes at the flow entry point, the content of the invoice is also checked against the schema here (a violation is [E4001](/reference/error-catalog#e4001)).
 5. Iterate over tiles: splits the input into tiles according to the mode and calls the flow for each tile. It empties `data/logs/iterations/` at the start.
 6. Post-validation: for each tile that succeeded, validates the tile's `invoice.json` against the schema, and, if `metadata.json` exists, validates it against the `metadata.json` format.
 7. Finalize: writes `data/logs/run_report_<run_id>.json`, and writes `data/job.failed` if the whole run is `failed`. A failed run also writes the failure diagnostics file `data/logs/diagnostics_<run_id>.json`.
@@ -143,7 +143,7 @@ The Runner does not delete the outputs of failed tiles. After you fix the input 
 
 ## Do not run concurrently on the same data root
 
-A run occupies its data root (usually `data/`) from its start until it finishes writing the RunReport. If you start another run on the same data root, the run that started later is rejected immediately with E3008 (`RunRootBusy`) and writes nothing to that data root. Neither the RunReport file nor `job.failed` is written, and `rdetoolkit run` prints the RunReport of the rejection to standard output and ends with exit code 1.
+A run occupies its data root (usually `data/`) from its start until it finishes writing the RunReport. If you start another run on the same data root, the run that started later is rejected immediately with [E3008](/reference/error-catalog#e3008) (`RunRootBusy`) and writes nothing to that data root. Neither the RunReport file nor `job.failed` is written, and `rdetoolkit run` prints the RunReport of the rejection to standard output and ends with exit code 1.
 
 ```text title="error.message of the rejected run"
 The run was refused before writing anything: another run is using the data root 'data'. Remediation: Wait for the other run on this data root to finish, or give each concurrent run its own data root. Nothing of the refused run was written.

@@ -1,6 +1,8 @@
 ---
 title: rdetoolkit.graph
 slug: rdetoolkit/graph
+search:
+  boost: 0.5
 ---
 
 `rdetoolkit.graph` は、表のデータからグラフ画像を作るグラフエンジンです。何を描くかを `GraphSpec` で、どこに書き出すかを `OutputSpec` で指定して `render_graph()` を呼ぶと、エンジンが描画の計画(`PlotPlan`)を立て、すべての図を描き、作った成果物を `GraphResult` として返します。`csv2graph`、`plot_from_dataframe`、`rdetoolkit plot` もこのエンジンの上で動きます。使い方は [グラフエンジン](/usage/structured_process/graph_engine) を参照してください。

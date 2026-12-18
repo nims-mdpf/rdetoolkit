@@ -99,8 +99,8 @@ Because v2 no longer builds the flow statically, you cannot "verify the whole pr
 | Project check | `rdetoolkit doctor --ref <module>:<function>` | Loading the input and the configuration, the mode, the invoice and metadata definitions, importing the flow, and injecting its arguments. It does not call the flow |
 | Explanation of the registration mode and tiles | `rdetoolkit run <module>:<function> --validate-only --explain` | The selected mode and the reasons, and the input files of each tile. It writes nothing and does not import your module |
 | Input validation | `rdetoolkit run <module>:<function> --validate-only` | Loading the configuration, deciding the mode, and pre-validating the invoice. It does not call the flow |
-| Registration check | `rdetoolkit nodes lint --module <module>` | Duplicate node ids (E2001), missing type annotations, unstable node ids (E2005), duplicate reserved-type annotations (E2006), and hidden state in processing skeletons (W1101) |
-| Processing skeleton check | Automatic when the class is defined (at import time) | Unimplemented slots, signature mismatches, and so on (E2101 to E2105) |
+| Registration check | `rdetoolkit nodes lint --module <module>` | Duplicate node ids ([E2001](/reference/error-catalog#e2001)), missing type annotations, unstable node ids ([E2005](/reference/error-catalog#e2005)), duplicate reserved-type annotations ([E2006](/reference/error-catalog#e2006)), and hidden state in processing skeletons (W1101) |
+| Processing skeleton check | Automatic when the class is defined (at import time) | Unimplemented slots, signature mismatches, and so on ([E2101](/reference/error-catalog#e2101) to [E2105](/reference/error-catalog#e2105)) |
 | Check after the run | `rdetoolkit report trace <run_report.json>` | Which nodes were called in which order in the previous run |
 
 `nodes lint` shows `0 violations` when there are no violations, and ends with exit code 3 when there are. `--validate-only` does not write `job.failed`. However, if you declare input preprocessing with `@flow(prepare=...)`, the preprocessing runs even with `--validate-only`.

@@ -3,6 +3,8 @@ title: How registration modes work
 slug: concepts/registration-modes
 sidebar:
   label: How registration modes work
+search:
+  keywords: ["extended_mode", "ExcelInvoice", "SmartTable", "MultiDataTile", "RDEFormat", "--explain"]
 ---
 
 A data registration mode (mode below) is the rule that decides how many flow calls the input in `inputdata/` is split into. This page explains why modes exist, how the 5 modes split tiles, and how a mode is selected for a v2 flow. For how to use each mode, see [Data registration modes](/usage/mode/mode).
@@ -23,15 +25,15 @@ A flow is designed so that you can write it as "the processing for one data entr
 | SmartTable | `smarttable` | A `.csv`, `.tsv`, or `.xlsx` file whose name starts with `smarttable_` | The files that one data row of the table references | Number of data rows |
 | RDEFormat | `rdeformat` | None (selected in the configuration). One ZIP file is required | One folder with a 4-digit number in the ZIP file | Number of folders |
 
-The v1 spellings `invoice`, `MultiDataTile`, `SmartTableInvoice`, `ExcelInvoice`, and `RDEFormat` are also accepted if the spelling and case match exactly. Any other value is E1002 when the configuration is loaded.
+The v1 spellings `invoice`, `MultiDataTile`, `SmartTableInvoice`, `ExcelInvoice`, and `RDEFormat` are also accepted if the spelling and case match exactly. Any other value is [E1002](/reference/error-catalog#e1002) when the configuration is loaded.
 
 The detailed rules for each mode are as follows:
 
 - In Invoice mode, the input is one tile no matter how many input files there are. To make each file one tile, set `multidatatile` explicitly.
 - In MultiDataTile mode, tiles are created in file name order by default (the setting `multidata_tile.order: name`).
 - In SmartTable mode, the last data row of the table becomes tile 0, and the rows before it become tiles 1, 2, ... in table order. If you set `smarttable.save_table_file: true`, one more tile is added that saves the original table file. The flow is not called for this tile.
-- In ExcelInvoice mode, an Excel invoice with no data rows is E4004 (`EmptyExcelInvoice`) at the flow entry point and 999 at the v1 entry point. [The Runner and the execution flow](/concepts/runner#every-entry-point-goes-through-the-same-runner) explains what "the flow entry point" and "the v1 entry point" mean.
-- In SmartTable, ExcelInvoice, and RDEFormat modes, two or more ZIP files, or a dangerous path or a duplicate name inside a ZIP file, is E1007.
+- In ExcelInvoice mode, an Excel invoice with no data rows is [E4004](/reference/error-catalog#e4004) (`EmptyExcelInvoice`) at the flow entry point and 999 at the v1 entry point. [The Runner and the execution flow](/concepts/runner#every-entry-point-goes-through-the-same-runner) explains what "the flow entry point" and "the v1 entry point" mean.
+- In SmartTable, ExcelInvoice, and RDEFormat modes, two or more ZIP files, or a dangerous path or a duplicate name inside a ZIP file, is [E1007](/reference/error-catalog#e1007).
 
 The output of tile 0 is written directly under `data/`, and the output of tile 1 and later is written under `divided/`, as in `data/divided/0001/`. The flow does not need to know which tile it is processing. Write the reserved type `IterationInfo` as an argument only when you need it.
 
@@ -41,7 +43,7 @@ The output of tile 0 is written directly under `data/`, and the output of tile 1
 
 1. Look for a SmartTable table and an ExcelInvoice invoice directly under `inputdata/`. These two kinds are called "special input files".
 2. If there are two or more special input files, stop with E1007 (`AmbiguousModeInput`).
-3. If `system.extended_mode` is set explicitly, use that mode. However, if the explicit mode does not match the special input files, the error is E1005 (`ModeInputConflict`), and if you set `smarttable` or `excelinvoice` explicitly but the matching file is missing, the error is E1008 (`ModeInputMissing`).
+3. If `system.extended_mode` is set explicitly, use that mode. However, if the explicit mode does not match the special input files, the error is [E1005](/reference/error-catalog#e1005) (`ModeInputConflict`), and if you set `smarttable` or `excelinvoice` explicitly but the matching file is missing, the error is [E1008](/reference/error-catalog#e1008) (`ModeInputMissing`).
 4. If it is not set explicitly, use the mode of the special input file if there is one, and `invoice` if there is none.
 
 | Setting `system.extended_mode` | Contents of `inputdata/` | Result |
@@ -101,7 +103,7 @@ These declarations fail with E1002 when the configuration is loaded:
 - `smarttable` or `excelinvoice` as the `fallback_mode`, because both need their own input file.
 - A mode in `supported_modes` that no input file selects and that is not the `fallback_mode`. Only SmartTable and ExcelInvoice are selected by an input file. Invoice, MultiDataTile, and RDEFormat are selected only as the `fallback_mode`, so a ZIP alone never selects RDEFormat.
 
-At run time, two or more special input files fail with E1007. A detected mode that is not in `supported_modes` fails with E1009 (`UnsupportedModeInput`) before any output is written. After the mode is selected, its inputs are checked as for an explicit mode (E1007, E1008).
+At run time, two or more special input files fail with E1007. A detected mode that is not in `supported_modes` fails with [E1009](/reference/error-catalog#e1009) (`UnsupportedModeInput`) before any output is written. After the mode is selected, its inputs are checked as for an explicit mode (E1007, E1008).
 
 The result of each pair of modes with `selection: auto`:
 

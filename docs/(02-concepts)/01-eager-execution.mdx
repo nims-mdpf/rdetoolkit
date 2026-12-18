@@ -99,8 +99,8 @@ normalize: false
 | プロジェクトの点検 | `rdetoolkit doctor --ref <モジュール>:<関数>` | 入力と設定の読み込み、モード、送り状とメタデータの定義、flow の import と引数の注入。flow は呼びません |
 | 登録モードとタイルの説明 | `rdetoolkit run <モジュール>:<関数> --validate-only --explain` | 選ばれるモードとその理由、タイルごとの入力ファイル。何も書かず、利用者のモジュールも import しません |
 | 入力の検証 | `rdetoolkit run <モジュール>:<関数> --validate-only` | 設定の読み込み、モードの決定、送り状の事前検証。flow は呼びません |
-| 登録の検査 | `rdetoolkit nodes lint --module <モジュール>` | ノード id の重複(E2001)、型注釈の欠落、不安定なノード id(E2005)、予約型注釈の重複(E2006)、処理スケルトンの隠れ状態(W1101) |
-| 処理スケルトンの検査 | クラスの定義時(import 時)に自動 | slot の未実装やシグネチャ不一致など(E2101〜E2105) |
+| 登録の検査 | `rdetoolkit nodes lint --module <モジュール>` | ノード id の重複([E2001](/reference/error-catalog#e2001))、型注釈の欠落、不安定なノード id([E2005](/reference/error-catalog#e2005))、予約型注釈の重複([E2006](/reference/error-catalog#e2006))、処理スケルトンの隠れ状態(W1101) |
+| 処理スケルトンの検査 | クラスの定義時(import 時)に自動 | slot の未実装やシグネチャ不一致など([E2101](/reference/error-catalog#e2101)〜[E2105](/reference/error-catalog#e2105)) |
 | 実行後の確認 | `rdetoolkit report trace <run_report.json>` | 前回の実行で、どのノードがどの順に呼ばれたか |
 
 `nodes lint` は違反がなければ `0 violations` と表示し、違反があると終了コード 3 で終わります。`--validate-only` は `job.failed` を書きません。ただし `@flow(prepare=...)` で入力の前処理を宣言している場合、前処理は `--validate-only` でも実行されます。

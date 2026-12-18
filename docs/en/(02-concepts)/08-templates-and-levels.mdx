@@ -73,11 +73,11 @@ class MyInstrument(InstrumentTemplate):
 
 Processing skeletons use inheritance. To avoid the usual problems with inheritance (breaking when the base class changes, state piling up on `self`), they have the following constraints. Constraints 1 to 5 are checked when the class is defined (when the module is imported), and a violation is an error on the spot. A run never fails for the first time with an `AttributeError`.
 
-1. If your class defines `__flow__`, the error is E2103 (`TemplateFinalOverride`). You cannot override the frame.
-2. If you inherit from your class again, the error is E2104 (`TemplateDeepInheritance`). Inheritance is limited to two levels: `ProcessingTemplate` → frame → your class.
-3. If you do not implement a required slot, the error is E2101 (`TemplateSlotMissing`).
-4. If a slot signature differs from its declaration, the error is E2102 (`TemplateSlotSignatureMismatch`). The check compares the number, names, and kinds of the arguments, the type annotations, and the return type annotation. The error message shows the expected signature and the actual signature.
-5. If your class cannot be created without arguments, the error is E2105 (`TemplateCtorNotDefault`). The Runner creates the instance without arguments, as in `MyInstrument()`. Receive parameters from `config.custom`.
+1. If your class defines `__flow__`, the error is [E2103](/reference/error-catalog#e2103) (`TemplateFinalOverride`). You cannot override the frame.
+2. If you inherit from your class again, the error is [E2104](/reference/error-catalog#e2104) (`TemplateDeepInheritance`). Inheritance is limited to two levels: `ProcessingTemplate` → frame → your class.
+3. If you do not implement a required slot, the error is [E2101](/reference/error-catalog#e2101) (`TemplateSlotMissing`).
+4. If a slot signature differs from its declaration, the error is [E2102](/reference/error-catalog#e2102) (`TemplateSlotSignatureMismatch`). The check compares the number, names, and kinds of the arguments, the type annotations, and the return type annotation. The error message shows the expected signature and the actual signature.
+5. If your class cannot be created without arguments, the error is [E2105](/reference/error-catalog#e2105) (`TemplateCtorNotDefault`). The Runner creates the instance without arguments, as in `MyInstrument()`. Receive parameters from `config.custom`.
 
 There is one more convention: do not pass values between slots through `self`. The frame passes values explicitly, as in `n = self.read(paths)`, and slots communicate only through arguments and return values. If a slot or a hook uses an attribute of `self` that `__init__` does not set, `rdetoolkit nodes lint` reports it as W1101 (`TemplateSelfStateUsage`). This is a warning. `nodes lint` ends with exit code 3, but a run with the Runner does not stop.
 

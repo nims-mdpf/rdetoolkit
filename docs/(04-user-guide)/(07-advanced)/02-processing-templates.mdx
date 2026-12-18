@@ -217,11 +217,11 @@ class InstrumentTemplate(ProcessingTemplate):
 
 | コード | 名前 | 発生する条件 |
 |---|---|---|
-| E2101 | `TemplateSlotMissing` | 必須のスロットを実装していない |
-| E2102 | `TemplateSlotSignatureMismatch` | スロットの引数名・引数の種類・型注釈・戻り値の型が宣言と一致しない |
-| E2103 | `TemplateFinalOverride` | 利用者のクラスで `__flow__` を定義した |
-| E2104 | `TemplateDeepInheritance` | 利用者のクラスをさらに継承した(継承は処理スケルトンから 1 段まで) |
-| E2105 | `TemplateCtorNotDefault` | クラスを引数なしで生成できない |
+| [E2101](/reference/error-catalog#e2101) | `TemplateSlotMissing` | 必須のスロットを実装していない |
+| [E2102](/reference/error-catalog#e2102) | `TemplateSlotSignatureMismatch` | スロットの引数名・引数の種類・型注釈・戻り値の型が宣言と一致しない |
+| [E2103](/reference/error-catalog#e2103) | `TemplateFinalOverride` | 利用者のクラスで `__flow__` を定義した |
+| [E2104](/reference/error-catalog#e2104) | `TemplateDeepInheritance` | 利用者のクラスをさらに継承した(継承は処理スケルトンから 1 段まで) |
+| [E2105](/reference/error-catalog#e2105) | `TemplateCtorNotDefault` | クラスを引数なしで生成できない |
 
 `rdetoolkit nodes lint --module <モジュール>` でも同じ検査を実行できます。違反があると内容を表示し、終了コード 3 で終わります。次の例は、スロット `read` の引数名を `paths` から `p` に変えたモジュールを検査したものです。
 
@@ -273,7 +273,7 @@ Demo CSV (.csv) -> rdetoolkit_demo:DemoTemplate [demo]
 プラグインを配布するときは、次の点に気をつけてください。
 
 - プラグインは Runner のライフサイクルに処理を差し込めません。プラグインを読み込むのは `nodes list --plugin`、`skeletons list`、`skeletons show`、`new processing`、`formats list` のコマンドだけで、Runner は読み込みません。プラグインのノードと処理スケルトンは、プロジェクトで書いたものと同じ仕組みで動き、特別な権限を持ちません。
-- ノード ID にはパッケージ名を接頭辞として付けてください(例: `rdetoolkit_demo.count_lines`)。ほかのパッケージと同じ ID を登録すると、import 時に E2001(`DuplicateNodeId`)になります。
+- ノード ID にはパッケージ名を接頭辞として付けてください(例: `rdetoolkit_demo.count_lines`)。ほかのパッケージと同じ ID を登録すると、import 時に [E2001](/reference/error-catalog#e2001)(`DuplicateNodeId`)になります。
 - プラグインが登録したノードは `rdetoolkit nodes list --plugin` で確認できます。Python からは `rdetoolkit.plugin.discover_plugins()` が、見つけたプラグインごとに `DiscoveredPlugin`(`name`、`node_ids`、`template_ids`、`format_handlers`)を返します。
 - 配布する前に、CI で `rdetoolkit nodes lint --module rdetoolkit_demo` を実行してください。型注釈のない引数や不安定なノード ID など、登録の誤りを実行前に見つけられます。
 
