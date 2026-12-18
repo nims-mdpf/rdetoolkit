@@ -37,7 +37,7 @@ def test_generated_catalog_contains_template_codes__tc_doc_err_ep_001() -> None:
     # Given: the generated catalog page
     text = CATALOG.read_text(encoding="utf-8")
     # When: checking the required Phase F entries
-    required = {"| 2101 |", "| 2102 |", "| 2103 |", "| 2104 |", "| 2105 |", "| W1101 |"}
+    required = {'<a id="e2101"></a>E2101 |', '<a id="e2102"></a>E2102 |', '<a id="e2103"></a>E2103 |', '<a id="e2104"></a>E2104 |', '<a id="e2105"></a>E2105 |', '<a id="w1101"></a>W1101 |'}
     # Then: all entries are present in the generated source
     assert all(entry in text for entry in required)
 

@@ -619,8 +619,8 @@ class TestCatalogDocIsMdxSafe:
 
         # Given: the rendered catalog without its HTML comment line
         text = "\n".join(line for line in self._render().splitlines() if not line.startswith("<!--"))
-        # When: code spans are removed and backslash escapes are dropped
-        prose = re.sub(r"\\.", "", re.sub(r"``.*?``|`[^`]*`", "", text))
+        # When: code spans, the per-code anchors and backslash escapes are dropped
+        prose = re.sub(r"\\.", "", re.sub(r"``.*?``|`[^`]*`|<a id=\"[ew]\d{4}\"></a>", "", text))
         # Then: no JSX-significant character remains
         assert not re.search(r"[{}<]", prose), re.findall(r".{0,20}[{}<].{0,20}", prose)[:5]
 

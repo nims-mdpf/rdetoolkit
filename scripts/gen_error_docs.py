@@ -45,6 +45,11 @@ def _prose_cell(text: str) -> str:
     return "`".join(parts)
 
 
+def _anchored_code(prefix: str, code: int) -> str:
+    """Render a catalog code with the anchor that ``/reference/error-catalog#e2003`` links resolve to."""
+    return f'<a id="{prefix.lower()}{code}"></a>{prefix}{code}'
+
+
 def render() -> str:
     """Render the v2 error catalog documentation from runtime catalogs.
 
@@ -63,7 +68,7 @@ def render() -> str:
     for code in sorted(error_catalog):
         defn = error_catalog[code]
         name = f"~~{defn.name}~~ (retired)" if getattr(defn, "retired", False) else defn.name
-        lines.append(f"| {code} | {name} | {_code_cell(defn.message_template)} | {_prose_cell(defn.remediation)} |")
+        lines.append(f"| {_anchored_code('E', code)} | {name} | {_code_cell(defn.message_template)} | {_prose_cell(defn.remediation)} |")
 
     lines.extend([
         "",
@@ -74,7 +79,7 @@ def render() -> str:
     ])
     for code in sorted(warning_catalog):
         defn = warning_catalog[code]
-        lines.append(f"| W{code} | {defn.name} | {_code_cell(defn.message_template)} |")
+        lines.append(f"| {_anchored_code('W', code)} | {defn.name} | {_code_cell(defn.message_template)} |")
 
     lines.append("")
     return "\n".join(lines)
