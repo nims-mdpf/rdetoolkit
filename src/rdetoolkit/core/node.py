@@ -165,7 +165,40 @@ def node(
     version: str = "0.0.0",
     idempotent: bool = False,
 ) -> F | Callable[[F], F]:
-    """Decorate a plain function as a registered, optionally recorded node."""
+    """Decorate a plain function as a registered, optionally recorded node.
+
+    The decorated function stays a plain function: calling it runs the body
+    immediately and returns its result. Inside a running ``@flow`` each call
+    is also appended to the call log (``NodeCallRecord``); outside a flow,
+    nothing is recorded. Use it bare (``@node``) or with keyword arguments.
+
+    Args:
+        func: The function to decorate when ``@node`` is used without
+            parentheses.
+        id: Node id in the registry and the call log. Defaults to
+            ``"<module>.<qualname>"``. Pass one for functions defined inside
+            another function, whose qualname contains ``<locals>`` and is
+            reported by ``rdetoolkit nodes lint`` as E2005 (UnstableNodeId).
+        tags: Classification tags shown by ``rdetoolkit nodes show``.
+        version: Version string of the node, kept in its ``NodeSpec``.
+        idempotent: Whether calling the node again with the same arguments
+            gives the same result. Kept in its ``NodeSpec`` as metadata.
+
+    Returns:
+        The decorated function (same signature, with its ``NodeSpec`` as ``__node_spec__``), or a decorator when ``func`` is omitted.
+
+    Raises:
+        RdeRegistryError: E2001 (DuplicateNodeId) when another node is
+            already registered under the same id.
+
+    Examples:
+        >>> from rdetoolkit import node
+        >>> @node(tags=["math"], version="1.0.0")
+        ... def scale(values: list[float], factor: float = 2.0) -> list[float]:
+        ...     return [value * factor for value in values]
+        >>> scale([1.0, 2.5])
+        [2.0, 5.0]
+    """
     tags_tuple = tuple(tags) if tags else ()
 
     def _decorator(fn: F) -> F:

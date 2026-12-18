@@ -7,16 +7,8 @@ slug: rdetoolkit/workflows
 
 The per-mode functions of v1 (such as `invoice_mode_process`) were removed in v2.
 
-:::note[exit_on_failure is not in 2.0.0rc1]
-`run(flow=..., exit_on_failure=True)` is an argument added in the unreleased part of develop/v2 (#572) and is not in 2.0.0rc1 on PyPI. When it is set, a failed run exits with `SystemExit(1)` and a partially failed run with `SystemExit(2)`.
-:::
+When `run(flow=..., exit_on_failure=True)` is set, a failed run exits with `SystemExit(1)` and a partially failed run with `SystemExit(2)` (#572).
 
-:::warning[Outdated text in the docstring]
-The `run()` docstring still has two statements that differ from the current behavior.
-
-- It names `tasksupport/config.toml` as the configuration file, but the files actually read are `rdeconfig.yaml`, `rdeconfig.yml`, and `pyproject.toml`. For the search order, see [Configuration file specification](<../03-config.mdx>).
-- The mode selection order in Notes (SmartTable, Excel invoice, then `extended_mode`) is the rule of the v1 entry point `run(custom_dataset_function=...)`. In the flow entry point `run(flow=...)`, a mode set explicitly in `system.extended_mode` takes precedence, and input files that conflict with it cause a configuration error. For details, see [Registration modes](/concepts/registration-modes).
-:::
 
 ---
 

@@ -106,31 +106,32 @@ def check_files(srcpaths: RdeInputDirPaths, *, mode: str | None, config: Config 
         In SmartTable mode, the file path group is a ``SmartTableRawFiles`` sequence of
         ``(row_csv | None, user_files)`` pairs instead of a plain ``RawFiles`` sequence.
 
+    Args:
+        srcpaths: Input directory paths of the run.
+        mode: ``None`` (or ``""``) to classify by the input files: a SmartTable
+            table selects SmartTable, an ``*_excel_invoice.xlsx`` workbook
+            selects ExcelInvoice, and anything else is Invoice.
+            ``"multidatatile"`` or ``"rdeformat"`` selects that mode
+            (case-insensitive).
+        config: v1 configuration; ``smarttable.save_table_file`` is read from it.
+
     Example:
         ```python
-        # MODE: Invoice / Mode: File / Input: single file
-        check_files(srcpaths, fmt_flags=format_flags)
-        tuple([(Path('data/inputdata/sample.txt'),)], None)
+        # Invoice, one file: one group, no ExcelInvoice or SmartTable file
+        check_files(srcpaths, mode=None)
+        # ([(Path("data/inputdata/sample.txt"),)], None, None)
 
-        # MODE: Invoice / Mode: Folder / Input: multi files
-        check_files(srcpaths, fmt_flags=format_flags)
-        tuple([(Path('data/inputdata/sample1.txt'), (Path('data/inputdata/sample2.txt'))], None)
+        # Invoice, several files: all files in one group
+        check_files(srcpaths, mode=None)
+        # ([(Path("data/inputdata/sample1.txt"), Path("data/inputdata/sample2.txt"))], None, None)
 
-        # MODE: Invoice / Mode: None / Input: no files
-        check_files(srcpaths, fmt_flags=format_flags)
-        tuple([()], None)
+        # MultiDataTile, several files: one group per file
+        check_files(srcpaths, mode="multidatatile")
+        # ([(Path("data/inputdata/sample1.txt"),), (Path("data/inputdata/sample2.txt"),)], None, None)
 
-        # MODE: ExcelInvoice / Mode: File / Input: zip + *_excel_invoice.xlsx
-        check_files(srcpaths, fmt_flags=format_flags)
-        tuple([(Path('data/inputdata/sample.txt'),)], Path("data/inputdata/dataset_excel_invoice.xlsx"))
-
-        # MODE: ExcelInvoice / Mode: Folder / Input: zip + *_excel_invoice.xlsx
-        checkFiles(srcpaths, fmt_flags=format_flags)
-        tuple([(Path('data/inputdata/sample1.txt'), (Path('data/inputdata/sample2.txt'))], Path("data/inputdata/dataset_excel_invoice.xlsx"))
-
-        # MODE: ExcelInvoice / Mode: None / Input: *_excel_invoice.xlsx
-        check_files(srcpaths, fmt_flags=format_flags)
-        tuple([], Path("data/inputdata/dataset_excel_invoice.xlsx"))
+        # ExcelInvoice, a ZIP and a workbook: the files come from the unpacked ZIP
+        check_files(srcpaths, mode=None)
+        # ([(Path("data/temp/sample.txt"),)], Path("data/inputdata/dataset_excel_invoice.xlsx"), None)
         ```
 
     Note:
@@ -512,168 +513,75 @@ def run(  # pragma: no cover
     config: Any = None,
     exit_on_failure: bool = False,
 ) -> str | RunReport:
-    """Execute the RDE workflow pipeline with custom processing.
+    """Run a structured-processing program through the Runner.
 
-    This is the main entry point for rdetoolkit. It orchestrates the entire RDE workflow:
-    processing input data, generating invoices, creating thumbnails, and executing custom
-    data transformations. The workflow supports multiple processing modes (Invoice,
-    Excelinvoice, MultiDataTile, SmartTable) configured via the Config object.
+    This is the entry point that ``main.py`` calls. It takes either a v2 flow
+    or a v1 callback and executes it through the same Runner. The Runner
+    resolves the data directory, loads the configuration, selects the
+    registration mode, splits the input into tiles, calls the function once
+    per tile, and writes the RDE artifacts, ``data/logs/run_report_<run_id>.json``
+    and, for a failed run, ``data/job.failed``.
 
-    Both public forms execute through the **single unified Runner** (merge-v1
-    I7): ``run(flow=...)`` returns its ``RunReport`` by default, while
-    ``run(custom_dataset_function=...)`` keeps the v1 return and exit contract on
-    top of it — the ``rdesys_<ts>.log`` file logger, the legacy ``{"statuses":
-    [...]}`` JSON string, v1's fail-fast iteration policy, and ``SystemExit(1)``
-    after ``data/job.failed`` has been written for a failed run. No
-    DeprecationWarning is emitted for either form.
-
-    The workflow pipeline processes data in the following stages:
-    1. Validation: Verify directory structure and configuration
-    2. File Processing: Collect and organize input files
-    3. Invoice Generation: Create/process invoice metadata
-    4. Custom Processing: Execute user-defined transformations (custom_dataset_function)
-    5. Thumbnail Generation: Create image thumbnails if configured
-    6. Output Generation: Produce final RDE-structured output
+    - ``run(flow=...)`` returns the ``RunReport``. A failed run does not raise
+      by default: the report has ``status == "failed"`` (or ``"partial"`` when
+      only some tiles failed) and the catalog error code. Pass
+      ``exit_on_failure=True`` to end the process with that exit code instead.
+    - ``run(custom_dataset_function=...)`` keeps the v1 contract: it returns
+      the v1 JSON status string, writes ``rdesys_<timestamp>.log``, stops at the
+      first failed tile, and raises ``SystemExit(1)`` after writing
+      ``data/job.failed``.
 
     Args:
-        flow: Optional v2 flow function. When provided, execution is delegated
-            to the v2 Runner and a RunReport is returned.
-        custom_dataset_function: Optional user-defined function for data processing.
-            Must have signature: (RdeDatasetPaths) -> None or (RdeInputDirPaths, RdeOutputResourcePath) -> None.
-            The recommended signature uses the unified `RdeDatasetPaths` class, which bundles
-            input (`RdeInputDirPaths`) and output (`RdeOutputResourcePath`) directory information.
-            For backward compatibility, callbacks accepting the two legacy arguments are still supported.
-            This function receives input paths (raw data) and output paths (processed data)
-            and should perform domain-specific data transformations.
-        config: Optional Config object with system settings. The config controls
-            processing mode (extended_mode), output options (save_raw,
-            save_thumbnail_image, save_main_image), and mode-specific settings
-            (multidata_tile, smarttable configurations). On the
-            ``custom_dataset_function`` path ``None`` means "the v1 defaults",
-            which keeps the v1 fail-fast iteration policy; on the ``flow`` path
-            ``None`` lets the Runner discover ``rdeconfig.yaml`` /
-            ``tasksupport/`` configuration. A config object (``Config`` or
-            ``RdeConfig``) is used as the whole configuration without reading
-            any file; a mapping is merged over the discovered files.
-        exit_on_failure: Opt into process exits for the v2 flow entry. Failed
-            runs raise ``SystemExit(1)`` and partial runs ``SystemExit(2)``,
-            after reports and artifacts are finalized. Successful runs still
-            return their report. The default preserves programmatic report
-            inspection. This option requires ``flow``; legacy calls retain
-            their existing exit contract.
+        flow: A function decorated with ``@flow``, or a ``ProcessingTemplate``
+            subclass. Its parameters receive the reserved types
+            (``InputPaths``, ``OutputContext``, ``RdeConfig``, ``InvoiceData``,
+            ``IterationInfo``) by their type annotations.
+        custom_dataset_function: A v1 callback that takes ``RdeDatasetPaths``,
+            or ``RdeInputDirPaths`` and ``RdeOutputResourcePath``.
+        config: The configuration. ``None`` reads ``rdeconfig.yaml`` and
+            ``data/tasksupport/rdeconfig.yaml`` for a flow, and uses the v1
+            defaults for a callback. A ``Config`` or ``RdeConfig`` object is
+            used as the whole configuration without reading any file. A
+            mapping is merged over the configuration read from the files.
+        exit_on_failure: For a flow only. When ``True``, a failed run raises
+            ``SystemExit(1)`` and a partial run ``SystemExit(2)`` after the
+            report and artifacts are written. A successful run still returns
+            its report.
 
     Returns:
-        For ``run(flow=...)``, a v2 ``RunReport``. For the v1
-        ``custom_dataset_function`` path, a JSON ``str`` containing a list of
-        WorkflowExecutionStatus objects (one per dataset). Each status includes:
-            - run_id: Dataset identifier
-            - title: Processing title
-            - status: "success" or "failed"
-            - mode: Processing mode used (Invoice, Excelinvoice, MultiDataTile, SmartTable)
-            - error_code: Error code if failed (None if success)
-            - error_message: Error message if failed (None if success)
-            - stacktrace: Stack trace if failed (None if success)
-            - target: Target files processed
+        For ``run(flow=...)``, the ``RunReport`` (``status``, ``exit_code``, per-tile results and the error code of a failure); for ``run(custom_dataset_function=...)``, a JSON string with one ``WorkflowExecutionStatus`` per tile.
 
     Raises:
-        StructuredError: For critical workflow errors:
-            - Configuration file not found or invalid
-            - Required directory structure missing
-            - Invoice schema validation failures
-            - Custom function execution errors
-        Exception: For unexpected errors during processing
-        RdeConfigError: If both entry points are supplied, or a legacy entry
-            requests ``exit_on_failure=True``.
-        SystemExit: For a failed v1 entry (1), or when ``exit_on_failure=True``
-            and the flow report is failed (1) or partial (2), after finalization.
+        RdeConfigError: E1001 when both ``flow`` and
+            ``custom_dataset_function`` are given, or when
+            ``exit_on_failure=True`` is used with a callback.
+        SystemExit: For a failed callback run (1), or with
+            ``exit_on_failure=True`` for a failed (1) or partial (2) flow run.
 
     Examples:
-        Basic usage with custom processing:
-            >>> from rdetoolkit.workflows import run
-            >>> from rdetoolkit.models.rde2types import RdeDatasetPaths
-            >>>
-            >>> def process_csv_data(paths: RdeDatasetPaths) -> None:
-            ...     import pandas as pd
-            ...     for csv_file in paths.inputdata.glob("*.csv"):
-            ...         df = pd.read_csv(csv_file)
-            ...         # Process dataframe
-            ...         result_path = paths.struct / f"processed_{csv_file.name}"
-            ...         df.to_csv(result_path, index=False)
-            >>>
-            >>> result_json = run(custom_dataset_function=process_csv_data)
-            >>> # Result is JSON string with execution statuses
+        A ``main.py`` for a flow, ending the process with the run's exit code:
 
-        With custom configuration:
-            >>> from rdetoolkit.models.config import Config, SystemSettings
-            >>>
-            >>> config = Config(
-            ...     system=SystemSettings(
-            ...         extended_mode="MultiDataTile",
-            ...         save_thumbnail_image=True
-            ...     )
-            ... )
-            >>> result_json = run(custom_dataset_function=process_csv_data, config=config)
+        >>> from rdetoolkit import flow, workflows
+        >>> from rdetoolkit.nodes import read_csv_with_header, save_csv
+        >>> from rdetoolkit.types import InputPaths, OutputContext
+        >>> @flow
+        ... def pipeline(paths: InputPaths, out: OutputContext) -> None:
+        ...     for path in paths.inputdata.glob("*.csv"):
+        ...         save_csv(read_csv_with_header(path), out, path.name)
+        >>> workflows.run(flow=pipeline, exit_on_failure=True)  # doctest: +SKIP
 
-        Legacy callback signature (backward compatibility):
-            >>> from rdetoolkit.models.rde2types import RdeInputDirPaths, RdeOutputResourcePath
-            >>>
-            >>> def legacy_process(srcpaths: RdeInputDirPaths, output: RdeOutputResourcePath) -> None:
-            ...     # Process using separate input/output paths
-            ...     pass
-            >>>
-            >>> result_json = run(custom_dataset_function=legacy_process)
+        Inspecting the report instead of exiting:
 
-        With MultiDataTile mode and error handling:
-            >>> from rdetoolkit.models.config import Config, SystemSettings, MultiDataTileSettings
-            >>>
-            >>> config = Config(
-            ...     system=SystemSettings(
-            ...         extended_mode="MultiDataTile",
-            ...         save_raw=False,
-            ...         save_nonshared_raw=True,
-            ...         save_thumbnail_image=True
-            ...     ),
-            ...     multidata_tile=MultiDataTileSettings(ignore_errors=False)
-            ... )
-            >>> result_json = run(custom_dataset_function=process_csv_data, config=config)
+        >>> report = workflows.run(flow=pipeline)  # doctest: +SKIP
+        >>> report.status  # doctest: +SKIP
+        'success'
 
-    Notes:
-        - Processing mode is selected in the following order:
-            1. SmartTable CSV is present (smarttable_file is not None) -> SmartTableInvoice mode
-            2. Excel invoice bundle is provided (excel_invoice_files is not None) -> Excelinvoice mode
-            3. extended_mode matches (case-insensitive) "rdeformat" or "MultiDataTile" -> corresponding extended mode
-            4. Otherwise -> Invoice mode
+        A v1 callback, unchanged from v1:
 
-        - Directory structure must follow RDE conventions:
-            tasksupport/
-                config.toml
-                invoice.schema.json
-                invoice.json (or invoice.xlsx)
-            container/data/
-                inputdata/        # Input data
-                invoice/          # Output resources
-                raw/              # Raw data copies
-                structured/       # Processed data
-                main_image/       # Main images
-                other_image/      # Other images
-                thumbnail/        # Thumbnails
-                meta/             # Metadata
-                logs/             # Log files
-
-        - The custom_dataset_function is called once per dataset in the invoice.
-          For MultiDataTile mode, it may be called multiple times per dataset.
-
-        - Thumbnail generation (if enabled) runs automatically for supported image formats
-          (PNG, JPG, JPEG, BMP, GIF, TIFF).
-
-        - The workflow creates backups of invoice.json files before processing.
-
-    See Also:
-        - Config: Configuration schema and options
-        - RdeDatasetPaths: Unified input/output path structure
-        - RdeInputDirPaths: Input path structure (legacy)
-        - RdeOutputResourcePath: Output path structure (legacy)
-        - WorkflowExecutionStatus: Execution result details
+        >>> from rdetoolkit.models.rde2types import RdeDatasetPaths
+        >>> def dataset(paths: RdeDatasetPaths) -> None:
+        ...     pass
+        >>> workflows.run(custom_dataset_function=dataset)  # doctest: +SKIP
     """
     _validate_exit_option(flow, exit_on_failure=exit_on_failure)
     if flow is not None:
