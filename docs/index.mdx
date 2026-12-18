@@ -38,7 +38,7 @@ if __name__ == "__main__":
     workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-`rdetoolkit init` で作ったプロジェクトの `container/main.py` をこの内容にし、`container/data/inputdata/` に `intensity` 列のある CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。RDEToolKit が引数の型注釈 `InputPaths` と `OutputContext` を見て、入力ファイルの一覧と出力先を渡します。手順は[クイックスタート](/quick-start)で説明します。
+`rdetoolkit init` で作ったプロジェクトの `container/main.py` をこの内容に書き換え、`container/data/inputdata/` に `intensity` 列のある CSV を置いて `python main.py` を実行すると、正規化した列を加えた CSV が `container/data/structured/` に出力されます。RDEToolKit が引数の型注釈 `InputPaths` と `OutputContext` を見て、入力ファイルの一覧と出力先を渡します。手順は[クイックスタート](/quick-start)で説明します。
 
 v1 の `workflows.run(custom_dataset_function=...)` で書いた構造化処理も、書き換えずにそのまま動きます。
 

@@ -83,7 +83,7 @@ v1 と結果が変わるケースは[v1 と結果が変わるケース](/migrati
 
 v2 の flow の入口では、設定 `system.extended_mode` で明示したモードと入力ファイルが食い違うと、知らせずに上書きすることはせず、エラー([E1005](/reference/error-catalog#e1005))にします。特殊な入力ファイルが 2 つ以上ある場合は [E1007](/reference/error-catalog#e1007)、明示したモードの入力がない場合は [E1008](/reference/error-catalog#e1008) です。`extended_mode` を書かなければ、入力ファイルから自動で選びます。v1 の入口は従来の優先順位と警告 W1001 を保ちます。[登録モードの考え方](/concepts/registration-modes)
 
-1 つのテンプレートで複数のモードを受け付けたい場合は、`registration` の節で受け付けるモードを宣言します(#781)。たとえば SmartTable の表があればスマートテーブル、なければマルチデータタイルで登録できます。宣言していないモードの入力は [E1009](/reference/error-catalog#e1009) です。この宣言は v1 の入口にも効きます。[複数のモードを受け付けるテンプレート](/concepts/registration-modes#multi-mode-templates)
+1 つのテンプレートで複数のモードを受け付けたい場合は、`registration` の節で受け付けるモードを宣言します(#781)。たとえば SmartTable の表があればスマートテーブル、なければマルチデータタイルで登録できます。宣言していないモードの入力は [E1009](/reference/error-catalog#e1009) です。この宣言は v1 の入口にも適用されます。[複数のモードを受け付けるテンプレート](/concepts/registration-modes#multi-mode-templates)
 
 ### 同じデータルートへの同時実行を拒否する
 
@@ -111,7 +111,7 @@ flow の入口では、送り状の `basic.dataName` などに書いた `${filen
 
 ### 失敗の原因を調べる手段
 
-失敗の原因は、次の手段で調べられます。
+失敗の原因は次の手段で調べられます。
 
 - `rdetoolkit doctor`: 実行する前に、入力、設定、モード、送り状とメタデータの定義を点検します。flow は呼びません。
 - `rdetoolkit run <REF> --validate-only --explain`: どのモードが選ばれ、どのタイルができるかを、何も書かずに表示します。
@@ -126,7 +126,7 @@ flow の入口では、送り状の `basic.dataName` などに書いた `${filen
 
 v2 のエラーは 4 桁の整数コードを持ち、1 つのカタログで管理されます。千の位が分類を表し、1xxx は設定、2xxx は登録と宣言、3xxx は実行、4xxx は検証、5xxx は RDEToolKit 内部の誤りです。すべてのエラーに対処法(remediation)が付きます。[エラーコードの考え方](/concepts/error-codes)
 
-あわせて、次のものがあります。
+このほか、次のものがあります。
 
 - `ProcessingError(message, remediation=...)`: 利用者に伝えたい失敗を、コードを選ばずに報告する例外です。コードは常に 3007 で、`@flow(error_code=)` でも変換されません。[エラーハンドリング](/usage/structured_process/errorhandling)
 - 新しいコード: 2007(flow id の重複)、3007(`ProcessingFailed`)、3008(同じデータルートでの同時実行)、4005〜4013(SmartTable の対応付け、入力のグループ化、補間、送り状の `custom` 項目の補助)など。[エラーカタログ](/reference/error-catalog)
@@ -136,7 +136,7 @@ v2 のエラーは 4 桁の整数コードを持ち、1 つのカタログで管
 
 ### テストキット
 
-`rdetoolkit.testing` は pytest のプラグインとして、`rde_paths`、`rde_out`、`rde_config`、`rde_invoice` などのフィクスチャを提供します。ほかに次のものがあります。
+`rdetoolkit.testing` は pytest のプラグインとして、`rde_paths`、`rde_out`、`rde_config`、`rde_invoice` などのフィクスチャを提供します。ほかに次のものもあります。
 
 - `rde_runner`: プロジェクトを一時ディレクトリにコピーし、本物の Runner で実行して結果を返します。
 - `rde_case`: 入力と期待する結果を宣言して、統合テストを書くマーカーです。
