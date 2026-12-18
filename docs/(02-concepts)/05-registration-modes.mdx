@@ -72,6 +72,56 @@ Validation failed [1005]: Configured registration mode conflicts with input evid
 
 5 つの値すべてを書けるのは、v2 形式の設定(プロジェクト直下の `rdeconfig.yaml`、`pyproject.toml` の `[tool.rdetoolkit]`、`rdetoolkit run --config` のファイル、`workflows.run(config=...)`)です。v1 形式の `data/tasksupport/rdeconfig.yaml` に書けるのは、v1 と同じく `MultiDataTile` と `rdeformat` だけで、ほかの値は設定の読み込みで失敗します。
 
+## 複数のモードを受け付けるテンプレート [#multi-mode-templates]
+
+1 つのテンプレートで、スマートテーブルの登録とファイルごとの登録(マルチデータタイル)の両方を受け付けたい場合があります。このときは `system.extended_mode` の代わりに `registration` セクションで、受け付けるモードを宣言します。`main.py` も設定も、実行ごとに変える必要はありません。
+
+```yaml title="rdeconfig.yaml"
+registration:
+  selection: auto
+  supported_modes: [multidatatile, smarttable]
+  fallback_mode: multidatatile
+```
+
+`selection: auto` では、特殊な入力ファイルが 1 つあり、そのモードが `supported_modes` にあれば、そのモードにします。特殊な入力ファイルがなければ `fallback_mode` にします。上の例では、スマートテーブルの表があれば表の行ごとに、なければファイルごとに 1 タイルを登録します。
+
+`selection: fixed` と `mode: <名前>` を組み合わせると、1 つのモードだけを要求します。`system.extended_mode` でモードを明示したときと同じ規則で、入力との食い違いを調べます。
+
+`registration` には次の決まりがあります。
+
+- モードの名前は正式な名前(`invoice`、`multidatatile`、`smarttable`、`excelinvoice`、`rdeformat`)だけを書けます。
+- プロジェクト直下の `rdeconfig.yaml` にも、`data/tasksupport/rdeconfig.yaml` にも書けます。`selection` を持たない `registration:` セクションは、従来どおりテンプレートの設定として `custom` に入ります。
+- `registration` を宣言すると、flow の入口でも v1 のコールバックの入口でも、この規則でモードを選びます。宣言しなければ、どちらの入口の動きも変わりません。
+- `registration` を使うと、コールバックから見た `config.system.extended_mode` は未設定(`None`)になります。モードで処理を分ける場合は、登録の入力を見て判断してください。
+
+次の宣言は、設定を読み込んだ時点で E1002 になります。
+
+- `registration` と `system.extended_mode` の両方を書く。どちらがどちらを上書きするかを決めないためです。`rdetoolkit run --config` の上書きで一方を指定するときは、もう一方を `null` にしてください(例: `{registration: null, system: {extended_mode: multidatatile}}`)。上書きの `registration` は、プロジェクトの `registration` を丸ごと置き換えます。
+- `selection: auto` で、`supported_modes` が空か重複している、または `fallback_mode` がないか `supported_modes` に含まれない。
+- `smarttable` や `excelinvoice` を `fallback_mode` にする。どちらも自分の入力ファイルが要るためです。
+- 入力ファイルで選ばれることがなく、`fallback_mode` でもないモードを `supported_modes` に入れる。入力ファイルで選ばれるのはスマートテーブルとエクセルインボイスだけです。インボイス、マルチデータタイル、RDE フォーマットは `fallback_mode` としてだけ選ばれます。そのため、ZIP があるだけでは RDE フォーマットを選びません。
+
+実行時には、特殊な入力ファイルが 2 つ以上あれば E1007 です。見つかったモードが `supported_modes` にない場合は、成果物を書く前に E1009(`UnsupportedModeInput`)で止まります。モードが決まった後は、明示したモードと同じように入力を検証します(E1007、E1008)。
+
+`selection: auto` で 2 つのモードを組み合わせた場合の結果は次のとおりです。
+
+| `supported_modes` | 宣言できるか | 選ばれるモード | エラー |
+| --- | --- | --- | --- |
+| `invoice` + `multidatatile` | できない(片方が選ばれない) | — | 読み込みで E1002 |
+| `invoice` + `rdeformat` | できない(片方が選ばれない) | — | 読み込みで E1002 |
+| `multidatatile` + `rdeformat` | できない(片方が選ばれない) | — | 読み込みで E1002 |
+| `excelinvoice` + `smarttable` | できない(`fallback_mode` にできるモードがない) | — | 読み込みで E1002 |
+| `invoice` + `smarttable` | できる(`fallback_mode: invoice`) | 表があればスマートテーブル、なければインボイス | 送り状のブックは E1009、表とブックの両方は E1007 |
+| `invoice` + `excelinvoice` | できる(`fallback_mode: invoice`) | ブックがあればエクセルインボイス、なければインボイス | 表は E1009、両方は E1007 |
+| `multidatatile` + `smarttable` | できる(`fallback_mode: multidatatile`) | 表があればスマートテーブル、なければマルチデータタイル | ブックは E1009、両方は E1007 |
+| `multidatatile` + `excelinvoice` | できる(`fallback_mode: multidatatile`) | ブックがあればエクセルインボイス、なければマルチデータタイル | 表は E1009、両方は E1007 |
+| `rdeformat` + `smarttable` | できる(`fallback_mode: rdeformat`) | 表があればスマートテーブル、なければ RDE フォーマット(ZIP が 1 つ要る。なければ E1008) | ブックは E1009、両方は E1007 |
+| `rdeformat` + `excelinvoice` | できる(`fallback_mode: rdeformat`) | ブックがあればエクセルインボイス、なければ RDE フォーマット(ZIP が 1 つ要る。なければ E1008) | 表は E1009、両方は E1007 |
+
+3 つ以上のモードを組み合わせる場合も同じ規則です。入力ファイルで選ばれないモードは、`fallback_mode` の 1 つだけにできます。表が 2 つ、またはブックが 2 つある入力は、どの設定でも E1007 です。1 回の実行で複数のモードを使うことはありません。
+
+選び方の設定は、`--explain` の出力の `Selection:` の行と、JSON の `decision.selection` で確かめられます(下の「実行の前にモードとタイルを確かめる」)。
+
 ## v1 のコールバックでのモードの選ばれ方
 
 `workflows.run(custom_dataset_function=...)` と `rdetoolkit run --legacy` では、v1 と同じ優先順位でモードを決めます。
@@ -103,6 +153,7 @@ rdetoolkit run main:pipeline --validate-only --explain
 ```text title="スマートテーブルの表に 3 行あるときの出力(抜粋)"
 Mode: smarttable
 Reasons: unique_file_evidence
+Selection: auto from default (supported: invoice, excelinvoice, smarttable; fallback: invoice)
 Config source: defaults
 Tiles: 3 (table_registration_order)
   0: f3.zip!/c.csv
@@ -110,7 +161,7 @@ Tiles: 3 (table_registration_order)
   2: f3.zip!/b.csv
 ```
 
-`Reasons` はモードを選んだ理由です。`explicit_mode` は設定で明示した値、`unique_file_evidence` は特殊な入力ファイルが 1 つあったこと、`default_invoice` は何もなかったので既定のインボイスにしたことを表します。`--format json` を付けると、同じ内容を JSON で出力します。
+`Reasons` はモードを選んだ理由です。`explicit_mode` は設定で明示した値、`unique_file_evidence` は特殊な入力ファイルが 1 つあったこと、`default_invoice` は何もなかったので既定のインボイスにしたこと、`fallback_mode` は `registration` の `fallback_mode` にしたことを表します。`Selection` は選び方の設定で、`auto`(入力から選ぶ)か `fixed`(1 つに決める)か、どこで決めたか(`default`、`system.extended_mode`、`registration`)、受け付けるモード、`fallback_mode` を示します。v1 のコールバックの入口では `legacy` と表示します。`--format json` を付けると、同じ内容を JSON で出力します(`decision.selection`)。
 
 :::note[2.0.0rc1 との違い]
 flow の入口で明示したモードと入力の食い違いをエラーにする規則(E1005、E1007、E1008)と `--explain` は、2.0.0rc1 の次のリリースで入ります。2.0.0rc1 の flow の入口は、v1 のコールバックと同じ優先順位と W1001 で動きます。

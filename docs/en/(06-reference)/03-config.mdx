@@ -139,6 +139,19 @@ In YAML, unquoted `on` / `off` are read as booleans. Writing `repr_head: off` or
 
 In the v2 format, `multidata_tile` accepts only `order`. Set how tile failures are handled with `execution.on_iteration_error`.
 
+### registration
+
+How the registration mode is selected when one template accepts more than one mode. When it is omitted, the mode is selected from `system.extended_mode` and the input files, as before. Writing both `registration` and `system.extended_mode` fails with 1002. The rules and the table of mode combinations are in [Registration modes](/concepts/registration-modes#multi-mode-templates).
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `selection` | `auto` \| `fixed` | (required) | `auto` selects from the input files and uses `fallback_mode` when there is none. `fixed` requests only `mode` |
+| `mode` | mode name | `null` | The mode requested with `selection: fixed`. Not allowed with `auto` |
+| `supported_modes` | list of mode names | `null` | The modes accepted with `selection: auto`. It must not be empty or list a mode twice. Not allowed with `fixed` |
+| `fallback_mode` | mode name | `null` | The mode used with `selection: auto` when there is no special input file. It must be in `supported_modes` and must not be `smarttable` or `excelinvoice`. Not allowed with `fixed` |
+
+Only the canonical mode names (`invoice`, `multidatatile`, `smarttable`, `excelinvoice`, `rdeformat`) are accepted.
+
 ### custom
 
 `custom` is a mapping that can hold any keys and values (empty by default). It is passed to the flow as `config.custom` of the reserved type `RdeConfig`. Only `custom.interpolation` is read by rdetoolkit (see the next section).
@@ -231,6 +244,7 @@ These are the rules the Runner follows when it converts a v1-format configuratio
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` becomes `continue`, `false` becomes `fail_fast` |
 | (no `multidata_tile.ignore_errors`) | `execution.on_iteration_error` | `fail_fast` |
 | `multidata_tile.order` | `multidata_tile.order` | The value is copied as is |
+| `registration` (a section with `selection`) | `registration` | The value is copied as is. A `registration:` section without `selection` goes into `custom.registration` by the "any other top-level section" rule below |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | The value is copied as is |
 | `traceback.*` | None | Not included in the Runner configuration, and no warning is issued. Used only for traceback formatting by the v1 entry point |
 | `custom` | `custom` | The value is copied as is |

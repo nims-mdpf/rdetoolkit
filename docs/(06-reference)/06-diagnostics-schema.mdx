@@ -267,14 +267,15 @@ rdetoolkit の診断コマンドが出す JSON と、失敗した実行が書く
 
 | キー | 説明 |
 | --- | --- |
-| `schema_version` | `"1"` |
+| `schema_version` | `"2"`。スキーマは以前の `"1"`(`selection` なし)も受け付けます |
 | `configured_mode` | 設定で明示したモード。省略したときは `null` |
 | `chosen_mode` | 選ばれたモード |
 | `candidates` | 候補になったモード |
 | `evidence` | モードの根拠になった入力ファイル(`mode`、`filename`、`indicator`) |
-| `reason_codes` | 選んだ理由(`explicit_mode`、`unique_file_evidence`、`default_invoice` など) |
+| `reason_codes` | 選んだ理由(`explicit_mode`、`unique_file_evidence`、`default_invoice`、`fallback_mode`、v1 のコールバックの入口の `legacy_precedence`、`legacy_file_override`) |
 | `ambiguous` | 特殊な入力が 2 つ以上あったか |
 | `warning_codes` | 出る警告のコード(v1 コールバック入口の W1001 なら `1001`) |
+| `selection` | 選び方の設定。`policy`(`auto`、`fixed`、v1 のコールバックの入口では `legacy`)、`source`(`registration`、`system.extended_mode`、`default`)、`supported_modes`(受け付けるモード)、`fallback_mode`(特殊な入力ファイルがないときのモード。`fixed` では `null`)。[複数のモードを受け付けるテンプレート](/concepts/registration-modes#multi-mode-templates) を参照 |
 
 `tiles` の各要素は `index`、`input_names`(タイルの入力ファイル名)、`source_row`(SmartTable や ExcelInvoice の行。なければ `null`)、`invoice_origin`(タイルの invoice の元)、`output_paths`(出力先のディレクトリ)、`invokes_flow`(flow を呼ぶか)、`stages` を持ちます。
 

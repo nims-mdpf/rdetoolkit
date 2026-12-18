@@ -5,7 +5,7 @@ slug: rdetoolkit/runner
 
 `rdetoolkit.runner` からは、Runner と同じ規則で設定を読み込む関数と、データ登録モードの判定関数を使えます。`load_run_config()` が返す `RdeConfig` を `run(flow=..., config=...)` に渡すと、その値が設定の全体として使われます。
 
-`resolve_mode_decision()` は、モードを判定した理由もあわせて `ModeDecision` として返します。`ModeDecision` は、設定で指定したモード(`configured_mode`)、選ばれたモード(`chosen_mode`)、判定の根拠(`evidence`)、理由コード(`reason_codes`)を持ちます。`rdetoolkit run REF --validate-only --explain` が表示するモードの判定も、この値から作られます。`resolve_mode()` は選ばれたモードだけを返します。
+`resolve_mode_decision()` は、モードを判定した理由もあわせて `ModeDecision` として返します。`ModeDecision` は、設定で指定したモード(`configured_mode`)、選ばれたモード(`chosen_mode`)、判定の根拠(`evidence`)、理由コード(`reason_codes`)、選び方の設定(`selection`)を持ちます。`rdetoolkit run REF --validate-only --explain` が表示するモードの判定も、この値から作られます。`resolve_mode()` は選ばれたモードだけを返します。
 
 `Runner` クラスも `rdetoolkit.runner` から import できますが、構造化処理は `rdetoolkit.workflows.run()` から実行してください。`run()` はデータルートを解決し、`Runner` を作って実行します。
 

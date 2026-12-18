@@ -13,7 +13,7 @@ Every error that RDEToolKit raises is registered in one catalog (`rdetoolkit.err
 
 | Range | Category | What happened | Main codes |
 |---|---|---|---|
-| 1xxx | Configuration | A mistake in the configuration file or in how something is called. The run stops before processing starts | 1001 arguments of `run()`, 1002 configuration file, 1005 to 1008 mismatch between the registration mode and the input |
+| 1xxx | Configuration | A mistake in the configuration file or in how something is called. The run stops before processing starts | 1001 arguments of `run()`, 1002 configuration file, 1005 to 1009 mismatch between the registration mode and the input |
 | 2xxx | Registration and declaration | A mistake in how `@node`, `@flow`, or a processing skeleton is written | 2001 duplicate node id, 2003 flow argument cannot be injected, 2007 duplicate flow id, 2101 to 2105 processing skeletons |
 | 3xxx | Execution | A failure during the run | 3001 exception in a flow or node, 3002 type mismatch, 3004 interruption, 3007 `ProcessingError`, 3008 another run is using the same data root |
 | 4xxx | Validation | The input or output does not match a schema or a rule | 4001 invoice schema, 4002 metadata definition, 4003 required file missing, 4005 SmartTable mapping, 4007 to 4010 interpolation, 4011 to 4013 invoice `custom` fields |

@@ -97,6 +97,8 @@ When you write `extended_mode`, how it is handled depends on the entry point. It
 
 The flow entry point also raises an error in these cases: 1007 (`AmbiguousModeInput`) when there are two or more files in special formats, and 1008 (`ModeInputMissing`) when you write `smarttable`, `excelinvoice`, or `rdeformat` but the matching input is missing. If you want the mode chosen automatically, do not write `extended_mode`. Writing `invoice` means "do not choose automatically; process in invoice mode."
 
+If one template has to accept more than one mode, write a `registration` section instead of `extended_mode` (it can go in both the v1 format and the v2 format). Writing both `registration` and `extended_mode` fails with 1002. For how to write it, see the [configuration reference](/reference/config#registration) and [Registration modes](/concepts/registration-modes#multi-mode-templates).
+
 :::note[Differences from 2.0.0rc1]
 Validation of mode names in the v2 format, the errors (1005, 1007, 1008) for disagreeing input at the flow entry point, validation of the `execution.type_check` value, putting custom v1-format sections into `custom` without a warning, and treating an unset `magic_variable` as `auto` arrive in the release after 2.0.0rc1 (Unreleased in CHANGELOG_v2.md, #705, #695, #624, #704).
 :::

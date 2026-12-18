@@ -60,6 +60,17 @@ flow の入口（`rdetoolkit run REF`、`run(flow=...)`）では、Runner は `i
 
 `extended_mode: invoice` と書くのは「自動で選ばず、Invoice モードで登録する」という指定です。SmartTable の表が混ざっていると 1005 になります。ファイルで自動的に選ばせたい場合は、`extended_mode` を書かないでください。
 
+1 つのテンプレートで、SmartTable の表があるときは SmartTable、ないときは MultiDataTile、のように複数のモードを受け付けたい場合は、`extended_mode` の代わりに `registration` で受け付けるモードを宣言します。この宣言は v1 のコールバック入口にも効きます。
+
+```yaml title="rdeconfig.yaml"
+registration:
+  selection: auto
+  supported_modes: [multidatatile, smarttable]
+  fallback_mode: multidatatile
+```
+
+宣言していないモードの特殊ファイル(この例では ExcelInvoice の Excel)があるとエラー 1009(`UnsupportedModeInput`)です。宣言できる組み合わせは[登録モードの考え方](/concepts/registration-modes#multi-mode-templates)を参照してください。
+
 v1 のコールバック入口では規則が異なります。[後の節](#v1-のコールバック入口でのモードの決まり方)を参照してください。
 
 ## extended_mode に書ける値
@@ -95,6 +106,7 @@ SmartTable の表に 3 行のデータがある場合の出力は次のように
 ```text
 Mode: smarttable
 Reasons: unique_file_evidence
+Selection: auto from default (supported: invoice, excelinvoice, smarttable; fallback: invoice)
 Config source: defaults
 Tiles: 3 (table_registration_order)
   0: in.zip!/c.txt

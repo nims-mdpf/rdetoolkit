@@ -60,6 +60,17 @@ Special files are identified as follows.
 
 Writing `extended_mode: invoice` means "do not choose automatically; register in Invoice mode". If a SmartTable table is mixed in, you get 1005. To let the files decide the mode automatically, do not write `extended_mode`.
 
+If one template has to accept more than one mode, for example SmartTable when there is a SmartTable table and MultiDataTile otherwise, declare the accepted modes in `registration` instead of `extended_mode`. The declaration applies to the v1 callback entry point as well.
+
+```yaml title="rdeconfig.yaml"
+registration:
+  selection: auto
+  supported_modes: [multidatatile, smarttable]
+  fallback_mode: multidatatile
+```
+
+A special file of a mode that is not declared (in this example, an ExcelInvoice Excel file) fails with 1009 (`UnsupportedModeInput`). For the combinations you can declare, see [Registration modes](/concepts/registration-modes#multi-mode-templates).
+
 The v1 callback entry point uses different rules. See [the section below](#how-the-mode-is-decided-with-the-v1-callback-entry-point).
 
 ## Values for extended_mode
@@ -95,6 +106,7 @@ When the SmartTable table has three data rows, the output looks like this (excer
 ```text
 Mode: smarttable
 Reasons: unique_file_evidence
+Selection: auto from default (supported: invoice, excelinvoice, smarttable; fallback: invoice)
 Config source: defaults
 Tiles: 3 (table_registration_order)
   0: in.zip!/c.txt

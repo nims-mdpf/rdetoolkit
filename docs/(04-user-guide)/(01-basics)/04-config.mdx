@@ -97,6 +97,8 @@ system:
 
 flow の入口では、ほかに次の場合もエラーになります。特殊な形式のファイルが 2 つ以上あるときは 1007(`AmbiguousModeInput`)、`smarttable` や `excelinvoice`、`rdeformat` を書いたのに対応する入力がないときは 1008(`ModeInputMissing`)です。自動で選んでほしいときは、`extended_mode` を書かないでください。`invoice` と書くと「自動で選ばずに invoice モードで処理する」という意味になります。
 
+1 つのテンプレートで複数のモードを受け付けたいときは、`extended_mode` の代わりに `registration` の節を書きます(v1 形式と v2 形式のどちらにも書けます)。`registration` と `extended_mode` を両方書くと 1002 になります。書き方は[設定リファレンス](/reference/config#registration)と[登録モードの考え方](/concepts/registration-modes#multi-mode-templates)を参照してください。
+
 :::note[2.0.0rc1 との違い]
 v2 形式でのモード名の検証、flow の入口で食い違う入力をエラー(1005、1007、1008)にする動作、`execution.type_check` の値の検証、v1 形式の独自の節を警告なしで `custom` に入れる動作、`magic_variable` を書かなかったときの `auto` の扱いは、2.0.0rc1 の次のリリースで入ります(CHANGELOG_v2.md の Unreleased、#705、#695、#624、#704)。
 :::

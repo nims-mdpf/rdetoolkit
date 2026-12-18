@@ -139,6 +139,19 @@ YAML では、引用符のない `on` / `off` は真偽値として読まれま�
 
 v2 形式の `multidata_tile` には `order` しか書けません。タイルの失敗の扱いは `execution.on_iteration_error` で指定します。
 
+### registration
+
+1 つのテンプレートで複数の登録モードを受け付けるときの、モードの選び方です。省略すると、従来どおり `system.extended_mode` と入力ファイルでモードを選びます。`registration` と `system.extended_mode` の両方を書くと 1002 になります。規則とモードの組み合わせの一覧は [登録モードの考え方](/concepts/registration-modes#multi-mode-templates) にあります。
+
+| キー | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `selection` | `auto` \| `fixed` | (必須) | `auto` は入力ファイルから選び、なければ `fallback_mode` にします。`fixed` は `mode` の 1 つだけを要求します |
+| `mode` | モードの名前 | `null` | `selection: fixed` で要求するモード。`auto` では書けません |
+| `supported_modes` | モードの名前のリスト | `null` | `selection: auto` で受け付けるモード。空にできず、重複も書けません。`fixed` では書けません |
+| `fallback_mode` | モードの名前 | `null` | `selection: auto` で特殊な入力ファイルがないときのモード。`supported_modes` に含まれ、`smarttable` と `excelinvoice` 以外である必要があります。`fixed` では書けません |
+
+モードの名前は正式な名前(`invoice`、`multidatatile`、`smarttable`、`excelinvoice`、`rdeformat`)だけを書けます。
+
 ### custom
 
 `custom` は任意のキーと値を置けるマッピングです(既定値は空)。flow には予約型 `RdeConfig` の `config.custom` として渡されます。ただし `custom.interpolation` だけは rdetoolkit が読みます(次の節)。
@@ -231,6 +244,7 @@ Runner が v1 形式の設定を `RdeConfig` に変換するときの規則で�
 | `multidata_tile.ignore_errors` | `execution.on_iteration_error` | `true` は `continue`、`false` は `fail_fast` |
 | (`multidata_tile.ignore_errors` なし) | `execution.on_iteration_error` | `fail_fast` |
 | `multidata_tile.order` | `multidata_tile.order` | 値をそのまま移します |
+| `registration`(`selection` を持つ節) | `registration` | 値をそのまま移します。`selection` を持たない `registration:` の節は、下の「その他のトップレベルの節」の規則で `custom.registration` に入ります |
 | `smarttable.save_table_file` | `smarttable.save_table_file` | 値をそのまま移します |
 | `traceback.*` | なし | Runner の設定には含めず、警告も出しません。v1 の入口のトレースバック整形にだけ使われます |
 | `custom` | `custom` | 値をそのまま移します |

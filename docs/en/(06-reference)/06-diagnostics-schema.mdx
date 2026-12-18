@@ -267,14 +267,15 @@ The keys of `decision` are as follows.
 
 | Key | Description |
 | --- | --- |
-| `schema_version` | `"1"` |
+| `schema_version` | `"2"`. The schema also accepts the earlier `"1"` (without `selection`) |
 | `configured_mode` | The mode set explicitly in the settings. `null` when omitted |
 | `chosen_mode` | The chosen mode |
 | `candidates` | The candidate modes |
 | `evidence` | The input files that support the mode (`mode`, `filename`, `indicator`) |
-| `reason_codes` | Why the mode was chosen (`explicit_mode`, `unique_file_evidence`, `default_invoice`, and so on) |
+| `reason_codes` | Why the mode was chosen (`explicit_mode`, `unique_file_evidence`, `default_invoice`, `fallback_mode`, and at the v1 callback entry point `legacy_precedence` and `legacy_file_override`) |
 | `ambiguous` | Whether there were two or more special inputs |
 | `warning_codes` | The codes of the warnings that will be emitted (`1001` for W1001 at the v1 callback entry point) |
+| `selection` | The selection policy: `policy` (`auto`, `fixed`, or `legacy` at the v1 callback entry point), `source` (`registration`, `system.extended_mode`, or `default`), `supported_modes` (the accepted modes), and `fallback_mode` (the mode used when there is no special input file; `null` for `fixed`). See [Templates that accept more than one mode](/concepts/registration-modes#multi-mode-templates) |
 
 Each element of `tiles` has `index`, `input_names` (the tile's input file names), `source_row` (the SmartTable or ExcelInvoice row, or `null`), `invoice_origin` (where the tile's invoice comes from), `output_paths` (the output directories), `invokes_flow` (whether the flow is called), and `stages`.
 

@@ -183,6 +183,31 @@ The relationship between the mode and the inputs is as follows.
 
 The v1 entry point keeps the traditional file detection precedence and W1001 (`ModeOverriddenByFileDetection`). The same conflicting inputs are a configuration error at the flow entry point. Even if the configuration file is in v1 format, the flow selection rules are v2.
 
+#### Templates that accept more than one mode [#multi-mode-registration]
+
+In v1, some templates set `extended_mode: MultiDataTile` and still accepted SmartTable uploads. They relied on the callback's file detection precedence. At the flow entry point, the same setting rejects every SmartTable upload with 1005. Removing the setting makes several ordinary files a single Invoice tile.
+
+For such a template, remove `system.extended_mode` and declare both modes in the `registration` section of `rdeconfig.yaml` or `data/tasksupport/rdeconfig.yaml`.
+
+{/* test: multi-mode-registration */}
+```yaml
+registration:
+  selection: auto
+  supported_modes: [multidatatile, smarttable]
+  fallback_mode: multidatatile
+```
+
+With this setting, a SmartTable upload registers one tile per table row, and any other upload registers one tile per file. `registration` applies to the v1 entry point as well.
+
+- If `main.py` does not read `config.system.extended_mode`, you do not need to change `main.py`. That value is unset (`None`) even when the run uses MultiDataTile. If you need to branch on the mode, decide from the registration inputs.
+- A top-level `registration:` section without `selection` still goes into `custom` as template settings, as before.
+- An ExcelInvoice workbook that the template does not declare fails with 1009 (`UnsupportedModeInput`), and a SmartTable table together with an ExcelInvoice workbook fails with 1007.
+- Writing both `registration` and `system.extended_mode` fails with 1002. The same applies when one of them comes from a `run --config` override, so set the other to `null` in the override (for example `{registration: null, system: {extended_mode: multidatatile}}`). An overriding `registration` replaces the project's setting whole.
+- `selection: fixed` with `mode: <name>` means the same as an explicit `system.extended_mode`.
+- A ZIP alone never selects RDEFormat. To register a ZIP with RDEFormat, set `rdeformat` as the `fallback_mode`.
+
+`rdetoolkit run --validate-only --explain` reports the policy under `decision.selection`. All combinations of the 5 modes and their conflicts are listed in [Registration modes](/concepts/registration-modes#multi-mode-templates).
+
 The spelling `RDEFormat` is kept as is when the configuration is loaded and in repro. At the v1 entry point, `RDEFormat` is treated as Invoice and `rdeformat` as RDEFormat, so their config digests (summary values of the configuration) differ. At the flow entry point, `RDEFormat` is normalized to `rdeformat` at the run boundary. If you rerun with the same entry point after repro, the mode and the number of tiles do not change.
 
 Configuration normalization and new repro archives keep whether `invoice` was stated explicitly. The config digest also distinguishes automatic selection from an explicit `invoice`. Whether the mode was explicit cannot be restored when an earlier export already dropped it.

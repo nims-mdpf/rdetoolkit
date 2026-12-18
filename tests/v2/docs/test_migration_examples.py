@@ -19,6 +19,7 @@ ProcessingError       missing input file      3007 with cause and guidance   634
 artifact logger       shared logger in flow   file holds the block lines     GA631-DOC
 template settings     v1 section vs v2 custom same custom, no warning        624-DOC
 raw copy edit         zip and meta inputs     members stored, meta removed   GA623-DOC
+multi-mode policy     SmartTable vs files     mode chosen per upload         781-DOC
 ====================  ======================  =============================  ====================
 
 BV table
@@ -63,6 +64,7 @@ from tests.v2.docs._doc_examples import (
 
 LANGUAGES = pytest.mark.parametrize("language", ["ja", "en"])
 EXECUTED = {
+    "multi-mode-registration",
     "legacy-source",
     "migrate-check",
     "migrate-apply-dry-run",
@@ -329,6 +331,27 @@ def test_template_settings_examples_are_equivalent__624_doc(language: Language, 
     # Then: the documented lookup works and both forms agree
     assert v1.custom["sem"]["magnification_key"] == "Mag"
     assert v1.custom == v2.custom
+
+
+@LANGUAGES
+def test_multi_mode_registration_example_selects_per_input__781_doc(language: Language, tmp_path: Path) -> None:
+    """781-DOC: the documented policy selects SmartTable or MultiDataTile per upload."""
+    from rdetoolkit.domain.mode_selection import ModeKind, decide_mode
+    from rdetoolkit.runner.config_loader import load_config
+
+    # Given: the example as a tasksupport configuration
+    data = tmp_path / "data"
+    (data / "tasksupport").mkdir(parents=True)
+    (data / "tasksupport" / "rdeconfig.yaml").write_text(_doc(language, "multi-mode-registration").code, encoding="utf-8")
+    config = load_config(tmp_path, data_root=data)
+    # When / Then: a SmartTable table selects SmartTable, plain files the fallback
+    inputs = {"smarttable": ("smarttable_rows.csv",), "multidatatile": ("a.tif", "b.tif")}
+    for expected, names in inputs.items():
+        inputdata = tmp_path / expected
+        inputdata.mkdir()
+        for name in names:
+            (inputdata / name).write_text("x", encoding="utf-8")
+        assert decide_mode(config, inputdata).chosen_mode is ModeKind(expected)
 
 
 def test_every_migration_fence_is_executed__tc_doc_mig_bv_001() -> None:

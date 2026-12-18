@@ -183,6 +183,31 @@ v1 の `castval` / `_assign_invoice_val` を v2 の `set_custom_fields`(次版)�
 
 v1 の入口は従来のファイル検出の優先順位と W1001(`ModeOverriddenByFileDetection`)を保ちます。同じ競合した入力でも、flow の入口では設定エラーになります。設定ファイルが v1 形式でも、flow の選択の規則は v2 です。
 
+#### 複数のモードを受け付けるテンプレート [#multi-mode-registration]
+
+v1 では、`extended_mode: MultiDataTile` を設定したまま SmartTable の登録も受け付けるテンプレートがありました。これはコールバックのファイル検出の優先順位に頼った動きです。flow の入口では、同じ設定のまま SmartTable の入力を登録すると 1005 で拒否されます。設定を消すと、複数の通常のファイルが Invoice の 1 タイルになります。
+
+このようなテンプレートでは `system.extended_mode` を消し、`rdeconfig.yaml` または `data/tasksupport/rdeconfig.yaml` の `registration` セクションで両方のモードを宣言してください。
+
+{/* test: multi-mode-registration */}
+```yaml
+registration:
+  selection: auto
+  supported_modes: [multidatatile, smarttable]
+  fallback_mode: multidatatile
+```
+
+この設定では、SmartTable の入力はテーブルの行ごとに、それ以外の入力はファイルごとに 1 タイルを登録します。`registration` は v1 の入口にも効きます。
+
+- `main.py` が `config.system.extended_mode` を読んでいなければ、`main.py` は変えなくてかまいません。この値は MultiDataTile で実行されるときも未設定(`None`)です。モードで処理を分ける必要があれば、登録の入力を見て判断してください。
+- `selection` を持たないトップレベルの `registration:` セクションは、従来どおりテンプレートの設定として `custom` に入ります。
+- 宣言していない ExcelInvoice のブックは 1009(`UnsupportedModeInput`)、SmartTable と ExcelInvoice を同時に入れると 1007 で拒否します。
+- `registration` と `system.extended_mode` を両方書くと 1002 です。`run --config` の上書きで一方を指定した場合も同じなので、上書きではもう一方を `null` にしてください(例: `{registration: null, system: {extended_mode: multidatatile}}`)。上書きの `registration` は、プロジェクトの設定を丸ごと置き換えます。
+- `selection: fixed` と `mode: <名前>` の組み合わせは、`system.extended_mode` でモードを明示するのと同じ意味です。
+- ZIP だけでは RDEFormat を選びません。ZIP を RDEFormat で登録するには、`rdeformat` を `fallback_mode` に指定してください。
+
+`rdetoolkit run --validate-only --explain` は、選び方の設定を `decision.selection` に出力します。5 つのモードのすべての組み合わせと競合の一覧は、[登録モードの考え方](/concepts/registration-modes#multi-mode-templates) にあります。
+
 `RDEFormat` という綴りは設定の読み込みと repro でそのまま保持します。v1 の入口では `RDEFormat` は Invoice、`rdeformat` は RDEFormat として扱われるので、両者の config digest(設定の要約値)は異なります。flow の入口では実行の境界で `RDEFormat` を `rdeformat` に正規化します。repro の後も同じ入口で再実行すれば、モードとタイルの数は変わりません。
 
 設定の正規化と新しい repro のアーカイブは、`invoice` を明示したかどうかを保持します。config digest も自動選択と明示した `invoice` を区別します。以前の export がすでに省いた明示の有無は、復元できません。
