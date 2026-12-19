@@ -94,6 +94,8 @@ dev = [
     "superclaude>=4.1.5",
     "tox-uv>=1.28.0",
     "hypothesis>=6.102.0",
+    # tests/test_cli.py imports distutils, which Python 3.12 provides only through setuptools.
+    "setuptools>=80.9.0",
 ]
 docs = [
     "griffe>=1.15.0",

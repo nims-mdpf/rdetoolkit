@@ -2,6 +2,12 @@
 export const v1Redirects = [
   {"from": "/README_ja", "to": "/"},
   {"from": "/en/README_ja", "to": "/en"},
+  {"from": "/contribute/documents_contributing", "to": "/v1/contribute/documents_contributing"},
+  {"from": "/en/contribute/documents_contributing", "to": "/en/v1/contribute/documents_contributing"},
+  {"from": "/contribute/home", "to": "/v1/contribute/home"},
+  {"from": "/en/contribute/home", "to": "/en/v1/contribute/home"},
+  {"from": "/contribute/sourcecode_contributing", "to": "/v1/contribute/sourcecode_contributing"},
+  {"from": "/en/contribute/sourcecode_contributing", "to": "/en/v1/contribute/sourcecode_contributing"},
   {"from": "/development/type_checking", "to": "/v1/development/type_checking"},
   {"from": "/en/development/type_checking", "to": "/en/v1/development/type_checking"},
   {"from": "/rdetoolkit/impl/compressed_controller", "to": "/v1/rdetoolkit/impl/compressed_controller"},
