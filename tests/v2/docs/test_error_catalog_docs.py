@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[3]
 DOCS = ROOT / "docs"
 CATALOG = DOCS / "_partials" / "error_catalog.md"
-CATALOG_PAGE = Path("(06-reference)") / "04-error-catalog.mdx"
+CATALOG_PAGE = Path("(06-reference)") / "03-error-catalog.mdx"
 INCLUDE = "<include>/_partials/error_catalog.md</include>"
 NOT_HANDWRITTEN = {"node_modules", "dist", ".blume", ".blume-verify", "_api", "v1"}
 

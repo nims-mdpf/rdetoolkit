@@ -11,7 +11,7 @@ Every lazy package attribute is classified into exactly one tier:
   lazy map. They are absent from ``__all__``, ``__dir__`` and the stub; the
   runtime attribute still resolves so existing imports keep working.
 
-The authoritative inventory is the table in ``docs/(06-reference)/(06-api-core)/12-graph.mdx``;
+The authoritative inventory is the table in ``docs/(06-reference)/(06-api)/(01-api-core)/12-graph.mdx``;
 the tests below tie that table, the runtime maps and the stub together.
 
 EP table:
@@ -61,7 +61,7 @@ import rdetoolkit.graph as graph_pkg
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STUB_PATH = PROJECT_ROOT / "src" / "rdetoolkit" / "graph" / "__init__.pyi"
-DOC_PATH = PROJECT_ROOT / "docs" / "(06-reference)" / "(06-api-core)" / "12-graph.mdx"
+DOC_PATH = PROJECT_ROOT / "docs" / "(06-reference)" / "(06-api)" / "(01-api-core)" / "12-graph.mdx"
 
 SUPPORTED = (
     "csv2graph",

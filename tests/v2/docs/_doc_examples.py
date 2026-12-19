@@ -41,7 +41,7 @@ MIGRATION_PAGES = (
     "(07-migration)/04-behavior-differences.mdx",
 )
 RECIPE_PAGES = (
-    "(07-migration)/(06-recipes)/00-index.mdx",
+    "(07-migration)/(06-recipes)/index.mdx",
     "(07-migration)/(06-recipes)/01-format-dispatch.mdx",
     "(07-migration)/(06-recipes)/02-register-files.mdx",
     "(07-migration)/(06-recipes)/03-prepare-inputs.mdx",

@@ -49,7 +49,7 @@ import rdetoolkit
 _PACKAGE_DIR = Path(rdetoolkit.__file__).parent
 _STUB_PATH = _PACKAGE_DIR / "__init__.pyi"
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_API_PAGE = Path("(06-reference)") / "(06-api-core)" / "01-rdetoolkit.mdx"
+_API_PAGE = Path("(06-reference)") / "(06-api)" / "(01-api-core)" / "01-rdetoolkit.mdx"
 _DOCS = (_REPO_ROOT / "docs" / "en" / _API_PAGE, _REPO_ROOT / "docs" / _API_PAGE)
 
 # Removed by RDE-005 (#644); it must not come back through any of the four inventories.

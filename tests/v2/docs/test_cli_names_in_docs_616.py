@@ -32,8 +32,8 @@ _DOCS = REPO_ROOT / "docs"
 #: frozen v1 manual documents the v1 CLI; the rest is tooling or build output.
 _EXCLUDED = (
     _DOCS / "releases",
-    _DOCS / "10-releases.mdx",
-    _DOCS / "en" / "10-releases.mdx",
+    _DOCS / "00-releases.mdx",
+    _DOCS / "en" / "00-releases.mdx",
     _DOCS / "v1",
     _DOCS / "node_modules",
     _DOCS / "dist",
