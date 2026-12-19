@@ -52,7 +52,7 @@ SmartTable モードでは、行から作られた CSV は `rawfiles` に含ま�
 | ExcelInvoice、MultiDataTile、RDEFormat | `data/temp/invoice_org.json`(実行の始めに Runner が写しを作る) |
 | SmartTable | `data/logs/invoice_org.json`(実行の始めに Runner が写しを作る) |
 
-SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行の値を加えた送り状で上書きします。写しを `data/logs/` に置くので、後のタイルからも元の送り状を読めます。`data/temp/` にはアップロードされた ZIP を SmartTable が展開するため、写しを置きません。v1 の SmartTable は `data/invoice/invoice.json` を渡し、写しを作りませんでした。この違いは意図したものです(#525)。
+SmartTable モードでは、タイル 0 が `data/invoice/invoice.json` を行の値を加えた送り状で上書きします。写しを `data/logs/` に置くので、後のタイルからも元の送り状を読めます。`data/temp/` にはアップロードされた ZIP を SmartTable が展開するため、写しを置きません。v1 の SmartTable は `data/invoice/invoice.json` を渡し、写しを作りませんでした。この違いは意図したものです。
 
 `InputPaths` のパスはカレントディレクトリからの相対パスです。v1 と同じ表記なので、入力パスを含むエラーメッセージも v1 と同じになります。
 

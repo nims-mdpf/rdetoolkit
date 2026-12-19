@@ -206,7 +206,7 @@ SmartTable モードでは、タイル 0 の `data/invoice/invoice.json` が最�
 退避先は zip を展開する `data/temp/` とは別の場所です。zip に `invoice_org.json` という名前のファイルが入っていても上書きされません。
 
 :::note[v1 との違い]
-v1.7.1 では、`invoice_org` は `data/invoice/invoice.json` を指し、退避は行いませんでした。そのため 2 番目以降のタイルでは元の送り状を読めず、`${invoice:...}` はタイル 0 の行の値で置き換わっていました。v2 ではどちらの入口でも `data/logs/invoice_org.json` を使います（#525）。
+v1.7.1 では、`invoice_org` は `data/invoice/invoice.json` を指し、退避は行いませんでした。そのため 2 番目以降のタイルでは元の送り状を読めず、`${invoice:...}` はタイル 0 の行の値で置き換わっていました。v2 ではどちらの入口でも `data/logs/invoice_org.json` を使います。
 :::
 
 ## テーブルファイル自体を RDE に登録する場合
@@ -251,7 +251,7 @@ SmartTableInvoice モードの送り状は、元の `invoice.json` をもとに�
 | `sample.referenceUrl` | `null` | ダミー試料の参照 URL をリセット |
 | `sample.generalAttributes[*].value` | `null` | 構造 (`termId`) は維持し、値のみクリア |
 | `sample.specificAttributes[*].value` | `null` | 構造 (`classId` + `termId`) は維持し、値のみクリア |
-| `sample.ownerId` | `basic.dataOwnerId` を自動設定 | 既存のルール (Issue #389) を適用 |
+| `sample.ownerId` | `basic.dataOwnerId` を自動設定 | 既存のルールを適用 |
 
 ### 空欄セルとの関係
 

@@ -208,7 +208,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_invoice(invoice, out)
 ```
 
-`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`paths.invoice_org`)は読み取り専用の入力として扱ってください。後続のタイルに値を引き継ぐために `invoice_org` へ書き込む使い方はサポートしていません(#603)。タイルごとの値はそのタイルの flow の中で求めます。
+`save_invoice` が書くのは現在のタイルの送り状だけです。実行全体の元の送り状(`paths.invoice_org`)は読み取り専用の入力として扱ってください。後続のタイルに値を引き継ぐために `invoice_org` へ書き込む使い方はサポートしていません。タイルごとの値はそのタイルの flow の中で求めます。
 
 ### custom の値をスキーマの型に合わせて入れる
 

@@ -163,11 +163,11 @@ For compatibility, `rdetoolkit.graph` also exposes the configuration types carri
 
 This table lists every name that `rdetoolkit.graph` exposes at the package root. Each name belongs to exactly one tier.
 
-- `supported`: GA public API. Listed in `rdetoolkit.graph.__all__`, typed in the package stub, and covered by compatibility guarantees.
+- `supported`: supported public API. Listed in `rdetoolkit.graph.__all__`, typed in the package stub, and covered by compatibility guarantees.
 - `compatibility`: kept in `__all__` and the stub because earlier releases promised them there. They keep working, but new code should import them from the defining module shown in the table. They may be deprecated in a later release.
 - `private`: implementation helpers. They are not in `__all__`, `dir()` or the stub, so a strict type checker rejects `from rdetoolkit.graph import ...` for them. The attribute still resolves at run time for backward compatibility, with no stability guarantee. Do not depend on them.
 
-Automated tests fail if this table, the runtime `__all__` and the package stub disagree.
+This table matches the runtime `__all__` and the package stub.
 
 {/* graph-export-inventory:start */}
 | Name | Tier | Defining module |

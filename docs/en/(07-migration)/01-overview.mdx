@@ -7,7 +7,7 @@ search:
 
 This page is the starting point if you want to run a structuring process written for v1 on v2. It explains what still works, what was removed, and how to proceed with the migration. The content matches v2.0.1.
 
-v2 removes the v1 execution path (the iteration loop and the per-mode processing), and every entry point goes through a single Runner. Even so, the v1 entry point `workflows.run(custom_dataset_function=...)` remains. The v1 promises (the contract) about the entry point, the artifacts, and how a run exits also stay the same. Tests that compare against a snapshot frozen from the v1.7.1 behavior protect this contract.
+v2 removes the v1 execution path (the iteration loop and the per-mode processing), and every entry point goes through a single Runner. Even so, the v1 entry point `workflows.run(custom_dataset_function=...)` remains. The v1 promises (the contract) about the entry point, the artifacts, and how a run exits also stay the same. The output of the v1 entry point is checked by tests that compare it with the output of v1.7.1.
 
 ## Keep the v1 entry point or rewrite as a flow
 
@@ -109,7 +109,7 @@ At this stage, you can keep the class, but pass values between nodes as explicit
 To use a processing skeleton, check its slots with `rdetoolkit skeletons show <name>` and generate the scaffold with `rdetoolkit new processing <name>`. However, rdetoolkit itself ships with no skeletons. In an environment without a package that provides skeletons, `rdetoolkit skeletons list` prints nothing. In that case, write a flow function. The ideas behind skeletons are in [ProcessingTemplate and progressive disclosure](/concepts/templates).
 :::
 
-Records of actually rewriting the published v1 templates are in [Case studies](/migration/cases). Common processing patterns written with today's API are in [Implementation recipes](/migration/recipes).
+Records of actually rewriting the published v1 templates are in [Rewriting the public templates](/migration/cases). Common processing patterns written with today's API are in [Implementation recipes](/migration/recipes).
 
 ## Roll back to v1 if problems occur
 

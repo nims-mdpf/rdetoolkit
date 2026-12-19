@@ -7,8 +7,12 @@ sidebar:
 
 This case rewrites, for v2, a template that splits an electronic lab notebook (ELN) Excel workbook into one tile per row and registers them. It shows where to put processing that reworks the input before the Runner detects the mode, and how to carry over v1's behavior of "moving" the input away. The v1 template is at [nims-mdpf/RDE_ELN](https://github.com/nims-mdpf/RDE_ELN).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`78e1c38`](https://github.com/nims-mdpf/RDE_ELN/tree/78e1c3891e4f60d88998ee3a9ee2c2aa6d58079f) (2026-08-25) of [nims-mdpf/RDE_ELN](https://github.com/nims-mdpf/RDE_ELN), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, the default indent of `save_meta` changed from 2 to 4 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). In this case the indent difference shows up in the comparison result, so the affected places describe the current behavior. The comparison was not rerun.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, the default indent of `save_meta` changed from 2 to 4 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). In this case the indent difference shows up in the comparison result, so the affected places describe the current behavior. The comparison was not rerun.
 :::
 
 ## About this template
@@ -243,7 +247,7 @@ v1 modified the loaded invoice dictionary in place. In v2 these became pure node
 
 ## Verification
 
-Comparison environment: rdetoolkit 1.7.1 for v1, and a 2.0.0rc1-series development build (before GA) for v2. Both used the same Python environment, with pandas 3.1.1 / openpyxl 3.1.5. The template pins pandas 2.2.3 / numpy 1.26.4, but both entry points were compared on the same versions.
+Comparison environment: rdetoolkit 1.7.1 for v1, and a 2.0.0rc1-series pre-release for v2. Both used the same Python environment, with pandas 3.1.1 / openpyxl 3.1.5. The template pins pandas 2.2.3 / numpy 1.26.4, but both entry points were compared on the same versions.
 
 Comparison criteria:
 

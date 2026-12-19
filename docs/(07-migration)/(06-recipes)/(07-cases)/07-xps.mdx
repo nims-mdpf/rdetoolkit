@@ -7,12 +7,16 @@ sidebar:
 
 X 線光電子分光(XPS)のテンプレートを v2 に書き直した事例です。行単位で状態を持って読むパーサを、テキストを受け取って値を返す純粋関数に書き直します。外部の変換ツールに依存する経路は移植せず、明示的に止めます。v1 のテンプレートは [nims-mdpf/RDE_XPS](https://github.com/nims-mdpf/RDE_XPS) にあります。
 
+:::caution[元のリポジトリを先に確認してください]
+このページは、[nims-mdpf/RDE_XPS](https://github.com/nims-mdpf/RDE_XPS) のコミット [`70e0849`](https://github.com/nims-mdpf/RDE_XPS/tree/70e0849c1c6810a700f51901e880978e4f79343f)(2026-08-25)のテンプレートを書き直した例で、その時点の内容にとどめています。元のリポジトリが v2 に対応した後は、このページではなく元のリポジトリを使ってください。テンプレートを移すときは、いつも先に元のリポジトリで最新の状態を確認してください。
+:::
+
 :::warning[検証した範囲]
 v1 の出力と比べたのは VAMAS 形式(`.vms`)だけです。ULVAC-PHI 形式(`.spe` / `.pro` / `.ang`)は移植も比較もしていません。書き直したフローは ULVAC-PHI の入力を受け取るとエラーで止めます。ULVAC-PHI の利用者は、移植して検証が済むまで v1 の入口を使い続けてください。
 :::
 
 :::note[記録したバージョンとその後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_figure` の余白の指定と `error_message` の `{error}` が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系のプレリリース版で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_figure` の余白の指定と `error_message` の `{error}` が入りました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 ## このテンプレートについて

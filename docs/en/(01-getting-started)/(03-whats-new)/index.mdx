@@ -5,7 +5,7 @@ sidebar:
   label: Feature list
 ---
 
-This page lists, by area, what v2 adds compared with v1. It is for users who have v1 structuring processing and for users who want to know first what v2 can do. Each item links to a detailed explanation.
+This page lists, by area, what v2 adds compared with v1. It is for users who have v1 structuring processing and for users who want to know first what v2 can do. Each item links to a detailed explanation. How v2 works (eager execution, `@node` and `@flow`, reserved types, the Runner, registration modes, error codes, run records, and processing skeletons) is explained on the pages listed under this page in the sidebar.
 
 v1's `workflows.run(custom_dataset_function=...)` runs while keeping the v1 contract. You can run existing structuring processing on v2 without rewriting it.
 
@@ -85,7 +85,7 @@ The v1 entry point keeps the following contract the same as v1.7.1:
 
 At the v2 flow entry point, if the mode you set explicitly in `system.extended_mode` does not match the input files, the Runner does not silently override it. It raises an error ([E1005](/reference/error-catalog#e1005)). If there are two or more special input files, the error is [E1007](/reference/error-catalog#e1007). If the input for the explicit mode is missing, the error is [E1008](/reference/error-catalog#e1008). If you do not write `extended_mode`, the mode is selected automatically from the input files. The v1 entry point keeps the existing priority order and the warning W1001. [Registration modes](/concepts/registration-modes)
 
-If one template has to accept more than one mode, declare the accepted modes in a `registration` section (#781). For example, an upload can be registered with SmartTable when it has a SmartTable table and with MultiDataTile otherwise. Input of a mode that is not declared fails with [E1009](/reference/error-catalog#e1009). The declaration applies to the v1 entry point as well. [Templates that accept more than one mode](/concepts/registration-modes#multi-mode-templates)
+If one template has to accept more than one mode, declare the accepted modes in a `registration` section. For example, an upload can be registered with SmartTable when it has a SmartTable table and with MultiDataTile otherwise. Input of a mode that is not declared fails with [E1009](/reference/error-catalog#e1009). The declaration applies to the v1 entry point as well. [Templates that accept more than one mode](/concepts/registration-modes#multi-mode-templates)
 
 ### Concurrent runs on the same data root are rejected
 

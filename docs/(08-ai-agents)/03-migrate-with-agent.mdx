@@ -141,7 +141,7 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/compare_artifacts.py v1/da
 |---|---|---|
 | `compare_artifacts.py BASELINE CANDIDATE` | 2 つの `data/` の成果物が一致するか。違うパスの一覧 | 終了コードと run report の成否の一致(`job.failed` のファイルは比べる)。入力が代表的かどうか。比べた入力以外での一致 |
 | `exercise_migration.py --work-dir DIR` | 同梱の見本のコールバックで、check → プレビュー → 書き出し → v1 と v2 の実行 → 比較の流れ全体が動くこと | 利用者のプログラムが正しく移行できること |
-| `check_mode_parity.py` | rdetoolkit 自身が、5 つのデータ登録モードで凍結した v1 の結果と同じ成果物を出すこと(24 ケース) | 利用者のプログラム・入力・出力形式が正しく移行できること |
+| `check_mode_parity.py` | rdetoolkit の開発で使う検査です。rdetoolkit のソースのチェックアウトの中でだけ動き、利用者のプロジェクトで実行しても何も検査せずに失敗します | 利用者のプログラム・入力・出力形式が正しく移行できること |
 
 ### 練習として流れ全体を動かす
 
@@ -174,16 +174,6 @@ python .claude/skills/rdetoolkit-v1-migration/scripts/exercise_migration.py --wo
 ```
 
 `"parity": true` は 3 つの実行の成果物と成否が一致したこと、`"source_unchanged": true` は変換の前後で元のソースが変わっていないことを示します。失敗ケースでも、v1 で指定したエラーコード `999` がそのまま保たれています。
-
-### rdetoolkit 自身の互換性を確かめる
-
-`check_mode_parity.py` は rdetoolkit の開発者向けの検査で、rdetoolkit のソースのチェックアウトの中でだけ動きます。pytest が必要です。チェックアウトのルートで次のように実行し、24 ケースすべてが通れば終了コード 0 になります。skip や xfail が 1 件でもあれば失敗として扱います。
-
-```bash
-python .agents/skills/rdetoolkit-v1-migration/scripts/check_mode_parity.py
-```
-
-利用者のプロジェクトに入れた Skill から実行しても、検査対象のテストがないため何も実行されず、失敗します。利用者のプログラムの移行を確かめるには、手順 5 のように自分の v1 と v2 の結果を比べてください。
 
 ## エージェントへの依頼の例
 

@@ -49,9 +49,9 @@ def pipeline(paths: InputPaths, out: OutputContext, config: RdeConfig) -> None:
 
 ## Why v2 does not build a graph in advance
 
-The early design of v2 considered running the `@flow` function once with proxy values (Trace), building the processing flow as a static graph (DAG), and then running that graph. This approach did not fit the code that researchers naturally write. Branches such as `if result == 3:`, f-strings, literal arguments, `for` loops, and passing values in lists or dictionaries were turned into wrong graphs without any error.
+Another approach runs the `@flow` function once with proxy values (Trace), builds the processing flow as a static graph (DAG), and then runs that graph. This approach does not fit the code that researchers naturally write. Branches such as `if result == 3:`, f-strings, literal arguments, `for` loops, and passing values in lists or dictionaries can be turned into wrong graphs without any error.
 
-Fixing each pattern left other patterns behind, and a specification cannot give a complete list of the ways you must not write code. For this reason, v2 dropped the Trace approach and switched to eager execution. TensorFlow moving to eager execution from 1.x to 2.x, and Prefect dropping static DAGs from 1.x to 2.x, are precedents in the same direction.
+Fixing each pattern leaves other patterns behind, and a specification cannot give a complete list of the ways you must not write code. For this reason, v2 does not build a graph in advance and uses eager execution. TensorFlow moving to eager execution from 1.x to 2.x, and Prefect dropping static DAGs from 1.x to 2.x, are examples in the same direction.
 
 ## The graph is "observed"
 
@@ -105,7 +105,7 @@ Because v2 no longer builds the flow statically, you cannot "verify the whole pr
 
 `nodes lint` shows `0 violations` when there are no violations, and ends with exit code 3 when there are. `--validate-only` does not write `job.failed`. However, if you declare input preprocessing with `@flow(prepare=...)`, the preprocessing runs even with `--validate-only`.
 
-[Diagnostics](/usage/diagnostics) explains when to use which tool. There is no `plan` command (a command that outputs the plan of the whole processing before the run), which was in the early design of v2. v2 treats "what happened", not "what is about to happen", as the primary information.
+[Diagnostics](/usage/diagnostics) explains when to use which tool. There is no command that outputs the plan of the whole processing before the run. v2 treats "what happened", not "what is about to happen", as the primary information.
 
 ## What v2 does not provide
 
@@ -117,7 +117,7 @@ v2 is not a workflow engine. RDE structuring processing usually runs a conversio
 - Caching and memoization
 - A persistent state store
 
-Tiles are processed one at a time, in order. If you want to resume from the middle, run again. As a design policy, Trace, building a graph before the run, and value tracking will not be brought back.
+Tiles are processed one at a time, in order. If you want to resume from the middle, run again. Building a graph before the run and value tracking are not planned either.
 
 ## What to read next
 

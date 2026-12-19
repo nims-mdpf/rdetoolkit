@@ -77,10 +77,10 @@ run_program(
 - `error_message` を指定すると、`job.failed` のメッセージがその文に置き換わります。指定しないと、コマンドライン、終了コード、実行時間、標準エラー出力の末尾を 1 行にまとめたメッセージになります。どちらの場合も、コマンドラインと結果はログに出力されます。
 - `render_png` で PDF を扱うには任意依存の `rdetoolkit[render]` が必要です。入っていないと、必要な extra の名前を示す `ImportError` になります。PDF の描画には v1 の pdf2image(poppler)ではなく pypdfium2 を使うので、画素は v1 と一致しないことがあります。
 - 変換プログラムが `structured/` などに直接書く場合は、`out.struct` のようなディレクトリを引数で渡します。
-- RDE_XPS の事例では、wine と変換プログラムを動かせる環境がなく、ULVAC-PHI の経路を `run_program` で移して比べることはしていません。移すときは、テンプレートの Docker イメージの中で v1 の出力と比べてください。比べる前の経路は [変換できない入力で明示的に止める](/migration/recipes/stop-on-unsupported) の形で止めておきます。
+- RDE_XPS の書き直しでは、wine と変換プログラムを動かせる環境がなく、ULVAC-PHI の経路を `run_program` で移して比べることはしていません。移すときは、テンプレートの Docker イメージの中で v1 の出力と比べてください。比べる前の経路は [変換できない入力で明示的に止める](/migration/recipes/stop-on-unsupported) の形で止めておきます。
 
 ## 関連するページ
 
 - [組込ノードで読み書きする](/usage/builtin-nodes#外部プログラムを実行する): `run_program` と `to_wine_path` の引数
 - [v1 → v2 API 対応表](/migration/api-mapping#外部の変換プログラムを実行する-run_program)
-- 置き換え事例: [RDE_XPS](/migration/cases/xps)、[RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration)
+- 公開テンプレートの書き直し: [RDE_XPS](/migration/cases/xps)、[RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration)

@@ -108,7 +108,7 @@ data/
 
 By default, the input files are sorted by their path strings and assigned to tiles in that order. If `inputdata` is empty, one tile without input files is created. This is the same order as v1 MultiDataTile. Numbers are compared as characters, so `10.txt` comes before `2.txt`.
 
-If your v1 structuring processing listed `inputdata` itself, as in `for f in inputdata.glob("*")`, and built tiles from that, its tiles followed the directory listing order. If you need the same order when you rewrite it for v2, set `multidata_tile.order: filesystem` (#597).
+If your v1 structuring processing listed `inputdata` itself, as in `for f in inputdata.glob("*")`, and built tiles from that, its tiles followed the directory listing order. If you need the same order when you rewrite it for v2, set `multidata_tile.order: filesystem`.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:

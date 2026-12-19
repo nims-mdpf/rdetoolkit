@@ -32,7 +32,7 @@ You can also import `ProcessingError` with `from rdetoolkit.exceptions import Pr
 
 ## Removed names
 
-`ErrorCode` (string codes starting at `E001`), `RdeIOError`, `RdeCompileError`, `RdeGraphError`, `UnconnectedInputError`, and the `E_*` constants were leftovers of the pre-GA design, and they have been removed (#646). If you pass a string as the `code` of `RdeError`, it is still accepted at runtime, but the only official codes are the ints in the catalog.
+`ErrorCode` (string codes starting at `E001`), `RdeIOError`, `RdeCompileError`, `RdeGraphError`, `UnconnectedInputError`, and the `E_*` constants existed in the v2 pre-releases and have been removed. If you pass a string as the `code` of `RdeError`, it is still accepted at runtime, but the only official codes are the ints in the catalog.
 
 ---
 

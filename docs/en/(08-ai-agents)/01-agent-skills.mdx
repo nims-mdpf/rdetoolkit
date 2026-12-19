@@ -5,7 +5,7 @@ sidebar:
   label: Install the Agent Skills
 ---
 
-This page shows how to add the Agent Skills pack to your project. The pack teaches AI coding agents such as Claude Code and Codex how to write rdetoolkit v2 code. It is for people who build structuring processes together with an agent, and for people who want an agent to migrate their v1 processing.
+This page shows how to add the Agent Skills pack to your project. The pack teaches AI coding agents such as Claude Code and Codex how to write RDEToolKit code. It is for people who build structuring processes together with an agent, and for people who want an agent to migrate their v1 processing.
 
 ## What Agent Skills are
 
@@ -21,11 +21,11 @@ The rdetoolkit Skills pack contains the following five Skills.
 | `rdetoolkit-debugging` | Investigating and fixing a failed run | Copy the input before you reproduce the failure. Read the run report and `job.failed`, and find the failed node with `report diagnose` / `report show`. Match files by `run_id`; do not rely on the newest file name. Do not send data or stack traces outside |
 | `rdetoolkit-v1-migration` | Migrating v1 processing to v2 | Record the v1 results first, then go through `migrate check` → preview → write, compare the artifacts, and adopt the result only when they match. Do not use it as a model for new processing |
 
-CI checks that the four Skills for writing new processing do not recommend the v1 style (`custom_dataset_function=`, the v1 path types and so on). Only the migration Skill touches the v1 API.
+The four Skills for writing new processing do not recommend the v1 style (`custom_dataset_function=`, the v1 path types and so on). Only the migration Skill touches the v1 API.
 
 ## Why the Skills are not in the Python package
 
-The Skills pack is not part of the wheel or the sdist that `pip install rdetoolkit` installs. The Skills are documents for agents, not runtime code. CI checks before each release that no Skill ends up in the wheel or the sdist. The CLI also has no command that installs or shows the Skills.
+The Skills pack is not part of the wheel or the sdist that `pip install rdetoolkit` installs. The Skills are documents for agents, not runtime code. The CLI also has no command that installs or shows the Skills.
 
 Instead, the Skills pack is built with the same version number as rdetoolkit and attached to the GitHub Release of that version.
 

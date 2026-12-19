@@ -7,8 +7,12 @@ sidebar:
 
 This case rewrites a small-angle X-ray scattering (SAXS) template for v2. It separates a heavy differential-evolution fit from file I/O, outputs the plotly HTML with the same content as v1, and draws figures without global matplotlib settings. The v1 template is at [nims-mdpf/RDE_SAXS](https://github.com/nims-mdpf/RDE_SAXS).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`1552352`](https://github.com/nims-mdpf/RDE_SAXS/tree/155235216a76076bdbfde1a2c3538d314d64edbf) (2026-07-23) of [nims-mdpf/RDE_SAXS](https://github.com/nims-mdpf/RDE_SAXS), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, the default indent of `save_meta` and the margin options of `save_figure` changed ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)), and `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In addition, `set_custom_fields`, which casts invoice custom values with the schema, was added ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)). The body is written to match these, and the comparison results are shown as recorded. The comparison was not rerun.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, the default indent of `save_meta` and the margin options of `save_figure` changed ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)), and `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In addition, `set_custom_fields`, which casts invoice custom values with the schema, was added ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)). The body is written to match these, and the comparison results are shown as recorded. The comparison was not rerun.
 :::
 
 ## About this template

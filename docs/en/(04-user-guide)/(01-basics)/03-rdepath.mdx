@@ -52,7 +52,7 @@ In modes that create several tiles, each tile's `invoice.json` is built by addin
 | ExcelInvoice, MultiDataTile, RDEFormat | `data/temp/invoice_org.json` (the Runner makes a copy at the start of the run) |
 | SmartTable | `data/logs/invoice_org.json` (the Runner makes a copy at the start of the run) |
 
-In SmartTable mode, tile 0 overwrites `data/invoice/invoice.json` with an invoice that includes the row's values. Because the copy is placed in `data/logs/`, later tiles can still read the original invoice. The copy is not placed in `data/temp/` because SmartTable extracts uploaded ZIP files there. In v1, SmartTable passed `data/invoice/invoice.json` and made no copy. This difference is intentional (#525).
+In SmartTable mode, tile 0 overwrites `data/invoice/invoice.json` with an invoice that includes the row's values. Because the copy is placed in `data/logs/`, later tiles can still read the original invoice. The copy is not placed in `data/temp/` because SmartTable extracts uploaded ZIP files there. In v1, SmartTable passed `data/invoice/invoice.json` and made no copy. This difference is intentional.
 
 The paths in `InputPaths` are relative to the current directory. They are written the same way as in v1, so error messages that contain input paths are also the same as in v1.
 

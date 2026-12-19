@@ -7,12 +7,16 @@ sidebar:
 
 This case rewrites a magnetization measurement (VSM) template for v2. The per-instrument factory and class hierarchy are split into `if` branches inside `@flow` and small `@node` functions. The conditions for updating the invoice are carried over as they are, including "the cases where v1 did not write invoice.json". The v1 template is at [nims-mdpf/RDE_VSM](https://github.com/nims-mdpf/RDE_VSM).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`78637d0`](https://github.com/nims-mdpf/RDE_VSM/tree/78637d05f3fc4bfc75429529a698b45bfde32a52) (2026-08-25) of [nims-mdpf/RDE_VSM](https://github.com/nims-mdpf/RDE_VSM), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::warning[Verified scope]
 Only the MPMS format (`.dat`) was compared against the v1 output. The input came from another, non-public template. LakeShore (`.txt`) and TAMAKAWA (`.vsm`) were checked only for reference with synthesized inputs, and are not part of the recorded comparison.
 :::
 
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, the default indent of `save_meta`, the margin options of `save_figure`, the documentation of the `build_meta` mapping, and `{error}` in `error_message` were added ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)), and `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). The body of this page is written to match, and the comparison results are shown as recorded. The comparison was not rerun.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, the default indent of `save_meta`, the margin options of `save_figure`, the documentation of the `build_meta` mapping, and `{error}` in `error_message` were added ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)), and `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). The body of this page is written to match, and the comparison results are shown as recorded. The comparison was not rerun.
 :::
 
 ## About this template

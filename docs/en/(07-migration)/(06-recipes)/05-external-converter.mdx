@@ -77,10 +77,10 @@ run_program(
 - With `error_message`, the message in `job.failed` is that text. Without it, the message is one line with the command line, the exit code, the run time and the tail of the standard error. In both cases, the command line and the result are written to the log.
 - `render_png` needs the optional `rdetoolkit[render]` for PDF. Without it, the node raises an `ImportError` that names the extra. PDF pages are drawn with pypdfium2 instead of v1's pdf2image (poppler), so the pixels may differ from v1.
 - If the converter writes directly to `structured/` or another output, pass a directory such as `out.struct` as an argument.
-- The RDE_XPS case study had no environment that could run wine and the converter, so the ULVAC-PHI path was not ported with `run_program` and compared. When you port it, compare against the v1 output inside the template's Docker image. Until then, stop that path as in [Stop explicitly on input you cannot convert](/migration/recipes/stop-on-unsupported).
+- The RDE_XPS template rewrite had no environment that could run wine and the converter, so the ULVAC-PHI path was not ported with `run_program` and compared. When you port it, compare against the v1 output inside the template's Docker image. Until then, stop that path as in [Stop explicitly on input you cannot convert](/migration/recipes/stop-on-unsupported).
 
 ## Related pages
 
 - [Reading and writing with built-in nodes](/usage/builtin-nodes#running-external-programs): arguments of `run_program` and `to_wine_path`
 - [v1 → v2 API mapping](/migration/api-mapping#run-an-external-converter-run_program)
-- Case studies: [RDE_XPS](/migration/cases/xps), [RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration)
+- Rewriting the public templates: [RDE_XPS](/migration/cases/xps), [RDE_SIMPLE_REGISTRATION](/migration/cases/simple_registration)

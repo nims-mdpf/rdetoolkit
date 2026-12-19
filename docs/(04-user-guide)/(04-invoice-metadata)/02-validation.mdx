@@ -32,7 +32,7 @@ Runner は構造化処理の実行中に 2 回検証します。
 1. flow を呼ぶ前に、`data/tasksupport/invoice.schema.json` と `data/invoice/invoice.json` が揃っているか、スキーマ自体が正しいかを検証します。flow の入口の Invoice、MultiDataTile、RDEFormat モードでは、このときに `invoice.json` の内容もスキーマで検証します。
 2. 成功したタイルごとに、そのタイルの `invoice/invoice.json` を `invoice.schema.json` で、`meta/metadata.json` を `metadata.json` の書式で検証します。タイルが `metadata.json` を書かなかった場合、`metadata.json` は検証しません。
 
-送り状の内容を 1 の時点で検証しない場合があります。ExcelInvoice と SmartTable モードでは、必須項目を表の行で埋めることがあるため、どちらの入口でも内容の検証を 2 に回します。v1 のコールバック入口（`run(custom_dataset_function=...)`、`rdetoolkit run --legacy`）では、コールバックが送り状を完成させることがあるため、どのモードでも 2 に回します。この場合もスキーマ自体の検証とファイルの有無の確認は 1 で行い、最終的な送り状は必ず検証します（#647）。
+送り状の内容を 1 の時点で検証しない場合があります。ExcelInvoice と SmartTable モードでは、必須項目を表の行で埋めることがあるため、どちらの入口でも内容の検証を 2 に回します。v1 のコールバック入口（`run(custom_dataset_function=...)`、`rdetoolkit run --legacy`）では、コールバックが送り状を完成させることがあるため、どのモードでも 2 に回します。この場合もスキーマ自体の検証とファイルの有無の確認は 1 で行い、最終的な送り状は必ず検証します。
 
 検証に失敗すると、`data/job.failed` に次のエラーコードが書かれます。
 

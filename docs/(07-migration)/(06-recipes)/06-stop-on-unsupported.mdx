@@ -80,11 +80,11 @@ ErrorMessage=XPS.spe: ULVAC-PHI files (.spe) are not supported by this template 
 - `ProcessingError` は `@flow(error_code=..., error_message=...)` でも v1 の `catch_exception_with_message` でも置き換わらず、3007 と対処の方法を保ちます。
 - `job.failed` のコードを v1 と同じ値に保つ必要がある場合は、v1 と同じく `StructuredError(メッセージ, コード)` を送出します。この場合 `remediation` の欄はないので、対処の方法はメッセージに書きます。
 - 読み込みの途中で出た例外(`ValueError` など)をそのままにすると [E3001](/reference/error-catalog#e3001) になります。利用者に原因を伝えたい場合は、`except` で受けて `raise ProcessingError(...) from exc` とします。もとの例外は原因として残ります。
-- 移していない形式の利用者には、移し終えて v1 の出力と比べるまで、v1 の入口で動く前のバージョンのテンプレートを使ってもらいます。RDE_XPS の事例ではこう扱いました。
+- 移していない形式の利用者には、移し終えて v1 の出力と比べるまで、v1 の入口で動く前のバージョンのテンプレートを使ってもらいます。RDE_XPS の書き直しではこう扱いました。
 - メッセージと対処の方法はデータを登録した人が読む文です。flow の関数名や内部の変数名ではなく、ファイル名と、利用者ができる操作を書きます。
 
 ## 関連するページ
 
 - [v1 → v2 API 対応表](/migration/api-mapping#processingerror-で利用者に失敗を伝える): `ProcessingError` の書き方
 - [エラーコードの考え方](/concepts/error-codes)
-- 置き換え事例: [RDE_XPS](/migration/cases/xps)
+- 公開テンプレートの書き直し: [RDE_XPS](/migration/cases/xps)

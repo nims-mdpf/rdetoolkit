@@ -7,8 +7,12 @@ sidebar:
 
 入力を解析せずに登録するテンプレートを、素の `@flow` と小さな自前ノードに書き直した事例です。解析が無くても v1 には暗黙の規則があり、それを棚卸しして移す手順を示します。v1 のテンプレートは [nims-mdpf/RDE_SIMPLE_REGISTRATION](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION) にあります。
 
+:::caution[元のリポジトリを先に確認してください]
+このページは、[nims-mdpf/RDE_SIMPLE_REGISTRATION](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION) のコミット [`f161d4a`](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION/tree/f161d4a24551c3450a2a7a6d7258c4fb7bb5d03d)(2026-08-25)のテンプレートを書き直した例で、その時点の内容にとどめています。元のリポジトリが v2 に対応した後は、このページではなく元のリポジトリを使ってください。テンプレートを移すときは、いつも先に元のリポジトリで最新の状態を確認してください。
+:::
+
 :::note[記録したバージョン]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後の修正(#589、#590)については [置き換え事例](/migration/cases) を参照してください。この事例は metadata.json を JSON として比べているので、`save_meta` のインデントの変更は比較の結果に影響しません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系のプレリリース版で行いました。記録の後の修正(#589、#590)については [公開テンプレートの書き直し](/migration/cases) を参照してください。この事例は metadata.json を JSON として比べているので、`save_meta` のインデントの変更は比較の結果に影響しません。
 :::
 
 ## このテンプレートについて

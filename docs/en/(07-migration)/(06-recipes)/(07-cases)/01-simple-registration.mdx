@@ -7,8 +7,12 @@ sidebar:
 
 This case rewrites a template that registers its input without analyzing it, using a plain `@flow` and a few small custom nodes. Even with no analysis, v1 has implicit rules. This page shows how to take an inventory of them and carry them over. The v1 template is at [nims-mdpf/RDE_SIMPLE_REGISTRATION](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`f161d4a`](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION/tree/f161d4a24551c3450a2a7a6d7258c4fb7bb5d03d) (2026-08-25) of [nims-mdpf/RDE_SIMPLE_REGISTRATION](https://github.com/nims-mdpf/RDE_SIMPLE_REGISTRATION), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::note[Recorded version]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. For the fixes made after the record (#589, #590), see [Case studies](/migration/cases). This case compares metadata.json as JSON, so the change to the `save_meta` indent does not affect the comparison result.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. For the fixes made after the record (#589, #590), see [Rewriting the public templates](/migration/cases). This case compares metadata.json as JSON, so the change to the `save_meta` indent does not affect the comparison result.
 :::
 
 ## About this template

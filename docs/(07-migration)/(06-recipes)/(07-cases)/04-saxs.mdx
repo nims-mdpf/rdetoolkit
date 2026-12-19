@@ -7,8 +7,12 @@ sidebar:
 
 X 線小角散乱(SAXS)のテンプレートを v2 に書き直した事例です。差分進化法による重いフィットをファイルの入出力から切り離し、plotly HTML を v1 と同じ内容で出し、グローバルな matplotlib 設定を使わずに図を描きます。v1 のテンプレートは [nims-mdpf/RDE_SAXS](https://github.com/nims-mdpf/RDE_SAXS) にあります。
 
+:::caution[元のリポジトリを先に確認してください]
+このページは、[nims-mdpf/RDE_SAXS](https://github.com/nims-mdpf/RDE_SAXS) のコミット [`1552352`](https://github.com/nims-mdpf/RDE_SAXS/tree/155235216a76076bdbfde1a2c3538d314d64edbf)(2026-07-23)のテンプレートを書き直した例で、その時点の内容にとどめています。元のリポジトリが v2 に対応した後は、このページではなく元のリポジトリを使ってください。テンプレートを移すときは、いつも先に元のリポジトリで最新の状態を確認してください。
+:::
+
 :::note[記録したバージョンとその後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデントと `save_figure` の余白の指定が変わり([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。また、invoice の custom の値を schema でキャストする `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系のプレリリース版で行いました。記録の後に、`save_meta` の既定のインデントと `save_figure` の余白の指定が変わり([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。また、invoice の custom の値を schema でキャストする `set_custom_fields` が追加されました([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 ## このテンプレートについて

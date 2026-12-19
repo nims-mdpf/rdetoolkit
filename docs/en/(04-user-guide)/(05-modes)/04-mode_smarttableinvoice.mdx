@@ -205,7 +205,7 @@ In SmartTable mode, `data/invoice/invoice.json` of tile 0 is overwritten with th
 The copy is saved in a location separate from `data/temp/`, where the zip is extracted. Even if the zip contains a file named `invoice_org.json`, the copy is not overwritten.
 
 :::note[Differences from v1]
-In v1.7.1, `invoice_org` pointed to `data/invoice/invoice.json`, and no copy was saved. So the second and later tiles could not read the original invoice, and `${invoice:...}` was replaced with the values of tile 0's row. In v2, both entry points use `data/logs/invoice_org.json` (#525).
+In v1.7.1, `invoice_org` pointed to `data/invoice/invoice.json`, and no copy was saved. So the second and later tiles could not read the original invoice, and `${invoice:...}` was replaced with the values of tile 0's row. In v2, both entry points use `data/logs/invoice_org.json`.
 :::
 
 ## Registering the table file itself in RDE
@@ -250,7 +250,7 @@ Given this, a row that has a value in the `sample/names` column and no valid val
 | `sample.referenceUrl` | `null` | Resets the dummy sample's reference URL |
 | `sample.generalAttributes[*].value` | `null` | Keeps the structure (`termId`) and clears only the value |
 | `sample.specificAttributes[*].value` | `null` | Keeps the structure (`classId` + `termId`) and clears only the value |
-| `sample.ownerId` | Set to `basic.dataOwnerId` automatically | Applies the existing rule (Issue #389) |
+| `sample.ownerId` | Set to `basic.dataOwnerId` automatically | Applies the existing rule |
 
 ### Relation to blank cells
 

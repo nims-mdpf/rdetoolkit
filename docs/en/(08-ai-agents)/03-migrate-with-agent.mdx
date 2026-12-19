@@ -139,7 +139,7 @@ The migration Skill includes three helper scripts. Each reports its result as JS
 |---|---|---|
 | `compare_artifacts.py BASELINE CANDIDATE` | Whether the artifacts in two `data/` directories match, and the list of differing paths | Whether the exit codes and the run report outcomes match (the `job.failed` file is compared). Whether the input is representative. Whether results match for inputs you did not compare |
 | `exercise_migration.py --work-dir DIR` | That the whole sequence, check → preview → write → v1 and v2 runs → comparison, works on the bundled sample callback | That your program migrates correctly |
-| `check_mode_parity.py` | That rdetoolkit itself produces the same artifacts as the frozen v1 results in the five data registration modes (24 cases) | That your program, input and output formats migrate correctly |
+| `check_mode_parity.py` | A check used in rdetoolkit development. It runs only inside a checkout of the rdetoolkit source; run from your own project, it checks nothing and fails | That your program, input and output formats migrate correctly |
 
 ### Run the whole sequence as practice
 
@@ -172,16 +172,6 @@ Partway through, the v1 traceback of the failing case is printed to standard err
 ```
 
 `"parity": true` means that the artifacts and outcomes of the three runs matched. `"source_unchanged": true` means that the original source did not change during the conversion. In the failing case too, the error code `999` set in v1 is kept as it is.
-
-### Check the compatibility of rdetoolkit itself
-
-`check_mode_parity.py` is a check for rdetoolkit developers, and it runs only inside a checkout of the rdetoolkit source. It needs pytest. Run it from the root of the checkout as follows. If all 24 cases pass, it exits with code 0. Even a single skip or xfail counts as a failure.
-
-```bash
-python .agents/skills/rdetoolkit-v1-migration/scripts/check_mode_parity.py
-```
-
-If you run it from a Skill installed in your own project, there are no tests to check, so it runs nothing and fails. To check the migration of your own program, compare your v1 and v2 results as in step 5.
 
 ## Example requests to the agent
 

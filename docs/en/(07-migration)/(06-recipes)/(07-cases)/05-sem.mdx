@@ -7,12 +7,16 @@ sidebar:
 
 This case rewrites a scanning electron microscope (SEM) template for v2. v1's factory-based dispatch by format is replaced with a dictionary of functions inside a single `@flow`. The page also shows how to handle v1's behavior of modifying the Runner's raw copy. The v1 template is at [nims-mdpf/RDE_SEM](https://github.com/nims-mdpf/RDE_SEM).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`b954a45`](https://github.com/nims-mdpf/RDE_SEM/tree/b954a458e21607ce29b6fcdb4b950e912f5248a1) (2026-08-25) of [nims-mdpf/RDE_SEM](https://github.com/nims-mdpf/RDE_SEM), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::warning[Verified scope]
 Only `tiff_exif` (ZEISS and Thermo Fisher TIFF) was compared against the v1 output. The input came from another, non-public template. `jeol_maiml`, `jeol_fe`, and SmartTable were checked only for reference with synthesized inputs, and have no formal comparison cases.
 :::
 
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)), and the default indent of `save_meta` became 4 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The body of this page is written to match, and the comparison results are shown as recorded. The comparison was not rerun.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)), and the default indent of `save_meta` became 4 ([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590)). The body of this page is written to match, and the comparison results are shown as recorded. The comparison was not rerun.
 :::
 
 ## About this template

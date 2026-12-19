@@ -109,7 +109,7 @@ data/
 
 既定では入力ファイルをパスの文字列順に並べてタイルに割り当てます。`inputdata` が空の場合は、入力ファイルのないタイルが 1 つ作られます。v1 の MultiDataTile と同じ順序です。数字は文字として比べるので、`10.txt` は `2.txt` より前になります。
 
-v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合、その処理のタイルはディレクトリの列挙順でした。v2 に書き直すときに同じ順序が必要なら、`multidata_tile.order: filesystem` を設定します(#597)。
+v1 の構造化処理が `for f in inputdata.glob("*")` のように自分で `inputdata` を列挙してタイルを作っていた場合、その処理のタイルはディレクトリの列挙順でした。v2 に書き直すときに同じ順序が必要なら、`multidata_tile.order: filesystem` を設定します。
 
 ```yaml title="data/tasksupport/rdeconfig.yaml"
 system:

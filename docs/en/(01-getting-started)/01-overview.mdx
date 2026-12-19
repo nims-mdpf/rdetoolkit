@@ -3,11 +3,11 @@ title: What is RDEToolKit
 slug: overview
 ---
 
-This page explains what RDEToolKit v2 does and in what order to read the manual. It is for both first-time users of RDEToolKit and users moving from v1.
+This page explains what RDEToolKit does and in what order to read the manual. It is for both first-time users of RDEToolKit and users moving from v1.
 
 ## A library for writing structuring processing in plain Python
 
-RDEToolKit v2 is a library that lets researchers who are not software developers run RDE structuring processing by writing plain Python functions. You write only how to read your data and what to save. RDEToolKit handles the RDE rules: detecting the registration mode, the input and output directory conventions, validating the invoice, and writing `job.failed`.
+RDEToolKit is a library that lets researchers who are not software developers run RDE structuring processing by writing plain Python functions. You write only how to read your data and what to save. RDEToolKit handles the RDE rules: detecting the registration mode, the input and output directory conventions, validating the invoice, and writing `job.failed`.
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
 This function runs as plain Python. `if`, `for`, f-strings, literal arguments, and default arguments mean the same thing they mean in ordinary Python.
 
-## The four parts of v2
+## The four parts of RDEToolKit
 
 ### Runner: the framework that carries out the RDE steps
 
@@ -66,9 +66,9 @@ With a processing skeleton (the Python class name is `ProcessingTemplate`), a do
 RDEToolKit itself ships no processing skeletons. `rdetoolkit skeletons list` shows nothing until you install a package that provides processing skeletons or define one yourself. For a measurement method without a processing skeleton, writing a single `@flow` function is the shortest path.
 :::
 
-## What v2 does not do
+## What RDEToolKit does not do
 
-RDEToolKit v2 is not a workflow engine. It does not provide these features:
+RDEToolKit is not a workflow engine. It does not provide these features:
 
 - Scheduling or distributed execution
 - Parallel execution of nodes
@@ -95,11 +95,9 @@ Reserved types are the 5 types (`InputPaths`, `OutputContext`, `RdeConfig`, `Inv
 
 Read the sections in the order of the sidebar:
 
-1. Getting started: run your first structuring processing with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) summarizes the differences from v1.
-2. Concepts: start with [The v2 design and eager execution](/concepts/eager-execution), then learn how v2 works through [`@node` and `@flow`](/concepts/node-and-flow), [reserved types](/concepts/reserved-types), the [Runner](/concepts/runner), [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and [run records](/concepts/run-records), in that order.
-3. Tutorials: [build structuring processing from scratch](/tutorials/first-flow), [write tests for it](/tutorials/testing), and [investigate the cause of a failed run](/tutorials/debugging).
-4. User guide: look up individual features when you need them, such as the [configuration file](/user-guide/config), [built-in nodes](/usage/builtin-nodes), [data registration modes](/usage/mode/mode), the [CLI](/usage/cli), and [diagnostics](/usage/diagnostics).
-5. Working with AI agents: install the [Agent Skills](/usage/agent_skills), and learn how to [build structuring processing from scratch with an AI agent](/ai/build-from-scratch) and how to [replace v1 processing with v2](/ai/migrate-v1).
-6. Migration guide: if you have v1 structuring processing, read [Migrating from v1 to v2](/migration). v1 code runs on v2 without changes.
-
-The lists of commands, settings, and error codes are in the [Reference](/reference/cli).
+1. Getting started: run your first structuring processing with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) summarizes the differences from v1. The pages under it explain how v2 works: start with [The v2 design and eager execution](/concepts/eager-execution), then read [`@node` and `@flow`](/concepts/node-and-flow), [reserved types](/concepts/reserved-types), the [Runner](/concepts/runner), [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and [run records](/concepts/run-records), in that order.
+2. Tutorials: [build structuring processing from scratch](/tutorials/first-flow), [write tests for it](/tutorials/testing), and [investigate the cause of a failed run](/tutorials/debugging).
+3. User guide: look up individual features when you need them, such as the [configuration file](/user-guide/config), [built-in nodes](/usage/builtin-nodes), [data registration modes](/usage/mode/mode), the [CLI](/usage/cli), and [diagnostics](/usage/diagnostics).
+4. Reference: look up the lists of commands, settings, and error codes, and the API specifications, in the [Reference](/reference/cli).
+5. Migration guide: if you have v1 structuring processing, read [Migrating from v1 to v2](/migration). v1 code runs on v2 without changes.
+6. Working with AI agents: install the [Agent Skills](/usage/agent_skills), and learn how to [build structuring processing from scratch with an AI agent](/ai/build-from-scratch) and how to [replace v1 processing with v2](/ai/migrate-v1).

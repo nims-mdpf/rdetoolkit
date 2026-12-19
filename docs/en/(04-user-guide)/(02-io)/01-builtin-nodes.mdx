@@ -208,7 +208,7 @@ def pipeline(paths: InputPaths, out: OutputContext) -> None:
     save_invoice(invoice, out)
 ```
 
-`save_invoice` writes only the current tile's invoice. Treat the original invoice for the whole run (`paths.invoice_org`) as a read-only input. Writing to `invoice_org` to carry values over to later tiles is not supported (#603). Compute tile-specific values inside that tile's flow.
+`save_invoice` writes only the current tile's invoice. Treat the original invoice for the whole run (`paths.invoice_org`) as a read-only input. Writing to `invoice_org` to carry values over to later tiles is not supported. Compute tile-specific values inside that tile's flow.
 
 ### Setting custom values to match the schema types
 

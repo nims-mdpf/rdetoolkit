@@ -7,12 +7,16 @@ sidebar:
 
 走査電子顕微鏡(SEM)のテンプレートを v2 に書き直した事例です。v1 のファクトリによる形式の振り分けを、1 つの `@flow` の中の関数の辞書に置き換えます。v1 が Runner の raw コピーを加工していた挙動の扱いも示します。v1 のテンプレートは [nims-mdpf/RDE_SEM](https://github.com/nims-mdpf/RDE_SEM) にあります。
 
+:::caution[元のリポジトリを先に確認してください]
+このページは、[nims-mdpf/RDE_SEM](https://github.com/nims-mdpf/RDE_SEM) のコミット [`b954a45`](https://github.com/nims-mdpf/RDE_SEM/tree/b954a458e21607ce29b6fcdb4b950e912f5248a1)(2026-08-25)のテンプレートを書き直した例で、その時点の内容にとどめています。元のリポジトリが v2 に対応した後は、このページではなく元のリポジトリを使ってください。テンプレートを移すときは、いつも先に元のリポジトリで最新の状態を確認してください。
+:::
+
 :::warning[検証した範囲]
 v1 の出力と比べたのは `tiff_exif`(ZEISS と Thermo Fisher の TIFF)だけです。入力には公開されていない別テンプレートのデータを使いました。`jeol_maiml`、`jeol_fe`、SmartTable は合成した入力で参考として確かめただけで、正式な比較ケースはありません。
 :::
 
 :::note[記録したバージョンとその後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_meta` の既定のインデントが 4 になりました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系のプレリリース版で行いました。記録の後に、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなり([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))、`save_meta` の既定のインデントが 4 になりました([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 ## このテンプレートについて

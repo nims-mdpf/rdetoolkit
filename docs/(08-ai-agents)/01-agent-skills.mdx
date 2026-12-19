@@ -5,7 +5,7 @@ sidebar:
   label: Agent Skills を導入する
 ---
 
-このページでは、Claude Code や Codex などの AI コーディングエージェントに rdetoolkit v2 の書き方を教える「Agent Skills パック」を、自分のプロジェクトに入れる方法を説明します。エージェントと一緒に構造化処理を作る人、v1 の処理をエージェントに移行させたい人が対象です。
+このページでは、Claude Code や Codex などの AI コーディングエージェントに RDEToolKit の書き方を教える「Agent Skills パック」を、自分のプロジェクトに入れる方法を説明します。エージェントと一緒に構造化処理を作る人、v1 の処理をエージェントに移行させたい人が対象です。
 
 ## Agent Skills とは
 
@@ -21,11 +21,11 @@ rdetoolkit の Skills パックには、次の 5 つの Skill が入っていま
 | `rdetoolkit-debugging` | 失敗した実行を調べて直す | 入力のコピーを取ってから再現する。run report と `job.failed` を読み、`report diagnose` / `report show` で失敗したノードを特定する。`run_id` で対応を確かめ、最新のファイル名を根拠にしない。データや stack trace を外に出さない |
 | `rdetoolkit-v1-migration` | v1 の処理を v2 に移行する | v1 の結果を記録してから `migrate check` → プレビュー → 書き出しの順に進め、成果物を比較して一致したときだけ採用する。新しい処理の手本には使わない |
 
-新しい処理を書くための 4 つの Skill は、v1 の書き方(`custom_dataset_function=`、v1 のパス型など)を勧めないことが CI で検査されています。v1 の API に触れるのは移行用の Skill だけです。
+新しい処理を書くための 4 つの Skill は、v1 の書き方(`custom_dataset_function=`、v1 のパス型など)を勧めません。v1 の API に触れるのは移行用の Skill だけです。
 
 ## Skills が Python パッケージに入っていない理由
 
-Skills パックは `pip install rdetoolkit` で入る wheel や sdist には含まれません。Skills はエージェント向けの文書で、実行時のコードではないからです。wheel や sdist に Skills が混ざっていないことは、リリース前の CI で検査されています。CLI にも Skills を入れたり表示したりするコマンドはありません。
+Skills パックは `pip install rdetoolkit` で入る wheel や sdist には含まれません。Skills はエージェント向けの文書で、実行時のコードではないからです。CLI にも Skills を入れたり表示したりするコマンドはありません。
 
 その代わり、Skills パックは rdetoolkit と同じバージョン番号で作られ、そのバージョンの GitHub Release に添付されます。
 

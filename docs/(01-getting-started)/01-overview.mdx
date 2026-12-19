@@ -3,11 +3,11 @@ title: RDEToolKit とは
 slug: overview
 ---
 
-このページでは、RDEToolKit v2 が何をするライブラリで、どの順にマニュアルを読めばよいかを説明します。はじめて RDEToolKit を使う方と、v1 から乗り換える方の両方を対象にしています。
+このページでは、RDEToolKit が何をするライブラリで、どの順にマニュアルを読めばよいかを説明します。はじめて RDEToolKit を使う方と、v1 から乗り換える方の両方を対象にしています。
 
 ## 普通の Python で構造化処理を書くためのライブラリ
 
-RDEToolKit v2 は、ソフトウェア開発を専門としない研究者が、普通の Python 関数を書くだけで RDE の構造化処理を動かせるようにするライブラリです。利用者が書くのは「自分のデータをどう読み、何を保存するか」だけです。登録モードの判定、入出力ディレクトリの規約、送り状(invoice)の検証、`job.failed` の出力といった RDE の決まりごとは RDEToolKit が受け持ちます。
+RDEToolKit は、ソフトウェア開発を専門としない研究者が、普通の Python 関数を書くだけで RDE の構造化処理を動かせるようにするライブラリです。利用者が書くのは「自分のデータをどう読み、何を保存するか」だけです。登録モードの判定、入出力ディレクトリの規約、送り状(invoice)の検証、`job.failed` の出力といった RDE の決まりごとは RDEToolKit が受け持ちます。
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
 この関数はそのままの Python として実行されます。`if`、`for`、f-string、リテラル引数、デフォルト引数は、通常の Python と同じ意味で動きます。
 
-## v2 を構成する 4 つの要素
+## RDEToolKit を構成する 4 つの要素
 
 ### Runner: RDE の手順を受け持つ枠組み
 
@@ -66,9 +66,9 @@ graph LR
 RDEToolKit 本体には処理スケルトンが同梱されていません。`rdetoolkit skeletons list` は、処理スケルトンを提供するパッケージを入れるか自分で定義するまで、何も表示しません。対応する処理スケルトンがない測定手法では、`@flow` 関数を 1 つ書く方法が最短です。
 :::
 
-## v2 がしないこと
+## RDEToolKit がしないこと
 
-RDEToolKit v2 はワークフローエンジンではありません。次の機能は提供しません。
+RDEToolKit はワークフローエンジンではありません。次の機能は提供しません。
 
 - スケジューリングや分散実行
 - ノードの並列実行
@@ -95,11 +95,9 @@ RDE の構造化処理は、1 回のデータ登録ごとに 1 台のマシン�
 
 サイドバーの順に、次のように読み進めてください。
 
-1. はじめに: [インストール](/installation)と[クイックスタート](/quick-start)で、最初の構造化処理を動かします。v1 との違いは[v2 の新機能](/whats-new)にまとめています。
-2. 考え方: [v2 の設計思想と eager 実行](/concepts/eager-execution)から読み始め、[`@node` と `@flow`](/concepts/node-and-flow)、[予約型](/concepts/reserved-types)、[Runner](/concepts/runner)、[登録モード](/concepts/registration-modes)、[エラーコード](/concepts/error-codes)、[実行記録](/concepts/run-records)の順に、v2 の仕組みを理解します。
-3. チュートリアル: [構造化処理を 1 から作り](/tutorials/first-flow)、[テストを書き](/tutorials/testing)、[失敗した実行の原因を調べる](/tutorials/debugging)手順を体験します。
-4. ユーザーガイド: [設定ファイル](/user-guide/config)、[組込ノード](/usage/builtin-nodes)、[データ登録モード](/usage/mode/mode)、[CLI](/usage/cli)、[診断](/usage/diagnostics)など、個別の機能を必要に応じて調べます。
-5. AI エージェントとの連携: [Agent Skills](/usage/agent_skills)を導入し、[AI エージェントで構造化処理を 1 から作る](/ai/build-from-scratch)方法と、[v1 の処理を v2 に置き換える](/ai/migrate-v1)方法を学びます。
-6. 移行ガイド: v1 の構造化処理を持っている方は、[v1 から v2 への移行](/migration)を読みます。v1 のコードは書き換えなくても v2 で動きます。
-
-コマンド、設定、エラーコードの一覧は[リファレンス](/reference/cli)にあります。
+1. はじめに: [インストール](/installation)と[クイックスタート](/quick-start)で、最初の構造化処理を動かします。v1 との違いは[v2 の新機能](/whats-new)にまとめています。その下のページでは、[v2 の設計思想と eager 実行](/concepts/eager-execution)から読み始め、[`@node` と `@flow`](/concepts/node-and-flow)、[予約型](/concepts/reserved-types)、[Runner](/concepts/runner)、[登録モード](/concepts/registration-modes)、[エラーコード](/concepts/error-codes)、[実行記録](/concepts/run-records)の順に、v2 の仕組みを説明しています。
+2. チュートリアル: [構造化処理を 1 から作り](/tutorials/first-flow)、[テストを書き](/tutorials/testing)、[失敗した実行の原因を調べる](/tutorials/debugging)手順を体験します。
+3. ユーザーガイド: [設定ファイル](/user-guide/config)、[組込ノード](/usage/builtin-nodes)、[データ登録モード](/usage/mode/mode)、[CLI](/usage/cli)、[診断](/usage/diagnostics)など、個別の機能を必要に応じて調べます。
+4. リファレンス: コマンド、設定、エラーコードの一覧と API の仕様を[リファレンス](/reference/cli)で調べます。
+5. 移行ガイド: v1 の構造化処理を持っている方は、[v1 から v2 への移行](/migration)を読みます。v1 のコードは書き換えなくても v2 で動きます。
+6. AI エージェントとの連携: [Agent Skills](/usage/agent_skills)を導入し、[AI エージェントで構造化処理を 1 から作る](/ai/build-from-scratch)方法と、[v1 の処理を v2 に置き換える](/ai/migrate-v1)方法を学びます。

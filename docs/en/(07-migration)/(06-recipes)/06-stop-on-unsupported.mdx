@@ -80,11 +80,11 @@ The flow is built on three points:
 - `@flow(error_code=..., error_message=...)` and v1's `catch_exception_with_message` do not replace a `ProcessingError`. It keeps 3007 and the remediation.
 - If the `job.failed` code must stay the same as in v1, raise `StructuredError(message, code)` as v1 did. It has no remediation field, so put what to do in the message.
 - An exception raised while reading (such as `ValueError`) becomes [E3001](/reference/error-catalog#e3001) if you leave it alone. To tell the user the cause, catch it and use `raise ProcessingError(...) from exc`. The original exception is kept as the cause.
-- Users of a format not ported yet keep using the previous template version, which runs on the v1 entry point, until the port is done and compared with the v1 output. The RDE_XPS case study handled it this way.
+- Users of a format not ported yet keep using the previous template version, which runs on the v1 entry point, until the port is done and compared with the v1 output. The RDE_XPS template rewrite handled it this way.
 - The message and the remediation are text for the person who registered the data. Write file names and actions the user can take, not flow function names or internal variable names.
 
 ## Related pages
 
 - [v1 → v2 API mapping](/migration/api-mapping#tell-users-about-a-failure-with-processingerror): how to write `ProcessingError`
 - [How error codes work](/concepts/error-codes)
-- Case study: [RDE_XPS](/migration/cases/xps)
+- Rewriting the public templates: [RDE_XPS](/migration/cases/xps)

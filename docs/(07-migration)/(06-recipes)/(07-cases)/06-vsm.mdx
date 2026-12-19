@@ -7,12 +7,16 @@ sidebar:
 
 磁化測定(VSM)のテンプレートを v2 に書き直した事例です。装置ごとのファクトリとクラス階層を、`@flow` の中の `if` 分岐と小さな `@node` に分けます。「v1 が invoice.json を書かなかった場合」を含めて、invoice の更新条件をそのまま移します。v1 のテンプレートは [nims-mdpf/RDE_VSM](https://github.com/nims-mdpf/RDE_VSM) にあります。
 
+:::caution[元のリポジトリを先に確認してください]
+このページは、[nims-mdpf/RDE_VSM](https://github.com/nims-mdpf/RDE_VSM) のコミット [`78637d0`](https://github.com/nims-mdpf/RDE_VSM/tree/78637d05f3fc4bfc75429529a698b45bfde32a52)(2026-08-25)のテンプレートを書き直した例で、その時点の内容にとどめています。元のリポジトリが v2 に対応した後は、このページではなく元のリポジトリを使ってください。テンプレートを移すときは、いつも先に元のリポジトリで最新の状態を確認してください。
+:::
+
 :::warning[検証した範囲]
 v1 の出力と比べたのは MPMS 形式(`.dat`)だけです。入力には公開されていない別テンプレートのデータを使いました。LakeShore(`.txt`)と TAMAKAWA(`.vsm`)は合成した入力で参考として確かめただけで、記録した比較には含めていません。
 :::
 
 :::note[記録したバージョンとその後の修正]
-比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系の開発版(GA 前)で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` の余白の指定、`build_meta` の対応付けの文書化、`error_message` の `{error}` が入り([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
+比較は v1 が rdetoolkit 1.7.1、v2 が 2.0.0rc1 系のプレリリース版で行いました。記録の後に、`save_meta` の既定のインデント、`save_figure` の余白の指定、`build_meta` の対応付けの文書化、`error_message` の `{error}` が入り([#590](https://github.com/nims-mdpf/rdetoolkit/issues/590))、`@flow(error_code=)` が本体の `StructuredError` を上書きしなくなりました([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589))。本文はこれに合わせて書き、比較の結果は記録したときのまま載せています。比較は取り直していません。
 :::
 
 ## このテンプレートについて

@@ -7,8 +7,12 @@ sidebar:
 
 This case rewrites a template for electron microscope data for v2. Processing that splits into two branches on a setting is combined into one flow, and a library that writes its own files, such as HyperSpy, is given a path from `out.path_for`. The page also shows how to align dependency library versions before comparing. The v1 template is at [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD).
 
+:::caution[Check the source repository first]
+This page rewrites the template at commit [`5800edd`](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD/tree/5800eddd20bf8aebdcce5afe9e13918da35f2164) (2026-08-25) of [nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD](https://github.com/nims-mdpf/RDE_ELECTRON_MICROSCOPE_STANDARD), and stays at that point in time. Once the source repository supports v2, use that repository instead of this page. When you migrate the template, always check the latest state of the source repository first.
+:::
+
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series development build (before GA) for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In the record, one failure case (`fail_baddm3`) had an ErrorCode that disagreed with v1, and #589 was given as the cause. It should match with the fixed code, but this case was not rerun. The loss of `srcpaths.config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)) and the missing public API for casting invoice values ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)) were also resolved after the record. Those comparisons were not rerun either.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In the record, one failure case (`fail_baddm3`) had an ErrorCode that disagreed with v1, and #589 was given as the cause. It should match with the fixed code, but this case was not rerun. The loss of `srcpaths.config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)) and the missing public API for casting invoice values ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)) were also resolved after the record. Those comparisons were not rerun either.
 :::
 
 ## About this template
@@ -204,7 +208,7 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
   - Before comparing, align both the v1 and v2 environments to the hyperspy 2.2.0 and exspy 0.3.1 that the template pins. Otherwise the v1 output cannot serve as the baseline.
   - The rewrite uses the public API `hs.signals.Signal1D`.
 - `config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)):
-  - At the v1 entry point of the recorded development build, running the v1 program unchanged lost `srcpaths.config.custom`.
+  - At the v1 entry point of the recorded version, running the v1 program unchanged lost `srcpaths.config.custom`.
   - As a result, `tem_dm3_mode` could not be read, the processing branched to Em, and the SmartTable (TEM-DM3) case failed with an error saying `metadata-def_DigitalMicrograph.json` was not found (ErrorCode 1).
   - #586 was fixed after the record, and the v1 entry point now passes the `custom:` section as `srcpaths.config.custom`, as in v1.7.1. This case at the v1 entry point was not rerun.
   - The v2 flow reads `RdeConfig.custom`, so it is not affected either before or after the fix.
