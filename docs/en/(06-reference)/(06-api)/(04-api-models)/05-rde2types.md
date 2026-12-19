@@ -3,7 +3,7 @@ title: rdetoolkit.models.rde2types
 slug: rdetoolkit/models/rde2types
 ---
 
-`rdetoolkit.models.rde2types` defines the path types that v1 callbacks receive. A callback for the v1 entry point `run(custom_dataset_function=...)` receives `(srcpaths: RdeInputDirPaths, resource_paths: RdeOutputResourcePath)`, or `RdeDatasetPaths`, which bundles the two. A v2 flow uses the reserved types `InputPaths` and `OutputContext` instead ([rdetoolkit.types](<../(06-api-core)/03-types.md>)).
+`rdetoolkit.models.rde2types` defines the path types that v1 callbacks receive. A callback for the v1 entry point `run(custom_dataset_function=...)` receives `(srcpaths: RdeInputDirPaths, resource_paths: RdeOutputResourcePath)`, or `RdeDatasetPaths`, which bundles the two. A v2 flow uses the reserved types `InputPaths` and `OutputContext` instead ([rdetoolkit.types](<../(01-api-core)/03-types.md>)).
 
 The `smarttable_rowfile=` argument of `RdeOutputResourcePath` is a deprecated alias of `smarttable_rawfile`.
 

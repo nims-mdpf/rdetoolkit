@@ -3,7 +3,7 @@ title: rdetoolkit.cmd.command
 slug: rdetoolkit/cmd/command
 ---
 
-`rdetoolkit.cmd.command` holds the implementation of the CLI commands `init` and `version`, and defines the classes that generate the files `init` writes. For how to use the commands, see [CLI reference](<../02-cli.mdx>).
+`rdetoolkit.cmd.command` holds the implementation of the CLI commands `init` and `version`, and defines the classes that generate the files `init` writes. For how to use the commands, see [CLI reference](<../../02-cli.mdx>).
 
 The `container/main.py` that `init` writes is in the v1 style (it calls `rdetoolkit.workflows.run()`).
 

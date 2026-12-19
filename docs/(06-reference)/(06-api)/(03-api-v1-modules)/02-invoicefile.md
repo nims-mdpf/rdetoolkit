@@ -3,7 +3,7 @@ title: rdetoolkit.invoicefile
 slug: rdetoolkit/invoicefile
 ---
 
-`rdetoolkit.invoicefile` は `invoice.json`、Excel invoice、SmartTable ファイルを読み書きする v1 からのモジュールです。v2 でも Tier 1 API として同じ使い方を保ちます。flow から invoice を扱うときは、予約型 `InvoiceData` と組込ノード `save_invoice` / `parse_invoice_meta` を先に検討してください([rdetoolkit.nodes](<../(06-api-core)/04-nodes.mdx>))。
+`rdetoolkit.invoicefile` は `invoice.json`、Excel invoice、SmartTable ファイルを読み書きする v1 からのモジュールです。v2 でも Tier 1 API として同じ使い方を保ちます。flow から invoice を扱うときは、予約型 `InvoiceData` と組込ノード `save_invoice` / `parse_invoice_meta` を先に検討してください([rdetoolkit.nodes](<../(01-api-core)/04-nodes.mdx>))。
 
 ---
 

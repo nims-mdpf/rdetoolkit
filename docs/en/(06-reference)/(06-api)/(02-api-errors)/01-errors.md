@@ -3,7 +3,7 @@ title: rdetoolkit.errors
 slug: rdetoolkit/errors
 ---
 
-`rdetoolkit.errors` defines the v2 error catalogs (`ERROR_CATALOG`, `WARNING_CATALOG`) and their entry types, the v2 exception hierarchy, and the error handling functions carried over from v1. The list of codes is in [Error catalog](<../04-error-catalog.mdx>).
+`rdetoolkit.errors` defines the v2 error catalogs (`ERROR_CATALOG`, `WARNING_CATALOG`) and their entry types, the v2 exception hierarchy, and the error handling functions carried over from v1. The list of codes is in [Error catalog](<../../03-error-catalog.mdx>).
 
 v2 exceptions derive from `RdeError`, with one subclass for each code band. A code is a 4-digit int registered in `ERROR_CATALOG`.
 

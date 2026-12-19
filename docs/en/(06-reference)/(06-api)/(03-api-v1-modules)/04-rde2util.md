@@ -3,7 +3,7 @@ title: rdetoolkit.rde2util
 slug: rdetoolkit/rde2util
 ---
 
-`rdetoolkit.rde2util` holds utilities carried over from v1. `Meta` converts values according to the metadata definition (`metadata-def.json`) and writes `metadata.json`. In a flow, the built-in nodes `build_meta` / `save_meta` do the same job ([rdetoolkit.nodes](<../(06-api-core)/04-nodes.mdx>)).
+`rdetoolkit.rde2util` holds utilities carried over from v1. `Meta` converts values according to the metadata definition (`metadata-def.json`) and writes `metadata.json`. In a flow, the built-in nodes `build_meta` / `save_meta` do the same job ([rdetoolkit.nodes](<../(01-api-core)/04-nodes.mdx>)).
 
 In v2, `Meta.assign_vals` was fixed so that when it receives the value `None`, it skips that key and writes the rest. For the differences from v1, see [Cases where results differ from v1](/migration/differences).
 

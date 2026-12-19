@@ -3,7 +3,7 @@ title: rdetoolkit.errors
 slug: rdetoolkit/errors
 ---
 
-`rdetoolkit.errors` は、v2 のエラーカタログ(`ERROR_CATALOG`、`WARNING_CATALOG`)とその要素型、v2 の例外階層、v1 から続くエラー処理関数を定義します。コードの一覧は [エラーカタログ](<../04-error-catalog.mdx>) にあります。
+`rdetoolkit.errors` は、v2 のエラーカタログ(`ERROR_CATALOG`、`WARNING_CATALOG`)とその要素型、v2 の例外階層、v1 から続くエラー処理関数を定義します。コードの一覧は [エラーカタログ](<../../03-error-catalog.mdx>) にあります。
 
 v2 の例外は `RdeError` を基底とし、コードの帯ごとにサブクラスがあります。コードは `ERROR_CATALOG` に登録された 4 桁の int です。
 

@@ -3,7 +3,7 @@ title: rdetoolkit.types
 slug: rdetoolkit/types
 ---
 
-`rdetoolkit.types` は v2 のスキーマ型をまとめたモジュールです。flow の引数に型注釈として書くと Runner が値を注入する 5 つの予約型(`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo`)と、設定モデル `RdeConfig` の子モデルを定義しています。注入の規則は [予約型と依存性注入](/concepts/reserved-types)、設定項目の一覧は [設定ファイル仕様](<../03-config.mdx>) にあります。
+`rdetoolkit.types` は v2 のスキーマ型をまとめたモジュールです。flow の引数に型注釈として書くと Runner が値を注入する 5 つの予約型(`InputPaths`、`OutputContext`、`RdeConfig`、`InvoiceData`、`IterationInfo`)と、設定モデル `RdeConfig` の子モデルを定義しています。注入の規則は [予約型と依存性注入](/concepts/reserved-types)、設定項目の一覧は [設定ファイル仕様](<../../01-config.mdx>) にあります。
 
 `RunContext`、`RunReport`、`Event`、`EventSink`、`NodeCallRecord`、`TypeSummary` もこのモジュールから import できます。`RunReport` と `Event` / `EventSink` は [rdetoolkit.report](<./09-report.mdx>) で説明しています。
 

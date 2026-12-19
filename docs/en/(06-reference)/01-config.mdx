@@ -18,7 +18,7 @@ A configuration is in either the v2 format or the v1 format. Files in both forma
 | Unknown keys | Rejected (1002 `ConfigLoadFailed`) | Unknown top-level keys are moved to `custom` (see [the conversion rules](#converting-the-v1-format-to-the-v2-format)) |
 | Default for iteration errors | `execution.on_iteration_error: continue` | `multidata_tile.ignore_errors: false` (converted to `fail_fast`) |
 
-When the Runner reads a v1-format configuration, it converts it to `RdeConfig` before use. The model APIs are in [rdetoolkit.types](./(06-api-core)/03-types.md) and [rdetoolkit.models.config](./(09-api-models)/01-config.md).
+When the Runner reads a v1-format configuration, it converts it to `RdeConfig` before use. The model APIs are in [rdetoolkit.types](./(06-api)/(01-api-core)/03-types.md) and [rdetoolkit.models.config](./(06-api)/(04-api-models)/01-config.md).
 
 The `rdeconfig.yaml` that `rdetoolkit new config` writes is in the v1 format. Place it in `data/tasksupport/`.
 

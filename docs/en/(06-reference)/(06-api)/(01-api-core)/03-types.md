@@ -3,7 +3,7 @@ title: rdetoolkit.types
 slug: rdetoolkit/types
 ---
 
-`rdetoolkit.types` collects the v2 schema types. It defines the five reserved types whose values the Runner injects when you use them as type annotations on flow arguments (`InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, `IterationInfo`), and the child models of the configuration model `RdeConfig`. The injection rules are in [Reserved types and dependency injection](/concepts/reserved-types), and the list of configuration keys is in [Configuration file specification](<../03-config.mdx>).
+`rdetoolkit.types` collects the v2 schema types. It defines the five reserved types whose values the Runner injects when you use them as type annotations on flow arguments (`InputPaths`, `OutputContext`, `RdeConfig`, `InvoiceData`, `IterationInfo`), and the child models of the configuration model `RdeConfig`. The injection rules are in [Reserved types and dependency injection](/concepts/reserved-types), and the list of configuration keys is in [Configuration file specification](<../../01-config.mdx>).
 
 `RunContext`, `RunReport`, `Event`, `EventSink`, `NodeCallRecord`, and `TypeSummary` can also be imported from this module. `RunReport` and `Event` / `EventSink` are described in [rdetoolkit.report](<./09-report.mdx>).
 

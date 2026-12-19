@@ -3,7 +3,7 @@ title: rdetoolkit.cmd.command
 slug: rdetoolkit/cmd/command
 ---
 
-`rdetoolkit.cmd.command` は CLI の `init` と `version` の実装と、`init` が書き出すファイルの生成クラスを定義します。コマンドの使い方は [CLI リファレンス](<../02-cli.mdx>) を参照してください。
+`rdetoolkit.cmd.command` は CLI の `init` と `version` の実装と、`init` が書き出すファイルの生成クラスを定義します。コマンドの使い方は [CLI リファレンス](<../../02-cli.mdx>) を参照してください。
 
 `init` が書き出す `container/main.py` は v1 形式(`rdetoolkit.workflows.run()` を呼ぶもの)です。
 

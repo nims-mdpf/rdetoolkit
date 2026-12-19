@@ -548,6 +548,13 @@ def run(  # pragma: no cover
             report and artifacts are written. A successful run still returns
             its report.
 
+    Notes:
+        The Runner selects the registration mode (invoice, ExcelInvoice,
+        SmartTable, MultiDataTile or RDEFormat) from the input files and the
+        configuration before the function is called. The function is called
+        once per tile, so in MultiDataTile and SmartTable modes it can run
+        several times in one run.
+
     Returns:
         For ``run(flow=...)``, the ``RunReport`` (``status``, ``exit_code``, per-tile results and the error code of a failure); for ``run(custom_dataset_function=...)``, a JSON string with one ``WorkflowExecutionStatus`` per tile.
 

@@ -18,7 +18,7 @@ RDEToolKit が読む設定について、ファイルの探索順、全フィー
 | 未知のキー | 拒否(1002 `ConfigLoadFailed`) | トップレベルの未知のキーは `custom` に移す([変換の規則](#v1-形式から-v2-形式への変換) を参照) |
 | 反復エラーの既定 | `execution.on_iteration_error: continue` | `multidata_tile.ignore_errors: false`(`fail_fast` に変換) |
 
-Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使います。モデルの API は [rdetoolkit.types](./(06-api-core)/03-types.md) と [rdetoolkit.models.config](./(09-api-models)/01-config.md) にあります。
+Runner は v1 形式の設定を読むと、`RdeConfig` に変換して使います。モデルの API は [rdetoolkit.types](./(06-api)/(01-api-core)/03-types.md) と [rdetoolkit.models.config](./(06-api)/(04-api-models)/01-config.md) にあります。
 
 `rdetoolkit new config` が書く `rdeconfig.yaml` は v1 形式です。`data/tasksupport/` に置いてください。
 
