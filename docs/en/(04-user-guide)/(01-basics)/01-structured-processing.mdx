@@ -1218,7 +1218,7 @@ def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
     metadata, df = parse_ras(read_text(paths.rawfiles[0]))
 ```
 
-Take the input file from `paths.rawfiles`. `rawfiles` contains only the files to process for the current data tile. In invoice mode there is one input file, so use the first element. `read_text` detects the character encoding before reading the file.
+Take the input file from `paths.rawfiles`. `rawfiles` contains only the files to process for the current data tile. In invoice mode, every file placed in `inputdata` goes into one tile. This example expects a single RAS file, so it uses the first element. If you place two or more, only the first one is structured, so Step5 checks the count. To register each file as its own data tile, use [MultiDataTile mode](/usage/mode/mode_multidatatile). `read_text` detects the character encoding before reading the file.
 
 #### Step2: Save metadata
 
@@ -1299,7 +1299,7 @@ ErrorCode=50
 ErrorMessage=XRD の処理に失敗しました: could not convert string to float: 'abc'
 ```
 
-If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is. For the error code rules and exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
+When there is not exactly one input file, raise `StructuredError` to stop the processing. If you raise `StructuredError` inside the flow, its error code and message are written to `job.failed` as is, regardless of `error_code`. For the error code rules and exit codes, see [How to handle errors](/usage/structured_process/errorhandling).
 
 The whole `container/modules/xrd.py` so far is as follows.
 
@@ -1309,6 +1309,7 @@ import re
 import pandas as pd
 
 from rdetoolkit import flow, node
+from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.nodes import build_meta, plot_lines, read_text, save_csv, save_meta
 from rdetoolkit.types import InputPaths, OutputContext
 
@@ -1343,6 +1344,8 @@ def parse_ras(text: str) -> tuple[dict[str, str], pd.DataFrame]:
 
 @flow(error_code=50, error_message="XRD の処理に失敗しました: {error}")
 def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    if len(paths.rawfiles) != 1:
+        raise StructuredError(f"Place exactly one RAS file ({len(paths.rawfiles)} found)", ecode=51)
     metadata, df = parse_ras(read_text(paths.rawfiles[0]))
 
     meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")

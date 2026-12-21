@@ -44,7 +44,7 @@ flow の入口では、MultiDataTile を指定したまま `inputdata` に `smar
 
 ## flow の書き方
 
-各タイルの `paths.rawfiles` には、そのタイルのファイルが 1 つだけ入ります。
+各タイルの `paths.rawfiles` には、そのタイルのファイルが 1 つ入ります。`inputdata` が空のときは、`rawfiles` が空のタイルが 1 つ作られます。次の例では、そのタイルでは何も出力せずに終わります。
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -53,6 +53,8 @@ from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
 
 @flow
 def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    if not paths.rawfiles:
+        return
     src = paths.rawfiles[0]
     print(f"{src.name}: {info.index + 1} / {info.total}")
     out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())

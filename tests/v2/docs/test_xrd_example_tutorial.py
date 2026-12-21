@@ -25,6 +25,7 @@ invoice write           measurement_date null           filled with the scan sta
 data-independent        validate, config, doctor        output equals the page              TC-DOC-XRD-EP-004
 transcripts
 real-data transcripts   mdac input                      every shown output equals the page  TC-DOC-XRD-EP-005
+parse_ras unit test     the page's pytest file          pytest reports 1 passed             TC-DOC-XRD-EP-006
 ======================  ==============================  ==================================  ===================
 
 BV table
@@ -85,6 +86,8 @@ REPLAY: tuple[tuple[str, str, str | None], ...] = (
     ("ras-module", "write", "container/modules/ras.py"),
     ("check-ras-script", "write", "container/check_ras.py"),
     ("check-ras", "shell", "container"),
+    ("test-ras", "write", "container/tests/test_ras.py"),
+    ("pytest-ras", "shell", "container"),
     ("main-basic", "write", "container/main.py"),
     ("doctor", "shell", "container"),
     ("run-main", "shell", "container"),
@@ -176,6 +179,7 @@ def _replay(workdir: Path, place_input: Callable[[Path], object]) -> Session:
         fence = page[name]
         if how == "write":
             assert where is not None
+            (project / where).parent.mkdir(parents=True, exist_ok=True)
             (project / where).write_text(fence.code, encoding="utf-8")
         else:
             cwd = workdir if where is None else project / where
@@ -267,6 +271,16 @@ def test_invoice_gets_scan_date__tc_doc_xrd_ep_003(session: Session) -> None:
     # Then: the date comes from MEAS_SCAN_START_TIME and the other field is kept
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", invoice["custom"]["measurement_date"])
     assert invoice["custom"]["measurement_temperature"] == 25.0
+
+
+def test_parse_ras_unit_test_passes__tc_doc_xrd_ep_006(synthetic: Session) -> None:
+    """TC-DOC-XRD-EP-006: the page's parse_ras test runs under pytest and passes, as the page shows."""
+    # Given: the pytest run replayed from the page
+    output = synthetic.outputs["pytest-ras"]
+    # When: reading pytest's summary line
+    # Then: one test passed, the same count the page shows
+    assert re.search(r"^1 passed\b", output, re.MULTILINE), output
+    assert re.search(r"^1 passed\b", output_after(_page()["pytest-ras"]), re.MULTILINE)
 
 
 @pytest.mark.parametrize("name", DATA_INDEPENDENT)

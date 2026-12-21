@@ -489,6 +489,47 @@ Test Sample 40 11/21/2017 08:32:31
 
 The header has 466 items and the measurement data has 3501 points. All header values are still strings. In the next step, `build_meta` converts them to numbers and date-times. `check_ras.py` is only for this check; you do not use it after this.
 
+### Test parse_ras
+
+`parse_ras` takes a list of lines, so a pytest test only needs to pass a short list of lines. Create `container/tests/test_ras.py`. If pytest is not installed, install it with `pip install "rdetoolkit[testing]"`.
+
+{/* test: test-ras */}
+```python title="container/tests/test_ras.py"
+from modules.ras import ANGLE, INTENSITY, parse_ras
+
+
+def test_parse_ras_splits_header_and_data():
+    lines = [
+        "*RAS_HEADER_START",
+        '*FILE_SAMPLE "Test Sample"',
+        "*RAS_HEADER_END",
+        "*RAS_INT_START",
+        "25.00 13 1.0",
+        "25.01 7 2.0",
+        "*RAS_INT_END",
+    ]
+
+    header, df = parse_ras(lines)
+
+    assert header == {"FILE_SAMPLE": "Test Sample"}
+    assert df[ANGLE].tolist() == [25.0, 25.01]
+    assert df[INTENSITY].tolist() == [13.0, 14.0]
+```
+
+The test checks that the `*RAS_HEADER_START` line, which has no value, is skipped, and that the intensity is the count multiplied by the attenuation correction factor. Run it in `container/`.
+
+{/* test: pytest-ras */}
+```bash
+python -m pytest tests -q
+```
+
+```text
+.                                                                        [100%]
+1 passed in 0.05s
+```
+
+[Test your flow and nodes](/tutorials/testing) shows how to test a whole flow through the Runner, using a temperature CSV as the example.
+
 ## 4. Extract the metadata
 
 From here on, the page explains the lines that go in the body of the flow, `container/main.py`, one part at a time. The whole file is shown in step 7.
@@ -794,7 +835,7 @@ The first line holds the column names, and the measurement data starts on the se
 When an exception occurs in the flow, `rdetoolkit run` ends with exit code 1 and writes the error code and the message to `data/job.failed`. For example, if you run without the RAS file, `paths.rawfiles[0]` fails with `tuple index out of range`. To find the cause, see these pages.
 
 - [Find the cause of a failed run](/tutorials/debugging): follow `job.failed`, `rdetoolkit report diagnose`, and `rdetoolkit report explain` down to the line that caused the failure.
-- [Test your flow and nodes](/tutorials/testing): add pytest tests to nodes such as `parse_ras`.
+- [Test your flow and nodes](/tutorials/testing): add pytest tests to nodes and flows, using a temperature CSV as the example.
 
 `main.py` is an ordinary Python script. If you run `main.py` from `container/` in your editor's debugger, you can set breakpoints in the flow and in the nodes.
 
@@ -873,7 +914,7 @@ The conversion rules of `set_custom_fields` and the details of `save_invoice` ar
 
 ## Next steps
 
-- [Test your flow and nodes](/tutorials/testing): add pytest tests to `parse_ras` and `pipeline`.
+- [Test your flow and nodes](/tutorials/testing): write tests up to running a flow through the Runner, using a temperature CSV as the example.
 - [Reading and writing with built-in nodes](/usage/builtin-nodes): look up the reading, image, and graph nodes that this page did not use.
 - [RDE_XRD: turning per-region state into values passed between nodes](/migration/cases/xrd): a case study that rewrites a public template that also handles formats other than RAS (rasx, TXT, uxd).
 - [Using the CLI](/usage/cli): explains how to bundle the finished structuring process into a zip for submission with `rdetoolkit package`.

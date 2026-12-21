@@ -68,6 +68,10 @@ jobs:
       - name: Check every internal link in the built site resolves
         run: python3 tools/docs/check_dist_links.py docs/dist
 
+      - name: Check that the site opts out of Jekyll
+        # GitHub Pages runs Jekyll on branch deploys, and Jekyll drops _astro/ (CSS, search, language switch).
+        run: test -f docs/dist/.nojekyll || { echo "docs/dist/.nojekyll is missing" >&2; exit 1; }
+
       - name: Deploy to the gh-pages branch
         if: github.event_name != 'pull_request'
         working-directory: docs/dist

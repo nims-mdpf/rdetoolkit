@@ -24,12 +24,16 @@ DOCS = ROOT / "docs"
 OUT = DOCS / "v1-redirects.ts"
 SKIP_DIRS = {"node_modules", "dist", ".blume", ".blume-verify", "v1", "en"}
 SLUG = re.compile(r"^slug:\s*(\S+)\s*$", re.MULTILINE)
-# Slugs removed while still on v1 (Phase 1 merges), mapped to the v1 page that absorbed them.
+# Published slugs that no longer exist, mapped to the page that replaced them: Phase 1 merges
+# on v1, and the pre-Blume v2 preview pages.
 LEGACY = {
     "README_ja": "",
     "usage/config/config": "user-guide/config",
     "usage/structured_process/structured": "user-guide/structured-processing",
     "usage/structured_process/development_guide": "user-guide/structured-processing",
+    "tutorial_v2": "tutorials/first-flow",
+    "migration_v1_to_v2": "migration",
+    "rdetoolkit/error_catalog": "reference/error-catalog",
 }
 
 

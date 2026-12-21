@@ -1218,7 +1218,7 @@ def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
     metadata, df = parse_ras(read_text(paths.rawfiles[0]))
 ```
 
-入力ファイルは `paths.rawfiles` から取り出します。`rawfiles` には、現在のデータタイルで処理するファイルだけが入っています。invoice モードでは入力ファイルは 1 つなので、先頭の要素を使います。`read_text` は文字コードを判定してからファイルを読みます。
+入力ファイルは `paths.rawfiles` から取り出します。`rawfiles` には、現在のデータタイルで処理するファイルだけが入っています。invoice モードでは、`inputdata` に置いたファイルがすべて 1 つのタイルに入ります。この例は RAS ファイルを 1 つだけ置く前提なので、先頭の要素を使います。2 つ以上置いても構造化されるのは先頭の 1 つだけなので、Step5 で件数を確かめます。ファイルごとに別のデータタイルとして登録するときは、[MultiDataTile モード](/usage/mode/mode_multidatatile)を使います。`read_text` は文字コードを判定してからファイルを読みます。
 
 #### Step2: メタデータを保存する
 
@@ -1299,7 +1299,7 @@ ErrorCode=50
 ErrorMessage=XRD の処理に失敗しました: could not convert string to float: 'abc'
 ```
 
-flow の中で `StructuredError` を送出した場合は、そのエラーコードとメッセージがそのまま `job.failed` に書かれます。エラーコードの規則と終了コードは[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
+入力ファイルが 1 つでないときは、`StructuredError` を送出して処理を止めます。flow の中で `StructuredError` を送出した場合は、`error_code` の指定にかかわらず、そのエラーコードとメッセージがそのまま `job.failed` に書かれます。エラーコードの規則と終了コードは[エラーハンドリング](/usage/structured_process/errorhandling)を参照してください。
 
 ここまでの `container/modules/xrd.py` の全体は次のとおりです。
 
@@ -1309,6 +1309,7 @@ import re
 import pandas as pd
 
 from rdetoolkit import flow, node
+from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.nodes import build_meta, plot_lines, read_text, save_csv, save_meta
 from rdetoolkit.types import InputPaths, OutputContext
 
@@ -1343,6 +1344,8 @@ def parse_ras(text: str) -> tuple[dict[str, str], pd.DataFrame]:
 
 @flow(error_code=50, error_message="XRD の処理に失敗しました: {error}")
 def xrd_pipeline(paths: InputPaths, out: OutputContext) -> None:
+    if len(paths.rawfiles) != 1:
+        raise StructuredError(f"RAS ファイルを 1 つだけ置いてください(置かれたファイル: {len(paths.rawfiles)} 個)", ecode=51)
     metadata, df = parse_ras(read_text(paths.rawfiles[0]))
 
     meta = build_meta(metadata, paths.tasksupport / "metadata-def.json")

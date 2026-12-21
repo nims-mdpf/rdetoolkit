@@ -43,7 +43,7 @@ With the flow entry point, if you specify MultiDataTile and put a `smarttable_*`
 
 ## Writing the flow
 
-Each tile's `paths.rawfiles` contains exactly one file, the file for that tile.
+Each tile's `paths.rawfiles` contains one file, the file for that tile. If `inputdata` is empty, one tile with an empty `rawfiles` is created. In the following example, that tile ends without writing any output.
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -52,6 +52,8 @@ from rdetoolkit.types import InputPaths, IterationInfo, OutputContext
 
 @flow
 def pipeline(paths: InputPaths, out: OutputContext, info: IterationInfo) -> None:
+    if not paths.rawfiles:
+        return
     src = paths.rawfiles[0]
     print(f"{src.name}: {info.index + 1} / {info.total}")
     out.write_bytes("struct", f"{src.stem}.txt", src.read_bytes())

@@ -489,6 +489,47 @@ Test Sample 40 11/21/2017 08:32:31
 
 ヘッダーが 466 項目、測定データが 3501 点読めました。ヘッダーの値はすべて文字列のままです。数値や日時への変換は次の手順で `build_meta` が行います。`check_ras.py` は確認用なので、この後は使いません。
 
+### parse_ras をテストする
+
+`parse_ras` は行のリストを受け取るので、短い行のリストを渡すだけで pytest のテストを書けます。`container/tests/test_ras.py` を作ります。pytest が入っていなければ、`pip install "rdetoolkit[testing]"` で入れてください。
+
+{/* test: test-ras */}
+```python title="container/tests/test_ras.py"
+from modules.ras import ANGLE, INTENSITY, parse_ras
+
+
+def test_parse_ras_splits_header_and_data():
+    lines = [
+        "*RAS_HEADER_START",
+        '*FILE_SAMPLE "Test Sample"',
+        "*RAS_HEADER_END",
+        "*RAS_INT_START",
+        "25.00 13 1.0",
+        "25.01 7 2.0",
+        "*RAS_INT_END",
+    ]
+
+    header, df = parse_ras(lines)
+
+    assert header == {"FILE_SAMPLE": "Test Sample"}
+    assert df[ANGLE].tolist() == [25.0, 25.01]
+    assert df[INTENSITY].tolist() == [13.0, 14.0]
+```
+
+値のない `*RAS_HEADER_START` の行が飛ばされることと、強度にカウント数と減衰補正係数の積が入ることを確かめています。`container/` で実行します。
+
+{/* test: pytest-ras */}
+```bash
+python -m pytest tests -q
+```
+
+```text
+.                                                                        [100%]
+1 passed in 0.05s
+```
+
+flow 全体を Runner で動かすテストの書き方は、[flow とノードをテストする](/tutorials/testing) で温度の CSV を題材に説明しています。
+
 ## 4. メタデータを抽出する
 
 ここからは、flow の本体 `container/main.py` に書く行を 1 つずつ説明します。ファイル全体は手順 7 で示します。
@@ -794,7 +835,7 @@ head -n 4 data/structured/XRD_RIGAKU.csv
 flow の途中で例外が起きると、`rdetoolkit run` は終了コード 1 で終わり、`data/job.failed` にエラーコードとメッセージを書きます。たとえば RAS ファイルを置かずに実行すると、`paths.rawfiles[0]` で `tuple index out of range` になります。原因の調べ方は次のページを参照してください。
 
 - [失敗した実行の原因を調べる](/tutorials/debugging): `job.failed`、`rdetoolkit report diagnose`、`rdetoolkit report explain` の順に原因の行までたどります。
-- [flow とノードをテストする](/tutorials/testing): `parse_ras` のようなノードに pytest のテストを付けます。
+- [flow とノードをテストする](/tutorials/testing): 温度の CSV を題材に、ノードと flow に pytest のテストを付けます。
 
 `main.py` は普通の Python スクリプトなので、エディターのデバッガーで `container/` から `main.py` を実行すれば、flow やノードの中にブレークポイントを置いて止められます。
 
@@ -873,7 +914,7 @@ python -c "import json; print(json.load(open('data/invoice/invoice.json'))['cust
 
 ## 次のステップ
 
-- [flow とノードをテストする](/tutorials/testing): `parse_ras` と `pipeline` に pytest のテストを付けます。
+- [flow とノードをテストする](/tutorials/testing): 温度の CSV を題材に、Runner を通した flow のテストまで書きます。
 - [組込ノードで読み書きする](/usage/builtin-nodes): このページで使わなかった読み込み・画像・グラフのノードを調べます。
 - [RDE_XRD: 領域ごとの状態を値の受け渡しにする](/migration/cases/xrd): RAS 以外の形式(rasx、TXT、uxd)も扱う公開テンプレートを書き直した事例です。
 - [コマンドラインツール](/usage/cli): できあがった構造化処理を `rdetoolkit package` で提出用の zip にまとめる方法を説明します。

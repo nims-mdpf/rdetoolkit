@@ -5,7 +5,7 @@
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 ![coverage](docs/img/coverage.svg)
 
-> [日本語ドキュメント](docs/README_ja.md)
+> [日本語ドキュメント](https://nims-mdpf.github.io/rdetoolkit/)
 
 # RDEToolKit
 
