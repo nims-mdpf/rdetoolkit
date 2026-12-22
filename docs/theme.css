@@ -4,3 +4,14 @@ main p:has(img[src*="img.shields.io"]) img {
   margin: 0 0.25rem 0.25rem 0;
   vertical-align: middle;
 }
+
+/* Noto Sans JP draws Greek letters at full width, so "2θ" shows an oversized θ. Take Greek from a Latin font. */
+@font-face {
+  font-family: "RDE Greek";
+  src: local("Helvetica Neue"), local("Arial"), local("Segoe UI"), local("Roboto"), local("Noto Sans"), local("DejaVu Sans");
+  unicode-range: U+0370-03FF;
+}
+
+:root {
+  --blume-font-body: "RDE Greek", var(--blume-font-body-src, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+}

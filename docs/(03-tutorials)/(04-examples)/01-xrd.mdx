@@ -2,7 +2,7 @@
 title: XRD データの構造化処理を作る
 slug: tutorials/examples/xrd
 sidebar:
-  label: XRD(リガク RAS ファイル)
+  label: XRD
 ---
 
 このページでは、リガクの X 線回折装置(XRD)が出力する RAS ファイルを RDE に登録する構造化処理を、1 から作ります。実際の測定ファイルを使い、入力ファイルの読み込み、メタデータの抽出、CSV とグラフの作成を順に実装します。
@@ -15,16 +15,13 @@ sidebar:
 
 ### データ利用に関する謝辞
 
-このページで使うサンプルデータは、国立研究開発法人物質・材料研究機構(NIMS)の「NIMS Materials Data Conversion Tools (M-DaC)」プロジェクトが公開しているものです。M-DaC は、計測機器メーカーの協力を得て開発された、実験データの効率的な収集と高付加価値化のための技術開発の成果です。
+このページで使うサンプルデータは、国立研究開発法人物質・材料研究機構(NIMS)の「NIMS Materials Data Conversion Tools (M-DaC)」プロジェクトが公開しているものです。
 
 - データ提供: 国立研究開発法人物質・材料研究機構(NIMS)
 - プロジェクト: NIMS Materials Data Conversion Tools (M-DaC) for XRD
-- 共同開発: 株式会社リガク
 - リポジトリ: [nims-mdpf/M-DaC_XRD](https://github.com/nims-mdpf/M-DaC_XRD)
 - ライセンス: ソースコードは MIT License です。サンプルデータの利用条件は、リポジトリの「Terms of Use and License」に従ってください。
 - 引用: H. Nagao, S. Matsunami, M. Suzuki, and H. Yoshikawa: "NIMS Materials Data Conversion Tools (M-DaC) ver 1.1"
-
-実際の研究現場で使われているデータ形式で学べるのは、このプロジェクトの成果のおかげです。NIMS と関係するすべての研究者・技術者の皆様に感謝いたします。
 
 このページでは、コミット `1a5c1ef1ddd6947530c9a624562d90464e2a325d` の `source/XRD_RIGAKU.ras` を使います。
 
