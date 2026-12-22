@@ -8,7 +8,14 @@ export default defineConfig({
     archived: [{ id: "v1", label: "v1" }],
   },
   title: "RDEToolKit Documentation",
-  logo: "/logo.png",
+  logo: {
+    image: {
+      light: "/logo/rdetoolkit-dark.svg",
+      dark: "/logo/rdetoolkit-lite.svg",
+      alt: "RDEToolKit",
+    },
+    text: "RDEToolKit",
+  },
   content: {
     root: ".",
     include: ["**/*.{md,mdx}"],
