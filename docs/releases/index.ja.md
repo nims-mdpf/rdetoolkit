@@ -4,7 +4,7 @@
 
 | バージョン | リリース日 | 主な変更点 | 詳細セクション |
 | ---------- | ---------- | ---------- | -------------- |
-| v1.7.2     | unreleased | `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 / csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 / `polars`を2.0未満、`charset-normalizer`を3.5未満に制限 | [v1.7.2](#v172-unreleased) |
+| v1.7.2     | unreleased | `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 / csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 / `polars`を2.0未満、`charset-normalizer`を3.5未満に制限 / `artifact`が既定で空のZIPを作成する問題を修正 | [v1.7.2](#v172-unreleased) |
 | v1.7.1     | unreleased | 日本語Windowsで作成されたZIPのcp932ファイル名を正しくデコード / ZIP展開時のパストラバーサルを防止 | [v1.7.1](#v171-unreleased) |
 | v1.7.0     | 2026-07-13 | **破壊的変更**: SmartTableの行CSVを`rawfiles`から除外 / `smarttable_rowfile`を`smarttable_rawfile`に改名 / `save_table_file: true`時の元ファイル登録先を`divided/0001`に変更 / SmartTableの`meta/`列に`metadata-def.json`を必須化 / csv2graphに凡例配置ポリシーと軸目盛りフォーマットを追加 | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4     | 2026-06-03 | SmartTableデータ登録順序をテーブル行順に修正 / CLIからclick直接依存を除去 | [v1.6.4](#v164-2026-06-03) |
@@ -31,7 +31,7 @@
 ## v1.7.2 (unreleased)
 
 !!! info "参照"
-    - 主な課題: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)
+    - 主な課題: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)、[#787](https://github.com/nims-mdpf/rdetoolkit/issues/787)
     - プルリクエスト: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650)、
       [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551)、
       [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544)、
@@ -45,6 +45,7 @@
   値がそのまま保持されるように修正
 - csv2graphの既定の軸フォーマットが、文字列(カテゴリ)軸と日時軸の目盛り
   ラベルを数値に置き換えていた問題を修正
+- `--exclude`なしの`rdetoolkit artifact`が空のZIPを作成する問題を修正
 - polars 2.xが入った環境で`make-excelinvoice`が失敗するため、`polars`を
   2.0未満に制限
 - `charset-normalizer`を3.5未満に制限
@@ -67,6 +68,27 @@
   変更。それ以外の`format`は、`format`が無い場合と同じく値をそのまま返す
 - `castval`を使うすべての箇所(Excelインボイスのcustom列、SmartTableの
   `custom/`・`meta/`列、`Meta.assign_vals`)に修正が適用される
+
+#### `artifact`が既定で空のZIPを作成する問題を修正 (Issue #787)
+
+**問題**: 既定の除外パターン`.*`が正規表現として絶対パスに対して検索され、
+すべてのファイルに一致していました。そのため`--exclude`なしの
+`rdetoolkit artifact`は、空のZIPを作成して正常終了していました。
+
+**修正内容**:
+
+- `--exclude`なしの場合に除外するのは、ソースディレクトリ内の`.`で始まる
+  パス要素、`venv`、`site-packages`だけに変更
+- 明示した`--exclude`の正規表現は、ソースディレクトリからの相対パスに対して
+  検索する。`.checkout/`のような隠し親ディレクトリには一致しない。明示した
+  パターンが既定の除外を置き換える点は変更なし
+- `/tests/`のように区切り文字で始まるパターンは、これまでどおり直下の
+  エントリにも一致する。ソースディレクトリより上位を指すパターン
+  (例: `^/home/...`)は、どのパスにも一致しなくなる
+- リンク先がソースディレクトリの外にあるファイルリンクは、リンク先の内容を
+  ZIPに入れず、警告を表示してスキップする
+- 出力ZIPとそのレポートをソースディレクトリ内に書き出す場合、それらをZIPに
+  含めない
 
 #### csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 (PR #551)
 

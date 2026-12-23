@@ -373,7 +373,10 @@ def artifact(
         typer.Option(
             "--exclude",
             "-e",
-            help="Exclude directory names. Defaults to 'venv' and 'site-packages'.",
+            help=(
+                "Regex searched against each path relative to the source directory (repeatable). "
+                "Default: hidden entries, 'venv' and 'site-packages'; giving -e replaces the default."
+            ),
         ),
     ] = None,
 ) -> None:

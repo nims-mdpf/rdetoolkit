@@ -4,7 +4,7 @@
 
 | Version | Release Date | Key Changes | Details |
 | ------- | ------------ | ----------- | ------- |
-| v1.7.2  | unreleased   | Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates / Keep categorical and datetime tick labels under the default csv2graph axis formatting / Cap `polars` below 2.0 and `charset-normalizer` below 3.5 | [v1.7.2](#v172-unreleased) |
+| v1.7.2  | unreleased   | Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates / Keep categorical and datetime tick labels under the default csv2graph axis formatting / Cap `polars` below 2.0 and `charset-normalizer` below 3.5 / Stop `artifact` from writing an empty ZIP by default | [v1.7.2](#v172-unreleased) |
 | v1.7.1  | unreleased   | Decode cp932 filenames correctly when extracting ZIP archives created on Japanese Windows / Protect ZIP extraction from path traversal | [v1.7.1](#v171-unreleased) |
 | v1.7.0  | 2026-07-13   | **BREAKING**: SmartTable row CSV excluded from `rawfiles` / `smarttable_rowfile` renamed to `smarttable_rawfile` / `save_table_file: true` original file now registers at `divided/0001` / SmartTable `meta/` columns now require `metadata-def.json` / csv2graph legend placement policy and axis tick label formatting added | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4  | 2026-06-03   | Fix SmartTable data registration order to follow table row order / Remove direct click dependency from CLI | [v1.6.4](#v164-2026-06-03) |
@@ -31,7 +31,7 @@
 ## v1.7.2 (unreleased)
 
 !!! info "References"
-    - Key issue: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)
+    - Key issues: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622), [#787](https://github.com/nims-mdpf/rdetoolkit/issues/787)
     - Pull requests: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650),
       [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551),
       [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544),
@@ -45,6 +45,7 @@
   values; the value is kept as given
 - The default csv2graph axis formatting no longer replaces the tick labels of
   string (categorical) and datetime axes with numbers
+- `rdetoolkit artifact` without `--exclude` no longer writes an empty ZIP
 - `polars` is capped below 2.0, because `make-excelinvoice` fails in an
   environment that has polars 2.x
 - `charset-normalizer` is capped below 3.5
@@ -67,6 +68,27 @@ date (for example `"12"` in a markdown field).
   any other format returns the value unchanged, as `format` absent already did
 - The fix applies to every caller of `castval`: Excel invoice custom columns,
   SmartTable `custom/` and `meta/` columns, and `Meta.assign_vals`
+
+#### Stop `artifact` from Writing an Empty ZIP by Default (Issue #787)
+
+**Problem**: The built-in exclusion `.*` was compiled as a regular expression
+and searched against absolute paths, so it matched every file. Without
+`--exclude`, `rdetoolkit artifact` exited successfully with an empty ZIP.
+
+**Changes**:
+
+- Without `--exclude`, leave out only path components inside the source
+  directory that start with `.` or are named `venv` or `site-packages`
+- Search explicit `--exclude` regular expressions against the path relative to
+  the source directory, so a hidden parent directory such as `.checkout/` no
+  longer matches. Explicit patterns still replace the default
+- Patterns that start with a separator, such as `/tests/`, still match
+  top-level entries. A pattern that names directories above the source
+  directory (for example `^/home/...`) no longer matches anything
+- Skip file links whose target is outside the source directory, with a warning,
+  instead of adding the target's contents
+- Leave out the output ZIP and its report when they are written inside the
+  source directory
 
 #### Keep Categorical and Datetime Tick Labels Under the Default csv2graph Axis Formatting (PR #551)
 

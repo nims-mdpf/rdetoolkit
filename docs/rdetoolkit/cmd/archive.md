@@ -26,7 +26,7 @@ CreateArtifactCommand(source_dir: pathlib.Path, *, output_archive_path: pathlib.
 **Parameters:**
 - `source_dir` (pathlib.Path): Source directory containing the project to archive
 - `output_archive_path` (pathlib.Path | None): Output path for the archive file. If None, generates a default filename with timestamp and UUID
-- `exclude_patterns` (list[str] | None): List of patterns to exclude from archiving. Defaults to `['.*', 'venv', '.venv', 'site-packages']`
+- `exclude_patterns` (list[str] | None): Regular expressions searched against each path relative to `source_dir`; a matching file or directory is left out. When `None` or empty, the built-in rule applies instead: any path component that starts with `.` (e.g. `.git`, `.env`, `.venv`) or is named `venv` or `site-packages` is left out. Directories above `source_dir` never take part in either rule. Passing patterns replaces the built-in rule
 
 #### Class Constants
 
@@ -43,7 +43,8 @@ The class defines several emoji markers for output formatting:
 
 - `source_dir` (pathlib.Path): The source directory to archive
 - `output_archive_path` (pathlib.Path): Path where the archive will be created
-- `exclude_patterns` (list[str]): Patterns to exclude during archiving
+- `exclude_patterns` (list[str]): Explicit regular expressions (empty when the built-in rule applies)
+- `builtin_exclusions` (bool): Whether the built-in rule (hidden entries, `venv`, `site-packages`) applies
 - `template_report_generator` (TemplateMarkdownReportGenerator): Report generator instance
 
 #### Methods
@@ -206,12 +207,14 @@ from rdetoolkit.cmd.archive import CreateArtifactCommand
 # Custom archive path and exclusion patterns
 source_dir = pathlib.Path("/path/to/project")
 output_path = pathlib.Path("/output/my_project_archive.zip")
+# Regexes searched against paths relative to source_dir.
+# Passing patterns replaces the built-in rule, so list hidden entries explicitly.
 exclude_patterns = [
-    ".*",           # Hidden files
-    "venv",         # Virtual environment
-    "__pycache__",  # Python cache
-    "node_modules", # Node.js modules
-    "*.log",        # Log files
+    r"(^|[\\/])\.",         # Hidden files and directories
+    r"(^|[\\/])venv$",      # Virtual environment
+    r"__pycache__",         # Python cache
+    r"node_modules",        # Node.js modules
+    r"\.log$",              # Log files
 ]
 
 command = CreateArtifactCommand(
@@ -248,12 +251,10 @@ def create_project_backup(project_path: str, backup_dir: str) -> tuple[pathlib.P
         source,
         output_archive_path=output_path,
         exclude_patterns=[
-            ".*",
-            "venv",
-            ".venv",
-            "__pycache__",
-            "*.pyc",
-            ".git"
+            r"(^|[\\/])\.",     # hidden entries (.git, .venv, ...)
+            r"(^|[\\/])venv$",
+            r"__pycache__",
+            r"\.pyc$",
         ]
     )
 
@@ -384,13 +385,12 @@ except PermissionError as e:
    ```python
    # Add more exclusion patterns for large projects
    exclude_patterns = [
-       ".*",
-       "venv", ".venv",
-       "node_modules",
-       "__pycache__", "*.pyc",
-       "*.log", "*.tmp",
-       ".git", ".svn",
-       "build", "dist"
+       r"(^|[\\/])\.",            # hidden entries (.git, .svn, .venv, ...)
+       r"(^|[\\/])venv$",
+       r"node_modules",
+       r"__pycache__", r"\.pyc$",
+       r"\.log$", r"\.tmp$",
+       r"^build$", r"^dist$",
    ]
    ```
 
