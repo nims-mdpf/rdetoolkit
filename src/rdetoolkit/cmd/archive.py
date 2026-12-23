@@ -28,7 +28,9 @@ class CreateArtifactCommand:
             self.output_archive_path = source_dir.parent / default_zip_filename
         else:
             self.output_archive_path = output_archive_path
-        self.exclude_patterns = exclude_patterns if exclude_patterns else ['.*', 'venv', '.venv', 'site-packages']
+        # Explicit patterns replace the built-in rule (hidden entries, venv, site-packages).
+        self.exclude_patterns = list(exclude_patterns) if exclude_patterns else []
+        self.builtin_exclusions = not self.exclude_patterns
         self.template_report_generator = TemplateMarkdownReportGenerator()
 
     def invoke(self) -> None:
@@ -97,7 +99,7 @@ class CreateArtifactCommand:
     def _archive_target_dir(self, fmt: str) -> Optional[list[pathlib.Path]]:
         result_dirs = []
         try:
-            archiver = get_artifact_archiver(fmt, self.source_dir, self.exclude_patterns)
+            archiver = get_artifact_archiver(fmt, self.source_dir, self.exclude_patterns, builtin_exclusions=self.builtin_exclusions)
             result_dirs = archiver.archive(str(self.output_archive_path))
             typer.echo(typer.style(f"{self.MARK_SUCCESS} Archive created successfully: {self.output_archive_path}", fg=typer.colors.GREEN))
             return result_dirs

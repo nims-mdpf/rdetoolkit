@@ -410,11 +410,34 @@ def parse_compressedfile_mode(
     return CompressedFolderParser(xlsx_invoice)
 
 
-class ZipArtifactPackageCompressor(IArtifactPackageCompressor):
+BUILTIN_EXCLUDED_DIR_NAMES = frozenset({"venv", "site-packages"})
+"""Directory names the built-in artifact exclusion drops, besides hidden entries."""
 
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str]) -> None:
-        self.source_dir = Path(source_dir) if not isinstance(source_dir, Path) else source_dir
+
+def is_builtin_artifact_exclusion(rel_path: str) -> bool:
+    """Whether the built-in rule excludes ``rel_path`` (relative to the source directory).
+
+    The rule matches path components only: a component that starts with ``.``
+    (``.git``, ``.env``, ``.venv``) or is named ``venv`` / ``site-packages``.
+    Components above the source directory never take part (#787).
+    """
+    return any(part.startswith(".") or part in BUILTIN_EXCLUDED_DIR_NAMES for part in Path(rel_path).parts)
+
+
+class _ArtifactPackageCompressor(IArtifactPackageCompressor):
+    """Shared walk and exclusion logic for the artifact archivers.
+
+    ``exclude_patterns`` are regular expressions searched against each path
+    relative to ``source_dir``. A pattern that does not start with ``^`` is also
+    searched with a leading separator, so ``/tests/`` matches a top-level
+    ``tests`` directory. ``builtin_exclusions`` additionally applies
+    :func:`is_builtin_artifact_exclusion`.
+    """
+
+    def __init__(self, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False) -> None:
+        self.source_dir = Path(source_dir)
         self._exclude_patterns = [re.compile(pattern) for pattern in exclude_patterns]
+        self.builtin_exclusions = builtin_exclusions
 
     @property
     def exclude_patterns(self) -> list[str]:
@@ -425,6 +448,47 @@ class ZipArtifactPackageCompressor(IArtifactPackageCompressor):
     def exclude_patterns(self, patterns: list[str]) -> None:
         """Set the list of exclude patterns."""
         self._exclude_patterns = [re.compile(pattern) for pattern in patterns]
+
+    def _is_excluded(self, rel_path: str) -> bool:
+        if self.builtin_exclusions and is_builtin_artifact_exclusion(rel_path):
+            return True
+        # Patterns were searched against absolute paths before #787, so an unanchored
+        # pattern such as "/tests/" must still see a separator before a top-level entry.
+        rooted_path = os.sep + rel_path
+        return any(
+            pattern.search(rel_path) or (not pattern.pattern.startswith("^") and pattern.search(rooted_path))
+            for pattern in self._exclude_patterns
+        )
+
+    def _collect_files(self) -> list[tuple[str, str]]:
+        """Return ``(file_path, rel_path)`` pairs to archive.
+
+        Raises:
+            StructuredError: When case-insensitive duplicate paths are detected
+        """
+        seen_lower: set[str] = set()
+        collected: list[tuple[str, str]] = []
+        for root, dirs, files in os.walk(self.source_dir):
+            rel_root = os.path.relpath(root, self.source_dir)
+            rel_root = "" if rel_root == os.curdir else rel_root
+            dirs[:] = [d for d in dirs if not self._is_excluded(os.path.join(rel_root, d))]
+
+            for file in files:
+                rel_path = os.path.join(rel_root, file)
+                if self._is_excluded(rel_path):
+                    continue
+
+                lower_path = rel_path.lower()
+                if lower_path in seen_lower:
+                    emsg = f"ERROR: Case-insensitive duplicate path detected: {rel_path}"
+                    raise StructuredError(emsg)
+
+                seen_lower.add(lower_path)
+                collected.append((os.path.join(root, file), rel_path))
+        return collected
+
+
+class ZipArtifactPackageCompressor(_ArtifactPackageCompressor):
 
     def archive(self, output_zip: str | Path) -> list[Path]:
         """Archives the source directory into a zip file with case-insensitive path validation.
@@ -433,61 +497,19 @@ class ZipArtifactPackageCompressor(IArtifactPackageCompressor):
             output_zip: Path to the output zip file
 
         Returns:
-            List of top-level directories included in the archive
+            Paths (relative to the source directory) of the archived files
 
         Raises:
             StructuredError: When case-insensitive duplicate paths are detected
         """
-        included_dirs = set()
-        files_to_zip = []
-        all_file_paths = []
-
-        for root, dirs, files in os.walk(self.source_dir):
-            dirs[:] = [d for d in dirs if not self._is_excluded(os.path.join(root, d))]
-
-            for file in files:
-                file_path = os.path.join(root, file)
-                if self._is_excluded(file_path):
-                    continue
-
-                rel_path = os.path.relpath(file_path, self.source_dir)
-                lower_path = rel_path.lower()
-
-                if lower_path in included_dirs:
-                    emsg = f"ERROR: Case-insensitive duplicate path detected: {rel_path}"
-                    raise StructuredError(emsg)
-
-                included_dirs.add(lower_path)
-                files_to_zip.append((file_path, rel_path))
-                all_file_paths.append(Path(rel_path))
-
+        files_to_zip = self._collect_files()
         with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
             for file_path, rel_path in files_to_zip:
                 zipf.write(file_path, rel_path)
-
-        return list(all_file_paths)
-
-    def _is_excluded(self, path: str) -> bool:
-        """Check if path matches any compiled exclude pattern."""
-        return any(
-            pattern.search(path) for pattern in self._exclude_patterns
-        )
+        return [Path(rel_path) for _, rel_path in files_to_zip]
 
 
-class TarGzArtifactPackageCompressor(IArtifactPackageCompressor):
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str]) -> None:
-        self.source_dir = Path(source_dir) if not isinstance(source_dir, Path) else source_dir
-        self._exclude_patterns = [re.compile(pattern) for pattern in exclude_patterns]
-
-    @property
-    def exclude_patterns(self) -> list[str]:
-        """Get the list of exclude patterns."""
-        return [pattern.pattern for pattern in self._exclude_patterns]
-
-    @exclude_patterns.setter
-    def exclude_patterns(self, patterns: list[str]) -> None:
-        """Set the list of exclude patterns."""
-        self._exclude_patterns = [re.compile(pattern) for pattern in patterns]
+class TarGzArtifactPackageCompressor(_ArtifactPackageCompressor):
 
     def archive(self, output_tar: str | Path) -> list[Path]:
         """Archives the source directory into a tar.gz file with case-insensitive path validation.
@@ -496,48 +518,20 @@ class TarGzArtifactPackageCompressor(IArtifactPackageCompressor):
             output_tar: Path to the output tar.gz file
 
         Returns:
-            List of top-level directories included in the archive
+            Paths (relative to the source directory) of the archived files
 
         Raises:
             StructuredError: When case-insensitive duplicate paths are detected
         """
-        included_dirs = set()
-        files_to_targz = []
-        all_file_paths = []
-
-        for root, dirs, files in os.walk(self.source_dir):
-            dirs[:] = [d for d in dirs if not self._is_excluded(os.path.join(root, d))]
-
-            for file in files:
-                file_path = os.path.join(root, file)
-                if self._is_excluded(file_path):
-                    continue
-
-                rel_path = os.path.relpath(file_path, self.source_dir)
-                lower_path = rel_path.lower()
-
-                if lower_path in included_dirs:
-                    emsg = f"ERROR: Case-insensitive duplicate path detected: {rel_path}"
-                    raise StructuredError(emsg)
-
-                included_dirs.add(lower_path)
-                files_to_targz.append((file_path, rel_path))
-                all_file_paths.append(Path(rel_path))
-
+        files_to_targz = self._collect_files()
         with tarfile.open(output_tar, "w:gz") as tar:
             for file_path, rel_path in files_to_targz:
                 tar.add(file_path, arcname=rel_path)
-        return all_file_paths
-
-    def _is_excluded(self, path: str) -> bool:
-        """Check if path matches any compiled exclude pattern."""
-        return any(
-            pattern.search(path) for pattern in self._exclude_patterns
-        )
+        return [Path(rel_path) for _, rel_path in files_to_targz]
 
 
 # Dispatch table for archive format to archiver class mapping
-_ARCHIVE_FORMAT_REGISTRY: dict[str, Callable[[str | Path, list[str]], IArtifactPackageCompressor]] = {
+_ARCHIVE_FORMAT_REGISTRY: dict[str, type[_ArtifactPackageCompressor]] = {
     "zip": ZipArtifactPackageCompressor,
     "tar.gz": TarGzArtifactPackageCompressor,
     "targz": TarGzArtifactPackageCompressor,
@@ -545,13 +539,20 @@ _ARCHIVE_FORMAT_REGISTRY: dict[str, Callable[[str | Path, list[str]], IArtifactP
 }
 
 
-def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: list[str]) -> IArtifactPackageCompressor:
+def get_artifact_archiver(
+    fmt: str,
+    source_dir: str | Path,
+    exclude_patterns: list[str],
+    *,
+    builtin_exclusions: bool = False,
+) -> IArtifactPackageCompressor:
     """Factory function to get the appropriate archiver based on the format.
 
     Args:
         fmt (str): The format of the archive (e.g., 'zip', 'tar.gz').
         source_dir (str | Path): The source directory to be archived.
-        exclude_patterns (list[str]): List of patterns to exclude.
+        exclude_patterns (list[str]): Regular expressions searched against each path relative to ``source_dir``.
+        builtin_exclusions (bool): Also drop hidden entries, ``venv`` and ``site-packages`` path components.
 
     Returns:
         IArtifactPackageCompressor: An instance of the appropriate archiver class.
@@ -563,4 +564,4 @@ def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: li
     if archiver_class is None:
         emsg = "Unsupported archive format. Use 'zip' or 'tar.gz'."
         raise ValueError(emsg)
-    return archiver_class(source_dir, exclude_patterns)
+    return archiver_class(source_dir, exclude_patterns, builtin_exclusions=builtin_exclusions)

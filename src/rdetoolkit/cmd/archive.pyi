@@ -11,6 +11,7 @@ class CreateArtifactCommand:
     source_dir: Incomplete
     output_archive_path: Incomplete
     exclude_patterns: Incomplete
+    builtin_exclusions: Incomplete
     template_report_generator: Incomplete
     def __init__(self, source_dir: pathlib.Path, *, output_archive_path: pathlib.Optional[Path] = None, exclude_patterns: Optional[list[str]] = None) -> None: ...
     def invoke(self) -> None: ...
