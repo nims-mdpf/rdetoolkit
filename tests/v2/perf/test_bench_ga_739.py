@@ -17,10 +17,11 @@ EP table:
 | TC-739-GATE-005 | real run, quick subset | four cases, --baseline of itself | exit 0; environment, data sizes, commands, results recorded |
 | TC-739-GATE-006 | real run, tampered baseline | images changed | exit 1, row names the metric |
 | TC-739-GATE-007 | unknown case name | --cases nope | exit 2 |
-| TC-739-GATE-008 | committed baseline | scripts/bench_ga_baseline.json | covers exactly the full profile; no figure left; provenance recorded |
+| TC-739-GATE-008 | committed baseline | scripts/bench_ga_baseline.json | covers exactly the full profile; no figure left; provenance recorded; same Python minor as the workflow |
 | TC-739-GATE-009 | earlier repetitions fail, the last succeeds | run: failed / partial then success | repetitions 0 and 1 are work violations; exit 1 |
 | TC-739-GATE-010 | truncated parse | StandardReader returns a 1 x 1 frame | every repetition a work violation; parsed rows and columns regress against the baseline |
 | TC-739-GATE-011 | earlier plan / render incomplete | plan: 1 tile; render: 1 series instead of 3 | the incomplete repetition is a work violation; exit 1 |
+| TC-739-GATE-012 | baseline from another Python | baseline 3.13.1, result 3.12.11 / 3.13.7 | incomparable, exit 1 / no extra row |
 
 BV table:
 
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +48,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "bench_ga.py"
 BASELINE = ROOT / "scripts" / "bench_ga_baseline.json"
+WORKFLOW = ROOT / ".github" / "workflows" / "v2-ga-benchmark.yml"
 
 
 def _load_bench() -> ModuleType:
@@ -158,6 +161,22 @@ def test_figure_ownership_violations__tc_739_gate_004() -> None:
         "a: figures_open = 1 (must be 0)",
         "a: live_figures_after_collect = 2 (must be 0)",
     ]
+
+
+@pytest.mark.parametrize(
+    ("current", "rows"),
+    [("3.12.11", [{"case": "*", "metric": "python", "baseline": "3.13", "current": "3.12", "limit": "==", "verdict": "incomparable"}]),
+     ("3.13.7", [])],
+    ids=["other-minor", "other-patch"],
+)
+def test_baseline_from_another_python_is_incomparable__tc_739_gate_012(tmp_path: Path, current: str, rows: list[dict[str, Any]]) -> None:
+    """TC-739-GATE-012: interpreter speed differs between Python minors, so such a comparison fails the gate."""
+    baseline = bench.baseline_from({**_result(), "environment": {"python": {"version": "3.13.1"}}})
+    result = {**_result(), "environment": {"python": {"version": current}}}
+    assert [row for row in bench.compare(result, baseline) if row["case"] == "*"] == rows
+    path = tmp_path / "baseline.json"
+    path.write_text(json.dumps(baseline), encoding="utf-8")
+    assert bench._apply_gate(result, path) == (1 if rows else 0)  # noqa: SLF001
 
 
 def _gate(case_metrics: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -332,6 +351,10 @@ def test_committed_baseline_covers_the_full_profile__tc_739_gate_008() -> None:
     established = baseline["established_on"]
     assert established["hardware"]["cpu_count"]
     assert established["python"]["version"]
+    # And: it was recorded on the Python the workflow benchmarks with
+    workflow_python = re.search(r"python-version: '([\d.]+)'", WORKFLOW.read_text(encoding="utf-8"))
+    assert workflow_python is not None
+    assert established["python"]["version"].startswith(workflow_python[1] + ".")
     assert established["dependencies"]["matplotlib"]
     assert established["git_revision"]
     # And: the baseline itself satisfies the absolute figure invariants
