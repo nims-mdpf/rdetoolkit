@@ -6,7 +6,7 @@ import shutil
 import tarfile
 import zipfile
 from pathlib import Path
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 import pandas as pd
 
@@ -425,19 +425,32 @@ def is_builtin_artifact_exclusion(rel_path: str) -> bool:
 
 
 class _ArtifactPackageCompressor(IArtifactPackageCompressor):
-    """Shared walk and exclusion logic for the artifact archivers.
+    r"""Shared walk and exclusion logic for the artifact archivers.
 
     ``exclude_patterns`` are regular expressions searched against each path
-    relative to ``source_dir``. A pattern that does not start with ``^`` is also
-    searched with a leading separator, so ``/tests/`` matches a top-level
-    ``tests`` directory. ``builtin_exclusions`` additionally applies
-    :func:`is_builtin_artifact_exclusion`.
+    relative to ``source_dir``. They also see a separator before a top-level
+    entry, so ``/tests/`` matches a top-level ``tests`` directory, while ``^``
+    and ``\A`` match only at the start of the relative path.
+    ``builtin_exclusions`` additionally applies :func:`is_builtin_artifact_exclusion`.
+
+    The output archive, ``skip_paths`` and file links whose target is outside
+    ``source_dir`` are never archived. ``skipped_links`` holds the relative
+    paths of the links left out by the last :meth:`archive` call.
     """
 
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False) -> None:
+    def __init__(
+        self,
+        source_dir: str | Path,
+        exclude_patterns: list[str],
+        *,
+        builtin_exclusions: bool = False,
+        skip_paths: Iterable[str | Path] = (),
+    ) -> None:
         self.source_dir = Path(source_dir)
         self._exclude_patterns = [re.compile(pattern) for pattern in exclude_patterns]
         self.builtin_exclusions = builtin_exclusions
+        self.skip_paths = [Path(path) for path in skip_paths]
+        self.skipped_links: list[Path] = []
 
     @property
     def exclude_patterns(self) -> list[str]:
@@ -454,18 +467,19 @@ class _ArtifactPackageCompressor(IArtifactPackageCompressor):
             return True
         # Patterns were searched against absolute paths before #787, so an unanchored
         # pattern such as "/tests/" must still see a separator before a top-level entry.
-        rooted_path = os.sep + rel_path
-        return any(
-            pattern.search(rel_path) or (not pattern.pattern.startswith("^") and pattern.search(rooted_path))
-            for pattern in self._exclude_patterns
-        )
+        # Searching from pos=1 keeps "^" and "\A" from matching at that separator.
+        rooted_path = "_" + os.sep + rel_path
+        return any(pattern.search(rel_path) or pattern.search(rooted_path, 1) for pattern in self._exclude_patterns)
 
-    def _collect_files(self) -> list[tuple[str, str]]:
-        """Return ``(file_path, rel_path)`` pairs to archive.
+    def _collect_files(self, output: str | Path) -> list[tuple[str, str]]:
+        """Return ``(file_path, rel_path)`` pairs to archive into ``output``.
 
         Raises:
             StructuredError: When case-insensitive duplicate paths are detected
         """
+        source_root = self.source_dir.resolve()
+        generated = {Path(path).resolve() for path in (output, *self.skip_paths)}
+        self.skipped_links = []
         seen_lower: set[str] = set()
         collected: list[tuple[str, str]] = []
         for root, dirs, files in os.walk(self.source_dir):
@@ -476,6 +490,13 @@ class _ArtifactPackageCompressor(IArtifactPackageCompressor):
             for file in files:
                 rel_path = os.path.join(rel_root, file)
                 if self._is_excluded(rel_path):
+                    continue
+
+                target = Path(root, file).resolve()
+                if target in generated:
+                    continue
+                if not target.is_relative_to(source_root):
+                    self.skipped_links.append(Path(rel_path))
                     continue
 
                 lower_path = rel_path.lower()
@@ -502,7 +523,7 @@ class ZipArtifactPackageCompressor(_ArtifactPackageCompressor):
         Raises:
             StructuredError: When case-insensitive duplicate paths are detected
         """
-        files_to_zip = self._collect_files()
+        files_to_zip = self._collect_files(output_zip)
         with zipfile.ZipFile(output_zip, "w", zipfile.ZIP_DEFLATED) as zipf:
             for file_path, rel_path in files_to_zip:
                 zipf.write(file_path, rel_path)
@@ -523,7 +544,7 @@ class TarGzArtifactPackageCompressor(_ArtifactPackageCompressor):
         Raises:
             StructuredError: When case-insensitive duplicate paths are detected
         """
-        files_to_targz = self._collect_files()
+        files_to_targz = self._collect_files(output_tar)
         with tarfile.open(output_tar, "w:gz") as tar:
             for file_path, rel_path in files_to_targz:
                 tar.add(file_path, arcname=rel_path)
@@ -545,7 +566,8 @@ def get_artifact_archiver(
     exclude_patterns: list[str],
     *,
     builtin_exclusions: bool = False,
-) -> IArtifactPackageCompressor:
+    skip_paths: Iterable[str | Path] = (),
+) -> _ArtifactPackageCompressor:
     """Factory function to get the appropriate archiver based on the format.
 
     Args:
@@ -553,9 +575,10 @@ def get_artifact_archiver(
         source_dir (str | Path): The source directory to be archived.
         exclude_patterns (list[str]): Regular expressions searched against each path relative to ``source_dir``.
         builtin_exclusions (bool): Also drop hidden entries, ``venv`` and ``site-packages`` path components.
+        skip_paths (Iterable[str | Path]): Files never archived, such as a report written next to the archive.
 
     Returns:
-        IArtifactPackageCompressor: An instance of the appropriate archiver class.
+        _ArtifactPackageCompressor: An instance of the appropriate archiver class.
 
     Raises:
         ValueError: If the format is not supported.
@@ -564,4 +587,4 @@ def get_artifact_archiver(
     if archiver_class is None:
         emsg = "Unsupported archive format. Use 'zip' or 'tar.gz'."
         raise ValueError(emsg)
-    return archiver_class(source_dir, exclude_patterns, builtin_exclusions=builtin_exclusions)
+    return archiver_class(source_dir, exclude_patterns, builtin_exclusions=builtin_exclusions, skip_paths=skip_paths)

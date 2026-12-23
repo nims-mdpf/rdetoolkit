@@ -1,6 +1,7 @@
 import pandas as pd
 from _typeshed import Incomplete
 from pathlib import Path
+from collections.abc import Iterable
 from rdetoolkit.exceptions import StructuredError as StructuredError
 from rdetoolkit.interfaces.filechecker import IArtifactPackageCompressor as IArtifactPackageCompressor, ICompressedFileStructParser as ICompressedFileStructParser
 from rdetoolkit.invoicefile import check_exist_rawfiles as check_exist_rawfiles
@@ -38,7 +39,9 @@ def is_builtin_artifact_exclusion(rel_path: str) -> bool: ...
 class _ArtifactPackageCompressor(IArtifactPackageCompressor):
     source_dir: Path
     builtin_exclusions: bool
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False) -> None: ...
+    skip_paths: list[Path]
+    skipped_links: list[Path]
+    def __init__(self, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False, skip_paths: Iterable[str | Path] = ()) -> None: ...
     @property
     def exclude_patterns(self) -> list[str]: ...
     @exclude_patterns.setter
@@ -50,4 +53,4 @@ class ZipArtifactPackageCompressor(_ArtifactPackageCompressor):
 class TarGzArtifactPackageCompressor(_ArtifactPackageCompressor):
     def archive(self, output_tar: str | Path) -> list[Path]: ...
 
-def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False) -> IArtifactPackageCompressor: ...
+def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False, skip_paths: Iterable[str | Path] = ()) -> _ArtifactPackageCompressor: ...

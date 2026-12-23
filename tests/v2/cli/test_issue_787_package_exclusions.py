@@ -16,7 +16,10 @@ into the decision.
 | TC-787-005 | ``package -e`` | explicit regex given | built-in defaults are replaced (v1-compatible) |
 | TC-787-006 | tar.gz compressor | built-in exclusions, hidden parent | exact members |
 | TC-787-007 | ``package -e`` | regex starting with a path separator | top-level entries still match (v1-compatible) |
-| TC-787-008 | ``package -e`` | ``^`` with a negative lookahead | relative path only, no leading separator |
+| TC-787-008 | ``package -e`` | ``^`` / ``\\A`` with a negative lookahead | relative path only, no leading separator |
+| TC-787-009 | ``package -e`` | anchored and separator-led alternatives in one regex | both alternatives apply |
+| TC-787-010 | ``package`` | file symlink to a target outside the source directory | skipped with a warning |
+| TC-787-011 | ``package`` | same command twice, output inside the source directory | identical members and contents |
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ EXCLUDED_BY_DEFAULT = {
     ".venv/lib/b.py": "x\n",
     "lib/site-packages/c.py": "x\n",
 }
+ALL_FILES = {**INCLUDED, **EXCLUDED_BY_DEFAULT}
 
 
 def _make_container(parent: Path) -> Path:
@@ -53,13 +57,26 @@ def _make_container(parent: Path) -> Path:
     for rel, text in {**INCLUDED, **EXCLUDED_BY_DEFAULT}.items():
         path = container / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))
     return container
 
 
 def _zip_contents(archive: Path) -> dict[str, str]:
     with zipfile.ZipFile(archive) as zf:
         return {name: zf.read(name).decode("utf-8") for name in zf.namelist()}
+
+
+def _run_package(container: Path, *exclude: str, expect_output: str = "") -> dict[str, str]:
+    archive = container.parent / "submission.zip"
+    args = ["package", "-s", str(container), "-o", str(archive)]
+    for pattern in exclude:
+        args += ["-e", pattern]
+
+    result = CliRunner().invoke(app, args)
+
+    assert result.exit_code == 0, result.output
+    assert expect_output in result.output
+    return _zip_contents(archive)
 
 
 @pytest.fixture(params=["ordinary", ".checkout"], ids=["ordinary-parent", "hidden-parent"])
@@ -98,7 +115,7 @@ def test_explicit_exclude_replaces_builtin_defaults(tmp_path: Path) -> None:
     """TC-787-004/005: ``^tests`` is anchored to the source dir; ``-e`` replaces the defaults (v1-compatible)."""
     container = _make_container(tmp_path / "ordinary")
     (container / "modules" / "tests").mkdir()
-    (container / "modules" / "tests" / "keep.py").write_text("k\n", encoding="utf-8")
+    (container / "modules" / "tests" / "keep.py").write_bytes(b"k\n")
     archive = tmp_path / "submission.zip"
 
     result = CliRunner().invoke(app, ["package", "-s", str(container), "-o", str(archive), "-e", "^tests"])
@@ -122,17 +139,6 @@ def test_separator_led_regex_still_matches_top_level_entries(tmp_path: Path, pat
     assert _zip_contents(archive) == expected
 
 
-def test_anchored_negative_lookahead_keeps_the_selected_directory(tmp_path: Path) -> None:
-    """TC-787-008: ``^(?!modules)`` is tested against the relative path only, so ``modules/`` stays."""
-    container = _make_container(tmp_path / ".checkout")
-    archive = tmp_path / "submission.zip"
-
-    result = CliRunner().invoke(app, ["package", "-s", str(container), "-o", str(archive), "-e", "^(?!modules)"])
-
-    assert result.exit_code == 0, result.output
-    assert _zip_contents(archive) == {"modules/process.py": "VALUE = 1\n", "modules/.cache/blob": "x\n"}
-
-
 def test_targz_compressor_builtin_exclusions_under_hidden_parent(tmp_path: Path) -> None:
     """TC-787-006: the tar.gz compressor shares the component-based built-in rule."""
     container = _make_container(tmp_path / ".checkout")
@@ -145,3 +151,49 @@ def test_targz_compressor_builtin_exclusions_under_hidden_parent(tmp_path: Path)
         members = {m.name: tar.extractfile(m).read().decode("utf-8") for m in tar.getmembers() if m.isfile()}  # type: ignore[union-attr]
     assert members == INCLUDED
     assert sorted(p.as_posix() for p in archived) == sorted(INCLUDED)
+
+
+@pytest.mark.parametrize("pattern", [r"^main|[\\/]\.env$", r"(?i)^main|[\\/]\.env$"], ids=["plain", "inline-flag"])
+def test_separator_led_alternative_survives_an_anchored_one(container: Path, pattern: str) -> None:
+    """An anchored alternative must not disable a separator-led one in the same regex."""
+    expected = {k: v for k, v in ALL_FILES.items() if k not in {"main.py", ".env"}}
+    assert _run_package(container, pattern) == expected
+
+
+@pytest.mark.parametrize("pattern", [r"^(?!modules)", r"(?i)^(?!modules)", r"\A(?!modules)", r"^(?!modules).+"])
+def test_anchored_negative_lookahead_keeps_the_selected_directory(container: Path, pattern: str) -> None:
+    """Relative-path anchors never match at the added leading separator."""
+    assert _run_package(container, pattern) == {k: v for k, v in ALL_FILES.items() if k.startswith("modules/")}
+
+
+@pytest.mark.parametrize("exclude", [(), ("^tests",)], ids=["default", "explicit"])
+def test_file_links_leaving_the_source_directory_are_skipped(container: Path, exclude: tuple[str, ...]) -> None:
+    """The bytes of a file outside the source directory never enter the ZIP."""
+    outside = container.parent / "outside.txt"
+    outside.write_bytes(b"outside-secret")
+    try:
+        (container / "notes.txt").symlink_to(outside)
+        (container / "alias.py").symlink_to(container / "main.py")
+    except OSError:
+        pytest.skip("symlinks are not available")
+
+    contents = _run_package(container, *exclude, expect_output="notes.txt")
+
+    assert "notes.txt" not in contents
+    assert "outside-secret" not in contents.values()
+    assert contents["alias.py"] == INCLUDED["main.py"]
+
+
+def test_repeated_run_does_not_archive_its_own_output(container: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ZIP and its report are left out when they are written inside the source directory."""
+    monkeypatch.chdir(container)
+    runs = []
+    for _ in range(2):
+        result = CliRunner().invoke(app, ["package", "-s", ".", "-o", "submission.zip"])
+        assert result.exit_code == 0, result.output
+        with zipfile.ZipFile("submission.zip") as zf:
+            assert zf.testzip() is None
+            runs.append({name: zf.read(name).decode("utf-8") for name in zf.namelist()})
+
+    assert Path("submission.md").is_file()
+    assert runs == [INCLUDED, INCLUDED]
