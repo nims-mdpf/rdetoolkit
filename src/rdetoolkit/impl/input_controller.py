@@ -332,12 +332,11 @@ class RDEFormatChecker(IInputFileChecker):
     def _get_rawfiles(self, unpacked_files: list[Path]) -> RawFiles:
         _rdefmt_file_groups = defaultdict(list)
         for f in unpacked_files:
-            match = re.search(r"/(\d{4})/", str(f))
-            if match:
-                idx_folder_num = int(match.group(1))
-                _rdefmt_file_groups[idx_folder_num].append(f)
-            else:
-                _rdefmt_file_groups[0].append(f)
+            # Components below the unpack directory: ``str(f)`` has "\\" separators
+            # on Windows and exposes four-digit directories above the project.
+            directories = f.relative_to(self.out_dir_temp).parent.parts
+            idx_folder_num = next((int(name) for name in directories if re.fullmatch(r"\d{4}", name)), 0)
+            _rdefmt_file_groups[idx_folder_num].append(f)
 
         if _rdefmt_file_groups:
             return [tuple(_rdefmt_file_groups[key]) for key in sorted(_rdefmt_file_groups.keys())]
