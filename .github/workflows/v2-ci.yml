@@ -278,8 +278,17 @@ jobs:
   # #676: the coding-agent readiness gate (docs/development/agent-readiness-gate.md)
   # runs the documented agent loop on all five modes against the wheel and an
   # installed, version-matched Skills pack. Dependencies are pinned to uv.lock.
+  # Windows runs here too: path separators and newlines differ only there.
   agent-readiness:
-    runs-on: ubuntu-latest
+    name: agent-readiness (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -296,14 +305,16 @@ jobs:
         run: |
           uv export --frozen --no-hashes --no-emit-project --all-groups --all-extras -o "$RUNNER_TEMP/constraints.txt"
           uv venv --python 3.12 "$RUNNER_TEMP/gate-venv"
-          uv pip install --python "$RUNNER_TEMP/gate-venv/bin/python" -c "$RUNNER_TEMP/constraints.txt" dist/rdetoolkit-*.whl pytest
+          if [ "$RUNNER_OS" = "Windows" ]; then gate_python="$RUNNER_TEMP/gate-venv/Scripts/python.exe"; else gate_python="$RUNNER_TEMP/gate-venv/bin/python"; fi
+          echo "GATE_PYTHON=$gate_python" >> "$GITHUB_ENV"
+          uv pip install --python "$gate_python" -c "$RUNNER_TEMP/constraints.txt" dist/rdetoolkit-*.whl pytest
       - name: Run the agent readiness gate
-        run: python scripts/agent_readiness_gate.py --python "$RUNNER_TEMP/gate-venv/bin/python" --work "$RUNNER_TEMP/agent-readiness"
+        run: python scripts/agent_readiness_gate.py --python "$GATE_PYTHON" --work "$RUNNER_TEMP/agent-readiness"
       - name: Upload the gate's projects, reports and command outputs
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: agent-readiness-evidence
+          name: agent-readiness-evidence-${{ matrix.os }}
           path: ${{ runner.temp }}/agent-readiness
           retention-days: 7
 

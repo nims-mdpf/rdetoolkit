@@ -18,7 +18,7 @@ EP table (written before implementation):
 | shard listings vs complete collection | missing, extra, duplicate, empty fail | CI-013 |
 | shard matrix result | only success passes the aggregate | CI-014 |
 | Hypothesis profile in a shard without tests/property | CI profile loaded by the plugin | CI-016 |
-| agent readiness gate (#676) | wheel + installed Skills pack runner, required, evidence on failure, every native build leg | CI-017 |
+| agent readiness gate (#676) | wheel + installed Skills pack runner on Linux and Windows, required, evidence on failure, every native build leg | CI-017 |
 | shard coverage data | gates apply to the combined data; absent shard fails | CI-015 |
 
 BV table:
@@ -644,21 +644,30 @@ def _step(job: dict[str, Any], name: str) -> dict[str, Any]:
 
 
 def test_agent_readiness_gate_is_required_and_runs_the_installed_wheel__ci_017() -> None:
-    """CI-017: the #676 gate runs its runner on a clean wheel venv, blocks `test`, keeps evidence, and runs on every native build leg."""
+    """CI-017: the #676 gate runs its runner on a clean wheel venv, blocks `test` on Linux and Windows, keeps evidence, and runs on every native build leg."""
     # Given: the develop/v2 PR workflow and the native build matrix
     job = _workflow()["jobs"]["agent-readiness"]
     native = _workflow("build-test-develop.yml")["jobs"]["test-build-multi-platform"]
-    # Then: the wheel goes into a fresh venv pinned to uv.lock, with pytest as the only extra
+    # Then: path-separator and newline defects surface on the PR, not after the merge
+    assert set(job["strategy"]["matrix"]["os"]) == {"ubuntu-latest", "windows-latest"}
+    assert job["strategy"]["fail-fast"] == "false"
+    assert (job["runs-on"], job["defaults"]["run"]["shell"]) == ("${{ matrix.os }}", "bash")
+    # And: the wheel goes into a fresh venv pinned to uv.lock, with pytest as the only extra
     install = _collapse(_step(job, "Install the wheel and pytest into a clean venv")["run"])
     assert "uv export --frozen" in install and 'uv venv --python 3.12 "$RUNNER_TEMP/gate-venv"' in install
     assert install.rstrip().endswith('-c "$RUNNER_TEMP/constraints.txt" dist/rdetoolkit-*.whl pytest')
     # And: the runner is the documented reproducible command, not an ad hoc pytest call
-    command = 'python scripts/agent_readiness_gate.py --python "$RUNNER_TEMP/gate-venv/bin/python" --work "$RUNNER_TEMP/agent-readiness"'
+    command = 'python scripts/agent_readiness_gate.py --python "$GATE_PYTHON" --work "$RUNNER_TEMP/agent-readiness"'
     assert _step(job, "Run the agent readiness gate")["run"].strip() == command
     assert command.split(" --python", 1)[0] in (ROOT / "docs/development/agent-readiness-gate.md").read_text(encoding="utf-8")
-    # And: a failure keeps the projects and reports for inspection
-    upload = _step(job, "Upload the gate's projects, reports and command outputs")
-    assert (upload["if"], upload["uses"], upload["with"]["path"]) == ("${{ failure() }}", "actions/upload-artifact@v7", "${{ runner.temp }}/agent-readiness")
+    # And: a failure keeps the projects and reports for inspection, one artifact per leg
+    for owner, leg in ((job, "${{ matrix.os }}"), (native, "${{ matrix.platform_name }}-py${{ matrix.python-version }}")):
+        upload = _step(owner, "Upload the gate's projects, reports and command outputs")
+        assert (upload["if"], upload["uses"], upload["with"]["path"]) == ("${{ failure() }}", "actions/upload-artifact@v7", "${{ runner.temp }}/agent-readiness")
+        assert upload["with"]["name"] == f"agent-readiness-evidence-{leg}"
+    # And: evidence left by a failed attempt cannot break the wheel check of a successful re-run
+    download = _step(_workflow("build-test-develop.yml")["jobs"]["summary"], "Download all artifacts")
+    assert download["with"]["pattern"] == "wheels-*"
     # And: the required `test` context depends on it (CI-011 executes that gate)
     assert "agent-readiness" in _workflow()["jobs"]["required"]["needs"]
     # And: every supported OS x Python leg of the native build runs the same runner on its own wheel

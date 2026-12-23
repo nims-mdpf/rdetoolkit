@@ -10,6 +10,7 @@ EP/BV table (written before implementation)
 | MIG-004 | reused or nested destination | apply refuses with exit 3; no overwrite |
 | MIG-006 | existing exercise work directory | refuse without touching its files |
 | MIG-007 | dynamic callback as the worked example | exercise refuses to claim success |
+| MIG-008 | worked example where text mode writes CRLF (Windows) | table.csv keeps LF, as save_text writes it |
 | PAR-001 | equivalent JSON, different whitespace | invoice/metadata values equal |
 | PAR-002 | unit changed | comparison fails |
 | PAR-003 | variable rows reordered | comparison fails |
@@ -32,6 +33,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -260,3 +262,25 @@ def test_exercise_rejects_ambiguous_example(tmp_path: Path, monkeypatch) -> None
     with pytest.raises(AssertionError, match="manual migration"):
         module.exercise(tmp_path / "work")
     assert not (tmp_path / "work/summary.json").exists()
+
+
+def test_worked_example_writes_the_same_table_bytes_on_windows(tmp_path: Path, monkeypatch) -> None:
+    # Given: the example callback on a platform whose text mode turns "\n" into "\r\n"
+    module = _exercise_module(monkeypatch)
+    callback = module._load(SKILL / "examples/legacy_callback.py", "migration_example_windows_newlines").dataset
+    module._inputs(tmp_path, fail=False)
+    for name in ("meta", "structured", "main_image"):
+        (tmp_path / name).mkdir()
+    write_text = Path.write_text
+
+    def windows_write_text(self, data, encoding=None, errors=None, newline=None):
+        return write_text(self, data, encoding=encoding, errors=errors, newline="\r\n" if newline is None else newline)
+
+    monkeypatch.setattr(Path, "write_text", windows_write_text)
+    # When: running the v1 callback
+    callback(
+        SimpleNamespace(inputdata=tmp_path / "inputdata"),
+        SimpleNamespace(meta=tmp_path / "meta", struct=tmp_path / "structured", main_image=tmp_path / "main_image"),
+    )
+    # Then: the table matches the bytes the artifact-node flow writes on every platform
+    assert (tmp_path / "structured/table.csv").read_bytes() == b"time,value\n1,2\n2,3\n"
