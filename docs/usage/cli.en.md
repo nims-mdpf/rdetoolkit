@@ -364,7 +364,7 @@ Creates an archive (.zip) for submission to RDE. Compresses the specified source
 | -------------------- | ------------------------------------------------------------------------------------------------ | -------- |
 | -s(--source-dir)     | Source directory to compress and scan                                                           | ○        |
 | -o(--output-archive) | Output archive file (e.g., rde_template.zip)                                                    | -        |
-| -e(--exclude)        | Directory names to exclude. By default, 'venv' and 'site-packages' are excluded                | -        |
+| -e(--exclude)        | Regular expression searched against each path relative to the source directory (repeatable). Without `-e`, hidden entries (path components starting with `.`, such as `.git`, `.env`, `.venv`), `venv`, and `site-packages` are excluded; specifying `-e` replaces this default. Directories above the source directory are never matched | -        |
 
 #### Execution Report
 
