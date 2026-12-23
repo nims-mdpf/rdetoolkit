@@ -12,7 +12,8 @@ BV table:
 | Boundary | Expected | Test ID |
 | --- | --- | --- |
 | three / four / five digit directory names | only four digits number a tile | TC-RTG-BV-001 |
-| four-digit file name, nested four-digit directories | file name ignored, outermost directory wins | TC-RTG-BV-001 |
+| four-digit file name | ignored | TC-RTG-BV-001 |
+| nested four-digit directories | outermost directory wins | TC-RTG-BV-002 |
 """
 
 from __future__ import annotations
@@ -49,10 +50,10 @@ def test_numbered_directories_make_tiles_on_every_platform__tc_rtg_ep_001(unpack
 
 @pytest.mark.parametrize(
     ("member", "tile"),
-    [("123/a.txt", 0), ("1234/a.txt", 1234), ("12345/a.txt", 0), ("raw/1234", 0), ("0001/raw/2026/a.txt", 1)],
+    [("123/a.txt", 0), ("1234/a.txt", 1234), ("12345/a.txt", 0), ("raw/1234", 0)],
 )
 def test_only_four_digit_directories_number_a_tile__tc_rtg_bv_001(member: str, tile: int) -> None:
-    """TC-RTG-BV-001: digit count, file names and nesting follow the v1 rule."""
+    """TC-RTG-BV-001: digit count and file names follow the v1 rule."""
     # Given: a tile-0 anchor and one member whose tile is under test
     unpacked = PurePosixPath("data/temp")
     anchor, path = unpacked / "raw/anchor.txt", unpacked / member
@@ -60,6 +61,18 @@ def test_only_four_digit_directories_number_a_tile__tc_rtg_bv_001(member: str, t
     groups = RDEFormatChecker(unpacked)._get_rawfiles([anchor, path])  # type: ignore[arg-type,list-item]
     # Then: the member shares tile 0 unless a four-digit directory numbers it
     assert groups == ([(anchor, path)] if tile == 0 else [(anchor,), (path,)])
+
+
+def test_outermost_numbered_directory_wins__tc_rtg_bv_002() -> None:
+    """TC-RTG-BV-002: a nested four-digit directory stays in its enclosing tile."""
+    # Given: two members of tile 1, one of them below a nested four-digit directory
+    unpacked = PurePosixPath("data/temp")
+    anchor = unpacked / "raw/anchor.txt"
+    peer, nested = unpacked / "0001/raw/peer.txt", unpacked / "0001/raw/2026/a.txt"
+    # When: grouping them
+    groups = RDEFormatChecker(unpacked)._get_rawfiles([anchor, peer, nested])  # type: ignore[arg-type,list-item]
+    # Then: both share tile 1 instead of the nested one starting tile 2026
+    assert groups == [(anchor,), (peer, nested)]
 
 
 def test_project_below_a_numbered_directory_keeps_its_tiles__tc_rtg_ep_002(tmp_path: Path) -> None:
