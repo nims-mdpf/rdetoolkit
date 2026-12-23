@@ -129,6 +129,14 @@ jobs:
           uv pip install --python "$gate_python" -c "$RUNNER_TEMP/constraints.txt" dist/*.whl pytest
           python scripts/agent_readiness_gate.py --python "$gate_python" --work "$RUNNER_TEMP/agent-readiness"
 
+      - name: Upload the gate's projects, reports and command outputs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-readiness-evidence-${{ matrix.platform_name }}-py${{ matrix.python-version }}
+          path: ${{ runner.temp }}/agent-readiness
+          retention-days: 7
+
       - name: Upload built wheels as artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -216,6 +224,8 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v8
         with:
+          # Gate evidence of a failed attempt stays in the run after a re-run.
+          pattern: wheels-*
           path: all-wheels
 
       - name: Display all built wheels

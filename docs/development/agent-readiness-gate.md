@@ -12,9 +12,9 @@ Only this gate passing is.
   review changes to the gate, its corpus and this page.
 - **Code:** `tests/v2/acceptance/` (gate and corpus) and
   `scripts/agent_readiness_gate.py` (runner).
-- **Blocking:** the `agent-readiness` job of `v2 CI` is one of the jobs that
-  the required `test` check needs. A develop/v2 pull request cannot merge
-  while the gate fails. The same runner also runs in every leg of `Build Test
+- **Blocking:** the `agent-readiness` job of `v2 CI` runs on Linux and Windows
+  and is one of the jobs that the `test` check needs. That check fails on a
+  develop/v2 pull request while the gate fails on either platform. The same runner also runs in every leg of `Build Test
   for Develop Branch PRs`: on pushes to develop/v2, and on the release pull
   request from develop/v2 to main for each supported platform and Python
   version (Linux, Windows and macOS × Python 3.10–3.14).
@@ -35,8 +35,8 @@ then runs `tests/v2/acceptance` with that interpreter. The gate loads no
 repository conftest and fails when the CLI imports rdetoolkit from the
 checkout instead of the installed wheel. Every project, command output, run
 report, event log and `job.failed` stays under `--work/pytest/`, and the JUnit
-report is written to `--work/junit.xml`. When the gate fails in `v2 CI`, that
-directory is uploaded as the `agent-readiness-evidence` artifact.
+report is written to `--work/junit.xml`. When the gate fails in CI, that
+directory is uploaded as an `agent-readiness-evidence-<platform>` artifact.
 
 In the editable development suite (`tox -e py312-module`) the gate runs too.
 There it builds and installs the pack from the checkout itself.
