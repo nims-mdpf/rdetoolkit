@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from rdetoolkit._interrupt import is_run_interrupted
-from rdetoolkit.api.request import FlowTarget
+from rdetoolkit.api.request import FlowTarget, LegacyCallbackTarget
 from rdetoolkit.core.context import RunContext
 from rdetoolkit.domain.artifacts import ImageArtifactService, RawArtifactService
 from rdetoolkit.domain.magic_policy import options_from_config
@@ -23,12 +23,14 @@ from rdetoolkit.domain.invoice_service import (
 )
 from rdetoolkit.models.rde2types import RdeDatasetPaths
 from rdetoolkit.errors import ERROR_CATALOG, RdeError
+from rdetoolkit.fileops import readf_json
 from rdetoolkit.domain.validation import validate_tile_outputs, wrap_validation_error
 from rdetoolkit.modes.protocol import RawCopyStrategy
 from rdetoolkit.modes.registry import handler_for
 from rdetoolkit.modes.stages import DEFAULT_ARTIFACT_STAGE_ORDER, artifact_stage_order  # noqa: F401
 from rdetoolkit.report.events import Event, EventSink, _best_effort_stderr
 from rdetoolkit.report.failure import FailureDiagnostic, FailurePhase, failure_diagnostic, node_argument_rejection
+from rdetoolkit.report.run_report import _legacy_mode
 from rdetoolkit.runner.execute import ExecutionResult, TileExecutionError
 from rdetoolkit.runner.finalize import processing_error_record, structured_error_record
 from rdetoolkit.runner.invoker import FlowInvoker, TargetInvoker
@@ -201,12 +203,13 @@ class TileExecutor:
                 # the tile visible in the RunReport while nothing after the raw
                 # stage runs; Runner.post_validate still validates its invoice,
                 # as v1's EarlyExit validated before skipping.
-                return _with_legacy_metadata(
+                precompleted = _with_legacy_metadata(
                     _precompleted_result(tile),
                     invoice=invoice,
                     rawfiles=tile.paths.rawfiles,
                     root=plan.root,
                 )
+                return _with_final_callback_title(precompleted, plan, tile)
             result = _with_legacy_metadata(
                 self._flow_invoker.invoke(
                     plan.target,
@@ -263,7 +266,7 @@ class TileExecutor:
                 target=_legacy_failed_target(tile.paths.rawfiles, root=plan.root),
                 diagnostic=_tile_failure_diagnostic(plan, tile, exc, phase="artifact_publish", error=exc.record),
             )
-        return result
+        return _with_final_callback_title(result, plan, tile)
 
     def _diagnosed_node_failure(self, plan: ExecutionPlan, result: ExecutionResult, exc: TileExecutionError) -> ExecutionResult:
         """Attach the diagnostic of a failed flow call, and announce an argument rejection.
@@ -659,6 +662,44 @@ def _with_legacy_metadata(
         _legacy_failed_target(rawfiles, root=root) if result.status == "failed" else _legacy_target(rawfiles, root=root)
     )
     return replace(result, title=title, target=target)
+
+
+def _with_final_callback_title(result: ExecutionResult, plan: ExecutionPlan, tile: TilePlan) -> ExecutionResult:
+    """Title a completed callback tile by the invoice it saved (#706).
+
+    v1 read ``basic.dataName`` when the tile's pipeline finished, so a rename
+    made by the callback or by magic-variable expansion is observable in the
+    returned statuses. Call this only after the last invoice-writing stage.
+    A flow run keeps the title of the invoice it was given.
+
+    Args:
+        result: The completed tile result.
+        plan: Immutable run execution plan.
+        tile: The completed tile; only its own invoice is read.
+
+    Returns:
+        ``result`` with the saved name, or with v1's ``<mode> Mode Process``
+        label when the invoice has no readable name.
+    """
+    if not isinstance(plan.target, LegacyCallbackTarget):
+        return result
+    name = _saved_data_name(tile.out.invoice / "invoice.json")
+    return replace(result, title=name if name is not None else f"{_legacy_mode(plan.mode.value)} Mode Process")
+
+
+def _saved_data_name(invoice_path: Path) -> str | None:
+    """Return ``basic.dataName`` of a saved invoice, or ``None`` if unreadable.
+
+    A title must not decide the tile's outcome: ``Runner.post_validate`` reads
+    the same file next and reports a broken invoice with its own error code.
+    """
+    try:
+        name = readf_json(invoice_path)["basic"]["dataName"]
+    except Exception as exc:  # noqa: BLE001
+        if is_run_interrupted(exc):
+            raise
+        return None
+    return name if isinstance(name, str) else None
 
 
 def _legacy_failed_target(rawfiles: tuple[Path, ...], *, root: Path) -> str:
