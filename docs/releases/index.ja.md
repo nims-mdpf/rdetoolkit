@@ -36,7 +36,8 @@
       [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551)、
       [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544)、
       [#530](https://github.com/nims-mdpf/rdetoolkit/pull/530)、
-      [#552](https://github.com/nims-mdpf/rdetoolkit/pull/552)
+      [#552](https://github.com/nims-mdpf/rdetoolkit/pull/552)、
+      [#795](https://github.com/nims-mdpf/rdetoolkit/pull/795)
 
 #### ハイライト
 
