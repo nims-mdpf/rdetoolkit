@@ -5,7 +5,7 @@ sidebar:
   label: Configuration file
 ---
 
-This page explains how to change the behavior of structuring processing with a configuration file. You can configure copying of raw data, thumbnail creation, the data registration mode, whether to continue when a tile fails, and more. v2 has two kinds of configuration file: the v1 format, placed in `data/tasksupport/` as in v1, and the v2 format, placed at the project root. Inside the Runner, both are converted to the same `RdeConfig`, which is passed to the flow as `config: RdeConfig`.
+This page explains how to change the behavior of a structuring process with a configuration file. You can configure copying of raw data, thumbnail creation, the data registration mode, whether to continue when a tile fails, and more. v2 has two kinds of configuration file: the v1 format, placed in `data/tasksupport/` as in v1, and the v2 format, placed at the project root. Inside the Runner, both are converted to the same `RdeConfig`, which is passed to the flow as `config: RdeConfig`.
 
 ## The two formats
 
@@ -18,7 +18,7 @@ This page explains how to change the behavior of structuring processing with a c
 | Default of `on_iteration_error` | `fail_fast` | `continue` |
 | How it is loaded | Read by the v1 loader and converted to `RdeConfig` | Validated directly as `RdeConfig` |
 
-For structuring processing submitted to RDE, the basic choice is the v1 format in `data/tasksupport/rdeconfig.yaml`, the same as in v1. Use the v2 format when you need `execution` or `provenance` settings.
+For a structuring process submitted to RDE, the basic choice is the v1 format in `data/tasksupport/rdeconfig.yaml`, the same as in v1. Use the v2 format when you need `execution` or `provenance` settings.
 
 ## Search order
 
@@ -34,7 +34,7 @@ When you call `run(flow=...)` without `config`, the Runner looks for a configura
 If `pyproject.toml` at the project root has no `[tool.rdetoolkit]`, that file is skipped and the search continues. `rdeconfig.yml` at the project root is not searched.
 
 :::warning[A configuration file at the project root takes precedence]
-If `rdeconfig.yaml` exists at the project root, `data/tasksupport/rdeconfig.yaml` is not read. When you run v1 structuring processing on v2 and the settings in `data/tasksupport/` seem to have no effect, check whether there is a configuration file at the project root.
+If `rdeconfig.yaml` exists at the project root, `data/tasksupport/rdeconfig.yaml` is not read. When you run a v1 structuring process on v2 and the settings in `data/tasksupport/` seem to have no effect, check whether there is a configuration file at the project root.
 :::
 
 ## The system section
@@ -144,7 +144,7 @@ In MultiDataTile mode, `multidata_tile.order` decides the order in which input f
 | `name` (default) | Sort by path string. The same as v1 MultiDataTile. `10.txt` comes before `2.txt` |
 | `filesystem` | Assign in the order that `Path.glob("*")` lists `inputdata` |
 
-`filesystem` exists to reproduce the order of v1 structuring processing that listed the input itself and built tiles, as in `for f in inputdata.glob("*")`. The listing order depends on the file system and is not guaranteed to be the same on another machine. Any value other than `name` or `filesystem` is a configuration error (1002) with the flow entry point, and the same configuration file error as v1 (999) with the v1 entry point.
+`filesystem` exists to reproduce the order of v1 structuring processes that listed the input itself and built tiles, as in `for f in inputdata.glob("*")`. The listing order depends on the file system and is not guaranteed to be the same on another machine. Any value other than `name` or `filesystem` is a configuration error (1002) with the flow entry point, and the same configuration file error as v1 (999) with the v1 entry point.
 
 ```yaml title="data/tasksupport/rdeconfig.yaml (v1 format)"
 system:

@@ -5,9 +5,9 @@ sidebar:
   label: Feature list
 ---
 
-This page lists, by area, what v2 adds compared with v1. It is for users who have v1 structuring processing and for users who want to know first what v2 can do. Each item links to a detailed explanation. How v2 works (eager execution, `@node` and `@flow`, reserved types, the Runner, registration modes, error codes, run records, and processing skeletons) is explained on the pages listed under this page in the sidebar.
+This page lists, by area, what v2 adds compared with v1. It is for users who have v1 structuring processes and for users who want to know first what v2 can do. Each item links to a detailed explanation. How v2 works (eager execution, `@node` and `@flow`, reserved types, the Runner, registration modes, error codes, run records, and processing skeletons) is explained on the pages listed under this page in the sidebar.
 
-v1's `workflows.run(custom_dataset_function=...)` runs while keeping the v1 contract. You can run existing structuring processing on v2 without rewriting it.
+v1's `workflows.run(custom_dataset_function=...)` runs while keeping the v1 contract. You can run existing structuring processes on v2 without rewriting them.
 
 ## Upgrading from 2.0.0rc1
 
@@ -98,7 +98,7 @@ The setting `execution.on_iteration_error` decides whether the remaining tiles c
 :::warning[The default depends on where the configuration file is]
 The default at the flow entry point is `continue`. However, when the Runner loads a v1-style configuration file, `data/tasksupport/rdeconfig.yaml`, it starts from `fail_fast`, the same as v1. In that case, the value is `continue` only when you set `multidata_tile.ignore_errors: true`.
 
-Most existing RDE structuring processing has a configuration file in `data/tasksupport/`, so in practice it often runs with `fail_fast`. Decide which behavior you need and set it explicitly in the configuration.
+Most existing RDE structuring processes have a configuration file in `data/tasksupport/`, so in practice they often run with `fail_fast`. Decide which behavior you need and set it explicitly in the configuration.
 :::
 
 ### The v2 specification of interpolation (magic variables)
@@ -163,7 +163,7 @@ In v2, the CLI follows the form `rdetoolkit <noun> <verb>`, and `rdetoolkit --he
 
 | Command | Purpose |
 |---|---|
-| `init` | Create the skeleton of a structuring processing project |
+| `init` | Create the skeleton of a structuring process project |
 | `new config` / `invoice` / `excelinvoice` / `processing` | Generate a configuration file, an invoice, an Excel invoice, or code from a processing skeleton |
 | `plot` | Draw graphs from CSV |
 | `validate` / `doctor` | Validate files / check that a run can start |

@@ -3,11 +3,11 @@ title: Use and create processing skeletons
 slug: usage/processing-templates
 ---
 
-This page explains how to write structured processing with a processing skeleton, and how to create and distribute a processing skeleton yourself. Read it when you write processing of the same shape many times for different instruments or methods, or when you want to give a fixed workflow to other people.
+This page explains how to write a structuring process with a processing skeleton, and how to create and distribute a processing skeleton yourself. Read it when you write processing of the same shape many times for different instruments or methods, or when you want to give a fixed workflow to other people.
 
 ## What a processing skeleton is
 
-A processing skeleton is a mechanism in which the structure (the skeleton) of structured processing is written in advance, and users implement only the predefined holes. A hole is called a slot. For example, if only the input reading differs between instruments while saving and graph output stay the same, you can create one processing skeleton that makes reading a slot, and users only write the reading function.
+A processing skeleton is a mechanism in which the structure (the skeleton) of a structuring process is written in advance, and users implement only the predefined holes. A hole is called a slot. For example, if only the input reading differs between instruments while saving and graph output stay the same, you can create one processing skeleton that makes reading a slot, and users only write the reading function.
 
 In Python, you write a processing skeleton as a class that inherits from `rdetoolkit.templates.ProcessingTemplate`. The skeleton is the `__flow__` method, and the Runner runs it the same way as a regular `@flow`. Slots and hooks (methods that have a default implementation and are overridden only when needed) are registered as `@node`, so their calls appear in the run record. On the command line, you use `rdetoolkit skeletons` and `rdetoolkit new processing`. [Processing skeletons and step-by-step writing](/concepts/templates) explains where processing skeletons fit in the design.
 
@@ -164,7 +164,7 @@ flowchart TB
 
 Calls are numbered in the order they finish. So the built-in node `read_csv_with_header`, called inside the slot `read`, is recorded as number 1, and the slot itself as number 2.
 
-In tests, you can pass the class instead of a flow, as in `rde_runner.run(flow=InstrumentProcessing, project=...)`. See [Testing structured processing](/usage/testing) for how to write such tests.
+In tests, you can pass the class instead of a flow, as in `rde_runner.run(flow=InstrumentProcessing, project=...)`. See [Testing structuring processes](/usage/testing) for how to write such tests.
 
 ## Create a processing skeleton
 

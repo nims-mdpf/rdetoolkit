@@ -267,6 +267,6 @@ The default of `execution.on_iteration_error` is `continue`, but when a v1-forma
 | `data/tasksupport/rdeconfig.yaml` (no `multidata_tile.ignore_errors` set) | `fail_fast` |
 | `multidata_tile.ignore_errors: true` in `data/tasksupport/rdeconfig.yaml` | `continue` |
 
-A v1-format configuration belongs in `data/tasksupport/`, so existing structuring processing run through the flow entry point usually runs with `fail_fast`. To continue with the remaining tiles through the flow entry point, write `execution.on_iteration_error: continue` in a v2-format configuration at the project root, or override it with `--config`.
+A v1-format configuration belongs in `data/tasksupport/`, so existing structuring processes run through the flow entry point usually run with `fail_fast`. To continue with the remaining tiles through the flow entry point, write `execution.on_iteration_error: continue` in a v2-format configuration at the project root, or override it with `--config`.
 
 With `continue`, if only some tiles fail, the RunReport `status` is `partial`. Through the flow entry point, if every tile fails, it is `failed`. The v1 entry point keeps the v1 contract and treats the run as `partial` even when every tile fails with `continue`.

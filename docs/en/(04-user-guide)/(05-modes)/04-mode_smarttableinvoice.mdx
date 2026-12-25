@@ -73,7 +73,7 @@ The value in each column is written to the invoice or the metadata according to 
 If you use even one `meta/` column, `tasksupport/metadata-def.json` is required. If the file is missing, or if a key you name is not in the definition, the run fails. The column is never silently ignored. With the flow entry point, the run stops with error 4005 before any row is processed ([pre-check of the table](#pre-check-of-the-table-with-the-flow-entry-point)). With the v1 callback entry point, the run fails with error code 1 (`Metadata definition not found for key: <key>`) when it processes that row.
 :::
 
-The table values are written automatically only to the invoice and to `metadata.json` (`meta/` columns). All other columns are expanded into a CSV for each row so that your structuring processing can use them (described below).
+The table values are written automatically only to the invoice and to `metadata.json` (`meta/` columns). All other columns are expanded into a CSV for each row so that your structuring process can use them (described below).
 
 #### How input files are handled
 
@@ -297,4 +297,4 @@ With a v1-style callback, how the table is read, how rows map to tiles, how the 
 
 - [What is MultiDataTile mode](/usage/mode/mode_multidatatile)
 - Check how to write `metadata-def.json` in [Schema files](/usage/metadata_definition_file)
-- [Accessing directory paths during structuring processing](/usage/structured_process/rdepath)
+- [Accessing directory paths in a structuring process](/usage/structured_process/rdepath)

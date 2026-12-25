@@ -9,7 +9,7 @@ search:
 
 `resolve_mode_decision()` returns a `ModeDecision` that also records why the mode was chosen. A `ModeDecision` holds the mode set in the configuration (`configured_mode`), the chosen mode (`chosen_mode`), the evidence for the decision (`evidence`), the reason codes (`reason_codes`), and the selection policy (`selection`). The mode decision that `rdetoolkit run REF --validate-only --explain` shows is also built from this value. `resolve_mode()` returns only the chosen mode.
 
-The `Runner` class can also be imported from `rdetoolkit.runner`, but run structuring processing through `rdetoolkit.workflows.run()`. `run()` resolves the data root, then creates and runs a `Runner`.
+The `Runner` class can also be imported from `rdetoolkit.runner`, but run a structuring process through `rdetoolkit.workflows.run()`. `run()` resolves the data root, then creates and runs a `Runner`.
 
 ---
 

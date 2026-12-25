@@ -18,7 +18,7 @@ v2 exceptions derive from `RdeError`, with one subclass for each code band. A co
 
 ## Tell users that an input cannot be processed: ProcessingError
 
-When your structuring processing code needs to tell users "this input cannot be processed", raise `ProcessingError(message, *, remediation=None)`. You do not need to choose an error code. The Runner treats it as 3007 `ProcessingFailed` and writes `message` and `remediation` (how to fix it) to the RunReport, to the per-tile record, and to `data/job.failed`. If you omit `remediation`, the remediation of catalog entry 3007 is used. Chain the original exception with `raise ProcessingError(...) from exc` so that you can trace it later.
+When the code of your structuring process needs to tell users "this input cannot be processed", raise `ProcessingError(message, *, remediation=None)`. You do not need to choose an error code. The Runner treats it as 3007 `ProcessingFailed` and writes `message` and `remediation` (how to fix it) to the RunReport, to the per-tile record, and to `data/job.failed`. If you omit `remediation`, the remediation of catalog entry 3007 is used. Chain the original exception with `raise ProcessingError(...) from exc` so that you can trace it later.
 
 You can also import `ProcessingError` with `from rdetoolkit.exceptions import ProcessingError`. `@flow(error_code=..., error_message=...)` does not replace the code and message of this exception.
 

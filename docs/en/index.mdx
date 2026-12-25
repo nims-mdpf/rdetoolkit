@@ -8,7 +8,7 @@ title: RDEToolKit
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 
-RDEToolKit is a Python package for building the structuring processing that registers research data in RDE (Research Data Express). Structuring processing reads the files that an instrument writes and writes structured data, metadata, and images to the locations and in the formats that RDE defines.
+RDEToolKit is a Python package for building structuring processes that register research data in RDE (Research Data Express). A structuring process reads the files that an instrument writes and writes structured data, metadata, and images to the locations and in the formats that RDE defines.
 
 In v2, you write how to read the data and what to save as plain Python functions. RDEToolKit handles loading the configuration, detecting the data registration mode, validating the invoice, and writing the run records and `job.failed`.
 
@@ -18,7 +18,7 @@ In v2, you write how to read the data and what to save as plain Python functions
 
 ## Minimal example
 
-v2 structuring processing can start from a single function decorated with `@flow`.
+A v2 structuring process can start from a single function decorated with `@flow`.
 
 ```python title="container/main.py"
 from rdetoolkit import flow, workflows
@@ -40,18 +40,18 @@ if __name__ == "__main__":
 
 In a project created with `rdetoolkit init`, replace `container/main.py` with this code, put a CSV file with an `intensity` column in `container/data/inputdata/`, and run `python main.py`. A CSV file with the added normalized column is written to `container/data/structured/`. RDEToolKit reads the argument type annotations `InputPaths` and `OutputContext` and passes in the list of input files and the output destination. The [Quick start](/quick-start) explains the steps.
 
-Structuring processing written for v1 with `workflows.run(custom_dataset_function=...)` keeps working without changes.
+A structuring process written for v1 with `workflows.run(custom_dataset_function=...)` keeps working without changes.
 
 ## How this manual is organized
 
 If you are new to RDEToolKit, read Getting started and then the Tutorials. Open the other sections when you need them.
 
-1. [Getting started](/overview): learn what RDEToolKit does, then run your first structuring processing with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) lists the changes from v1 and explains the ideas behind flows and nodes, reserved types, the Runner, [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and run records.
-2. [Tutorials](/tutorials/first-flow): build structuring processing from scratch, [write tests for it](/tutorials/testing), and [investigate the cause of a failure](/tutorials/debugging). The [worked example](/tutorials/examples/xrd) builds structuring processing for XRD measurement data from scratch.
+1. [Getting started](/overview): learn what RDEToolKit does, then run your first structuring process with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) lists the changes from v1 and explains the ideas behind flows and nodes, reserved types, the Runner, [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and run records.
+2. [Tutorials](/tutorials/first-flow): build a structuring process from scratch, [write tests for it](/tutorials/testing), and [investigate the cause of a failure](/tutorials/debugging). The [worked example](/tutorials/examples/xrd) builds a structuring process for XRD measurement data from scratch.
 3. [User guide](/user-guide): look up configuration, built-in nodes, graphs, invoices and metadata, data registration modes, and how to run and check your processing.
 4. [Reference](/reference/config): look up the exact specifications of the configuration file, the CLI, error codes, the run record schemas, and the API.
-5. [Migration guide](/migration): read this when you move structuring processing written for v1 to v2.
-6. [Working with AI agents](/usage/agent_skills): install the Agent Skills in Claude Code or Codex to build structuring processing or to migrate it from v1.
+5. [Migration guide](/migration): read this when you move a structuring process written for v1 to v2.
+6. [Working with AI agents](/usage/agent_skills): install the Agent Skills in Claude Code or Codex to build a structuring process or to migrate one from v1.
 
 ## Version covered by this manual
 

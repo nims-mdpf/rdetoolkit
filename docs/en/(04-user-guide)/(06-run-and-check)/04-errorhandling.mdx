@@ -7,7 +7,7 @@ search:
   keywords: ["ProcessingError", "StructuredError", "exception", "job.failed"]
 ---
 
-This page explains what RDEToolKit writes when structuring processing fails, how to report a failure from inside a v2 flow, and how a run behaves when it fails partway through several tiles. It is for authors of structuring processing who want to tell the person who registered the data what happened and what to do next.
+This page explains what RDEToolKit writes when a structuring process fails, how to report a failure from inside a v2 flow, and how a run behaves when it fails partway through several tiles. It is for authors of structuring processes who want to tell the person who registered the data what happened and what to do next.
 
 In short: when you want to tell the user that an input cannot be processed, raise `ProcessingError`.
 
@@ -41,7 +41,7 @@ The numbering rules for error codes are explained in [How error codes work](/con
 
 ## What is written on failure
 
-When structuring processing fails, the Runner writes the following. The Runner writes all of them together at the end, so you do not need to write them inside the flow.
+When a structuring process fails, the Runner writes the following. The Runner writes all of them together at the end, so you do not need to write them inside the flow.
 
 - `data/job.failed`: the file that tells RDE about the failure. The format is the same as in v1: two lines, `ErrorCode=<integer>` and `ErrorMessage=<text>`.
 - `data/logs/run_report_<run_id>.json`: the RunReport with the run result. `error` contains the error code, name, message, and remedy (`remediation`), and `iterations[].stacktrace` of the failed tile contains the Python traceback.
@@ -201,7 +201,7 @@ ExcelInvoice, SmartTable, MultiDataTile, and RDEFormat modes process several til
 - `continue`: records the failed tile and processes the remaining tiles. A run in which only some tiles fail is `partial`, and `job.failed` is not written.
 - `fail_fast`: stops the run at the first failed tile. The run is `failed`, and `job.failed` is written.
 
-At the flow entry point, the default is `continue`. However, if the v1-style `data/tasksupport/rdeconfig.yaml` is loaded, it starts from `fail_fast` (`continue` only with `multidata_tile.ignore_errors: true`). Most real structuring processing has `data/tasksupport/rdeconfig.yaml`, so in many cases the effective value is `fail_fast`.
+At the flow entry point, the default is `continue`. However, if the v1-style `data/tasksupport/rdeconfig.yaml` is loaded, it starts from `fail_fast` (`continue` only with `multidata_tile.ignore_errors: true`). Most real structuring processes have `data/tasksupport/rdeconfig.yaml`, so in many cases the effective value is `fail_fast`.
 
 You can write `execution.on_iteration_error` in the v2-style `rdeconfig.yaml` at the project root, or in a mapping passed to `workflows.run(flow=..., config={...})`. Writing `execution:` in the v1-style `data/tasksupport/rdeconfig.yaml` has no effect.
 

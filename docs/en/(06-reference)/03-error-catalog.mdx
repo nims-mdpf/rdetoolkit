@@ -39,7 +39,7 @@ The exception classes are in [rdetoolkit.errors](./(06-api)/(02-api-errors)/01-e
 
 ### When a code is not in the list
 
-If `data/job.failed` contains a code that is not in the list, the code was chosen by the structuring processing code. When it raises `StructuredError(emsg, ecode)`, that `ecode` and `emsg` are used as is. The same applies to a code given with `@flow(error_code=...)`.
+If `data/job.failed` contains a code that is not in the list, the code was chosen by the structuring process code. When it raises `StructuredError(emsg, ecode)`, that `ecode` and `emsg` are used as is. The same applies to a code given with `@flow(error_code=...)`.
 
 When you do not need to choose a code yourself, raise `ProcessingError(message, remediation=...)`. The code is always 3007 `ProcessingFailed`, and `job.failed` gets `<message> Remediation: <remediation>`. For how to write it, see [How to handle errors](/usage/structured_process/errorhandling).
 
@@ -47,7 +47,7 @@ When you do not need to choose a code yourself, raise `ProcessingError(message, 
 
 ## Mapping from v1 codes
 
-Even for existing structuring processing run through the v1 entry point `run(custom_dataset_function=...)`, the code or message in `job.failed` can change in v2.
+Even for existing structuring processes run through the v1 entry point `run(custom_dataset_function=...)`, the code or message in `job.failed` can change in v2.
 
 | Case | v1 | v2 |
 | --- | --- | --- |

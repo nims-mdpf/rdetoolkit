@@ -3,7 +3,7 @@ title: Inspecting and reproducing run results
 slug: usage/run-reports
 ---
 
-This page explains how to check the results after you run structuring processing, and how to export a bundle for running again with the same input. It is for readers who want to know whether the run succeeded, which tile failed, and which nodes were called in which order, and for readers who want to reproduce a run in another environment.
+This page explains how to check the results after you run a structuring process, and how to export a bundle for running again with the same input. It is for readers who want to know whether the run succeeded, which tile failed, and which nodes were called in which order, and for readers who want to reproduce a run in another environment.
 
 The shortest procedure is these two commands.
 
@@ -293,7 +293,7 @@ rdetoolkit repro to-pytest repro.zip --ref modules.flows:pipeline -o tests/test_
 rdetoolkit test tests/test_regression.py
 ```
 
-By default, the generated test checks `status == "success"` (the expectation after a fix). It does not take the failure recorded in the zip as the expected value. To expect the failure, add `--expect-status failed` after you check the result. The generated file contains assertion stubs and review steps as comments, so review it before you commit it. `--stage-inputs` copies the measurement data into the test directory, so use it only when that data may be placed there. For how to write tests, see [Testing structuring processing](/usage/testing).
+By default, the generated test checks `status == "success"` (the expectation after a fix). It does not take the failure recorded in the zip as the expected value. To expect the failure, add `--expect-status failed` after you check the result. The generated file contains assertion stubs and review steps as comments, so review it before you commit it. `--stage-inputs` copies the measurement data into the test directory, so use it only when that data may be placed there. For how to write tests, see [Testing structuring processes](/usage/testing).
 
 Each option and exit code is in [repro in the CLI reference](/reference/cli#repro).
 

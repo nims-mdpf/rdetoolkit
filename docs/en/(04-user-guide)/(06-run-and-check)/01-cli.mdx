@@ -5,14 +5,14 @@ sidebar:
   label: Using the CLI
 ---
 
-This page introduces the `rdetoolkit` command by task. For each task, such as creating a project, running structuring processing, inspecting the results, or packaging for submission, it shows the commands you use and a short example. The [CLI reference](/reference/cli) lists every argument, option, and exit code of each command.
+This page introduces the `rdetoolkit` command by task. For each task, such as creating a project, running a structuring process, inspecting the results, or packaging for submission, it shows the commands you use and a short example. The [CLI reference](/reference/cli) lists every argument, option, and exit code of each command.
 
 Commands have the form `rdetoolkit <noun> <verb>` (for example, `rdetoolkit new config` or `rdetoolkit report show`). A typical project uses them in this order:
 
 ```bash
 rdetoolkit init                                   # create the project skeleton
 rdetoolkit validate all --strict --require-files  # validate the invoice and schemas
-rdetoolkit run modules.flows:pipeline             # run the structuring processing (run in container/)
+rdetoolkit run modules.flows:pipeline             # run the structuring process (run in container/)
 rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages  # create the zip for submission
 ```
 
@@ -39,7 +39,7 @@ The v1 names (the commands that create configuration files and invoices, plot CS
 
 ### Create a template with init
 
-`init` creates a structuring processing template in the current directory. It does not overwrite existing files; it prints `Skip: ... already exists.` and leaves them.
+`init` creates a structuring process template in the current directory. It does not overwrite existing files; it prints `Skip: ... already exists.` and leaves them.
 
 ```bash
 rdetoolkit init
@@ -71,7 +71,7 @@ It creates the following directories and files.
         └── metadata-def.json
 ```
 
-`container/` is the structuring processing itself, and you run `rdetoolkit run` inside it. Put measurement data in `container/data/inputdata/` and processing code in `container/modules/`. The generated `main.py` is a v1 entry point (it only calls `rdetoolkit.workflows.run()`). To write processing with `@flow`, see [Quick start](/quick-start).
+`container/` is the structuring process itself, and you run `rdetoolkit run` inside it. Put measurement data in `container/data/inputdata/` and processing code in `container/modules/`. The generated `main.py` is a v1 entry point (it only calls `rdetoolkit.workflows.run()`). To write processing with `@flow`, see [Quick start](/quick-start).
 
 With options such as `--template` and `--entry-point`, you can initialize by copying files from your own template. For how to specify them, see [init in the CLI reference](/reference/cli#init).
 
@@ -98,11 +98,11 @@ The `rdeconfig.yaml` that `new config` creates is in v1 format, with `system:` a
 
 To see the processing skeletons that `new processing` can use, run `rdetoolkit skeletons list`. rdetoolkit itself ships no processing skeletons, so the list is empty unless your project or a plugin provides one. For usage, see [Using and writing processing skeletons](/usage/processing-templates). Each option is in [new in the CLI reference](/reference/cli#new).
 
-## Run structuring processing
+## Run a structuring process
 
 ### Run a flow with run
 
-`run` runs structuring processing with the Runner. Run it in a directory that contains `data/`, such as `container/`. The Runner reads `data/inputdata`, `data/invoice`, and `data/tasksupport`, looks for a configuration file, and processes every tile.
+`run` runs a structuring process with the Runner. Run it in a directory that contains `data/`, such as `container/`. The Runner reads `data/inputdata`, `data/invoice`, and `data/tasksupport`, looks for a configuration file, and processes every tile.
 
 Specify the flow to run with the `REF` argument, in the form `package.module:function`. Besides a function decorated with `@flow`, you can also specify a subclass of `ProcessingTemplate`.
 
@@ -247,7 +247,7 @@ With `--ref modules.flows:pipeline`, it imports the flow and also checks that th
 rdetoolkit test tests/ -x
 ```
 
-For how to write tests, see [Testing structuring processing](/usage/testing).
+For how to write tests, see [Testing structuring processes](/usage/testing).
 
 ## Package for submission and reproduce runs
 

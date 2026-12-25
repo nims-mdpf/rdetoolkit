@@ -27,7 +27,7 @@ For detailed examples, see the [csv2graph sample gallery](/usage/structured_proc
 - Legend control: Limit the number of legend entries, set the legend position, show extra information
 - Output formats: PNG images (default), interactive HTML (optional)
 
-## Using it in structuring processing
+## Using it in a structuring process
 
 ```python
 from rdetoolkit.graph import csv2graph

@@ -7,7 +7,7 @@ search:
   keywords: ["job.failed", "ErrorCode", "StructuredError", "RdeError"]
 ---
 
-When structuring processing fails, an error code is written to `data/job.failed` and to the RunReport. The codes that rdetoolkit itself raises are 4-digit integers. This page explains how to read the code numbers, where codes come from and where they end up, and which method to choose when you report a failure from your own processing. Look up the meaning of each code in the [Error catalog](/reference/error-catalog).
+When a structuring process fails, an error code is written to `data/job.failed` and to the RunReport. The codes that rdetoolkit itself raises are 4-digit integers. This page explains how to read the code numbers, where codes come from and where they end up, and which method to choose when you report a failure from your own processing. Look up the meaning of each code in the [Error catalog](/reference/error-catalog).
 
 ## The thousands digit shows the category
 
@@ -72,7 +72,7 @@ A failed run also writes the failure diagnostics file `data/logs/diagnostics_<ru
 
 ## Report a failure from your own processing
 
-When the author of structuring processing wants to tell the user about a failure, for example when the input is not what was expected, there are three methods.
+When the author of a structuring process wants to tell the user about a failure, for example when the input is not what was expected, there are three methods.
 
 | Method | Code | When to use it |
 |---|---|---|

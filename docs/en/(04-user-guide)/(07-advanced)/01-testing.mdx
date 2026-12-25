@@ -1,9 +1,9 @@
 ---
-title: Testing structured processing
+title: Testing structuring processes
 slug: usage/testing
 ---
 
-This page shows how to test structured processing with `rdetoolkit.testing` and its bundled pytest plugin. It covers tests that run a project through the real Runner, declaring a test case for each kind of data, comparing outputs, and building regression tests from recorded failures.
+This page shows how to test a structuring process with `rdetoolkit.testing` and its bundled pytest plugin. It covers tests that run a project through the real Runner, declaring a test case for each kind of data, comparing outputs, and building regression tests from recorded failures.
 
 If you are writing tests for the first time, first work through [Test your flow and nodes](/tutorials/testing). This page continues from there and summarizes the available features.
 
@@ -38,7 +38,7 @@ The rdetoolkit pytest plugin is registered through the `pytest11` entry point. W
 | `rde_runner` | `RdeTestRunner` | Copies a project and runs it with the real Runner. See below |
 | `rde_run` | `RdeTestResult` | The result of running the case declared with the `rde_case` marker. See below |
 
-The examples below assume the `container/` from [Build structured processing from scratch in v2](/tutorials/first-flow). `main.py` has the flow `pipeline` (its `@flow` has no `error_code`), and the tests live in `container/tests/`. Each `tests/cases/<name>/` is a directory for one test case that holds `data/inputdata/`, `data/invoice/`, and `data/tasksupport/`.
+The examples below assume the `container/` from [Build a structuring process from scratch with v2](/tutorials/first-flow). `main.py` has the flow `pipeline` (its `@flow` has no `error_code`), and the tests live in `container/tests/`. Each `tests/cases/<name>/` is a directory for one test case that holds `data/inputdata/`, `data/invoice/`, and `data/tasksupport/`.
 
 ## Run a project with the real Runner through rde_runner
 

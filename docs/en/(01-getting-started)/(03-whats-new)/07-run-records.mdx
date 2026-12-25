@@ -214,7 +214,7 @@ If this file cannot be written, the result of the run does not change. [Diagnost
 
 ## `job.failed`
 
-`data/job.failed` is the file that tells the RDE platform that structuring processing failed. It is written only when the whole run is `failed`, and not on `partial` or `success`. It is also not written by a `--validate-only` run. A later successful run does not remove the `job.failed` that a previous run wrote, so check the result in the latest RunReport.
+`data/job.failed` is the file that tells the RDE platform that the structuring process failed. It is written only when the whole run is `failed`, and not on `partial` or `success`. It is also not written by a `--validate-only` run. A later successful run does not remove the `job.failed` that a previous run wrote, so check the result in the latest RunReport.
 
 ```text title="data/job.failed"
 ErrorCode=3001

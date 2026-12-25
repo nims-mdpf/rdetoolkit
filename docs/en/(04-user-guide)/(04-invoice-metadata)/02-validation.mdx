@@ -9,7 +9,7 @@ There are four ways to validate.
 
 | Method | When to use it |
 |---|---|
-| Validation that the Runner performs while structuring processing runs | Runs every time, with no action from you |
+| Validation that the Runner performs while a structuring process runs | Runs every time, with no action from you |
 | `rdetoolkit run REF --validate-only` | Check whether the same settings and invoice as in production pass, without calling the flow |
 | `rdetoolkit validate` | Validate single files or the whole project. Suited to CI |
 | Python API (`rdetoolkit.validation`) | Validate from your own scripts or tests |
@@ -25,9 +25,9 @@ There are four ways to validate.
 
 For the format of each file, see [Schema files](/usage/metadata_definition_file).
 
-## Validation while structuring processing runs
+## Validation while a structuring process runs
 
-The Runner validates twice while structuring processing runs.
+The Runner validates twice while a structuring process runs.
 
 1. Before it calls the flow, it checks that both `data/tasksupport/invoice.schema.json` and `data/invoice/invoice.json` exist and that the schema itself is valid. With the flow entry point in Invoice, MultiDataTile, and RDEFormat modes, it also validates the content of `invoice.json` against the schema at this point.
 2. For each successful tile, it validates that tile's `invoice/invoice.json` against `invoice.schema.json`, and its `meta/metadata.json` against the `metadata.json` format. If a tile did not write `metadata.json`, `metadata.json` is not validated.
@@ -69,7 +69,7 @@ Validation failed: Error in validating invoice.json:
  Remediation: Fix invoice.schema.json (or the generated invoice.json) so it validates; the reported reason names the failing keyword and path.
 ```
 
-`--validate-only` writes a RunReport and an event log to `data/logs/` (plus a diagnostics file on failure), but it does not create the structuring processing output directories or `data/job.failed`. You can also override settings with `--config`. `--validate-only` works only with v2 flows and cannot be combined with `--legacy`.
+`--validate-only` writes a RunReport and an event log to `data/logs/` (plus a diagnostics file on failure), but it does not create the structuring process output directories or `data/job.failed`. You can also override settings with `--config`. `--validate-only` works only with v2 flows and cannot be combined with `--legacy`.
 
 Add `--explain` as well to show the mode decision, how the input is split into tiles, and the expected magic variable replacement, without writing files. For details, see [Data registration modes](/usage/mode/mode#check-the-mode-and-tiles-before-you-run).
 
@@ -397,7 +397,7 @@ Validation Errors in invoice.schema.json. Please correct the following fields
 
 ### Validating sample information
 
-When you develop structuring processing locally, you prepare `invoice.json` (the invoice) in advance. When you write sample information, it takes one of the following two forms.
+When you develop a structuring process locally, you prepare `invoice.json` (the invoice) in advance. When you write sample information, it takes one of the following two forms.
 
 #### 1. Adding new sample information
 
@@ -487,7 +487,7 @@ Validation Errors in metadata-def.json. Please correct the following fields
 
 - Validate the schema files (`invoice.schema.json`, `metadata-def.json`) first, then the data files (`invoice.json`, `metadata.json`).
 - Run `rdetoolkit validate all --strict --require-files` in CI to validate every time a file changes.
-- Before running structuring processing, check with `rdetoolkit run REF --validate-only` that the settings and invoice pass.
+- Before running a structuring process, check with `rdetoolkit run REF --validate-only` that the settings and invoice pass.
 - Handle exit code 1 (a data or schema problem) and exit code 2 (an argument or file problem) separately.
 
 ## Next steps

@@ -118,7 +118,7 @@ def test_pipeline_with_rde_runner(rde_runner):
     run.assert_metadata_valid()
 ```
 
-`RdeTestResult`, the return value of `rde_runner.run(...)`, returns a failed run as a result instead of raising an exception. If the run did not succeed, `assert_success()` fails the test and adds the error details and the location of the outputs. `assert_artifact`, `assert_json_subset`, and `assert_metadata_valid` are methods that check output files; you write the paths relative to the data root. The list of methods is in [Testing structured processing](/usage/testing).
+`RdeTestResult`, the return value of `rde_runner.run(...)`, returns a failed run as a result instead of raising an exception. If the run did not succeed, `assert_success()` fails the test and adds the error details and the location of the outputs. `assert_artifact`, `assert_json_subset`, and `assert_metadata_valid` are methods that check output files; you write the paths relative to the data root. The list of methods is in [Testing structuring processes](/usage/testing).
 
 ## 5. Use the older helper `run_flow`
 
@@ -197,6 +197,6 @@ rdetoolkit nodes lint --module main
 ## Next steps
 
 - [Find the cause of a failed run](/tutorials/debugging): Break the input on purpose and read the records of the failure.
-- [Testing structured processing](/usage/testing): Declarative tests with `rde_case`, golden snapshots, and reusable checks.
+- [Testing structuring processes](/usage/testing): Declarative tests with `rde_case`, golden snapshots, and reusable checks.
 - [Reserved types and dependency injection](/concepts/reserved-types): The five types the Runner passes to a flow, and the injection rules.
 - [API reference](/api): The arguments and return values of the `rdetoolkit.testing` functions.

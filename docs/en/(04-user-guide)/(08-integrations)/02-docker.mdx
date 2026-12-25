@@ -7,7 +7,7 @@ sidebar:
 
 ## Overview
 
-This page explains how to run structuring processing built with RDEToolKit on Docker. Docker keeps your environment consistent and simplifies deployment.
+This page explains how to run a structuring process built with RDEToolKit on Docker. Docker keeps your environment consistent and simplifies deployment.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ This page explains how to run structuring processing built with RDEToolKit on Do
 
 ## Directory structure
 
-This is the recommended directory structure for a structuring processing project. `container/`, `input/`, and `template/` have the same names as the directories that `rdetoolkit init` creates. `rdetoolkit init` also creates starter files for `container/Dockerfile` and `container/requirements.txt`.
+This is the recommended directory structure for a structuring process project. `container/`, `input/`, and `template/` have the same names as the directories that `rdetoolkit init` creates. `rdetoolkit init` also creates starter files for `container/Dockerfile` and `container/requirements.txt`.
 
 ```shell
 (structuring project directory)
@@ -177,7 +177,7 @@ docker run -it -v ${HOME}/sample_tif/container/data:/app2/data --name "sample_ti
 
 ### Mounting data volumes
 
-To test structuring processing, mount the data directory. The Runner reads `data/` in the working directory (`/app2`), so put the input files in `container/data/inputdata/` on the host.
+To test a structuring process, mount the data directory. The Runner reads `data/` in the working directory (`/app2`), so put the input files in `container/data/inputdata/` on the host.
 
 ```bash title="Data mount example"
 docker run -it \
@@ -294,6 +294,6 @@ coverage.xml
 
 ## Next steps
 
-- Understand the [concepts of structuring processing](/user-guide/structured-processing)
+- Understand the [concepts of the structuring process](/user-guide/structured-processing)
 - Learn about settings for Docker environments in [Configuration file](/user-guide/config)
 - See how to create a submission archive with `rdetoolkit package` in [Command line interface](/usage/cli)

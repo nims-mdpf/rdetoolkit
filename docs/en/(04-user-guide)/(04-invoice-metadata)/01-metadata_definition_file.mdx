@@ -17,11 +17,11 @@ This page explains the role and format of the files that make up an RDE dataset 
 |---|---|---|
 | `invoice.schema.json` | `data/tasksupport/` | Schema for the invoice. Used for the RDE input screen and for invoice validation |
 | `invoice.json` | `data/invoice/` | The invoice itself |
-| `metadata-def.json` | `data/tasksupport/` | Definition of the metadata that structuring processing outputs |
-| `metadata.json` | `data/meta/` | The metadata that structuring processing outputs |
+| `metadata-def.json` | `data/tasksupport/` | Definition of the metadata that a structuring process outputs |
+| `metadata.json` | `data/meta/` | The metadata that a structuring process outputs |
 | `catalog.schema.json` | Template | Schema for the data catalog |
 
-## How structuring processing uses these files
+## How a structuring process uses these files
 
 The v2 Runner and built-in nodes use these files as follows.
 
@@ -307,7 +307,7 @@ This is the actual data file based on the schema defined in `invoice.schema.json
 
 ### Overview [#overview_3]
 
-This file declares the names and data types of the metadata that structuring processing outputs. Values entered in the invoice do not need to be defined in `metadata-def.json`.
+This file declares the names and data types of the metadata that a structuring process outputs. Values entered in the invoice do not need to be defined in `metadata-def.json`.
 
 ### Example of metadata-def.json
 
@@ -418,10 +418,10 @@ The construction example has two attributes that are not in the table above: `or
 
 ## metadata.json
 
-This file stores the metadata that structuring processing extracted.
+This file stores the metadata that the structuring process extracted.
 
 ### Example of metadata.json
-For the `metadata-def.json` above, structuring processing outputs a `metadata.json` like this.
+For the `metadata-def.json` above, the structuring process outputs a `metadata.json` like this.
 
 <details>
 <summary>Example construction of metadata.json</summary>
@@ -679,4 +679,4 @@ Various options related to items can be specified using the `options` keyword. T
 
 - [Validation](/usage/validation): validate these files
 - [Reading and writing with built-in nodes](/usage/builtin-nodes): save metadata with `build_meta` and `save_meta`
-- [What is structuring processing](/user-guide/structured-processing): create `metadata-def.json` and `invoice.schema.json` from real data
+- [What is a structuring process](/user-guide/structured-processing): create `metadata-def.json` and `invoice.schema.json` from real data

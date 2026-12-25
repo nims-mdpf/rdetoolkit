@@ -5,7 +5,7 @@ sidebar:
   label: Log output
 ---
 
-This page explains the kinds of records that RDEToolKit writes to `data/logs/` on every run, and how to keep your own logs from structuring processing. It is for readers who want to keep the progress of processing in a file, and for readers who want to know where the run records are.
+This page explains the kinds of records that RDEToolKit writes to `data/logs/` on every run, and how to keep your own logs from a structuring process. It is for readers who want to keep the progress of processing in a file, and for readers who want to know where the run records are.
 
 There are two ways to keep your own logs.
 

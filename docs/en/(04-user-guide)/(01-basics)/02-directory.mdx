@@ -5,11 +5,11 @@ sidebar:
   label: Supported directories
 ---
 
-This page explains the role and naming rules of the directories under `data/` that structuring processing reads and writes. Read it when you prepare the input for a local run, or when you want to check where the output goes. The directory layout is the same as in v1. In v2, run record files are added under `data/logs/`.
+This page explains the role and naming rules of the directories under `data/` that a structuring process reads and writes. Read it when you prepare the input for a local run, or when you want to check where the output goes. The directory layout is the same as in v1. In v2, run record files are added under `data/logs/`.
 
 ## Input directories
 
-These are the input directories that structuring processing needs to run. When you run locally, create them beforehand.
+These are the input directories that a structuring process needs to run. When you run locally, create them beforehand.
 
 | Directory name | Kind | Purpose |
 |---|---|---|
@@ -19,7 +19,7 @@ These are the input directories that structuring processing needs to run. When y
 
 ### Example directory before a run
 
-To run structuring processing locally, prepare the directories like this.
+To run a structuring process locally, prepare the directories like this.
 
 ```shell
 .
@@ -33,7 +33,7 @@ To run structuring processing locally, prepare the directories like this.
 │   └── tasksupport
 │       ├── invoice.schema.json
 │       └── metadata-def.json
-├── main.py # entry point of the structuring processing
+├── main.py # entry point of the structuring process
 └── requirements.txt
 ```
 
@@ -59,7 +59,7 @@ The Runner creates the following directories for each data tile before it calls 
 | `attachment` | `out.attachment` | Holds attachments |
 | `nonshared_raw` | `out.nonshared_raw` | Holds raw data that is not shared |
 | `raw` | `out.raw` | Holds raw data that is shared |
-| `structured` | `out.struct` | Holds files created by structuring processing |
+| `structured` | `out.struct` | Holds files created by the structuring process |
 | `invoice` | `out.invoice` | Holds that tile's `invoice.json` |
 | `logs` | `out.logs` | Holds run records and logs. Not registered in the dataset |
 | `temp` | None | Holds temporary files. Not registered in the dataset |
@@ -217,6 +217,6 @@ print(p)  # ['data/divided/0002/structured/structured_item_1.csv', ...]
 
 ## Next steps
 
-- [Accessing directory paths during structuring processing](/usage/structured_process/rdepath): get input and output paths from a flow
+- [Accessing directory paths in a structuring process](/usage/structured_process/rdepath): get input and output paths from a flow
 - [What are data registration modes](/usage/mode/mode): learn which modes use `divided/`
-- [What is structuring processing](/user-guide/structured-processing): learn the processing flow in which these directories are used
+- [What is a structuring process](/user-guide/structured-processing): learn the processing flow in which these directories are used

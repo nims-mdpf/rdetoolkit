@@ -20,7 +20,7 @@ The `--help` output of each command shows its inputs, outputs and side effects, 
 | Scaffold | [`init`](#init) | Create a project skeleton |
 | Generate | [`new`](#new) (`config`, `invoice`, `excelinvoice`, `processing`), [`plot`](#plot) | Create the configuration, invoice, processing code, and graphs |
 | Validate | [`validate`](#validate), [`doctor`](#doctor) | Validate schemas and data files, and check whether the project can run |
-| Run | [`run`](#run), [`test`](#test) | Run structuring processing. Run the project's pytest tests |
+| Run | [`run`](#run), [`test`](#test) | Run a structuring process. Run the project's pytest tests |
 | Inspect | [`report`](#report), [`nodes`](#nodes), [`flows`](#flows), [`skeletons`](#skeletons), [`formats`](#formats) | Read run reports. Look up registered nodes, flows, processing skeletons, and file formats |
 | Package | [`package`](#package), [`repro`](#repro) | Create the zip to submit. Export a run and reproduce it |
 | Migrate | [`migrate`](#migrate) | Find v1 code and CLI calls and convert them for v2 |
@@ -59,7 +59,7 @@ For example, after you run `rdetoolkit --install-completion`, `rdetoolkit new <T
 
 ## init
 
-Creates a structuring processing project skeleton in the current directory.
+Creates a structuring process project skeleton in the current directory.
 
 ```bash
 rdetoolkit init
@@ -348,7 +348,7 @@ Exit codes: 0 every check passed (warnings allowed without `--strict`), 1 a chec
 
 ## run
 
-Runs structuring processing. When you run it at the project root, the Runner reads `data/inputdata`, `data/invoice`, and `data/tasksupport`, looks for `rdeconfig.yaml`, and processes every tile.
+Runs a structuring process. When you run it at the project root, the Runner reads `data/inputdata`, `data/invoice`, and `data/tasksupport`, looks for `rdeconfig.yaml`, and processes every tile.
 
 ```bash
 rdetoolkit run modules.processing:pipeline
@@ -394,7 +394,7 @@ rdetoolkit test -- --help
 | `PATH` | A test file or directory. If omitted, pytest searches from the current directory |
 | `PYTEST_ARGS` | pytest options (`-k EXPR`, `-m MARK`, `-x`, `-v`, `--rde-update-snapshots`, and so on), passed to pytest as they are. To pass an option that rdetoolkit itself reads, put `--` first |
 
-When a test that uses the `rde_runner` or `rde_run` fixture fails, the pytest output gets an `rdetoolkit: retained runs` section. For each retained run, it shows the location of the data root, the RunReport, the failure diagnostics file, and `job.failed`. For how to write tests, see [Testing structuring processing](/usage/testing).
+When a test that uses the `rde_runner` or `rde_run` fixture fails, the pytest output gets an `rdetoolkit: retained runs` section. For each retained run, it shows the location of the data root, the RunReport, the failure diagnostics file, and `job.failed`. For how to write tests, see [Testing structuring processes](/usage/testing).
 
 This command is a thin wrapper for newcomers and is the same as running `pytest` directly. In CI, use `pytest` as it is. pytest is not installed with rdetoolkit, so install it with `pip install "rdetoolkit[testing]"`.
 
@@ -580,7 +580,7 @@ rdetoolkit flows show pkg.flows.pipeline --module pkg.flows --json
 
 ## skeletons
 
-Inspects registered processing skeletons (subclasses of `ProcessingTemplate`). A processing skeleton declares the slots that structuring processing implements, and [`new processing`](#new-processing) generates code from it.
+Inspects registered processing skeletons (subclasses of `ProcessingTemplate`). A processing skeleton declares the slots that a structuring process implements, and [`new processing`](#new-processing) generates code from it.
 
 Without `--module`, the command searches `*.py` in the current directory, its `modules/` package, and installed plugins for processing skeletons. rdetoolkit itself has none registered, so without a package that provides them or a file that declares them, it shows nothing.
 

@@ -15,7 +15,7 @@ Invoice mode is the most basic mode. It registers data one item at a time from t
 
 - Registers one experimental result as one data item.
 - Needs no change to the settings file.
-- Suits first-time authors of structuring processing.
+- Suits first-time authors of structuring processes.
 
 ## When to use it
 
@@ -55,7 +55,7 @@ Output locations such as `out.struct` point to directories directly under `data/
 
 ## Directory structure
 
-Before you run structuring processing, the directory structure is as follows.
+Before you run a structuring process, the directory structure is as follows.
 
 ```bash
 data
@@ -70,7 +70,7 @@ data
 
 After the run, the directory looks like this.
 
-> The files are an example output. They change with the content of your structuring processing and the `system.*` settings.
+> The files are an example output. They change with the content of your structuring process and the `system.*` settings.
 
 ```bash
 data
@@ -111,5 +111,5 @@ With a v1-style callback, the number of tiles (1) and the output directories are
 ## Next steps
 
 - Register many items at once with [ExcelInvoice mode](/usage/mode/mode_excelinvoice)
-- Check the fields of `InputPaths` and `OutputContext` in [Accessing directory paths during structuring processing](/usage/structured_process/rdepath)
+- Check the fields of `InputPaths` and `OutputContext` in [Accessing directory paths in a structuring process](/usage/structured_process/rdepath)
 - Check the nodes for saving output in [Reading and writing with built-in nodes](/usage/builtin-nodes)

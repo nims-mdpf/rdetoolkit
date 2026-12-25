@@ -16,7 +16,7 @@ Writing dataset descriptions by hand causes extra work and omissions such as the
 - You enter the same information in several places
 - It is hard to grasp dataset overviews in a list
 
-With automatic transcription, the items you mark in `metadata-def.json` are written into the description from the results of the structuring processing.
+With automatic transcription, the items you mark in `metadata-def.json` are written into the description from the results of the structuring process.
 
 ## Key concepts
 
@@ -114,7 +114,7 @@ Add `"_feature": true` to each item you want to show in the description.
 }
 ```
 
-### 2. Setting values in structuring processing
+### 2. Setting values in the structuring process
 
 Inside `@flow`, write `meta/metadata.json` with the built-in node `save_meta`. `save_meta` saves each value in `custom` of `Metadata` in the RDE `metadata.json` format (`constant` / `variable`).
 

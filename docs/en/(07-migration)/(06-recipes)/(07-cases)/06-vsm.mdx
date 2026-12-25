@@ -34,7 +34,7 @@ The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release fo
 - v1 structure: about 1970 lines in total.
   - `main.py` (5 lines)
   - `modules/datasets_process.py` (101 lines, the `dataset()` callback)
-  - `modules_vsm/` (1864 lines: the factory, per-instrument FileReader / MetaParser, structuring processing, graphs)
+  - `modules_vsm/` (1864 lines: the factory, per-instrument FileReader / MetaParser, structuring process, graphs)
 - v2 structure: the package `vsm_v2/` (797 lines) and `main.py` (7 lines). The tests are 470 lines.
 - What this case teaches:
   - Splitting v1 code that switches instruments with a factory and a class hierarchy into `if` branches inside `@flow` and small `@node` functions.

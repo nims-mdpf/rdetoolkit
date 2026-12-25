@@ -365,4 +365,4 @@ print(f"Downloaded file to '{download_path}'")
 
 - Explore the features in detail in the [API reference](/api)
 - See the [official MinIO Python SDK documentation](https://min.io/docs/minio/linux/developers/python/API.html)
-- See [What is structuring processing](/user-guide/structured-processing) for how to write the `@node` that records the calls
+- See [What is a structuring process](/user-guide/structured-processing) for how to write the `@node` that records the calls

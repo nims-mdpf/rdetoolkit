@@ -1,17 +1,17 @@
 ---
-title: What is structuring processing
+title: What is a structuring process
 slug: user-guide/structured-processing
 sidebar:
-  label: What is structuring processing
+  label: What is a structuring process
 ---
 
-This page explains what structuring processing, the core of RDEToolKit, does and how you write it in v2. The first half covers the idea and the overall flow. The second half uses an X-ray diffraction (XRD) RAS file as an example and walks through building structuring processing from scratch and submitting it to RDE.
+This page explains what a structuring process, the core of RDEToolKit, does and how you write it in v2. The first half covers the idea and the overall flow. The second half uses an X-ray diffraction (XRD) RAS file as an example and walks through building a structuring process from scratch and submitting it to RDE.
 
-## What structuring processing does
+## What a structuring process does
 
-RDE (Research Data Express) is a platform for registering and sharing research data in a fixed format. Each instrument outputs files in its own format, so to register them in RDE, you need processing that reads the files and puts them into the fixed form. This processing is called structuring processing.
+RDE (Research Data Express) is a platform for registering and sharing research data in a fixed format. Each instrument outputs files in its own format, so to register them in RDE, you need processing that reads the files and puts them into the fixed form. This processing is called a structuring process.
 
-In one registration, structuring processing does the following:
+In one registration, a structuring process does the following:
 
 - Reads the input files (`data/inputdata/`) and the invoice (the information entered in the registration form, `data/invoice/invoice.json`)
 - Converts the measurement data into structured data such as CSV and saves it to `structured/`
@@ -21,14 +21,14 @@ In one registration, structuring processing does the following:
 
 ```mermaid
 graph LR
-    A[Input files and invoice] --> B[Structuring processing]
+    A[Input files and invoice] --> B[Structuring process]
     B --> C[Structured data in structured/]
     B --> D[meta/metadata.json]
     B --> E[Images in main_image/ and other directories]
     B --> F[Copies of the input in raw/]
 ```
 
-RDEToolKit is a library for writing this structuring processing in Python.
+RDEToolKit is a library for writing this structuring process in Python.
 
 ## In v2, the Runner and the flow split the work
 
@@ -87,7 +87,7 @@ You pass the flow you wrote to the Runner in one of two ways.
 
 | Method | How to write it | When to use it |
 |---|---|---|
-| Call it from `main.py` | `workflows.run(flow=pipeline, exit_on_failure=True)` | The entry point of structuring processing you submit to RDE |
+| Call it from `main.py` | `workflows.run(flow=pipeline, exit_on_failure=True)` | The entry point of the structuring process you submit to RDE |
 | Call it with a command | `rdetoolkit run modules.process:pipeline` | Checking locally. The RunReport is shown as JSON |
 
 Processing you wrote in v1 with `workflows.run(custom_dataset_function=...)` also works as is in v2. To decide which one to write against, see [How registration modes work](/concepts/registration-modes).
@@ -108,7 +108,7 @@ If you do not write `extended_mode`, the mode is chosen from the input files. At
 
 ## Directory structure
 
-Structuring processing assumes a fixed directory layout.
+A structuring process assumes a fixed directory layout.
 
 ```text
 data/
@@ -128,9 +128,9 @@ data/
 
 The second and later tiles are output to numbered directories such as `data/divided/0001/`. For the naming rules, see [Supported directory structure](/usage/structured_process/directory).
 
-## Implementing structuring processing with real data
+## Implementing a structuring process with real data
 
-From here on, we build structuring processing that processes RAS files output by Rigaku's X-ray diffractometer (XRD) and registers them in RDE.
+From here on, we build a structuring process that processes RAS files output by Rigaku's X-ray diffractometer (XRD) and registers them in RDE.
 
 ### Acknowledgments for the data
 
@@ -180,7 +180,7 @@ RAS files are a standard data format output by Rigaku X-ray diffractometers such
 *RAS_DATA_END
 ```
 
-## Building structuring processing with RDEToolKit
+## Building a structuring process with RDEToolKit
 
 ### Development flow
 
@@ -201,7 +201,7 @@ To register data in RDE, you need the following two files.
 - `invoice.schema.json`: defines the input form for information recorded for every experiment, such as sample information (synthesis conditions and so on) and measurement conditions.
 - `metadata-def.json`: defines the metadata extracted automatically from the files the measuring instrument outputs.
 
-You can create these files with a tool provided by NIMS. The same tool can also create the `invoice.json` used to develop structuring processing locally.
+You can create these files with a tool provided by NIMS. The same tool can also create the `invoice.json` used to develop a structuring process locally.
 
 - [nims-mdpf/RDE_datasettemplate-schemafile-make-tool - GitHub](https://github.com/nims-mdpf/RDE_datasettemplate-schemafile-make-tool)
 
@@ -1035,9 +1035,9 @@ pip install rdetoolkit
 
 For installation details and the supported Python versions, see [Installation](/installation). Installing RDEToolKit also installs libraries used for data processing and visualization, such as `pandas`, `numpy`, and `matplotlib`.
 
-#### Creating a structuring processing skeleton
+#### Creating a structuring process skeleton
 
-Create a structuring processing skeleton with `rdetoolkit init`.
+Create a structuring process skeleton with `rdetoolkit init`.
 
 ```bash
 # pip
@@ -1074,8 +1074,8 @@ rde-struct-project/
 
 | Directory | Purpose |
 |---|---|
-| `container/` | The structuring processing itself. Locally, you run `main.py` here |
-| `container/data/` | The data that structuring processing reads and writes |
+| `container/` | The structuring process itself. Locally, you run `main.py` here |
+| `container/data/` | The data that a structuring process reads and writes |
 | `container/modules/` | Modules for the processing you write yourself |
 | `input/` | Where input data goes. Not required for local development |
 | `template/` | Template files to register in RDE. Not required for local development |
@@ -1133,10 +1133,10 @@ container
 
 | File | Description |
 |---|---|
-| `main.py` | The entry point of the structuring processing. Passes the flow in `modules` to `workflows.run()` |
+| `main.py` | The entry point of the structuring process. Passes the flow in `modules` to `workflows.run()` |
 | `modules/` | The package that holds flows and nodes. Put an empty `__init__.py` in it |
-| `requirements.txt` | The Python packages the structuring processing needs |
-| `data/` | The data that structuring processing reads and writes |
+| `requirements.txt` | The Python packages the structuring process needs |
+| `data/` | The data that a structuring process reads and writes |
 
 ### Rewriting main.py
 
@@ -1157,7 +1157,7 @@ With `exit_on_failure=True`, the process ends with exit code 1 on failure, and w
 
 ### Writing the flow
 
-Write a flow that processes the RAS file in `container/modules/xrd.py`. Most structuring processing consists of the following four steps.
+Write a flow that processes the RAS file in `container/modules/xrd.py`. Most structuring processes consist of the following four steps.
 
 | Step | What it does | What it uses |
 |---|---|---|
@@ -1418,9 +1418,9 @@ rdetoolkit report diagnose data/logs/run_report_<run_id>.json
 
 For how to read them, see [Inspecting and reproducing run results](/usage/run-reports) and [Finding the cause of a failed run](/tutorials/debugging).
 
-## Submitting structuring processing to RDE
+## Submitting a structuring process to RDE
 
-If everything works, submit the structuring processing to RDE. Run the following command in the project directory. It creates a zip file of the contents of `container/` and a Markdown file with the check results (same name, with the `.md` extension). Submit this zip file to RDE.
+If everything works, submit the structuring process to RDE. Run the following command in the project directory. It creates a zip file of the contents of `container/` and a Markdown file with the check results (same name, with the `.md` extension). Submit this zip file to RDE.
 
 ```bash
 rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages

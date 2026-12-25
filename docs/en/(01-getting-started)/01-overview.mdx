@@ -5,9 +5,9 @@ slug: overview
 
 This page explains what RDEToolKit does and in what order to read the manual. It is for both first-time users of RDEToolKit and users moving from v1.
 
-## A library for writing structuring processing in plain Python
+## A library for writing structuring processes in plain Python
 
-RDEToolKit is a library that lets researchers who are not software developers run RDE structuring processing by writing plain Python functions. You write only how to read your data and what to save. RDEToolKit handles the RDE rules: detecting the registration mode, the input and output directory conventions, validating the invoice, and writing `job.failed`.
+RDEToolKit is a library that lets researchers who are not software developers run an RDE structuring process by writing plain Python functions. You write only how to read your data and what to save. RDEToolKit handles the RDE rules: detecting the registration mode, the input and output directory conventions, validating the invoice, and writing `job.failed`.
 
 ```python title="main.py"
 from rdetoolkit import flow, workflows
@@ -34,7 +34,7 @@ This function runs as plain Python. `if`, `for`, f-strings, literal arguments, a
 
 ### Runner: the framework that carries out the RDE steps
 
-The Runner is the framework that carries out every fixed step of structuring processing. The flow function you write is one of those steps, and the Runner calls it once for each data tile (the unit for one flow call).
+The Runner is the framework that carries out every fixed step of a structuring process. The flow function you write is one of those steps, and the Runner calls it once for each data tile (the unit for one flow call).
 
 ```mermaid
 graph LR
@@ -75,7 +75,7 @@ RDEToolKit is not a workflow engine. It does not provide these features:
 - Resuming from the middle of a run
 - Caching results
 
-RDE structuring processing is mostly a conversion that finishes in seconds to minutes on one machine for each data registration. A run that stops partway is rerun from the start.
+An RDE structuring process is mostly a conversion that finishes in seconds to minutes on one machine for each data registration. A run that stops partway is rerun from the start.
 
 ## Concepts to know at each level
 
@@ -95,9 +95,9 @@ Reserved types are the 5 types (`InputPaths`, `OutputContext`, `RdeConfig`, `Inv
 
 Read the sections in the order of the sidebar:
 
-1. Getting started: run your first structuring processing with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) summarizes the differences from v1. The pages under it explain how v2 works: start with [The v2 design and eager execution](/concepts/eager-execution), then read [`@node` and `@flow`](/concepts/node-and-flow), [reserved types](/concepts/reserved-types), the [Runner](/concepts/runner), [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and [run records](/concepts/run-records), in that order.
-2. Tutorials: [build structuring processing from scratch](/tutorials/first-flow), [write tests for it](/tutorials/testing), and [investigate the cause of a failed run](/tutorials/debugging).
+1. Getting started: run your first structuring process with [Installation](/installation) and the [Quick start](/quick-start). [What's new in v2](/whats-new) summarizes the differences from v1. The pages under it explain how v2 works: start with [The v2 design and eager execution](/concepts/eager-execution), then read [`@node` and `@flow`](/concepts/node-and-flow), [reserved types](/concepts/reserved-types), the [Runner](/concepts/runner), [registration modes](/concepts/registration-modes), [error codes](/concepts/error-codes), and [run records](/concepts/run-records), in that order.
+2. Tutorials: [build a structuring process from scratch](/tutorials/first-flow), [write tests for it](/tutorials/testing), and [investigate the cause of a failed run](/tutorials/debugging).
 3. User guide: look up individual features when you need them, such as the [configuration file](/user-guide/config), [built-in nodes](/usage/builtin-nodes), [data registration modes](/usage/mode/mode), the [CLI](/usage/cli), and [diagnostics](/usage/diagnostics).
 4. Reference: look up the lists of commands, settings, and error codes, and the API specifications, in the [Reference](/reference/cli).
-5. Migration guide: if you have v1 structuring processing, read [Migrating from v1 to v2](/migration). v1 code runs on v2 without changes.
-6. Working with AI agents: install the [Agent Skills](/usage/agent_skills), and learn how to [build structuring processing from scratch with an AI agent](/ai/build-from-scratch) and how to [replace v1 processing with v2](/ai/migrate-v1).
+5. Migration guide: if you have a v1 structuring process, read [Migrating from v1 to v2](/migration). v1 code runs on v2 without changes.
+6. Working with AI agents: install the [Agent Skills](/usage/agent_skills), and learn how to [build a structuring process from scratch with an AI agent](/ai/build-from-scratch) and how to [replace v1 processing with v2](/ai/migrate-v1).

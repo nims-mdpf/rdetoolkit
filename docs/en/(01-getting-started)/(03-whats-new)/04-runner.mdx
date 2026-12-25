@@ -5,11 +5,11 @@ sidebar:
   label: The Runner and the execution flow
 ---
 
-The Runner handles every procedure that RDE structuring processing needs: loading the configuration, deciding the mode, validation, iterating over tiles, writing `job.failed`, and so on. Your flow is a function that the Runner calls once for each tile as one of those steps. This page explains what the Runner does in one run and in what order, and how the result of the run is decided.
+The Runner handles every procedure that an RDE structuring process needs: loading the configuration, deciding the mode, validation, iterating over tiles, writing `job.failed`, and so on. Your flow is a function that the Runner calls once for each tile as one of those steps. This page explains what the Runner does in one run and in what order, and how the result of the run is decided.
 
 ## Every entry point goes through the same Runner
 
-There are three entry points for running structuring processing, and all of them go through the same Runner.
+There are three entry points for running a structuring process, and all of them go through the same Runner.
 
 | Entry point | How to write it |
 |---|---|
@@ -133,7 +133,7 @@ When you call `workflows.run(flow=...)` from Python, by default the process does
 
 ### When `job.failed` is written
 
-`data/job.failed` is the file that tells the RDE platform that structuring processing failed. It has the same two-line format as v1 and contains the error code and the message.
+`data/job.failed` is the file that tells the RDE platform that the structuring process failed. It has the same two-line format as v1 and contains the error code and the message.
 
 - It is written only when the `status` of the whole run is `failed`. With `partial`, it is not written even if some tiles failed, and the failures remain only in the RunReport and the failure diagnostics file.
 - It is not written by a `--validate-only` run.

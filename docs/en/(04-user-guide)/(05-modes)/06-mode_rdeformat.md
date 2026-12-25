@@ -144,7 +144,7 @@ A `meta/metadata.json` in the zip is validated against the `metadata.json` forma
 
 ## Common errors and questions
 
-### Can I write structuring processing in RDEFormat mode?
+### Can I write a structuring process in RDEFormat mode?
 
 Yes. Write a `@flow` function as you would in Invoice mode and the other modes, and that processing runs at registration.
 

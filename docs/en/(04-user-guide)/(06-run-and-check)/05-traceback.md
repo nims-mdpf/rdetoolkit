@@ -5,7 +5,7 @@ sidebar:
   label: Legacy traceback feature
 ---
 
-This page explains how v2 handles the traceback features carried over from v1 (`handle_exception`, `CompactTraceFormatter`, `SecretsSanitizer`, and the `TRACE_VERBOSE` / `TRACE_FORMAT` environment variables). It is for you if your v1 structuring processing uses these features, or if you want to pass failure information to an AI agent or a script.
+This page explains how v2 handles the traceback features carried over from v1 (`handle_exception`, `CompactTraceFormatter`, `SecretsSanitizer`, and the `TRACE_VERBOSE` / `TRACE_FORMAT` environment variables). It is for you if your v1 structuring process uses these features, or if you want to pass failure information to an AI agent or a script.
 
 There are three main points.
 
