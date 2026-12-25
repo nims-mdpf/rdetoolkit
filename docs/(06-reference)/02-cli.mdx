@@ -641,21 +641,23 @@ rdetoolkit formats list --json
 RDE に提出する zip をソースディレクトリから作ります。あわせて、Dockerfile と requirements.txt の有無、外部への通信、コード上のセキュリティの注意点を調べたレポートを作ります。v1 の `artifact` の後継です。
 
 ```bash
-rdetoolkit package -s container -e venv -e site-packages
-rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv
+rdetoolkit package -s container
+rdetoolkit package -s container -o rde_submission.zip -e '^tests' -e '(^|[\\/])\.'
 ```
 
 | オプション | 既定値 | 説明 |
 | --- | --- | --- |
 | `-s`, `--source-dir DIRECTORY` | 必須 | まとめるディレクトリ。ふつうは `container/` です |
 | `-o`, `--output PATH` | ソースディレクトリの隣の `<YYYYMMDD>_<id>_rde_artifact.zip` | 出力する zip。名前は `.zip` で終わる必要があり、既存のファイルは置き換えます |
-| `-e`, `--exclude TEXT` | `.*`、`venv`、`.venv`、`site-packages` | 除外するディレクトリ名。正規表現として、ファイルのパスのどこかに当たると除外します。複数回指定でき、1 つでも指定すると既定値は使いません |
+| `-e`, `--exclude TEXT` | `.` で始まる名前、`venv`、`site-packages` | 除外するパスの正規表現。ソースディレクトリからの相対パスのどこかに当たると除外します。複数回指定でき、1 つでも指定すると既定の除外は使いません |
 
 zip の隣に、同じ名前で拡張子が `.md` のレポートを書きます。
 
-:::warning[`-e` を省くと空の zip になります]
-`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+:::warning[`-e` を指定すると既定の除外は使われません]
+`-e` を 1 つでも指定すると、既定の除外(`.` で始まる名前、`venv`、`site-packages`)は使われず、指定した値だけで除外します。たとえば `-e '^tests'` だけを指定すると、`.env` や `.git` も zip に入ります。隠しファイルも除外したいときは `-e '(^|[\\/])\.'` も指定してください。できた zip の中身は `unzip -l` などで確かめてください。
 :::
+
+ソースディレクトリの外を指すリンクは、警告を出して zip に入れません。出力先がソースディレクトリの中でも、作った zip とレポートは zip に入りません。
 
 終了コード: 0 成功、1 出力名が `.zip` でない、または zip かレポートの作成に失敗した、2 コマンドラインの誤り。
 

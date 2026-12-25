@@ -13,7 +13,7 @@ Commands have the form `rdetoolkit <noun> <verb>` (for example, `rdetoolkit new 
 rdetoolkit init                                   # create the project skeleton
 rdetoolkit validate all --strict --require-files  # validate the invoice and schemas
 rdetoolkit run modules.flows:pipeline             # run the structuring process (run in container/)
-rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages  # create the zip for submission
+rdetoolkit package -s container -o rde_submission.zip  # create the zip for submission
 ```
 
 `rdetoolkit` and `python -m rdetoolkit` behave the same way. On Windows, you can also write `py -m rdetoolkit`. In every form, the command can import modules in the current directory (`main.py` and `modules/`).
@@ -253,14 +253,14 @@ For how to write tests, see [Testing structuring processes](/usage/testing).
 
 ### Create the submission zip with package
 
-`package` bundles the directory given by `-s` (usually `container/`) into a zip and writes an inspection report to a `.md` file with the same name. The inspection report shows whether `Dockerfile` and `requirements.txt` exist, code that communicates externally, and code that needs security attention. Use `-e` to specify directories to leave out of the zip.
+`package` bundles the directory given by `-s` (usually `container/`) into a zip and writes an inspection report to a `.md` file with the same name. The inspection report shows whether `Dockerfile` and `requirements.txt` exist, code that communicates externally, and code that needs security attention. Files and directories whose names start with `.` (such as `.git`, `.env`, and `.venv`), `venv`, and `site-packages` are left out of the zip. To leave out anything else, use `-e`. Each value is a regular expression, and a path is left out when the value matches anywhere in its path relative to the source directory.
 
 ```bash
-rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages
+rdetoolkit package -s container -o rde_submission.zip
 ```
 
-:::warning[Without `-e`, the zip is empty]
-In the current version, if you give no `-e`, the default exclude pattern `.*` matches every file, and the command creates a zip with no content. The exit code is 0 and no error is reported. If you give `-e`, the default exclusion is not used and only the values you give are excluded. Each value is treated as a regular expression, and a file is excluded when the value matches anywhere in its path. Add `-e venv -e site-packages` as in the example above, and add more such as `-e '\.git'` for other directories you want to leave out. Check the content of the resulting zip with a tool such as `unzip -l`.
+:::warning[Giving `-e` replaces the default exclusions]
+If you give any `-e`, the default exclusions (names that start with `.`, `venv`, and `site-packages`) are not used, and only the values you give exclude files. For example, with only `-e '^tests'`, `.env` and `.git` go into the zip as well. To keep hidden files out too, also give `-e '(^|[\\/])\.'`. Check the contents of the zip with `unzip -l` or a similar tool.
 :::
 
 If you omit `-o`, the command creates `<YYYYMMDD>_<id>_rde_artifact.zip` next to the source directory. An existing zip is replaced. Each option is in [package in the CLI reference](/reference/cli#package).

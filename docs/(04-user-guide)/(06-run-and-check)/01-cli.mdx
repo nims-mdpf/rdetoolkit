@@ -13,7 +13,7 @@ sidebar:
 rdetoolkit init                                   # プロジェクトのひな形を作る
 rdetoolkit validate all --strict --require-files  # 送り状やスキーマを検証する
 rdetoolkit run modules.flows:pipeline             # 構造化処理を実行する(container/ で実行)
-rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages  # 提出用の zip を作る
+rdetoolkit package -s container -o rde_submission.zip  # 提出用の zip を作る
 ```
 
 `rdetoolkit` と `python -m rdetoolkit` は同じように動きます。Windows では `py -m rdetoolkit` とも書けます。どの形でも、カレントディレクトリのモジュール(`main.py` や `modules/`)を import できます。
@@ -253,14 +253,14 @@ rdetoolkit test tests/ -x
 
 ### package で提出用の zip を作る
 
-`package` は `-s` で指定したディレクトリ(ふつうは `container/`)を zip にまとめ、同じ名前の `.md` に点検レポートを書きます。点検レポートには、`Dockerfile` と `requirements.txt` の有無、外部への通信を行うコード、セキュリティ上の注意が必要なコードが載ります。zip に含めないディレクトリは `-e` で指定します。
+`package` は `-s` で指定したディレクトリ(ふつうは `container/`)を zip にまとめ、同じ名前の `.md` に点検レポートを書きます。点検レポートには、`Dockerfile` と `requirements.txt` の有無、外部への通信を行うコード、セキュリティ上の注意が必要なコードが載ります。zip には、`.` で始まる名前のファイルとディレクトリ(`.git`、`.env`、`.venv` など)、`venv`、`site-packages` は入りません。ほかに含めたくないものは `-e` で指定します。値は正規表現で、ソースディレクトリからの相対パスのどこかに当たると除外します。
 
 ```bash
-rdetoolkit package -s container -o rde_submission.zip -e venv -e site-packages
+rdetoolkit package -s container -o rde_submission.zip
 ```
 
-:::warning[`-e` を省くと空の zip になります]
-現在のバージョンでは、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+:::warning[`-e` を指定すると既定の除外は使われません]
+`-e` を 1 つでも指定すると、既定の除外(`.` で始まる名前、`venv`、`site-packages`)は使われず、指定した値だけで除外します。たとえば `-e '^tests'` だけを指定すると、`.env` や `.git` も zip に入ります。隠しファイルも除外したいときは `-e '(^|[\\/])\.'` も指定してください。できた zip の中身は `unzip -l` などで確かめてください。
 :::
 
 `-o` を省くと、ソースディレクトリの隣に `<YYYYMMDD>_<id>_rde_artifact.zip` という名前で作ります。既存の zip は置き換えられます。各オプションは [CLI リファレンスの package](/reference/cli#package) にあります。

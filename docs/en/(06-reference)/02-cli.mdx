@@ -641,21 +641,23 @@ rdetoolkit formats list --json
 Creates the zip to submit to RDE from a source directory. It also creates a report that checks for a Dockerfile and requirements.txt, external communication, and security concerns in the code. It is the successor of v1 `artifact`.
 
 ```bash
-rdetoolkit package -s container -e venv -e site-packages
-rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv
+rdetoolkit package -s container
+rdetoolkit package -s container -o rde_submission.zip -e '^tests' -e '(^|[\\/])\.'
 ```
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `-s`, `--source-dir DIRECTORY` | Required | The directory to archive. Usually `container/` |
 | `-o`, `--output PATH` | `<YYYYMMDD>_<id>_rde_artifact.zip` next to the source directory | The output zip. The name must end with `.zip`, and an existing file is replaced |
-| `-e`, `--exclude TEXT` | `.*`, `venv`, `.venv`, `site-packages` | A directory name to exclude. It is a regular expression, and a file is excluded if it matches anywhere in the file's path. Can be given more than once. If you give any, the defaults are not used |
+| `-e`, `--exclude TEXT` | Names that start with `.`, `venv`, `site-packages` | A regular expression for paths to exclude. A path is excluded if the expression matches anywhere in its path relative to the source directory. Can be given more than once. If you give any, the default exclusions are not used |
 
 The report is written next to the zip, with the same name and the extension `.md`.
 
-:::warning[Without `-e`, the zip is empty]
-If you give no `-e`, the default exclusion pattern `.*` matches every file and the zip has no contents. The exit code is 0, and no error is raised. When you give `-e`, the default exclusions are not used and only the values you give exclude files. The values are regular expressions, and a file is excluded if a value matches anywhere in its path. Add `-e venv -e site-packages` as in the example, and add more, such as `-e '\.git'`, for other directories you do not want to include. Check the contents of the zip with `unzip -l` or a similar tool.
+:::warning[Giving `-e` replaces the default exclusions]
+If you give any `-e`, the default exclusions (names that start with `.`, `venv`, and `site-packages`) are not used, and only the values you give exclude files. For example, with only `-e '^tests'`, `.env` and `.git` go into the zip as well. To keep hidden files out too, also give `-e '(^|[\\/])\.'`. Check the contents of the zip with `unzip -l` or a similar tool.
 :::
+
+A link that points outside the source directory is skipped with a warning. When the output is inside the source directory, the zip and the report themselves are not added to the zip.
 
 Exit codes: 0 success, 1 the output name does not end with `.zip`, or creating the zip or the report failed, 2 command-line error.
 

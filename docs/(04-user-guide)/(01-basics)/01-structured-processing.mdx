@@ -1423,13 +1423,13 @@ rdetoolkit report diagnose data/logs/run_report_<run_id>.json
 動作に問題がなければ、構造化処理を RDE に提出します。プロジェクトのディレクトリで次のコマンドを実行すると、`container/` の中身をまとめた zip ファイルと、点検結果の Markdown ファイル(同じ名前で拡張子が `.md`)ができます。この zip ファイルを RDE に提出します。
 
 ```bash
-rdetoolkit package -s container -o rde_submit_files.zip -e venv -e site-packages
+rdetoolkit package -s container -o rde_submit_files.zip
 ```
 
-`-e` で、zip に含めないディレクトリを指定します。
+zip には、`.` で始まる名前のファイルとディレクトリ(`.git`、`.env`、`.venv` など)、`venv`、`site-packages` は入りません。ほかに含めたくないものは `-e` で指定します。値は正規表現で、ソースディレクトリからの相対パスのどこかに当たると除外します。
 
-:::warning[`-e` を省くと空の zip になります]
-現在のバージョンでは、`-e` を 1 つも指定しないと、既定の除外パターンの `.*` がすべてのファイルに当たり、中身のない zip ができます。終了コードは 0 で、エラーにはなりません。`-e` を指定すると既定の除外は使われず、指定した値だけで除外します。値は正規表現として扱われ、ファイルのパスのどこかに当たると除外されます。上の例のように `-e venv -e site-packages` を付け、ほかに含めたくないディレクトリがあれば `-e '\.git'` のように足してください。できた zip の中身は `unzip -l` などで確かめてください。
+:::warning[`-e` を指定すると既定の除外は使われません]
+`-e` を 1 つでも指定すると、既定の除外(`.` で始まる名前、`venv`、`site-packages`)は使われず、指定した値だけで除外します。たとえば `-e '^tests'` だけを指定すると、`.env` や `.git` も zip に入ります。隠しファイルも除外したいときは `-e '(^|[\\/])\.'` も指定してください。できた zip の中身は `unzip -l` などで確かめてください。
 :::
 
 ## 次のステップ
