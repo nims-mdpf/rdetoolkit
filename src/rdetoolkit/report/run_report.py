@@ -116,7 +116,7 @@ class RunReport:
         if raw_index is not None and not isinstance(raw_index, int):
             legacy_run_id = str(raw_index)
         completed = iteration.get("status") == "completed"
-        title = iteration.get("title") or iteration.get("datatile_id") or ""
+        title = _legacy_success_title(iteration)
         message = error.get("message")
         if not completed:
             # v1 returned failed statuses from an ``ignore_errors`` run, so
@@ -160,6 +160,12 @@ class RunReport:
             warnings=data.get("warnings", []),
             error=data.get("error"),
         )
+
+
+def _legacy_success_title(iteration: dict[str, Any]) -> str:
+    """Return the recorded title; an empty one is a saved v1 name, not a gap (#706)."""
+    title = iteration.get("title")
+    return title if title is not None else iteration.get("datatile_id") or ""
 
 
 def _legacy_failure_label(mode: str) -> str:

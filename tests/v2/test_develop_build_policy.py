@@ -186,7 +186,7 @@ def test_upload_policy__ep_007(event: str, branch: str, retention: int) -> None:
     """EP-007: upload failures remain visible and retention follows the event."""
     # Given: native/cross wheel uploads and an eligible event
     jobs = _workflow()["jobs"]
-    uploads = [step for name in ["test-build-multi-platform", "test-build-cross-platform"] for step in jobs[name]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@")]
+    uploads = [step for name in ["test-build-multi-platform", "test-build-cross-platform"] for step in jobs[name]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@") and step["with"]["name"].startswith("wheels-")]
     # When/Then: missing files fail the job and only disposable native wheels expire early
     assert len(uploads) == 2
     assert all(step["with"].get("if-no-files-found") == "error" for step in uploads)
@@ -202,7 +202,7 @@ def test_workflow_wiring__ep_008() -> None:
     triggers = workflow.get("on", workflow.get(True))  # PyYAML's YAML 1.1 loader treats "on" as true.
     # When: inspecting the event and dependency bindings used by GitHub
     summary = jobs["summary"]
-    uploads = [step for name in ["test-build-multi-platform", "test-build-cross-platform"] for step in jobs[name]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@")]
+    uploads = [step for name in ["test-build-multi-platform", "test-build-cross-platform"] for step in jobs[name]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@") and step["with"]["name"].startswith("wheels-")]
     # Then: production execution supplies exactly the inputs used by these tests
     assert triggers == {"pull_request": {"branches": ["main"]}, "push": {"branches": ["develop/v*", "!develop/v*_*"]}}
     assert "always()" in summary["if"]

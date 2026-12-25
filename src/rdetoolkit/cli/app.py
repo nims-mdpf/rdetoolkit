@@ -840,7 +840,9 @@ PACKAGE_HELP = CommandHelp(
     summary="Create the RDE submission archive (.zip) from a source directory, with a scan report.",
     inputs=(
         "`-s/--source-dir DIR`: the directory to archive, usually `container/` (required).",
-        "`-e/--exclude NAME`: directory names to leave out (repeatable; default: `.*`, `venv`, `.venv`, `site-packages`).",
+        ("`-e/--exclude REGEX`: paths to leave out, as regular expressions searched against each path relative to "
+        "the source directory (repeatable). Without `-e`, hidden entries (names starting with `.`), `venv` and "
+        "`site-packages` are left out; giving `-e` replaces that default."),
     ),
     outputs=(
         ("Writes the zip given by `-o/--output` (default: `<YYYYMMDD>_<id>_rde_artifact.zip` next to the source directory); "
@@ -851,7 +853,7 @@ PACKAGE_HELP = CommandHelp(
     examples=(
         "rdetoolkit package -s container",
         "rdetoolkit package -s container -o rde_submission.zip",
-        "rdetoolkit package -s container -o rde_submission.zip -e tests -e .venv",
+        "rdetoolkit package -s container -e '^tests' -e '^\\.'",
     ),
     exit_codes=(EXIT_OK, (1, "the output name is not .zip, or archiving or the report failed"), EXIT_CLICK_USAGE),
     see_also=("rdetoolkit run", "rdetoolkit validate all"),
@@ -868,7 +870,10 @@ _SOURCE_DIR_OPTION = typer.Option(
 _EXCLUDE_OPTION = typer.Option(
     "--exclude",
     "-e",
-    help="Exclude directory names. Defaults to '.*', 'venv', '.venv', and 'site-packages'.",
+    help=(
+        "Regex searched against each path relative to the source directory (repeatable). "
+        "Default: hidden entries, 'venv' and 'site-packages'; giving -e replaces the default."
+    ),
 )
 
 
