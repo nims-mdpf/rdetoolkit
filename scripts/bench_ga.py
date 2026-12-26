@@ -23,7 +23,10 @@ and exits 1 when a metric breaks its threshold:
   figures left open or alive after a collection) must equal the baseline;
 * time is compared as ``normalized_seconds`` (seconds divided by a fixed CPU
   calibration workload measured in the same run), so a slower runner does not
-  fail the gate by itself; a case fails above ``max_ratio`` x baseline;
+  fail the gate by itself; a case fails above ``max_ratio`` x baseline. The
+  calibration does not cancel a different interpreter: tile planning takes about
+  half as long on Python 3.13 as on 3.12, so a run on another Python minor than
+  the baseline's is ``incomparable`` and fails the gate;
 * memory (``peak_rss_delta_mib``, ``rss_growth_mib`` over repeated renders)
   and ``live_figures_max`` (figures alive at once, uncollected) fail above
   ``max_ratio`` x baseline plus ``slack``.
@@ -35,9 +38,11 @@ parse returns every row and column, a render writes every image with the same
 manifest); a violation always exits 1, so a failed or truncated repetition
 cannot pass as a fast one.
 
-Accepting a regression is an explicit review step: rerun with
-``--write-baseline scripts/bench_ga_baseline.json`` and commit the changed
-baseline in the pull request, where the diff shows every changed number.
+Accepting a regression is an explicit review step: commit a new
+``scripts/bench_ga_baseline.json`` in the pull request, where the diff shows
+every changed number. Take it from the GA benchmark workflow's artifact
+(``bench_ga_baseline.candidate.json``), so it is measured with the workflow's
+Python on a GitHub-hosted runner, not on a workstation.
 
 Usage from the repository root::
 
@@ -533,10 +538,15 @@ def compare(result: Mapping[str, Any], baseline: Mapping[str, Any]) -> list[dict
 
     Returns:
         Rows with ``case``, ``metric``, ``baseline``, ``current``, ``limit`` and
-        ``verdict`` (``ok``, ``regression``, ``missing`` or ``unbaselined``).
+        ``verdict`` (``ok``, ``regression``, ``missing``, ``unbaselined`` or
+        ``incomparable``).
     """
     thresholds = {**DEFAULT_THRESHOLDS, **baseline.get("thresholds", {})}
     rows: list[dict[str, Any]] = []
+    expected_python = _python_minor(baseline.get("established_on", {}))
+    current_python = _python_minor(result.get("environment", {}))
+    if expected_python and current_python and expected_python != current_python:
+        rows.append({"case": "*", "metric": "python", "baseline": expected_python, "current": current_python, "limit": "==", "verdict": "incomparable"})
     current_cases = result["cases"]
     for name, expected in baseline["cases"].items():
         current = current_cases.get(name)
@@ -560,6 +570,11 @@ def compare(result: Mapping[str, Any], baseline: Mapping[str, Any]) -> list[dict
         if name not in baseline["cases"]
     ]
     return rows
+
+
+def _python_minor(environment: Mapping[str, Any]) -> str | None:
+    version = environment.get("python", {}).get("version")
+    return ".".join(version.split(".")[:2]) if version else None
 
 
 def baseline_from(result: Mapping[str, Any]) -> dict[str, Any]:
@@ -689,7 +704,7 @@ def _apply_gate(result: dict[str, Any], baseline: Path | None) -> int:
         rows = compare(result, json.loads(baseline.read_text(encoding="utf-8")))
         result["comparison"] = rows
         print(_format_rows(rows), file=sys.stderr)
-        if any(row["verdict"] in ("regression", "missing") for row in rows):
+        if any(row["verdict"] in ("regression", "missing", "incomparable") for row in rows):
             exit_code = 1
     return exit_code
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import signal
 import subprocess
 import sys
@@ -19,6 +18,7 @@ from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.report.run_report import RunReport
 from rdetoolkit.templates import ProcessingTemplate, slot
 from rdetoolkit.types import IterationInfo
+from tests.v2.docs._doc_examples import MIGRATION_PAGES, Language, example
 from tests.v2.report.test_run_report import _make_report
 from tests.v2.runner.test_event_log_robustness_k4 import _build_tree
 
@@ -231,14 +231,11 @@ def test_template_class_uses_the_exit_policy__ga572_neg_1(tmp_path: Path, monkey
 
 @pytest.mark.parametrize("language", ["en", "ja"])
 @pytest.mark.parametrize("outcome, expected", [("success", 0), ("failed", 1), ("partial", 2)])
-def test_migration_main_example_executes__ga572_doc(tmp_path: Path, language: str, outcome: str, expected: int) -> None:
-    """GA572-DOC: the exact migration example yields the promised process result."""
-    # Given: the tagged production main example in either migration guide
-    suffix = ".en" if language == "en" else ""
-    guide = (Path(__file__).resolve().parents[2] / f"docs/migration_v1_to_v2{suffix}.md").read_text()
-    match = re.search(r"<!-- test: ga572-main -->\s*```python\n(.*?)```", guide, re.DOTALL)
-    assert match is not None
-    # When: executing the documentation verbatim with a real public flow
-    result = _script(tmp_path, outcome, match.group(1))
+def test_migration_main_example_executes__ga572_doc(tmp_path: Path, language: Language, outcome: str, expected: int) -> None:
+    """GA572-DOC: the documented end of a production main.py yields the promised process result."""
+    # Given: the tagged main.py tail in the migration pages, after the imports it relies on
+    tail = example(MIGRATION_PAGES, "ga572-main", language).code
+    # When: running it as python main.py with a real public flow
+    result = _script(tmp_path, outcome, f"from rdetoolkit import workflows\nfrom processing import pipeline\n\n{tail}")
     # Then: the script follows the production exit contract
     assert result.returncode == expected, result.stderr

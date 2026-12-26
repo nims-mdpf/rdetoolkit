@@ -65,8 +65,7 @@ RDEToolKitのモジュールドキュメントは、ユーザーがRDE構造化�
 
 ### RDEToolKitのドキュメント
 
-rdetoolkitのドキュメントは、本リポジトリの`docs`フォルダに格納しています。ドキュメントは、[MkDocs](https://www.mkdocs.org/)を使用してドキュメントを構築しています。
-主に、Markdown形式で記述されています。
+rdetoolkitのドキュメントは、本リポジトリの`docs`フォルダに格納しています。ドキュメントサイトは[Blume](https://useblume.dev)でビルドし、主にMarkdown/MDX形式で記述しています。書き方とローカルでの確認方法は`docs/(07-contributing)/02-docs.mdx`（公開サイトの「ドキュメント作成方法」）を参照してください。
 
 ドキュメント更新に関して知っておくべき重要事項について:
 

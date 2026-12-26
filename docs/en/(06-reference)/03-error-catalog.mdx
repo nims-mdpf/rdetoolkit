@@ -1,0 +1,72 @@
+---
+title: Error catalog
+slug: reference/error-catalog
+search:
+  keywords: ["error code", "job.failed", "ErrorCode", "Remediation"]
+---
+
+This is the list of error codes and warning codes that RDEToolKit uses. Use it to look up the meaning of a code written to `data/job.failed` or to the RunReport, and how to fix the problem. The list is generated from the catalogs in the source code (`rdetoolkit.errors.ERROR_CATALOG` and `WARNING_CATALOG`), so the codes and messages match the implementation.
+
+For the ideas behind error codes, see [Error codes](/concepts/error-codes). For how to investigate a failure, see [Investigate a failed run](/tutorials/debugging).
+
+## How to read the list
+
+The error table has the following four columns.
+
+- `Code`: the error code, a 4-digit integer. This is the value written to `data/job.failed` and to `error.code` in the RunReport. Output such as `rdetoolkit nodes lint` prefixes it with `E`, as in `E2001`.
+- `Name`: the error name. It is written to `error.name` in the RunReport.
+- `Message template`: the message template. Parts in curly braces (such as `reason` and `call_id`) are replaced with concrete values at run time.
+- `Remediation`: how to fix the problem. It is also appended to the error message after `Remediation:`.
+
+Codes with a strikethrough are retired. Their numbers are never reused for another meaning. The warning table has no remediation column, and its codes are prefixed with `W`. Warning numbers are a separate space from error numbers, so W1001 and 1001 are unrelated.
+
+The remediation text is in English, as it is in the catalog.
+
+### Code bands
+
+The thousands digit of a code shows its category.
+
+| Band | Category | Main contents | Exception class |
+| --- | --- | --- | --- |
+| 1xxx | Configuration and how you call rdetoolkit | Arguments of `run()` (1001), configuration files (1002), arguments of the testing and metadata helpers (1003, 1004), mismatches between the registration mode and the input (1005, 1007, 1008, 1009), the output stage setting (1006) | `RdeConfigError` |
+| 2xxx | Registration and declaration | Duplicate and unstable node IDs (2001, 2005), flow arguments (2003, 2006), duplicate flow IDs (2007), processing skeleton validation (2101 to 2105), notebooks (22xx) | `RdeRegistryError` |
+| 3xxx | Runtime | Exceptions in a node or flow (3001), type mismatches (3002), interruption (3004), failures in the output stage after the flow succeeded (3005, 3006), `ProcessingError` (3007), concurrent runs on the same data root (3008). 3003 is in the catalog but is not raised at present | `RdeExecutionError` |
+| 4xxx | Validation | Invoice schema (4001), metadata definition (4002), missing required files (4003), empty Excel invoice (4004), SmartTable mapping (4005), input grouping (4006), magic variable interpolation (4007 to 4010), invoice custom field helpers (4011 to 4013) | `RdeValidationError` |
+| 5xxx | Bugs inside rdetoolkit | 5001 | `RdeInternalError` |
+| W1xxx | Warnings (the run does not stop) | Mode override (W1001), event log limit (W1002), `self` state in a processing skeleton (W1101), interpolation diagnostics (W1102) | None |
+
+The exception classes are in [rdetoolkit.errors](./(06-api)/(02-api-errors)/01-errors.md).
+
+### When a code is not in the list
+
+If `data/job.failed` contains a code that is not in the list, the code was chosen by the structuring process code. When it raises `StructuredError(emsg, ecode)`, that `ecode` and `emsg` are used as is. The same applies to a code given with `@flow(error_code=...)`.
+
+When you do not need to choose a code yourself, raise `ProcessingError(message, remediation=...)`. The code is always 3007 `ProcessingFailed`, and `job.failed` gets `<message> Remediation: <remediation>`. For how to write it, see [How to handle errors](/usage/structured_process/errorhandling).
+
+`rdetoolkit report diagnose` does not look up a code written by `StructuredError` in the catalog, and shows its name as `ExecutionError`. This is because the number can overlap with a catalog number. The codes 4011 to 4013 from the built-in `set_custom_fields()` and `resolve_custom_key()` are also raised as `StructuredError`, so `report diagnose` shows them as, for example, `ExecutionError (4011)`. Check the message in `job.failed` for the detailed reason.
+
+## Mapping from v1 codes
+
+Even for existing structuring processes run through the v1 entry point `run(custom_dataset_function=...)`, the code or message in `job.failed` can change in v2.
+
+| Case | v1 | v2 |
+| --- | --- | --- |
+| The callback raises `StructuredError(msg, ecode)` | `ecode` | The same |
+| The callback raises a plain exception | 999 | 3001 `NodeExecutionFailed`. If the exception is raised outside a node, the message has the form `Dataset callback <module>.<qualname> failed (<exception type>): <message> Remediation: ...`. If it is raised inside a node that the callback called, the message gives the call ID of that node call |
+| `invoice.schema.json` is invalid | Depends on the mode and the callback | 4001 `InvoiceSchemaInvalid`. The run stops before the callback is called |
+| The input `invoice.json` violates the schema | Depends on the mode and the callback | 4001 `InvoiceSchemaInvalid`. In the v1 entry point, the content is validated after all tiles are processed (`post_validate`), so that the callback can fill in required fields |
+| The configuration file is invalid (when `config` is omitted) | 999 | 999 (v1 entry point). 1002 `ConfigLoadFailed` with the flow entry point |
+| An Excel invoice with no data rows | 999 | 999 (v1 entry point). 4004 `EmptyExcelInvoice` with the flow entry point |
+| SIGTERM during a run | `job.failed` is not written | 3004 `RunInterrupted` |
+
+When the input invoice is validated depends on the entry point and the mode, as follows. In every case, the check that `invoice.json` and `invoice.schema.json` exist (4003) and the validation of `invoice.schema.json` itself (4001) come first.
+
+| Entry point and mode | Validation of the content of the input `invoice.json` |
+| --- | --- |
+| invoice, MultiDataTile, and RDEFormat with the flow entry point | Before the flow is called (`pre_validate`). If there is a violation, the flow is not called and there are zero tiles |
+| invoice, MultiDataTile, and RDEFormat with the v1 entry point | After all tiles are processed (`post_validate`). The tiles processed until then remain completed |
+| ExcelInvoice and SmartTable (with either entry point) | The content of the input invoice is not validated. The final invoice built from the rows is validated |
+
+For details, see [Cases where results differ from v1](/migration/differences).
+
+<include>/_partials/error_catalog.md</include>

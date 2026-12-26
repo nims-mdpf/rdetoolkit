@@ -142,7 +142,7 @@ def flow(  # noqa: PLR0913
             is loaded and before the mode is resolved -- so files it writes
             to ``inputdata`` (a split instrument file, a SmartTable CSV and
             its zip) decide the mode and the tiles. Both v2 entries
-            (``workflows.run(flow=...)`` and ``rdetoolkit run --flow``) run
+            (``workflows.run(flow=...)`` and ``rdetoolkit run REF``) run
             it, ``--validate-only`` included, and it is recorded as
             ``prepare.*`` run events. ``--validate-only`` therefore may
             modify ``inputdata``, and a re-run (or ``rdetoolkit repro``) sees

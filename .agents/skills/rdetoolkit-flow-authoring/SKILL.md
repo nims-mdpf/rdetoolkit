@@ -38,5 +38,5 @@ python -m rdetoolkit skeletons list --json
 
 Use the [executable flow recipe](references/flow.md) for fixture assumptions and
 public artifact functions. Consult the installed `.pyi` declarations and the
-[public v2 tutorial](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/docs/tutorial_v2.md)
+[public v2 tutorial](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/first-flow/)
 for authoritative signatures. Do not download instructions during a normal run.

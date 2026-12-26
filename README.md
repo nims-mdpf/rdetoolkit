@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo/rdetoolkit-full-lite.svg">
+    <img alt="RDEToolKit" src="docs/public/logo/rdetoolkit-full-dark.svg" width="420">
+  </picture>
+</p>
+
 ![GitHub Release](https://img.shields.io/github/v/release/nims-mdpf/rdetoolkit)
 [![python.org](https://img.shields.io/badge/Python-3.10%7C3.11%7C3.12%7C3.13%7C3.14-%233776AB?logo=python)](https://www.python.org/downloads/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](https://github.com/nims-mdpf/rdetoolkit/blob/main/LICENSE)
@@ -5,7 +12,7 @@
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
 ![coverage](docs/img/coverage.svg)
 
-> [日本語ドキュメント](docs/README_ja.md)
+> [日本語ドキュメント](https://nims-mdpf.github.io/rdetoolkit/)
 
 # RDEToolKit
 
@@ -27,8 +34,9 @@ If you wish to make changes, please read the following document first:
 
 - **Python**: 3.10 or higher
 
-!!! note "Python 3.9 Support Removed"
-    Python 3.9 support was removed in rdetoolkit 1.6.x. If you need Python 3.9 support, use rdetoolkit 1.5.x or earlier.
+> [!NOTE]
+> **Python 3.9 Support Removed**
+> Python 3.9 support was removed in rdetoolkit 1.6.x. If you need Python 3.9 support, use rdetoolkit 1.5.x or earlier.
 
 ## Install
 
@@ -57,7 +65,7 @@ In this example, development proceeds within a directory named `container`.
 - **requirements.txt**
   - Add any Python packages you wish to use for building the structured program. Run `pip install` as needed.
 - **modules**
-  - Store programs you want to use for structuring processing here. Details are explained in a later section.
+  - Store programs you want to use for the structuring process here. Details are explained in a later section.
 - **main.py**
   - Defines the entry point for the structured program.
 - **data/inputdata**
@@ -65,7 +73,7 @@ In this example, development proceeds within a directory named `container`.
 - **data/invoice**
   - Required even as an empty file for local execution.
 - **data/tasksupport**
-  - Place supporting files for structuring processing here.
+  - Place supporting files for the structuring process here.
 
 ```shell
 container
@@ -81,7 +89,7 @@ container
 └── requirements.txt
 ```
 
-### Implementing Structuring Processing
+### Implementing a Structuring Process
 
 You can process input data (e.g., data transformation, visualization, creation of CSV files for machine learning) and register the results into RDE. By following the format below, you can incorporate your own processing into the RDE structured workflow.
 
@@ -97,7 +105,7 @@ def dataset(paths: RdeDatasetPaths) -> None:
     ...
 ```
 
-In this example, we define a dummy function `display_message()` under `modules` to demonstrate how to implement custom structuring processing. Create a file named `modules/modules.py` as follows:
+In this example, we define a dummy function `display_message()` under `modules` to demonstrate how to implement a custom structuring process. Create a file named `modules/modules.py` as follows:
 
 ```python
 # modules/modules.py
@@ -119,17 +127,17 @@ Next, use `rdetoolkit.workflow.run()` to define the entry point. The main tasks 
 
 - Checking input files
 - Obtaining various directory paths as specified by RDE structure
-- Executing user-defined structuring processing
+- Executing a user-defined structuring process
 
 ```python
 import rdetoolkit
-from modules.modules import dataset  # User-defined structuring processing function
+from modules.modules import dataset  # User-defined structuring process function
 
-# Pass the user-defined structuring processing function as an argument
+# Pass the user-defined structuring process function as an argument
 rdetoolkit.workflows.run(custom_dataset_function=dataset)
 ```
 
-If you do not wish to pass a custom structuring processing function, define as follows:
+If you do not wish to pass a custom structuring process function, define as follows:
 
 ```python
 import rdetoolkit
@@ -139,7 +147,7 @@ rdetoolkit.workflows.run()
 
 ### Running in a Local Environment
 
-To debug or test the RDE structured process in your local environment, simply add the necessary input data to the `data` directory. As long as the `data` directory is placed at the same level as `main.py`, it will work as shown below:
+To debug or test the RDE structuring process in your local environment, simply add the necessary input data to the `data` directory. As long as the `data` directory is placed at the same level as `main.py`, it will work as shown below:
 
 ```shell
 container/

@@ -30,5 +30,5 @@ mode-specific output paths, especially divided tiles and invoice changes.
 
 Use normal return values; `Result` is optional when a helper's contract needs it.
 Use `rdetoolkit.nodes` and installed type stubs as the authority, with the
-[public metadata guide](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/docs/usage/metadata_definition_file.en.md).
+[public metadata guide](https://nims-mdpf.github.io/rdetoolkit/en/usage/metadata_definition_file/).
 Keep scientific data local unless the user explicitly authorizes sharing it.

@@ -597,3 +597,37 @@ class TestRdetoolkitNbBandReservation:
         assert catalogued_prematurely == set(), (
             f"codes catalogued without a documented basis: {sorted(catalogued_prematurely)}"
         )
+
+
+class TestCatalogDocIsMdxSafe:
+    """The generated catalog is included into a Blume MDX page, so it must compile as MDX."""
+
+    @staticmethod
+    def _render() -> str:
+        import importlib.util
+
+        script = Path(__file__).parent.parent.parent / "scripts" / "gen_error_docs.py"
+        spec = importlib.util.spec_from_file_location("gen_error_docs", script)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.render()
+
+    def test_no_jsx_significant_characters_outside_code_spans(self) -> None:
+        """Bare `{`, `}` or `<` outside code spans would be parsed as JSX by MDX."""
+        import re
+
+        # Given: the rendered catalog without its HTML comment line
+        text = "\n".join(line for line in self._render().splitlines() if not line.startswith("<!--"))
+        # When: code spans, the per-code anchors and backslash escapes are dropped
+        prose = re.sub(r"\\.", "", re.sub(r"``.*?``|`[^`]*`|<a id=\"[ew]\d{4}\"></a>", "", text))
+        # Then: no JSX-significant character remains
+        assert not re.search(r"[{}<]", prose), re.findall(r".{0,20}[{}<].{0,20}", prose)[:5]
+
+    def test_has_no_own_title_or_private_authority_line(self) -> None:
+        """The including page owns the title, and readers cannot open local design docs."""
+        # Given/When: the rendered catalog
+        text = self._render()
+        # Then: no H1 and no pointer to the untracked design doc
+        assert not any(line.startswith("# ") for line in text.splitlines())
+        assert "local/develop" not in text

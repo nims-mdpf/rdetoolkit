@@ -96,7 +96,7 @@ configuration found the following references to the generated JSONL index:
 | `tools/build_index.py` | Producer only: wrote `docs/search/rdetoolkit_code_index.jsonl`; no reader |
 | `.github/workflows/build-index.yml` | Invoked the producer and attempted to commit/push its output; failures were hidden by `|| echo "no push"` |
 | Generated JSONL | Its own record for the generator; not a consumer |
-| `mkdocs.yml`, documentation and overrides | Native MkDocs `search` plugin; no JSONL reader or link |
+| `docs/blume.config.ts`, documentation and overrides | Blume's built-in documentation search; no JSONL reader or link |
 | Runtime/CLI, tools/scripts, tests, agent instructions, build/release workflows and package configuration | No reader, supported command, schema contract or release dependency |
 
 The artifact was last changed by commit `2ef1c956` (2025-08-05) and still recorded
@@ -105,7 +105,8 @@ supported in-repository consumer was identified. Out-of-repository private uses
 cannot be inferred from this inventory and are not a maintained interface.
 
 Remove the generator, JSONL artifact and self-committing workflow together. Keep
-MkDocs' native search plugin as the documentation search implementation. This
+the documentation site's built-in search (MkDocs' search plugin, now Blume's
+local search) as the documentation search implementation. This
 removes an unused source snapshot and the push loop/hidden push failure mechanism;
 it does not introduce a replacement index or new write-capable CI job.
 

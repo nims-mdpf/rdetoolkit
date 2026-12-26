@@ -1,0 +1,34 @@
+---
+title: rdetoolkit.report
+slug: rdetoolkit/report
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.report` は実行結果の `RunReport` と、実行中に出力されるイベントの型を定義します。JSON のフィールドとイベント名の一覧は [RunReport / Events スキーマ](<../../04-run-report-schema.mdx>) にあります。
+
+`RunReport`、`Event`、`EventSink` は `rdetoolkit.types` からも import できます。
+
+失敗した実行の原因を調べる `rdetoolkit report diagnose` と `rdetoolkit report explain` は、このパッケージの内部モジュールで実装されていますが、Python の公開 API ではありません。結果はコマンドの出力(テキストまたは JSON)として使ってください。JSON の形は [診断 JSON スキーマ](/reference/diagnostics) にあります。`RunReport.iterations` の各要素は dict なので、`report.iterations[0]["status"]` のようにキーで参照します。
+
+`config_digest` は、キーの順序に依存しない方法で計算されます。
+
+---
+
+<include>/_api/src.rdetoolkit.report.run_report.RunReport.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.Event.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.EventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.MemoryEventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.FileEventSink.md</include>

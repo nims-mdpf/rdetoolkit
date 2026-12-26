@@ -196,6 +196,12 @@ launch.json
 .rdetoolkit-issue-agent
 claudedocs
 
+# Blume docs site (docs/)
+docs/node_modules/
+docs/.blume/
+docs/.env.local
+docs/_api/
+
 # Repo tooling scripts — the [Ss]cripts rule above targets Windows venv dirs,
 # not the repository scripts/ directory (gen_error_docs.py / check_version_consistency.py must be tracked).
 !/scripts/

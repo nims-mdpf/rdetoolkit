@@ -1,0 +1,259 @@
+---
+title: rdetoolkit.graph
+slug: rdetoolkit/graph
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.graph` is the graph engine that creates graph images from tabular data. Specify what to draw with `GraphSpec` and where to write with `OutputSpec`, then call `render_graph()`. The engine makes a drawing plan (`PlotPlan`), draws every figure, and returns the outputs it created as a `GraphResult`. `csv2graph`, `plot_from_dataframe`, and `rdetoolkit plot` also run on this engine. For usage, see [Draw with the graph engine](/usage/structured_process/graph_engine).
+
+Every name on this page can be imported from `rdetoolkit.graph`, as in `from rdetoolkit.graph import render_graph`. `csv2graph` and `plot_from_dataframe`, carried over from v1, are in [rdetoolkit.graph (csv2graph)](<../(03-api-v1-modules)/07-csv2graph.md>).
+
+## Names by category
+
+| Purpose | Names |
+| --- | --- |
+| Drawing entry points | `render_graph`, `build_plot_plan` |
+| What to draw | `GraphSpec`, `SeriesSpec`, `AxisSpec`, `LegendSpec`, `StyleSpec` |
+| Where to write | `OutputSpec`, `DirectorySink`, `OutputContextSink`, `ArtifactSink` |
+| Results and plans | `GraphResult`, `Artifact`, `PlotPlan`, `SeriesPlan`, `FigurePlan`, `GraphDiagnostic`, `PlotData` |
+| Reading tables | `read_table`, `detect_table_format`, `DetectionDecision`, `FormatCandidate`, `TableReader`, `TableData`, `ColumnProvenance`, `ReaderRegistry`, `builtin_readers`, `discover_readers` |
+| Renderers | `GraphRenderer`, `RendererCapabilities`, `RendererRegistry`, `builtin_renderers` |
+| Exceptions and warnings | `PlotRequestError`, `GraphUserWarning`, `AmbiguousFormatError`, `UnknownReaderError`, `DuplicateReaderError`, `ReaderPluginError`, `RendererUnavailableError`, `UnsupportedFormatError`, `OutputPathError`, `ArtifactCollisionError` |
+
+When you pass the flow's `OutputContext` to `OutputContextSink(out)`, overlay images are written to `main_image/`, per-series images to `other_image/`, and HTML to `structured/`. They are written under the same rules as the outputs of other nodes.
+
+To add a reader for your own file format, publish a `TableReader` through the entry point `rdetoolkit.graph.readers`. `discover_readers()` loads it. HTML rendering needs plotly (`pip install "rdetoolkit[plotly]"`). Without it, rendering writes nothing and raises `RendererUnavailableError`.
+
+For compatibility, `rdetoolkit.graph` also exposes the configuration types carried over from v1 (`PlotConfig`, `AxisConfig`, `PlotMode`, and so on) and helper functions (`PlotConfigBuilder`, `apply_matplotlib_config`, `parse_header`, and so on). In new code, use the names in the table above.
+
+---
+
+<include>/_api/src.rdetoolkit.graph.render_graph.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.build_plot_plan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.SeriesSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AxisSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.LegendSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.StyleSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputSpec.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DirectorySink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputContextSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphResult.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.Artifact.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotPlan.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.read_table.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.detect_table_format.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.DetectionDecision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableReader.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.TableData.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ReaderRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.discover_readers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphRenderer.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererRegistry.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.builtin_renderers.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.PlotRequestError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.GraphUserWarning.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.AmbiguousFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnknownReaderError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.RendererUnavailableError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.UnsupportedFormatError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.OutputPathError.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.graph.ArtifactCollisionError.md</include>
+
+## Names at the package root
+
+This table lists every name that `rdetoolkit.graph` exposes at the package root. Each name belongs to exactly one tier.
+
+- `supported`: supported public API. Listed in `rdetoolkit.graph.__all__`, typed in the package stub, and covered by compatibility guarantees.
+- `compatibility`: kept in `__all__` and the stub because earlier releases promised them there. They keep working, but new code should import them from the defining module shown in the table. They may be deprecated in a later release.
+- `private`: implementation helpers. They are not in `__all__`, `dir()` or the stub, so a strict type checker rejects `from rdetoolkit.graph import ...` for them. The attribute still resolves at run time for backward compatibility, with no stability guarantee. Do not depend on them.
+
+This table matches the runtime `__all__` and the package stub.
+
+{/* graph-export-inventory:start */}
+| Name | Tier | Defining module |
+|------|------|------|
+| `csv2graph` | supported | `rdetoolkit.graph.api` |
+| `plot_from_dataframe` | supported | `rdetoolkit.graph.api` |
+| `GraphPlottingError` | supported | `rdetoolkit.graph.exceptions` |
+| `ColumnNotFoundError` | supported | `rdetoolkit.graph.exceptions` |
+| `InvalidMetadataError` | supported | `rdetoolkit.graph.exceptions` |
+| `InvalidCSVFormatError` | supported | `rdetoolkit.graph.exceptions` |
+| `DirectionError` | supported | `rdetoolkit.graph.exceptions` |
+| `DualAxisError` | supported | `rdetoolkit.graph.exceptions` |
+| `PlotConfigError` | supported | `rdetoolkit.graph.exceptions` |
+| `RendererError` | supported | `rdetoolkit.graph.exceptions` |
+| `PlotMode` | supported | `rdetoolkit.graph.models` |
+| `CSVFormat` | supported | `rdetoolkit.graph.models` |
+| `Direction` | supported | `rdetoolkit.graph.models` |
+| `AxisConfig` | supported | `rdetoolkit.graph.models` |
+| `LegendConfig` | supported | `rdetoolkit.graph.models` |
+| `DirectionConfig` | supported | `rdetoolkit.graph.models` |
+| `OutputConfig` | supported | `rdetoolkit.graph.models` |
+| `PlotConfig` | supported | `rdetoolkit.graph.models` |
+| `CSVMetadata` | supported | `rdetoolkit.graph.models` |
+| `ParsedData` | supported | `rdetoolkit.graph.models` |
+| `PlotRequestError` | supported | `rdetoolkit.graph.exceptions` |
+| `GraphUserWarning` | supported | `rdetoolkit.graph.exceptions` |
+| `render_graph` | supported | `rdetoolkit.graph.engine` |
+| `build_plot_plan` | supported | `rdetoolkit.graph.plan` |
+| `GraphSpec` | supported | `rdetoolkit.graph.spec` |
+| `SeriesSpec` | supported | `rdetoolkit.graph.spec` |
+| `AxisSpec` | supported | `rdetoolkit.graph.spec` |
+| `LegendSpec` | supported | `rdetoolkit.graph.spec` |
+| `StyleSpec` | supported | `rdetoolkit.graph.spec` |
+| `OutputSpec` | supported | `rdetoolkit.graph.spec` |
+| `PlotPlan` | supported | `rdetoolkit.graph.plan` |
+| `SeriesPlan` | supported | `rdetoolkit.graph.plan` |
+| `FigurePlan` | supported | `rdetoolkit.graph.plan` |
+| `GraphDiagnostic` | supported | `rdetoolkit.graph.plan` |
+| `PlotData` | supported | `rdetoolkit.graph.plan` |
+| `GraphResult` | supported | `rdetoolkit.graph.result` |
+| `Artifact` | supported | `rdetoolkit.graph.result` |
+| `TableReader` | supported | `rdetoolkit.graph.readers` |
+| `TableData` | supported | `rdetoolkit.graph.readers` |
+| `ColumnProvenance` | supported | `rdetoolkit.graph.readers` |
+| `ReaderRegistry` | supported | `rdetoolkit.graph.readers` |
+| `builtin_readers` | supported | `rdetoolkit.graph.readers` |
+| `discover_readers` | supported | `rdetoolkit.graph.readers` |
+| `read_table` | supported | `rdetoolkit.graph.readers` |
+| `detect_table_format` | supported | `rdetoolkit.graph.readers` |
+| `DetectionDecision` | supported | `rdetoolkit.graph.readers` |
+| `FormatCandidate` | supported | `rdetoolkit.graph.readers` |
+| `UnknownReaderError` | supported | `rdetoolkit.graph.exceptions` |
+| `AmbiguousFormatError` | supported | `rdetoolkit.graph.exceptions` |
+| `DuplicateReaderError` | supported | `rdetoolkit.graph.exceptions` |
+| `ReaderPluginError` | supported | `rdetoolkit.graph.exceptions` |
+| `GraphRenderer` | supported | `rdetoolkit.graph.renderers.base` |
+| `RendererCapabilities` | supported | `rdetoolkit.graph.renderers.base` |
+| `RendererRegistry` | supported | `rdetoolkit.graph.renderers.registry` |
+| `builtin_renderers` | supported | `rdetoolkit.graph.renderers.registry` |
+| `RendererUnavailableError` | supported | `rdetoolkit.graph.exceptions` |
+| `UnsupportedFormatError` | supported | `rdetoolkit.graph.exceptions` |
+| `ArtifactSink` | supported | `rdetoolkit.graph.outputs` |
+| `DirectorySink` | supported | `rdetoolkit.graph.outputs` |
+| `OutputContextSink` | supported | `rdetoolkit.graph.outputs` |
+| `OutputPathError` | supported | `rdetoolkit.graph.exceptions` |
+| `ArtifactCollisionError` | supported | `rdetoolkit.graph.exceptions` |
+| `titleize` | compatibility | `rdetoolkit.graph.textutils` |
+| `sanitize_filename` | compatibility | `rdetoolkit.graph.textutils` |
+| `to_snake_case` | compatibility | `rdetoolkit.graph.textutils` |
+| `parse_header` | compatibility | `rdetoolkit.graph.textutils` |
+| `ColumnNormalizer` | compatibility | `rdetoolkit.graph.normalizers` |
+| `validate_column_specs` | compatibility | `rdetoolkit.graph.normalizers` |
+| `PlotConfigBuilder` | compatibility | `rdetoolkit.graph.config` |
+| `apply_matplotlib_config` | compatibility | `rdetoolkit.graph.config` |
+| `DEFAULT_FIG_SIZE` | compatibility | `rdetoolkit.graph.config` |
+| `DEFAULT_PLOT_PARAMS` | compatibility | `rdetoolkit.graph.config` |
+| `normalize_direction_filter` | private | `rdetoolkit.graph.models` |
+| `build_direction_config` | private | `rdetoolkit.graph.models` |
+| `RenderResult` | private | `rdetoolkit.graph.models` |
+| `MatplotlibArtifact` | private | `rdetoolkit.graph.models` |
+| `NormalizedColumns` | private | `rdetoolkit.graph.models` |
+| `RenderCollections` | private | `rdetoolkit.graph.models` |
+| `resolve_column_index` | private | `rdetoolkit.graph.normalizers` |
+| `determine_titles` | private | `rdetoolkit.graph.config` |
+| `determine_formats` | private | `rdetoolkit.graph.config` |
+| `normalize_axis_limits` | private | `rdetoolkit.graph.config` |
+| `collect_render_results` | private | `rdetoolkit.graph.strategies` |
+| `build_matplotlib_artifacts` | private | `rdetoolkit.graph.strategies` |
+{/* graph-export-inventory:end */}

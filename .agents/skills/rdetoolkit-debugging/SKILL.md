@@ -39,5 +39,5 @@ masking is not anonymization. A full `repro export` zip holds the raw inputs,
 invoice and config: never attach or recommend sharing it without the user's
 deliberate data review. `repro export --manifest-only` holds digests and
 diagnostics only and cannot be replayed. Nothing here uploads automatically.
-The [public error reference](https://github.com/nims-mdpf/rdetoolkit/blob/develop/v2/docs/rdetoolkit/error_catalog.md)
+The [public error reference](https://nims-mdpf.github.io/rdetoolkit/en/reference/error-catalog/)
 and installed CLI help remain authoritative.

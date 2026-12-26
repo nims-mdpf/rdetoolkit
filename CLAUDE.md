@@ -383,7 +383,7 @@ decision/input you need.
   ones (removals logged in CHANGELOG_v2.md); `as_node` proves v1 handler-class
   migration; plugin discovery with NO lifecycle hooks; migration guide + docs
   with executed examples; traceability.md covers every Design §14 row
-- VERIFICATION adds: `mkdocs build --strict`; `gen_error_docs.py --check`;
+- VERIFICATION adds: docs `npm run build` + `npm run validate`; `gen_error_docs.py --check`;
   doctest/executed-example tests GREEN; `rdetoolkit nodes list` shows builtins
 - EXTRA_CONSTRAINTS: builtin nodes get no framework privileges; v1
   rde2util/Meta read-only (port, don't modify)
@@ -505,7 +505,7 @@ system:
 - **v2 Python additions**: hypothesis (PBT)
 - **Rust**: v1 crates only; `petgraph` remains in Cargo.toml for the frozen
   `dag.rs` but is not on any v2.0 path
-- **Build**: maturin / **Dev**: pytest, ruff, mypy, tox, mkdocs, hypothesis
+- **Build**: maturin / **Dev**: pytest, ruff, mypy, tox, hypothesis / **Docs**: Blume (`docs/package.json`), griffe (`docs` dependency group)
 
 ---
 

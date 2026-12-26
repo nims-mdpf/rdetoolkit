@@ -79,7 +79,7 @@ pre-commit install
 
 # Docs (error catalog pages are generated — never hand-edit)
 python scripts/gen_error_docs.py --check
-mkdocs serve
+cd docs && npm ci && npm run dev   # Blume site; npm run build && npm run validate to check
 
 # Rust extension rebuild — ONLY needed if a v1 Rust file changed.
 # v2.0 makes no Rust changes (dag.rs is frozen, see §4).

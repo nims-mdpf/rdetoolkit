@@ -1,0 +1,34 @@
+---
+title: rdetoolkit.report
+slug: rdetoolkit/report
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.report` defines `RunReport`, which holds the result of a run, and the types of the events emitted during a run. The JSON fields and event names are listed in [RunReport / Events schema](<../../04-run-report-schema.mdx>).
+
+`RunReport`, `Event`, and `EventSink` can also be imported from `rdetoolkit.types`.
+
+`rdetoolkit report diagnose` and `rdetoolkit report explain`, which investigate the cause of a failed run, are implemented in internal modules of this package, but they are not a public Python API. Use their results as command output (text or JSON). The JSON shape is in [Diagnostics JSON schema](/reference/diagnostics). Each element of `RunReport.iterations` is a dict, so you access it by key, as in `report.iterations[0]["status"]`.
+
+`config_digest` is computed in a way that does not depend on key order.
+
+---
+
+<include>/_api/src.rdetoolkit.report.run_report.RunReport.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.Event.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.EventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.MemoryEventSink.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.report.events.FileEventSink.md</include>

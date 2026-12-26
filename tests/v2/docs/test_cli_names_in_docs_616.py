@@ -9,7 +9,7 @@ and no renamed v1/rc spelling may appear outside the migration mapping tables.
 |---|---|---|---|
 | TC-616-DOC-001 | docs, guides, skills | every quoted ``rdetoolkit`` invocation | resolves to a current command path |
 | TC-616-DOC-002 | docs, guides, skills | every line | no renamed spelling, except mapping-table rows that also give the replacement |
-| TC-616-DOC-003 | migration guides (ja/en) | mapping table | every ``COMMAND_RENAMES`` row's old and new command appears |
+| TC-616-DOC-003 | migration rename page (ja/en) | mapping table | every ``COMMAND_RENAMES`` row's old and new command appears |
 """
 
 from __future__ import annotations
@@ -26,8 +26,23 @@ from rdetoolkit.cli.app import app
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-#: Release notes describe past versions and legitimately keep old names.
-_EXCLUDED = (REPO_ROOT / "docs" / "releases",)
+_DOCS = REPO_ROOT / "docs"
+
+#: Release notes describe past versions and legitimately keep old names; the
+#: frozen v1 manual documents the v1 CLI; the rest is tooling or build output.
+_EXCLUDED = (
+    _DOCS / "releases",
+    _DOCS / "00-releases.mdx",
+    _DOCS / "en" / "00-releases.mdx",
+    _DOCS / "v1",
+    _DOCS / "node_modules",
+    _DOCS / "dist",
+    _DOCS / ".blume",
+    _DOCS / ".blume-verify",
+)
+
+#: The page that maps every renamed command to its replacement, and its English twin.
+_RENAME_PAGE = Path("(07-migration)") / "05-cli-renames.mdx"
 
 _DEPRECATED_ROOT_COMMANDS = {"gen-config", "gen-invoice", "make-excelinvoice", "csv2graph", "artifact"}
 
@@ -38,10 +53,8 @@ _INVOCATION = re.compile(r"^(?:\$ )?(?:(?:uv run )?python3? -m |py -m )?rdetoolk
 
 
 def _documents() -> list[Path]:
-    roots = [REPO_ROOT / "docs"]
     files = [REPO_ROOT / "README.md"]
-    for root in roots:
-        files.extend(sorted(root.rglob("*.md")))
+    files.extend(sorted(path for path in _DOCS.rglob("*.md*") if path.suffix in {".md", ".mdx"}))
     # The shipped Agent Skills (#664) quote CLI commands for agents to run.
     files.extend(sorted((REPO_ROOT / ".agents" / "skills").glob("rdetoolkit-*/**/*.md")))
     return [path for path in files if not any(path == excluded or excluded in path.parents for excluded in _EXCLUDED)]
@@ -120,10 +133,10 @@ def test_no_renamed_spelling_outside_mapping_tables__tc_616_doc_002(path: Path) 
     assert problems == []
 
 
-@pytest.mark.parametrize("name", ["migration_v1_to_v2.md", "migration_v1_to_v2.en.md"])
-def test_migration_guide_lists_every_rename__tc_616_doc_003(name: str) -> None:
-    # Given: the migration guide
-    text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
+@pytest.mark.parametrize("page", [_RENAME_PAGE, Path("en") / _RENAME_PAGE], ids=str)
+def test_migration_guide_lists_every_rename__tc_616_doc_003(page: Path) -> None:
+    # Given: the migration guide's rename page
+    text = (_DOCS / page).read_text(encoding="utf-8")
 
     # Then: each renamed command and its replacement are named in it
     for rename in COMMAND_RENAMES:

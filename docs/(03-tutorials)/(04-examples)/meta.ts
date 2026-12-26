@@ -1,0 +1,3 @@
+import { defineMeta } from "blume";
+
+export default defineMeta({ title: "実装事例" });

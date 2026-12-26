@@ -4,7 +4,9 @@ The two example scripts under ``docs/usage/structured_process/graph_engine_sampl
 are loaded with ``runpy.run_path`` and their ``main(output_dir)`` is called. They
 must integrate a third-party ``TableReader`` and ``GraphRenderer`` through the public
 ``rdetoolkit.graph`` surface only: no private module, no monkeypatching, no edit of
-rdetoolkit. The guide pages must include the scripts instead of retyping them.
+rdetoolkit. The Blume guide page (Japanese, and its English twin once written) must
+splice the scripts with ``<include>`` instead of retyping them, so the code a
+reader sees is the code these tests run.
 
 EP table
 ========
@@ -13,7 +15,7 @@ EP table
 |---|---|---|---|
 | custom_reader.py | ``main(tmp)`` | the vendor reader is selected from the suffix; one PNG == manifest; metadata kept | TC-DOC-GE-EP-001 |
 | custom_renderer.py | ``main(tmp)`` | three SVGs by ``svg-sketch`` == manifest; one polyline per series | TC-DOC-GE-EP-002 |
-| both pages | ja / en | each script included through a snippet line inside a python fence | TC-DOC-GE-EP-003 |
+| both pages | ja / en (en skipped until written) | each script spliced by its own ``<include>`` line; no fence retypes it | TC-DOC-GE-EP-003 |
 
 BV table
 ========
@@ -54,12 +56,13 @@ from rdetoolkit.graph import (
     UnsupportedFormatError,
     render_graph,
 )
+from tests.v2.docs._doc_examples import Language, page_path, twin_or_skip
 
 DOCS_DIR = Path(__file__).parents[3] / "docs"
 SAMPLES = DOCS_DIR / "usage" / "structured_process" / "graph_engine_samples"
 READER = SAMPLES / "custom_reader.py"
 RENDERER = SAMPLES / "custom_renderer.py"
-PAGES = [DOCS_DIR / "usage" / "structured_process" / f"graph_engine.{lang}.md" for lang in ("ja", "en")]
+PAGE = "(04-user-guide)/(03-graphs)/03-graph-engine.mdx"
 FORBIDDEN = ("rdetoolkit.graph._", "compat", "naming", "mpl_runtime", "monkeypatch", "setattr")
 
 
@@ -125,17 +128,19 @@ def test_custom_renderer_example_runs__tc_doc_ge_ep_002(tmp_path: Path) -> None:
     assert (tmp_path / "sketch_noise_(mv).svg").read_text(encoding="utf-8").count("<polyline") == 1
 
 
-@pytest.mark.parametrize("page", PAGES, ids=["ja", "en"])
-def test_pages_include_the_example_files__tc_doc_ge_ep_003(page: Path) -> None:
+@pytest.mark.parametrize("language", ["ja", "en"])
+def test_pages_include_the_example_files__tc_doc_ge_ep_003(language: Language) -> None:
     """TC-DOC-GE-EP-003: the guide shows the scripts by inclusion, not by retyping."""
-    # Given: one language page
+    # Given: one language page (the English twin skips until it is written)
+    page = page_path(PAGE) if language == "ja" else twin_or_skip(PAGE)
     text = page.read_text(encoding="utf-8")
-    # When: collecting the python fences
+    # When: collecting the include statements and the python fences
+    includes = re.findall(r"^<include(?: [^>\n]*)?>(.+?)</include>[ \t]*$", text, flags=re.MULTILINE)
     fences = re.findall(r"```python[^\n]*\n(.*?)```", text, flags=re.DOTALL)
-    # Then: each script is included by a snippet line, and no fence retypes a class of it
+    # Then: each script is spliced from its root-relative path, and no fence retypes a class of it
     for script in (READER, RENDERER):
-        include = f'--8<-- "{script.relative_to(DOCS_DIR.parent).as_posix()}"'
-        assert any(fence.strip() == include for fence in fences), include
+        target = f"/{script.relative_to(DOCS_DIR).as_posix()}"
+        assert target in [include.strip() for include in includes], target
     assert not any("class InstrumentReader" in fence or "class SvgSketchRenderer" in fence for fence in fences)
 
 

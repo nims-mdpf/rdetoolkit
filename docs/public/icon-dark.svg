@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 160 704 704" width="512" height="512">
+  <defs>
+    <mask id="cutout-icon-dark">
+      <rect x="0" y="0" width="1024" height="1024" fill="white" />
+      <line x1="511" y1="512.5" x2="764.5" y2="698" stroke="black" stroke-width="82" stroke-linecap="round" />
+      <circle cx="511" cy="512.5" r="70" fill="black" />
+      <circle cx="764.5" cy="698" r="73" fill="black" />
+    </mask>
+    <mask id="cutout-icon-dark-holes">
+      <rect x="0" y="0" width="1024" height="1024" fill="white" />
+      <circle cx="511" cy="512.5" r="21" fill="black" />
+      <circle cx="764.5" cy="698" r="23" fill="black" />
+    </mask>
+  </defs>
+  <polygon fill="#FFFFFF" points="511,198 236,356 236,667 510,824 633,755 633,665 509,735 314,623 313,402 509,288 564,317 641,273" />
+  <polygon fill="#0240D2" points="771,348 666,289 542,362 647,420" />
+  <polygon fill="#0240D2" points="786,372 661,444 661,559 787,488" />
+  <g mask="url(#cutout-icon-dark)">
+    <polygon fill="#0050FD" points="510,376 390,446 390,577 511,647 632,577 632,446" />
+    <polygon fill="#04C0FC" points="787,521 661,593 661,739 787,667" />
+  </g>
+  <g mask="url(#cutout-icon-dark-holes)">
+    <line x1="511" y1="512.5" x2="764.5" y2="698" stroke="#04C0FC" stroke-width="41" stroke-linecap="round" />
+    <circle cx="511" cy="512.5" r="48" fill="#04C0FC" />
+    <circle cx="764.5" cy="698" r="51" fill="#04C0FC" />
+  </g>
+</svg>

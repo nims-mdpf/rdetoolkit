@@ -85,9 +85,9 @@ class ContractRow:
     note: tuple[str, str] | None = None
 
 
-_MAGIC_NOTE = "docs/usage/config/magic_variable_v2.en.md"
-_MIGRATION = "docs/migration_v1_to_v2.en.md"
-_CONCURRENCY_NOTE = "| Two runs on the same data root at the same time (threads or processes) (#737) |"
+_MAGIC_NOTE = "docs/en/(04-user-guide)/(04-invoice-metadata)/03-magic_variable.mdx"
+_MIGRATION = "docs/en/(07-migration)/04-behavior-differences.mdx"
+_CONCURRENCY_NOTE = "| Two runs on the same data root at the same time |"
 
 CONTRACT_ROWS: tuple[ContractRow, ...] = (
     # ---- Magic (#704)
@@ -95,7 +95,7 @@ CONTRACT_ROWS: tuple[ContractRow, ...] = (
         "QA02-MAGIC-NORAW-FLOW", 704, "v2_intentional",
         "invoice:basic and metadata:constant expand on a tile without raw files",
         f"{SCENARIOS}::test_invoice_and_metadata_magic_expand_without_rawfiles__qa02_magic_noraw_flow",
-        sentinel_for=722, note=(_MAGIC_NOTE, "Invoice and metadata expressions work without raw attachments."),
+        sentinel_for=722, note=(_MAGIC_NOTE, "If you do not write `${filename}`, the number of input files does not matter."),
     ),
     ContractRow(
         "QA02-MAGIC-NORAW-CB", 704, "v1_unchanged",
@@ -106,26 +106,26 @@ CONTRACT_ROWS: tuple[ContractRow, ...] = (
         "QA02-MAGIC-NORAW-FILENAME", 704, "v2_intentional",
         "${filename} on a tile without raw files fails with 4010 and leaves the invoice untouched",
         f"{SCENARIOS}::test_filename_without_rawfile_fails_and_keeps_the_invoice__qa02_magic_noraw_filename",
-        sentinel_for=722, note=(_MAGIC_NOTE, "Zero or multiple raw inputs are an\nerror only when filename is requested."),
+        sentinel_for=722, note=(_MAGIC_NOTE, "If you write `${filename}` and the tile has zero files or two or more, you get error 4010."),
     ),
     ContractRow(
         "QA02-MAGIC-PARTIAL-FAILFAST", 704, "v2_intentional",
         "a magic failure on a later tile keeps earlier tiles published and never half-writes its own invoice",
         f"{SCENARIOS}::test_magic_failure_after_partial_publication[QA02-MAGIC-PARTIAL-FAILFAST]",
-        note=(_MAGIC_NOTE, "Any expression, schema, or\npublication failure leaves the invoice unchanged."),
+        note=(_MAGIC_NOTE, "If the expressions, the validation, or the write fails, the tile's `invoice.json` is not changed"),
     ),
     ContractRow(
         "QA02-MAGIC-PARTIAL-CONTINUE", 704, "v2_intentional",
         "under continue the same failure is a partial run without job.failed",
         f"{SCENARIOS}::test_magic_failure_after_partial_publication[QA02-MAGIC-PARTIAL-CONTINUE]",
-        note=(_MAGIC_NOTE, "Any expression, schema, or\npublication failure leaves the invoice unchanged."),
+        note=(_MAGIC_NOTE, "If the expressions, the validation, or the write fails, the tile's `invoice.json` is not changed"),
     ),
     *(
         ContractRow(
             f"QA02-MAGIC-MALFORMED-{suffix}", 704, "v2_intentional",
             f"malformed expression ({suffix.lower().replace('-', ' ')}) fails with 4009 before invoice persistence",
             f"{SCENARIOS}::test_malformed_expression_fails_before_invoice_persistence[QA02-MAGIC-MALFORMED-{suffix}]",
-            sentinel_for=723, note=(_MAGIC_NOTE, "Internal whitespace, extra segments,\nempty keys, nested expressions, and unknown sources are invalid."),
+            sentinel_for=723, note=(_MAGIC_NOTE, "Whitespace inside an expression, extra separators, empty keys, and nested expressions are errors."),
         )
         for suffix in ("EXTRA-SEGMENT", "FILENAME-ARITY", "EMPTY", "UNCLOSED", "UNKNOWN-SOURCE")
     ),
@@ -134,7 +134,7 @@ CONTRACT_ROWS: tuple[ContractRow, ...] = (
         "QA02-MODE-MIXED-FLOW", 705, "v2_intentional",
         "a SmartTable table next to an ExcelInvoice workbook is ambiguous (1007) before any tile or extraction",
         f"{SCENARIOS}::test_mixed_special_inputs_fail_before_mutation__qa02_mode_mixed_flow",
-        sentinel_for=730, note=(_MIGRATION, "Mixed tables, duplicate workbooks, and ambiguous special archives fail before\nregistration."),
+        sentinel_for=730, note=(_MIGRATION, "Several files in special formats, or an ambiguous special archive, are rejected before registration"),
     ),
     ContractRow(
         "QA02-MODE-MIXED-CB", 705, "v1_unchanged",
@@ -146,7 +146,7 @@ CONTRACT_ROWS: tuple[ContractRow, ...] = (
             f"QA02-MODE-ALIAS-{suffix}", 705, "v2_intentional",
             f"extended_mode {spelling!r} selects MultiDataTile with the frozen v1 tile count, never Invoice",
             f"{SCENARIOS}::test_multidatatile_spellings_select_multidatatile[QA02-MODE-ALIAS-{suffix}]",
-            sentinel_for=729, note=(_MIGRATION, "Use the canonical names `invoice`, `multidatatile`, `smarttable`,"),
+            sentinel_for=729, note=(_MIGRATION, "The canonical names are `invoice`, `multidatatile`, `smarttable`,"),
         )
         for suffix, spelling in (("CANONICAL", "multidatatile"), ("LEGACY", "MultiDataTile"))
     ),
@@ -155,7 +155,7 @@ CONTRACT_ROWS: tuple[ContractRow, ...] = (
             f"QA02-MODE-INVALID-{suffix}", 705, "v2_intentional",
             f"an unknown extended_mode spelling ({suffix.lower()}) fails with 1002 listing the valid names",
             f"{SCENARIOS}::test_unknown_mode_names_fail_before_any_tile[QA02-MODE-INVALID-{suffix}]",
-            sentinel_for=729, note=(_MIGRATION, "Other spellings fail with a list of valid names."),
+            sentinel_for=729, note=(_MIGRATION, "Any other spelling or difference in case is a configuration error (1002) that lists the valid names."),
         )
         for suffix in ("SNAKE", "CASE", "TYPO")
     ),

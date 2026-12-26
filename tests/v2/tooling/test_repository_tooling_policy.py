@@ -8,7 +8,7 @@ EP table (written before implementation):
 | retired index producer/artifact/workflow present | reject | TC-TOOL-EP-002 |
 | provider action or credential in any workflow | reject | TC-TOOL-EP-003 |
 | command/docs/agent reference to retired index | reject | TC-TOOL-EP-004 |
-| supported MkDocs search | native plugin retained | TC-TOOL-EP-005 |
+| supported documentation search | Blume's built-in search retained | TC-TOOL-EP-005 |
 
 BV table:
 
@@ -83,10 +83,9 @@ def test_no_supported_consumer_points_to_retired_index(token: str) -> None:
 
 def test_native_documentation_search_is_retained() -> None:
     """TC-TOOL-EP-005: removing the JSONL file preserves the real search consumer."""
-    # Given: MkDocs has always used its native documentation search plugin
-    import yaml
-
-    # When: parsing YAML without interpreting MkDocs' Python object tags
-    config = yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)  # noqa: S506 -- BaseLoader builds only scalars/containers, never Python objects.
-    # Then: the supported search plugin remains enabled
-    assert any(plugin == "search" or isinstance(plugin, dict) and "search" in plugin for plugin in config["plugins"])
+    # Given: the Blume site config; Blume builds its local search index by default
+    config = (ROOT / "docs" / "blume.config.ts").read_text(encoding="utf-8")
+    # When: looking for a search override or a crawler setting that turns search off
+    overrides = [line.strip() for line in config.splitlines() if line.strip().startswith("search:")]
+    # Then: neither is present, so the built-in documentation search stays enabled
+    assert overrides == [], overrides
