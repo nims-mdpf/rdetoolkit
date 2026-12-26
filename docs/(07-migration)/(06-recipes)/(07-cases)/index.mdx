@@ -24,7 +24,7 @@ sidebar:
 | [RDE_SEM](/migration/cases/sem) | ZEISS / Thermo Fisher の TIFF だけ。JEOL の 2 形式と SmartTable は比較していない | 形式の振り分け、Runner の raw コピーの扱い |
 | [RDE_VSM](/migration/cases/vsm) | MPMS 形式だけ。LakeShore / TAMAKAWA は比較していない | ファクトリから分岐への置き換え、invoice を「書かない」条件の移植 |
 | [RDE_XPS](/migration/cases/xps) | VAMAS 形式だけ。ULVAC-PHI 形式は移植も比較もしていない | 行単位のパーサの書き直し、検証できない経路を明示的に止める |
-| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | SmartTable(TED)で一致。Em 系は `st_ctime` 由来の 1 項目以外が一致 | 依存ライブラリのバージョン合わせ、`out.path_for` とライブラリ自身の書き込み、v1 の入口での `config.custom`(#586、記録の後に修正) |
+| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | SmartTable(TED)は記録の時点で一致し、#525 の後はタイル 1 の `basic.dataName` が v1 と異なる(v1 の持ち越し)。Em 系は `st_ctime` 由来の 1 項目以外が一致 | 依存ライブラリのバージョン合わせ、`out.path_for` とライブラリ自身の書き込み、v1 の入口での `config.custom`(#586、記録の後に修正) |
 
 v1 のテンプレートはどれも [nims-mdpf](https://github.com/nims-mdpf) の公開リポジトリにあります。RDE_SEM と RDE_VSM は測定データを公開していないため、公開されていない別テンプレートのデータを入力に使いました。RDE_SAXS は公開リポジトリ RDE_XRD のテストデータを使いました。
 

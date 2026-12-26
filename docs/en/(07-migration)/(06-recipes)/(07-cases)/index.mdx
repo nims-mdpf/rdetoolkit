@@ -24,7 +24,7 @@ Each page rewrites the template at a fixed commit of its source repository, and 
 | [RDE_SEM](/migration/cases/sem) | ZEISS / Thermo Fisher TIFF only. The two JEOL formats and SmartTable were not compared | Dispatching by format, how the Runner's raw copy is handled |
 | [RDE_VSM](/migration/cases/vsm) | MPMS format only. LakeShore / TAMAKAWA were not compared | Replacing a factory with branches, porting the conditions under which the invoice is "not written" |
 | [RDE_XPS](/migration/cases/xps) | VAMAS format only. The ULVAC-PHI format was neither ported nor compared | Rewriting a line-by-line parser, explicitly stopping paths that cannot be verified |
-| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | Matches for SmartTable (TED). For the Em family, everything matches except one item derived from `st_ctime` | Aligning dependency library versions, `out.path_for` versus writes by the library itself, `config.custom` at the v1 entry point (#586, fixed after the record) |
+| [RDE_ELECTRON_MICROSCOPE_STANDARD](/migration/cases/electron_microscope_standard) | SmartTable (TED) matched at the time of the record. After #525, tile 1's `basic.dataName` differs from v1 (v1's carry-over). For the Em family, everything matches except one item derived from `st_ctime` | Aligning dependency library versions, `out.path_for` versus writes by the library itself, `config.custom` at the v1 entry point (#586, fixed after the record) |
 
 All the v1 templates are in public repositories under [nims-mdpf](https://github.com/nims-mdpf). RDE_SEM and RDE_VSM do not publish measurement data, so the input came from another, non-public template. RDE_SAXS used the test data of the public RDE_XRD repository.
 

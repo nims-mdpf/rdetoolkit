@@ -12,7 +12,7 @@ This page rewrites the template at commit [`5800edd`](https://github.com/nims-md
 :::
 
 :::note[Recorded version and later fixes]
-The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In the record, one failure case (`fail_baddm3`) had an ErrorCode that disagreed with v1, and #589 was given as the cause. It should match with the fixed code, but this case was not rerun. The loss of `srcpaths.config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)) and the missing public API for casting invoice values ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)) were also resolved after the record. Those comparisons were not rerun either.
+The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release for v2. After the record, `@flow(error_code=)` stopped overwriting a `StructuredError` raised in the body ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589)). In the record, one failure case (`fail_baddm3`) had an ErrorCode that disagreed with v1, and #589 was given as the cause. It should match with the fixed code, but this case was not rerun. The loss of `srcpaths.config.custom` at the v1 entry point ([#586](https://github.com/nims-mdpf/rdetoolkit/issues/586)) and the missing public API for casting invoice values ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603)) were also resolved after the record. Those comparisons were not rerun either. After the change that made `paths.invoice_org` in SmartTable point to the original invoice ([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525)), the SmartTable case was rerun and the invoice source was changed (see Pitfalls).
 :::
 
 ## About this template
@@ -36,7 +36,7 @@ The comparison used rdetoolkit 1.7.1 for v1 and a 2.0.0rc1-series pre-release fo
 - What this case teaches:
   - Combining processing that splits into two branches on a setting into one flow.
   - Handling processing in which a library writes its own files, such as HyperSpy, with `out.path_for`.
-  - Moving v1's approach of rewriting the run-wide invoice_org and then copying it to `paths.invoice_org` and `save_invoice`.
+  - Replacing v1's approach of rewriting the run-wide invoice_org and then copying it with reading the current tile's invoice and writing it with `save_invoice`.
   - Aligning the comparison environment when v1 itself stops working depending on dependency library versions.
 
 ## Inventory of the v1 processing
@@ -59,7 +59,7 @@ The inventory turned up these v1-specific behaviors. All of them were reproduced
 - The condition for overwriting the measurement date looks at the top-level keys of the invoice, but the field is inside `custom`. So it is never actually written.
 - The x-direction result of the pixel size goes into a key that is not in metadata-def, so it is dropped.
 - Empty lists in the original metadata go into metadata.json as the string `"[]"`.
-- In SmartTable, each tile's invoice.json ends up with the same content as the run-wide invoice_org.
+- In SmartTable, each tile's invoice.json ends up with the same content as the run-wide invoice_org. This is the one behavior v2 does not reproduce (see Pitfalls).
 - `file_last_modified_date_time` is built from `st_ctime` (the time of the copy), so its value changes on every run.
 
 ## Design in v2
@@ -75,7 +75,7 @@ main.py: workflows.run(flow=pipeline, exit_on_failure=True)
    │   ├ with_temdm3_defaults → values_by_original_name → operation_datetime → temdm3_values
    │   │   → metadef_values → build_meta → save_meta
    │   ├ EELS: save_spectrum_plot / otherwise: save_signal(.tif) + save_signal_plot + save_contrast_adjusted_plot
-   │   └ read_json(paths.invoice_org) + default_values → updated_invoice → save_invoice
+   │   └ read_json(out.invoice / "invoice.json") + default_values → updated_invoice → save_invoice
    └ otherwise → _em
        em_file_type → load_signal → original_metadata_table → save_csv
        ├ Image: save_signal(png) / Tiff: 2 figures / dm: is_spectral → spectrum plot or the 3 image outputs
@@ -107,7 +107,7 @@ Error codes: v1's outer decorator became `@flow(error_code=50, error_message="ER
 | `isinstance(s, hs_signals.signal1d.Signal1D)` | `isinstance(signal, hs.signals.Signal1D)` | Changed to the public API |
 | `signal.save(resource_paths.struct / ...)` | `signal.save(out.path_for(kind, filename))` | A file written by the library |
 | `plt.savefig(path)` | `save_figure(plt.gcf(), out, filename, kind=kind, dpi=100)` + `plt.close("all")` | — |
-| Rewrites invoice_org and copies it to `invoice.json` | `read_json(paths.invoice_org)` → `updated_invoice` → `save_invoice(invoice, out)` | Does not write back to invoice_org |
+| Rewrites invoice_org and copies it to `invoice.json` | `read_json(out.invoice / "invoice.json")` → `updated_invoice` → `save_invoice(invoice, out)` | Reads the current tile's invoice. Does not write back to invoice_org |
 | Calls `hs.load` on the same file up to three times | Calls `load_signal` once and passes the result as an argument | Reading has no side effects |
 
 Imports used in the excerpts (only the rdetoolkit names are shown; `updated_invoice`, `default_values`, and so on are names from the rewrite's `em_v2/`):
@@ -162,10 +162,10 @@ Updating the invoice (v1) rewrites the run-wide invoice_org and copies it to the
         invoice_org_obj.overwrite(resource_paths.invoice.joinpath("invoice.json"))
 ```
 
-Updating the invoice (v2) reads `paths.invoice_org` and writes only the invoice of the current tile.
+Updating the invoice (v2) reads the current tile's invoice (`out.invoice / "invoice.json"`) and writes only that tile's invoice.
 
 ```python
-    source = read_json(paths.invoice_org)
+    source = read_json(out.invoice / "invoice.json")
     schema = read_json(paths.tasksupport / "invoice.schema.json")
     save_invoice(updated_invoice(source, schema, default_values(read_text(defaults_path)), method, when), out)
 ```
@@ -217,10 +217,11 @@ def save_signal(signal: BaseSignal, out: OutputContext, kind: str, filename: str
   - The recorded version of `@flow(error_code=50)` overwrote that with 50 too ([#589](https://github.com/nims-mdpf/rdetoolkit/issues/589), fixed later). So the ErrorCode of an unreadable `.dm3` was 1 in v1 and 50 in v2.
   - Bare exceptions give 50 in both v1 and v2.
 - Rewriting invoice_org:
-  - v1 rewrote the run-wide invoice_org file and copied it to each tile.
-  - v2 reads `paths.invoice_org` and writes only the invoice of the current tile with `save_invoice`.
-  - This reproduces the SmartTable behavior in which each tile gets the content of the run-wide invoice. But unlike v1, it does not write back to invoice_org, so for input where the method differs from tile to tile, the result may differ from v1. After the record, writing to the run-wide invoice was documented as a usage v2 does not support ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603), [Cases where results differ from v1](/migration/differences)).
-  - Also after the record, `paths.invoice_org` in SmartTable started to point to `logs/invoice_org.json`, which stores the original invoice before the rows are merged ([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525)). In the recorded version, it read `invoice/invoice.json` after tile 0 had overwritten it. The SmartTable comparison was not rerun after this change.
+  - v1 rewrote the run-wide invoice_org file and copied it to each tile. In SmartTable, invoice_org is `invoice/invoice.json` itself, so the values tile 0 wrote carry over to tile 1.
+  - v2 reads the current tile's `out.invoice / "invoice.json"` and writes only that tile's invoice with `save_invoice`. Before calling the flow, the Runner builds each tile's invoice from the registered invoice and the values of its row.
+  - The rewrite at the time of the record read `paths.invoice_org`. Back then, `paths.invoice_org` was `invoice/invoice.json` after tile 0 had overwritten it, so the result matched v1.
+  - After the record, `paths.invoice_org` in SmartTable started to point to `logs/invoice_org.json`, which stores the original invoice before the rows are merged ([#525](https://github.com/nims-mdpf/rdetoolkit/issues/525)). A rerun with the current code showed that, still reading `paths.invoice_org`, `basic.dataName`, `sample.ownerId` and `sample.names[0]` went back to the original invoice values on both tiles. The rewrite therefore now reads the current tile's invoice.
+  - With the new source, tile 0's invoice matches v1. Tile 1's `basic.dataName` gets a value different from tile 0, so it does not match v1, which carries tile 0's value over. Carrying values over to later tiles is a behavior v2 does not support, and writing to the run-wide invoice is documented as an unsupported usage ([#603](https://github.com/nims-mdpf/rdetoolkit/issues/603), [Cases where results differ from v1](/migration/differences)).
   - The recorded version had no public API for converting value types with invoice.schema.json. So the same rules as v1 were written as a custom function. The built-in node `set_custom_fields` was added after the record (#603), but no comparison was rerun with it in place.
 - Files and figures that the library writes itself:
   - Pass HyperSpy's `signal.save` a path from `out.path_for(kind, filename)`.
@@ -249,13 +250,14 @@ All inputs were samples bundled with the template. The invoice was `tryout/invoi
 
 | Case | Content | Result |
 |---|---|---|
-| smarttable_temdm3 | TEM-DM3, SmartTable (a zip with two `.dm3` files + `smarttable_em.xlsx`), both tiles TED | Match (2 tiles. The tile order and the invoice carried over are also the same as v1) |
+| smarttable_temdm3 | TEM-DM3, SmartTable (a zip with two `.dm3` files + `smarttable_em.xlsx`), both tiles TED | Matched at the time of the record (2 tiles. The tile order and the invoice carried over are also the same as v1). Rerun after #525 with the code that reads the current tile's invoice: tile 0's invoice matches, and tile 1 differs in `basic.dataName` |
 | em_dm3 | Em, one `.dm3` from the zip above | tif / CSV / invoice / image names match. metadata.json differs only in `file_last_modified_date_time` |
 | em_tif | Em, the bundled `.tif` | Same as em_dm3 |
 | fail_baddm3 | TEM-DM3 invoice mode, a broken `.dm3` | No match in the recorded version. ErrorCode is 1 in v1 and 50 in v2 (#589). The exit code is 1 in both. Not rerun after the fix |
 
 How the mismatches were handled:
 
+- The tile 1 difference in smarttable_temdm3 comes from v1 carrying tile 0's values over to later tiles, a behavior v2 does not support. The code as first published (reading `paths.invoice_org`) put 3 items back to the original invoice values on both tiles after #525, so the source was changed.
 - The difference in em_dm3 and em_tif was a single item whose value changes even between two runs of v1. The comparison verdict records it as a mismatch, but the cause is the original template's behavior.
 - At the time of the record, fail_baddm3 was recorded as an open issue on the rdetoolkit side (#589), and no workaround was added. #589 is fixed, and with the current code the `StructuredError` code 1 is kept as is, so it should match v1. Until it is rerun, it is treated as unconfirmed.
 
@@ -271,7 +273,7 @@ For reference, the results of running the v1 program unchanged through the v1 en
 
 - For a template that pins dependency library versions, align both the v1 and v2 environments to those versions before comparing.
 - Replace uses of private modules (those starting with `_`) with public APIs during the rewrite.
-- If v1 rewrote the run-wide invoice_org, read `paths.invoice_org` and write only the tile's invoice with `save_invoice`. Check whether the result differs from v1 for input whose content differs from tile to tile.
+- If v1 rewrote the run-wide invoice_org, read the current tile's `out.invoice / "invoice.json"` and write only that tile's invoice with `save_invoice`. In SmartTable, `paths.invoice_org` is the original invoice before the row is applied (#525), so it does not hold the row values. Check whether the result differs from v1 for input whose content differs from tile to tile.
 - When a library writes its own files, pass it a path from `out.path_for(kind, filename)`. Always close figures after saving them.
 - If v1's outer decorator kept the code of an inner `StructuredError`, the current `@flow(error_code=)` keeps it too. For failure cases compared on an older version, rerun them and check that the difference is gone.
 - For values that change on every run, such as `st_ctime`, check them by running v1 twice. Then you can tell them apart from differences in the rewrite.
