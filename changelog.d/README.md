@@ -42,3 +42,9 @@ removes the fragments with `git rm`. The `## Unreleased` section written
 before this directory existed is not a fragment: at the first release, move
 its entries into the new version section by hand, then delete the empty
 `## Unreleased` heading.
+
+CI rejects entries added to `CHANGELOG_v2.md` directly. A release pull request
+passes that check only when its diff adds the `## <version> — <date>` heading
+for the version in `pyproject.toml` and no fragment is left in this directory,
+which is the state `towncrier build` leaves. Bump the version before you run
+`towncrier build`.
