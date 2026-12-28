@@ -109,8 +109,9 @@ def test_alias_normalization_preserves_both_mode_contracts__lm_p1(tmp_path: Path
 def test_strict_flow_aliases_keep_canonical_identity__lm_p2(tmp_path: Path) -> None:
     # Given: identical format inputs with either accepted spelling in the source YAML.
     reports: list[RunReport] = []
-    for raw in ("RDEFormat", "rdeformat"):
-        root = tmp_path / raw
+    for index, raw in enumerate(("RDEFormat", "rdeformat")):
+        # The index keeps the roots apart on case-insensitive filesystems (macOS APFS).
+        root = tmp_path / f"{index}_{raw}"
         _generate.materialize_case(_generate.oracle_case("v1/rdeformat/ok"), root)
         (root / "rdeconfig.yaml").write_text(f"system:\n  extended_mode: {raw}\n", encoding="utf-8")
         config = load_run_config(root)

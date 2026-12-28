@@ -31,7 +31,7 @@ errors defaults to 'strict'.
 ### `__file__` [#src.rdetoolkit.core.__file__]
 
 ```python
-__file__ = '/Users/sonokawa/github/rdetoolkit/src/rdetoolkit/core.cpython-313-darwin.so'
+__file__ = '.../site-packages/rdetoolkit/core.cpython-313-darwin.so'
 ```
 
 str(object='') -\> str

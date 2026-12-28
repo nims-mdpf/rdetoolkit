@@ -14,7 +14,7 @@ if sys.version_info < (3, 10):  # noqa: UP036
 from importlib import import_module
 from typing import Any
 
-__version__ = "2.0.0rc1"
+__version__ = "2.0.1"
 
 # The supported top-level API is declared in four places that must agree:
 # ``_LAZY_ATTRS`` / ``_LAZY_MODULES`` (runtime resolution), ``__all__`` (star

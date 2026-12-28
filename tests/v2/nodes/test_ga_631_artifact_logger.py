@@ -179,8 +179,11 @@ def test_call_is_recorded_in_call_log__ga631_ep_7(tmp_path: Path, logger_name: s
     """GA631-EP-7: declaring the artifact is a node call, so it appears in the call log."""
     # Given: an active call-log recorder with repr capture
     out = make_output_context(tmp_path)
+    # The repr embeds the absolute tmp path, whose length varies by platform
+    # (macOS /private/var/folders/... is long), so size the capture to the repr.
+    expected_repr = f"ArtifactLogger(name={logger_name!r}, path={str(out.struct / 'structured_log.txt')!r})"
     # When: declaring and using the artifact logger
-    with CallLogRecorder(repr_head="on", repr_head_len=200) as recorder, artifact_logger(out, "structured_log.txt", name=logger_name) as logger:
+    with CallLogRecorder(repr_head="on", repr_head_len=len(expected_repr)) as recorder, artifact_logger(out, "structured_log.txt", name=logger_name) as logger:
         logger.info("recorded")
     # Then: one completed record names the node, its filename input and the artifact
     (record,) = recorder.records
@@ -188,7 +191,7 @@ def test_call_is_recorded_in_call_log__ga631_ep_7(tmp_path: Path, logger_name: s
     assert record.status == "completed"
     assert record.inputs["filename"].repr_head == "'structured_log.txt'"
     assert [summary.type_name for summary in record.outputs] == ["rdetoolkit.nodes.logfile.ArtifactLogger"]
-    assert "structured_log.txt" in (record.outputs[0].repr_head or "")
+    assert record.outputs[0].repr_head == expected_repr
 
 
 def test_flow_tiles_each_get_their_own_log__ga631_ep_8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, logger_name: str) -> None:
