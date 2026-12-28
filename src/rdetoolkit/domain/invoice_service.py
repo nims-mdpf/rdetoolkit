@@ -24,11 +24,21 @@ if TYPE_CHECKING:
     from rdetoolkit.runner.mode_resolver import ModeKind
 
 
-#: Modes whose v1 pipeline backs the original invoice up before processing.
-#: Ported verbatim from ``invoicefile._description.backup_invoice_json_files``:
-#: an ExcelInvoice workbook or ``mode in {rdeformat, multidatatile}`` selects
-#: ``data/temp/invoice_org.json``; every other mode keeps the original.
-_BACKUP_MODES = frozenset({"excelinvoice", "multidatatile", "rdeformat"})
+#: Modes that back the original invoice up before processing.
+#: ExcelInvoice, RDEFormat and MultiDataTile are the v1 modes of
+#: ``invoicefile._description.backup_invoice_json_files`` and back up to
+#: ``data/temp/invoice_org.json``. SmartTable joined them in #525, a deliberate
+#: departure from v1: its tile 0 writes the merged row invoice to
+#: ``data/invoice/invoice.json``, so without a backup no tile could read the
+#: invoice the run started from. Invoice mode keeps the original.
+_BACKUP_MODES = frozenset({"excelinvoice", "multidatatile", "rdeformat", "smarttable"})
+
+#: Where SmartTable keeps its backup. Not ``data/temp``: SmartTable extracts the
+#: uploaded archive there, so a member named ``invoice_org.json`` would be
+#: overwritten by the backup before the flow reads it or raw publication copies
+#: it. ``data/logs`` is Runner-owned (run report, diagnostics) and is never an
+#: extraction or publication target.
+_SMARTTABLE_BACKUP_PARTS = ("logs", "invoice_org.json")
 
 
 class InvoiceService:
@@ -152,17 +162,20 @@ class InvoiceService:
             data_root: The run's single resolved data root.
 
         Returns:
-            Loaded invoice or None for per-tile invoice modes.
+            Loaded invoice, carrying ``tasksupport/invoice.schema.json`` as
+            every per-tile invoice does (#620), or None for per-tile invoice
+            modes.
         """
         invoice_path = data_root / "invoice" / "invoice.json"
+        schema_path = data_root / "tasksupport" / "invoice.schema.json"
         mode_value = _mode_value(mode)
         if mode_value == "invoice":
             inputdata = data_root / "inputdata"
             if not invoice_path.exists() and inputdata.exists() and not tuple(sorted(inputdata.iterdir())):
                 return None
-            return load_invoice(invoice_path)
+            return load_invoice(invoice_path, schema_path=schema_path)
         if mode_value in {"multidatatile", "rdeformat"} and invoice_path.exists():
-            return load_invoice(invoice_path)
+            return load_invoice(invoice_path, schema_path=schema_path)
         return None
 
     def apply_step(
@@ -172,6 +185,7 @@ class InvoiceService:
         config: RdeConfig,
         dataset_paths: RdeDatasetPaths,
         feature_updater: Callable[[], None] | None = None,
+        magic_updater: Callable[[], None] | None = None,
     ) -> None:
         """Apply exactly one invoice artifact step.
 
@@ -197,6 +211,7 @@ class InvoiceService:
             config: Canonical run configuration.
             dataset_paths: v1 dataset bundle for the tile being finalized.
             feature_updater: Optional replacement for the description update.
+            magic_updater: Optional v2 operation owning interpolation policy.
 
         Raises:
             FileNotFoundError: If the structured copy is enabled but the source
@@ -206,19 +221,12 @@ class InvoiceService:
                 optional description transfer runs; it is never tolerated.
         """
         resource = dataset_paths.output_paths
-        invoice_path = resource.invoice / "invoice.json"
         if step == INVOICE_STEP_STRUCTURED:
             if config.system.save_invoice_to_structured:
                 self._save_structured_invoice(resource.invoice_org, resource.struct)
             return
         if step == INVOICE_STEP_MAGIC:
-            if config.system.magic_variable and resource.rawfiles:
-                apply_magic_variable(
-                    invoice_path,
-                    resource.rawfiles[0],
-                    save_filepath=invoice_path,
-                    dataset_paths=dataset_paths,
-                )
+            _apply_magic_step(config, dataset_paths, magic_updater)
             return
         if step == INVOICE_STEP_DESCRIPTION:
             if config.system.feature_description:
@@ -236,6 +244,16 @@ class InvoiceService:
         destination = structured_dir / "invoice.json"
         if invoice_org.resolve() != destination.resolve():
             shutil.copy2(invoice_org, destination)
+
+
+def _apply_magic_step(config: RdeConfig, paths: RdeDatasetPaths, updater: Callable[[], None] | None) -> None:
+    if updater is not None:
+        updater()
+        return
+    resource = paths.output_paths
+    if config.system.magic_variable and resource.rawfiles:
+        invoice_path = resource.invoice / "invoice.json"
+        apply_magic_variable(invoice_path, resource.rawfiles[0], save_filepath=invoice_path, dataset_paths=paths)
 
 
 def _update_description(updater: Callable[[], None]) -> None:
@@ -256,7 +274,7 @@ def _update_description(updater: Callable[[], None]) -> None:
 def invoice_source_for(mode: ModeKind, *, data_root: Path) -> Path:
     """Return the run-level ``invoice_org`` this mode reads.
 
-    The decision is the v1 mode branch and nothing else. Deriving it from the
+    The decision is the mode branch (:data:`_BACKUP_MODES`) and nothing else. Deriving it from the
     *presence* of ``data/temp/invoice_org.json`` — as this module did before
     Session I-REVIEW-A — let a backup left behind by an earlier run on the same
     root become the source of the next one (review R2): the structured export,
@@ -270,6 +288,8 @@ def invoice_source_for(mode: ModeKind, *, data_root: Path) -> Path:
     Returns:
         Path of the run-level source invoice, whether or not it exists yet.
     """
+    if _mode_value(mode) == "smarttable":
+        return data_root.joinpath(*_SMARTTABLE_BACKUP_PARTS)
     if _mode_value(mode) in _BACKUP_MODES:
         return data_root / "temp" / "invoice_org.json"
     return data_root / "invoice" / "invoice.json"

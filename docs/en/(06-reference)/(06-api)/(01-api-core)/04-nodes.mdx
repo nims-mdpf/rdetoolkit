@@ -1,0 +1,187 @@
+---
+title: rdetoolkit.nodes
+slug: rdetoolkit/nodes
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.nodes` provides the built-in nodes that you call from a flow. Built-in nodes package tasks that every structuring process needs, such as reading input and saving outputs. Every node is an ordinary function registered with `@node`, so you can test it by calling it directly outside a flow. For usage, see [Reading and writing with built-in nodes](/usage/builtin-nodes).
+
+Built-in nodes are always registered, so `rdetoolkit nodes list` lists them without `--module`. Names marked "not a node" in the table are ordinary functions or classes whose calls are not recorded in the call log.
+
+| Purpose | Names |
+| --- | --- |
+| Reading input | `read_text`, `read_lines`, `detect_encoding`, `read_json`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `list_excel_sheets`, `read_key_values`, `unzip_inputs` |
+| Saving structured files and the invoice | `save_csv`, `save_json`, `save_text`, `save_invoice` |
+| Invoice custom values and description | `set_custom_fields`, `describe_features`, `resolve_custom_key` (not a node) |
+| Metadata | `parse_invoice_meta`, `build_meta`, `save_meta` |
+| Images | `to_png`, `to_jpeg`, `render_png`, `make_thumbnail`, `save_main_image`, `save_image`, `copy_file` |
+| Copying to the raw directories | `copy_raw`, `remove_raw_copy`, `replace_raw_copy` |
+| Graphs | `plot_lines`, `plot_scatter`, `save_figure`, `save_html_figure` |
+| Running external programs | `run_program`, its return type `CompletedProgram` (not a node), `to_wine_path` (not a node) |
+| Log file outputs | `artifact_logger`, its helper class `ArtifactLogger` (not a node) |
+| Migration aid | `as_node` (not a node; registers a method of an existing class as a node) |
+
+To convert PDF or SVG with `render_png`, you need an extra package (`pip install "rdetoolkit[render]"`). `save_html_figure` needs plotly (`pip install "rdetoolkit[plotly]"`).
+
+The specification-driven API that draws graphs from CSV (`render_graph`) is not a built-in node. It is in [rdetoolkit.graph](<./12-graph.mdx>).
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.detect_encoding.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_csv_with_header.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel_fills.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.list_excel_sheets.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_key_values.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.unzip_inputs.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_csv.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.set_custom_fields.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.resolve_custom_key.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.describe_features.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.parse_invoice_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.build_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_jpeg.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.render_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.make_thumbnail.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_main_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_file.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_raw.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.remove_raw_copy.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.replace_raw_copy.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_scatter.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_html_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.run_program.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.CompletedProgram.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_wine_path.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.artifact_logger.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.ArtifactLogger.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.as_node.md</include>

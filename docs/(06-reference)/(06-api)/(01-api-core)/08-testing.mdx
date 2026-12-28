@@ -1,0 +1,104 @@
+---
+title: rdetoolkit.testing
+slug: rdetoolkit/testing
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.testing` は flow とノードを pytest でテストするための API です。ノード 1 つを確かめる単体テストから、本物の Runner でプロジェクト全体を実行する結合テストまでを同じ道具で書けます。手順は [flow とノードをテストする](/tutorials/testing) と [構造化処理をテストする](/usage/testing) を参照してください。
+
+## テストの種類と使う API
+
+| テストの種類 | 使う API | Runner を通すか |
+| --- | --- | --- |
+| 単体 | ノードや flow を直接呼ぶ。フィクスチャ `rde_paths`、`rde_out`、`rde_config`、`rde_invoice`、ビルダー `make_input_paths`、`make_output_context`、`make_invoice` | 通さない |
+| 一時ディレクトリでの実行 | `run_flow`、`assert_output_tree` | 通す |
+| 結合 | フィクスチャ `rde_runner`(`RdeTestRunner`)。結果は `RdeTestResult` | 通す(プロジェクトの複製で) |
+| 宣言的 | マーカー `rde_case(...)` とフィクスチャ `rde_run` | 通す(プロジェクトの複製で) |
+
+`RdeTestRunner` はプロジェクトを一時ディレクトリに複製し、本物の Runner で実行します。実行が失敗しても例外にはせず、`RdeTestResult` として返します。`RdeTestResult` には、`assert_success()`、`assert_status()`、`assert_artifact()`、`assert_json_subset()`、`assert_csv_rows()`、`assert_metadata_valid()`、`assert_snapshot()`、`assert_checks()` などの成果物のアサーションがあります。同じアサーションは `rdetoolkit.testing.assertions` の関数としても呼べます(第 1 引数に結果を渡します)。
+
+`rde_check(id=...)` は、何度も使う検査関数に安定したルール ID を付けるデコレータです。`assert_snapshot()` が比べる承認済みのファイル(ゴールデン)は、pytest に `--rde-update-snapshots` を付けたときだけ更新されます。環境変数 `CI` が真の値のときは、更新を拒否します。
+
+## フィクスチャ
+
+`rdetoolkit.testing.plugin` は `pytest11` エントリポイントとして登録されています。pytest が入っている環境では、次の 6 つのフィクスチャを import なしで使えます。pytest は rdetoolkit と一緒にはインストールされないので、`pip install "rdetoolkit[testing]"` で入れてください。
+
+| フィクスチャ | 返す値 |
+| --- | --- |
+| `rde_paths` | 一時ディレクトリに作った `InputPaths` |
+| `rde_out` | 一時ディレクトリに作った `OutputContext` |
+| `rde_config` | 既定値の `RdeConfig` |
+| `rde_invoice` | 最小の `InvoiceData` |
+| `rde_runner` | `RdeTestRunner` |
+| `rde_run` | 最も近い `rde_case` マーカーの内容で実行した `RdeTestResult` |
+
+`rdetoolkit.testing` を import しても pytest は import されません。`RdeTestRunner` などは初めて参照したときに読み込まれます。
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_input_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_output_context.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.make_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.run_flow.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.assert_output_tree.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.runner.RdeTestRunner.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.runner.RdeTestResult.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.runner.RdeIterationSummary.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.case.rde_case.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.checks.rde_check.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.snapshot.assert_snapshot.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_paths.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_out.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_runner.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.testing.plugin.rde_run.md</include>

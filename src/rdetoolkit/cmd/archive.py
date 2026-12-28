@@ -28,8 +28,14 @@ class CreateArtifactCommand:
             self.output_archive_path = source_dir.parent / default_zip_filename
         else:
             self.output_archive_path = output_archive_path
-        self.exclude_patterns = exclude_patterns if exclude_patterns else ['.*', 'venv', '.venv', 'site-packages']
+        # Explicit patterns replace the built-in rule (hidden entries, venv, site-packages).
+        self.exclude_patterns = list(exclude_patterns) if exclude_patterns else []
+        self.builtin_exclusions = not self.exclude_patterns
         self.template_report_generator = TemplateMarkdownReportGenerator()
+
+    @property
+    def _report_path(self) -> pathlib.Path:
+        return self.output_archive_path.with_suffix(".md")
 
     def invoke(self) -> None:
         """Invoke the command to create an archive and generate a report."""
@@ -58,7 +64,7 @@ class CreateArtifactCommand:
 
     def _generate_report(self, item: ReportItem) -> None:
         try:
-            report_path = self.output_archive_path.with_suffix(".md")
+            report_path = self._report_path
             self.template_report_generator.generate(item)
             self.template_report_generator.save(report_path)
             typer.echo(f"{self.MARK_SUCCESS} Archive and report generation completed successfully.: {report_path}")
@@ -97,8 +103,16 @@ class CreateArtifactCommand:
     def _archive_target_dir(self, fmt: str) -> Optional[list[pathlib.Path]]:
         result_dirs = []
         try:
-            archiver = get_artifact_archiver(fmt, self.source_dir, self.exclude_patterns)
+            archiver = get_artifact_archiver(
+                fmt,
+                self.source_dir,
+                self.exclude_patterns,
+                builtin_exclusions=self.builtin_exclusions,
+                skip_paths=[self._report_path],
+            )
             result_dirs = archiver.archive(str(self.output_archive_path))
+            for link in archiver.skipped_links:
+                typer.echo(typer.style(f"{self.MARK_WARNING} Skipped link to a file outside the source directory: {link}", fg=typer.colors.YELLOW))
             typer.echo(typer.style(f"{self.MARK_SUCCESS} Archive created successfully: {self.output_archive_path}", fg=typer.colors.GREEN))
             return result_dirs
         except Exception as e:

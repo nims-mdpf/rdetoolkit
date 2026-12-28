@@ -1,6 +1,1108 @@
 # rdetoolkit v2 changelog
 
-## Unreleased
+<!-- New entries go in changelog.d/ (see changelog.d/README.md), not in this
+     file. `towncrier build` inserts them below this marker at release. -->
+
+<!-- towncrier release notes start -->
+
+## 2.0.1 — 2026-12-29
+
+First general availability release of v2. The version number 2.0.0 is
+skipped because it is unusable on PyPI. Run reports written by 2.0.0rc1 are
+rejected by `rdetoolkit repro export` because the `config_digest` calculation
+changed; rerun the job with 2.0.1 to recreate them.
+
+### Added
+
+- Input helpers: new `read_lines(path, *, encoding=None, keepends=False)`
+  returns the lines of a text file decoded like `read_text`; new
+  `list_excel_sheets(path)` returns the worksheet names in workbook order; new
+  `detect_encoding(path)` returns the canonical name of the codec the builtin
+  readers detect. `unzip_inputs` also extracts tar archives, uncompressed or
+  compressed with gzip, bzip2 or xz, chosen by content rather than suffix; tar
+  members outside the destination, links and special files are skipped with a
+  warning. Its documentation now states that ZIP member names without the UTF-8
+  flag are restored as CP932, unlike v1 code that called `ZipFile.extractall`
+  (part of #599).
+- Output options for builtin writers: `save_csv` takes keyword-only `encoding`,
+  `quoting` (`QUOTE_MINIMAL`, `QUOTE_ALL`, `QUOTE_NONNUMERIC` or `QUOTE_NONE`)
+  and `lineterminator` (applied to row preambles and the table alike, with the
+  file encoded once so `utf-8-sig` writes a single BOM); `save_json`
+  takes `indent` (`None` for one-line output) and `ensure_ascii`; `save_invoice`
+  takes `indent` and `drop_none`, which omits `None` values and list items
+  recursively without modifying the input. Default calls write the same bytes
+  as before. Invalid options and serialization or encoding failures are raised
+  before any file is written (part of #599).
+- New `describe_features(invoice, metadata, metadef_path)` returns a copy of the
+  invoice whose `basic.description` has the `_feature` metadata lines appended
+  with the formatting of the Runner's `feature_description` step, for programs
+  that write the description themselves. Set `system.feature_description: false`
+  when a flow saves the result, so the Runner does not append the lines again
+  (part of #599).
+- Input options for builtin readers: `read_text` takes a keyword-only
+  `encoding`; `read_csv_with_header` takes keyword-only `encoding`, `skiprows`
+  and `header` (default `"infer"`, so `names=` without `header` reads every row
+  as data, as in pandas) and passes further `pandas.read_csv` options such as
+  `sep`, `dtype=str` and `keep_default_na=False` through. An explicit encoding
+  is applied strictly: a decoding error is raised, never answered by another
+  codec; without it the existing detection is unchanged. `iterator` and
+  `chunksize` are refused with `ValueError`, since the node always returns a
+  DataFrame. `read_excel` formally supports `sheet_name=None` and lists of sheet
+  names and positions, returning a dict keyed like pandas, and its overloaded
+  signature types a single sheet as a DataFrame and `None` or a list as a dict.
+  Default calls behave as before (part of #599).
+- Image output options: `to_png` and `to_jpeg` take a keyword-only `kind`
+  (`other_image` by default, or `main_image` / `thumbnail`), so a TIF upload can
+  become the main image. New `copy_file(source_path, out, filename, *, kind)`
+  copies a file byte for byte into any output directory, and new
+  `save_image(image, out, filename, *, kind="other_image", channel_order="rgb")`
+  saves a NumPy array or Pillow image in the format of the filename suffix;
+  `channel_order="bgr"` writes OpenCV BGR / BGRA arrays like `cv2.imwrite`.
+  Invalid kinds, filenames, suffixes and channel orders raise before anything is
+  written (part of #599).
+- The builtin nodes `remove_raw_copy` and `replace_raw_copy` remove or replace
+  the Runner's `raw/` / `nonshared_raw/` copy of an input from inside a flow,
+  for example to store the members of an uploaded archive instead of the
+  archive, or to drop an input that becomes `meta/metadata.json`. They act on
+  the kinds enabled by `system.save_raw` / `system.save_nonshared_raw` only,
+  are recorded in the call log, and change nothing when the copy is missing,
+  two members share a name, or a member would overwrite another input's copy.
+  The migration guides document that the Runner makes these copies before the
+  flow runs (#623).
+- Five canonical v2 Agent Skills under the repository-root `.agents/skills/`
+  cover flow authoring, metadata, debugging, testing and v1 migration. They
+  replace the package-embedded guide removed in #644. Each GitHub release
+  attaches a version-matched offline Skills pack
+  (`rdetoolkit-skills-<version>.zip` + `.sha256`), separate from the wheel and
+  sdist, with a copy-based installer for Codex and Claude Code that refuses
+  conflicts and keeps locally edited Skills on uninstall. CI executes the exact
+  shipped Python and CLI examples (including a failure/repair run and a v1
+  migration fixture) and rejects wheels or sdists that carry agent
+  instructions (#664, #665, #666; part of #662).
+- The diagnostics envelope states its provenance and bounds its contents
+  (#670, part of #678). Every document carries `format:
+  "rdetoolkit.diagnostics"`, `producer` (`name`, `version`) and `truncated`;
+  `report diagnose` adds `source` (`format`, `schema_version` of the report).
+  `diagnostics`, `failures` and `evidence.iterations` keep at most 200
+  entries. A `node_id` or `call_id` read from a report that rdetoolkit could
+  not have written is printed as `null` and named in the failure's new
+  `redacted` list. `doctor` never prints an absolute path. The diagnostics
+  page documents these limits and that leaving out free text is not
+  anonymisation, so output must be reviewed before it is shared.
+- `repro export --manifest-only` writes a metadata-only zip (#671): one
+  `repro_manifest.json` with `schema_version: "2"`, `archive_kind:
+  "manifest-only"` and `replayable: false`, holding file counts, sizes and
+  SHA-256 digests without file names, the `config_digest`, and the
+  `report diagnose` envelope. It contains no input bytes, invoice or config
+  values, and `repro import` refuses it.
+- The `rdetoolkit-v1-migration` Skill now carries a tested check → preview →
+  explicit `-o` apply → compare → accept/revert workflow (#672). Its
+  `scripts/compare_artifacts.py` compares two preserved data roots: invoice and
+  metadata JSON by value (scalar types, units and variable-row order kept),
+  every other file by bytes, empty directories included, and only the Runner's
+  `logs/` contents excluded; missing, symlinked or malformed evidence is
+  refused. `scripts/exercise_migration.py` converts a shipped callback, runs it
+  through the v1 entry and both the converted and an artifact-node flow on a
+  valid and a failing input, and requires equal artifacts and outcomes.
+  `scripts/check_mode_parity.py` replays 24 frozen v1 contract cases over the
+  five modes and fails on any skip or xfail. The Skill lists the dynamic
+  constructs that need manual review and keeps `custom_dataset_function` as a
+  supported compatibility target. CI executes the exact commands.
+- A coding-agent readiness gate now runs the documented agent loop on all five
+  modes (#676). For each of Invoice, ExcelInvoice, MultiDataTile, RDEFormat and
+  SmartTable, `tests/v2/acceptance/` builds a project with `new config`,
+  `new invoice` and `new excelinvoice`. It then runs, in separate processes, the
+  Skills' exact `nodes lint`, discovery, `doctor`, `run`, `report diagnose` and
+  `report explain` commands on a failing input, repairs the input and reruns
+  the same project. It checks the reported tile, call and code, the event log,
+  each tile's artifacts (metadata units and variable rows included), the JSON
+  schemas, and the old report's evidence flags after the rerun. A fake secret
+  that reaches `job.failed` must not appear in any agent-facing JSON. The gate
+  also checks `continue`/partial exit codes, `run --legacy` parity with the v2
+  flow, and the migration Skill's worked example. `scripts/agent_readiness_gate.py`
+  runs it against an installed wheel and a pack installed with its bundled
+  installer. The `agent-readiness` job of v2 CI is required by the `test`
+  check, and every leg of the native build matrix runs the same gate.
+  See `docs/development/agent-readiness-gate.md`.
+- Machine-readable diagnostics for scripts and coding agents (#677). Three
+  commands print one versioned JSON envelope (`schema_version: "1"`,
+  `command`, `status`, `diagnostics` of `code`/`severity`/`name`/`message`/
+  `remediation`/`subject`), published as JSON Schema with
+  `docs/usage/diagnostics`. No field copies exception text, tracebacks,
+  argument previews, input values or config values.
+  - `nodes lint --json` (#667). Text output and exit codes are unchanged
+    (findings, warnings included, and import failures exit 3); an import
+    failure is a `ModuleImportFailed` finding.
+  - `rdetoolkit doctor [PROJECT_DIR] [--ref pkg.mod:callable] [--format text|json]`
+    (#668), in the Validate panel: required inputs, effective config, invoice
+    and metadata definitions, and `Runner.run(validate_only=True)` on a
+    temporary copy of the inputs, so the mode and W1001 match a real run.
+    It never calls the flow or its `prepare=` hook and writes nothing into the
+    project. Exit codes: 0 passed, 1 a check failed, 3 invalid input.
+  - `report diagnose RUN_REPORT [--json] [--fail-on-error]` (#669): each
+    recorded failure with its iteration, node id, call id, catalog code and
+    remediation, plus flags for the supporting iteration details and event log.
+    Exit 0 when the report was diagnosed (also for a failed run), 1 with
+    `--fail-on-error` for a recorded failure, 3 for an unusable report.
+  - `logs/iterations/iteration_<index>.json` now carries
+    `schema_version: "1"` and `run_id`, so `report diagnose` never attributes
+    a later run's detail (the files are reused by index) to an older report;
+    a detail without them is reported as unverified. The run report
+    (`schema_version: "2"`), event and call-record formats are unchanged.
+- A failed run now writes `logs/diagnostics_<run_id>.json` next to its run
+  report: a separately versioned document (`schema_version: "1"`, format
+  `rdetoolkit.failure-diagnostics`) that records, for every failure, the
+  lifecycle phase (`config_load`, `mode_resolution`, `pre_validate`,
+  `tile_prepare`, `node_execution`, `node_argument_validation`,
+  `artifact_publish`, `post_validate`, `finalize`), the published code, the
+  exception and its `__cause__`/`__context__` chain, the originating source
+  location, and the tile, node, call and artifact when known. Frames are
+  file, line and function only; no local variables, argument values or
+  environment variables are written. The run report schema, `job.failed` and
+  all error codes are unchanged, and a sidecar that cannot be written never
+  changes the run's outcome (#686).
+  A frame in a file outside both the project and every `sys.path` entry is
+  recorded as `<external>/<file name>` with its line and function, so the
+  sidecar never records an absolute path for a frame.
+- New `rdetoolkit report explain RUN_REPORT [--format text|json] [--iteration N]
+  [--full-traceback]` says why a run failed. It shows the lifecycle phase, the
+  tile and its input, the node and `call_id`, the catalog code, the exception
+  class, the source `file:line`, the underlying reason and the remediation. It
+  joins the run report with the failure diagnostics file
+  `diagnostics_<run_id>.json`, the iteration details and the event log, all
+  found next to the report by run id. Failed, partial and successful runs are
+  told apart, and a successful run is not given a cause. A report without a
+  matching diagnostics file, such as one from an earlier release, still gets an
+  explanation from the report alone, with a notice that the diagnostics are
+  unavailable. `--format json` prints the versioned diagnostics envelope
+  (`command: "report explain"`) and copies no runtime text; `--full-traceback`
+  adds the recorded frames (file, line, function). `report show`,
+  `report trace`, `report diagnose` and the run report format are unchanged
+  (#687).
+- A node argument rejected by `execution.type_check: strict` is now attributed
+  to its node: the 3002 error carries a structured `detail` (node id,
+  parameter, expected annotation, actual type name, iteration), the failure
+  diagnostics file records it with phase `node_argument_validation`, and the
+  event log gets an additive `node.argument_rejected` event. The value itself
+  is never recorded, and no call is invented for the rejected node: the call
+  log, `seq` and `call_id` are unchanged. `warn` and `off` behave as before (#688).
+- The event log now records node invocations while they run. Right before a
+  node body starts, an additive `node.invocation_started` event (node id,
+  iteration, a run-unique `invocation_id`, the enclosing invocation for nested
+  calls) is written and flushed; when the body returns or raises, a matching
+  `node.invocation_finished` event names the outcome and the recorded `call_id`.
+  A process killed inside a long-running node therefore leaves the node it was
+  running in `events_<run_id>.jsonl`. The existing `node.started` /
+  `node.completed` / `node.failed` events, the call log, `seq` and `call_id`
+  are unchanged, and the event schema version stays `"1"` (#689).
+- `rde_runner` pytest fixture and `rdetoolkit.testing.RdeTestRunner` /
+  `RdeTestResult` / `RdeIterationSummary` (#690, part of #682).
+  `rde_runner.run(flow=..., project=..., config=None)` copies the project
+  (nested `<project>/data` or alias-flat) below the test's `tmp_path` and runs
+  it through the real Runner exactly like `workflows.run(flow=...)`, so the
+  source fixture is never modified and every run gets its own root. A failed
+  run is returned, not raised: the result exposes the `RunReport`, the staged
+  `project_root` / `data_root`, per-tile summaries, the run report, event log,
+  diagnostics sidecar (`logs/diagnostics_<run_id>.json`, `None` when absent)
+  and `job.failed` paths, and `assert_success()` explains a failure with the
+  catalog codes, messages and artifact locations. Importing
+  `rdetoolkit.testing` still does not import pytest; `run_flow` is unchanged.
+  See `docs/usage/testing`.
+- Opt-in `rdetoolkit.testing.rde_case(...)` marker for declarative RDE
+  integration tests, executed by the new `rde_run` fixture (#691, part of
+  #682). The marker declares the flow, the project, the expected status
+  (`success` / `partial` / `failed`), expected artifacts relative to the
+  isolated data root, and optionally the expected error code and diagnostic
+  phase. Nothing runs at import or collection time (`pytest --collect-only` has
+  no side effects); the case runs at fixture setup and a violated expectation
+  fails the test with an explanation. Misconfigured markers (unknown or
+  positional parameters, missing project, absolute or `..` expected paths) and
+  a marked test that does not request `rde_run` are setup errors with a clear
+  message. The `rde_case` marker is registered by the existing pytest plugin;
+  it works with `pytest.mark.parametrize` and `pytest.param(..., marks=...)`.
+  The `node` and `flow` decorators are unchanged.
+  `expect_phase` is checked against the `diagnostics[*].phase` values of the
+  run's `rdetoolkit.failure-diagnostics` sidecar (schema `"1"`) only; any other
+  file, or a `phase` key elsewhere in it, does not satisfy the expectation.
+- RDE artifact assertions and opt-in golden snapshots on `RdeTestResult`
+  (#692, part of #682): `assert_status`, `assert_error_code`,
+  `assert_artifact(exists=...)`, `assert_tree`, `assert_json_subset` /
+  `assert_json_equal` (differences by JSON pointer, strict JSON types),
+  `assert_csv_columns` / `assert_csv_rows`, `assert_metadata_valid`,
+  `assert_invoice_valid`, and bounded readers `read_bytes` / `read_text` /
+  `read_json` / `read_csv` / `iter_csv` (also as functions in
+  `rdetoolkit.testing.assertions`). Every failure names the artifact, the
+  difference and the retained data root and run report.
+  `assert_snapshot(artifact, golden, ...)` compares a file or directory with
+  approved golden files (JSON by pointer, CSV by cell, text by line diff,
+  binary by sha256), normalizing only explicitly listed `ignore_fields` /
+  `ignore_columns` / `ignore_files`. Golden files change only with the new
+  pytest option `--rde-update-snapshots`, which is refused
+  when `CI` is set; updated files are listed in the terminal summary. Raw
+  input directories, symlinks and files above `max_bytes` are refused.
+  See `docs/usage/testing`.
+  Approval is flag-only: `assert_snapshot` takes no argument that approves a
+  change, and golden files, golden directories or any directory inside them
+  that are symlinks are refused for both comparison and update, so nothing is
+  ever written through a link.
+- Reusable, opt-in output checks for RDE pytest cases (#693, part of #682):
+  `rdetoolkit.testing.rde_check(id=...)` attaches a rule ID to a check function
+  and returns the same function; `rde_case(..., checks=(...))` and
+  `RdeTestResult.assert_checks(...)` run decorated or plain checks on the
+  finished run. Checks are never registered or run by production code, do not
+  change `RunReport.status` or `job.failed`, and every failing check is
+  reported as `output contract failed` with its rule ID, the dataset, the
+  artifacts it read (with tile and datatile) and the assertion. When the
+  processing outcome is not the expected one, the case says the checks were
+  not run. A check that returns a value instead of raising fails.
+  See `docs/usage/testing`.
+- `rdetoolkit test [PATH] [PYTEST_ARGS]...` (#694, part of #682): a thin
+  wrapper that runs `python -m pytest` with every argument forwarded unchanged
+  and exits with pytest's exit code; plain `pytest` stays fully equivalent and
+  recommended for CI. pytest is now available as the optional extra
+  `rdetoolkit[testing]` and is still not a runtime dependency; without it the
+  command prints an installation hint and exits 2. The rdetoolkit pytest plugin
+  adds an `rdetoolkit: retained runs` section (data root, run report, diagnostics
+  sidecar, `job.failed`) to the report of a failing test that used
+  `rde_runner` or `rde_run`.
+- `rdetoolkit validate all --require-files` fails (exit 1) when no standard RDE
+  file was found to validate, so a CI job cannot pass after validating nothing
+  because of a wrong path or an incomplete checkout. The failure has the error
+  type `no_target_files` in both text and JSON output (one more entry in the
+  usual JSON array) and lists the searched directories with a remediation. A
+  deprecation notice for the v1 `templates/` layout does not count as a
+  validated file. Without the flag, finding nothing still exits 0, and
+  `--strict` alone still only makes warnings fail. The documented CI form is
+  `rdetoolkit validate all --strict --require-files` (#696).
+- `rdetoolkit doctor` gains `--strict` (warnings fail with exit 1) and a
+  repeatable `--module NAME`, which imports a project module and reports the
+  `rdetoolkit nodes lint` findings under the check `nodes.lint` (for example
+  E2001 for a duplicate node id, or `ModuleImportFailed`). An `inputdata/`
+  without any file is now the warning `NoInputFiles` (check `inputs.files`),
+  consistent with `validate all --require-files`; missing required inputs still
+  fail. Doctor states that it ran static checks only: the text output says the
+  flow was not executed, and the JSON adds `"flow_executed": false` and
+  `"strict"`. Modules are imported only when `--ref` or `--module` names them;
+  `nodes lint`, `validate all` and `run --validate-only` are unchanged (#697).
+- A GA release gate for cross-mode diagnostics: `tests/v2/ga/` runs both
+  entries (v2 flow and v1 dataset callback) on all five modes for success,
+  pre-/post-validation failure, `StructuredError`, plain exceptions, strict
+  argument rejection, publication failure, error policy, in-flight events,
+  the pytest helpers and state isolation across runs, against the frozen v1
+  observations. `tests/v2/ga/matrix.yaml` lists every entry x mode x outcome
+  cell as covered by named tests or excluded with a rationale, and a test
+  fails on any gap; `docs/ga_debuggability_contract.md` documents the
+  contract, the intentional v1 differences and the executed mutation probes
+  (#698).
+- `repro export` archives now carry provenance and per-file checksums, and the new `repro inspect ARCHIVE [--format text|json]` reports what an archive records for reproduction without extracting it (#699).
+
+  - `repro_manifest.json` moves to `schema_version: "3"` for both archive kinds. A full archive lists every member's `path`, `byte_count` and `sha256`, taken from the bytes written into the zip.
+  - Both kinds record export-time `provenance`, each attribute with `status` `known`, `unavailable` (with a `reason`) or `not_included`: rdetoolkit, Python and platform versions, the git commit and tracked-file `dirty` state when the project is a git checkout (queried locally; a missing or failing git never fails the export), and the digest of a supported lockfile (`uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`, `pylock.toml`). Source code is never archived. No host name, user name, path, remote or branch is recorded.
+  - `repro import` refuses a member that is missing, unlisted, resized or changed relative to a `"3"` manifest, naming it, before the target appears. `"1"` archives are still imported, with a "provenance unavailable" notice on stderr. The manifest size limit rises from 1 MiB to 64 MiB so that a listing of the maximum member count fits.
+  - `repro inspect` separates verified inputs, known provenance and unknown or unavailable attributes. `--format json` uses the diagnostics envelope with symbolic findings (`ReproChecksumMismatch`, `ReproProvenanceUnavailable`, `ReproInputsUnverifiable`, `ReproInputsNotIncluded`, `ReproSourceNotIncluded`; `code: null`). It exits 3 on a checksum mismatch and 0 when provenance is only unavailable.
+  - Matching digests do not make a rerun deterministic: interpreter, dependencies, platform and flow source can still differ.
+- New `rdetoolkit repro to-pytest ARCHIVE --ref pkg.mod:callable -o FILE (--project DIR | --stage-inputs DIR) [--expect-status STATUS] [--force]` writes an editable pytest regression test for the run in a full `repro export` archive, as an `rde_case` run by the `rde_run` fixture (#700).
+
+  - The flow is never inferred from the archived `flow_id`: `--ref` is required, must consist of Python identifiers, and is imported (not called, no bytecode written) to validate it.
+  - The archive is checked like `repro inspect`; unsafe member names, a member that differs from `repro_manifest.json`, a `--manifest-only` archive, or a missing run report stop the command with exit 3 and nothing written.
+  - `--project DIR` references an existing project (for example from `repro import`) whose inputs and effective config must match the archive's SHA-256 digests and `config_digest`. Raw inputs are copied only with the explicit `--stage-inputs DIR`, which extracts the archive with the `repro import` checks.
+  - The generated test expects `"success"`, the behaviour after the fix; the archived failure becomes the expectation only with an explicit `--expect-status`. The project path is written relative to the test file; only the run id, status, error code and provenance (as comments) are taken from the archive, and environment differences are warned on stderr.
+  - An existing output is replaced only with `--force`. The source compiles, is `ruff format`-clean and collects under `pytest --collect-only` without running the flow.
+- A Graph Engine guide (Japanese and English) describes `render_graph`, `GraphSpec`, `OutputSpec`, table readers and format detection, renderers, unit policies, file naming and the artifact manifest, and two executed example scripts show a custom `TableReader` and a custom `GraphRenderer` plugged in through `ReaderRegistry` and `RendererRegistry` without changing rdetoolkit. The csv2graph user guide, API reference and CLI reference document `--csv-format auto`, `--detect`, `--xmin`/`--xmax`/`--ymin`/`--ymax` and one-sided `xlim`/`ylim` (#703).
+- V2 flows validate registration mode names and preserve explicit mode intent through normalization and reproduction. Conflicting or ambiguous special inputs fail before registration; callback runs retain historical mode precedence and W1001. Add read-only mode, tile, and artifact-stage explanation with structured SmartTable diagnostics. (#705)
+- New spec-first graph API in `rdetoolkit.graph`: `render_graph(frames, GraphSpec(...), output=OutputSpec(DirectorySink(...)))`.
+  A versioned, backend-neutral `GraphSpec` (with `SeriesSpec`, `AxisSpec`, `LegendSpec` and
+  `StyleSpec`) replaces competing keyword switches (for example `layout` instead of `mode`
+  plus `no_individual`); `build_plot_plan` resolves it into an immutable `PlotPlan` that
+  records columns, labels, units, figures, reserved file names and where each decision came
+  from, and snapshots deterministically with `to_dict()`. `render_graph` returns a
+  `GraphResult` whose every `Artifact` carries a file path or an in-memory figure, its
+  format, series ids, labels and diagnostics, plus a machine-independent manifest.
+  `csv2graph` and `plot_from_dataframe` keep their signatures and return values (#709).
+- Table readers for the graph engine in `rdetoolkit.graph`: a small `TableReader` protocol
+  (`reader_id`, `extensions`, `read(path) -> TableData`) lets an instrument format be plotted
+  without editing `ParserFactory`. Readers come from a caller-owned `ReaderRegistry`, the
+  builtin readers (`standard`, `transpose`, `noheader`, `meta_block`) or the new
+  `rdetoolkit.graph.readers` entry-point group, in that fixed order; `render_graph` and
+  `read_table` accept a path with `reader=` (an id, `"auto"` for the reader claiming the file
+  suffix, or an instance) and `readers=`, and `GraphResult.detection` records which reader was
+  selected and why. Duplicate ids fail with `DuplicateReaderError` naming both targets, an
+  unknown id with `UnknownReaderError` listing the available ids, and a plugin that cannot be
+  loaded with `ReaderPluginError` only when it is requested. Nothing is registered at import
+  time. `csv2graph(csv_format=...)` and `rdetoolkit plot --csv-format` also accept `auto` and
+  any registered reader id; their default stays `standard` (#710).
+- Explainable table-format detection in `rdetoolkit.graph`: `detect_table_format(path)` reads
+  a bounded, read-only sample (at most 64 KiB and 50 rows; files over 1 GiB are rejected
+  before reading) and returns a `DetectionDecision` with the detected encoding (UTF-8 BOM,
+  UTF-8, Shift-JIS/cp932), delimiter (comma, tab, semicolon; quotes honoured), every
+  candidate reader with its confidence and evidence, and the column names and row count
+  the selected reader produces. `reader="auto"` / `csv_format="auto"` use it when no reader
+  claims the file suffix and read with the detected encoding and delimiter; an unclear file
+  (numeric first row, mixed first row, label column under a numeric header, two possible
+  delimiters) raises `AmbiguousFormatError` naming the candidates and the remedy
+  (`--csv-format <id>`, `csv_format=<id>`, `reader=<id>`) instead of being guessed.
+  `rdetoolkit plot --detect` prints the decision and exits without plotting. The legacy
+  parsers accept keyword-only `encoding` and `delimiter` options (#711).
+- Graph renderers are injectable: `render_graph(..., renderers=RendererRegistry([...]))`
+  selects, for every artifact, the first registered renderer whose declared
+  `RendererCapabilities` (formats, figure kinds, optional modules, install hint) cover
+  its format and figure kind. A renderer is any object implementing the
+  `GraphRenderer` protocol (`capabilities`, `render`, `export`, `close`), so a custom
+  engine can be supplied without patching rdetoolkit; `MatplotlibRenderer` (PNG, SVG,
+  PDF) and `PlotlyRenderer` (overlay HTML) implement it. `builtin_renderers()` returns a
+  new registry with new renderer instances on every call and nothing is registered at
+  import time. `render_graph` now writes overlay HTML through Plotly. An unsupported
+  format, HTML for individual figures, or a missing Plotly raises
+  `UnsupportedFormatError` or `RendererUnavailableError` (an `ImportError` naming
+  `pip install "rdetoolkit[plotly]"`) before any file or directory is created; with
+  `html=True`, `csv2graph` and `plot_from_dataframe` check Plotly before drawing
+  anything. Explicit `StyleSpec.rc_params` that the HTML renderer cannot apply are
+  reported as a `style_ignored` diagnostic on the HTML artifact (#713).
+- `render_graph` writes into an RDE `OutputContext` through the new
+  `OutputContextSink` (overlay images to `main_image`, individual images to
+  `other_image`, HTML to `struct`; configurable per role), next to `DirectorySink`.
+  Both are exported from `rdetoolkit.graph` with `ArtifactSink`, `OutputPathError`
+  and `ArtifactCollisionError`. Images (PNG, SVG, PDF) are produced for overlay and
+  individual figures and HTML for overlay figures; every other combination, and HTML
+  without Plotly, is rejected before any file is written. `GraphResult.manifest()`
+  lists every artifact in plan order by file name and records the table-format
+  detection as a structured object; the manifest and the HTML bytes are identical for
+  the same request in different directories (the Plotly div id is derived from the
+  figure content). HTML now applies the axis limits of the plan, including one-sided
+  limits and log axes. `IndividualStrategy` writes every non-HTML format of
+  `OutputConfig.formats` instead of PNG only; the default stays PNG (#720).
+- **`rdetoolkit run --explain` previews magic variable resolution (#727).** The
+  `magic_preview` section now reports, per planned tile, the syntax, source
+  resolution, normalization and output-limit diagnostics of `${...}` templates
+  against the pre-flow invoice snapshot. Metadata expressions are `deferred`
+  because the flow produces `metadata.json`, and tiles whose invoice is built from
+  a table row (SmartTable, ExcelInvoice) are `deferred`, as is the summary for
+  those modes. The default text output shows each diagnostic's field, code and
+  remedy. Source values are never
+  emitted. The preview does not check the invoice schema, `InvoiceValidator`
+  checks, or anything the flow changes, so a resolved preview does not guarantee
+  successful registration. `preview_invoice` gains `deferred_scopes` for callers
+  whose sources are not yet available.
+- **`rdetoolkit run --explain` previews graph inputs (#735).** The
+  `graph_preview` section, a placeholder until now, reports for every `.csv` and
+  `.tsv` input of every planned tile how the Graph Engine's builtin table
+  detection would read it: the selected reader, or `ambiguous` with every
+  candidate, its confidence and its evidence (reason `sample_not_parseable`
+  when the bounded sample does not parse, so one such file never aborts the
+  explanation), or `unreadable`; plus the encoding,
+  delimiter, column count and data-row count. Detection reads a bounded sample
+  through a read-only handle. Column names and cell values are never emitted.
+  Archive members that are extracted only at run time are `skipped`, and the
+  section is `deferred` when nothing else is tabular. Reader plugins are not
+  loaded, and the flow's plot settings and rendering are not checked. The
+  explain schema (`schema_version` `"1"`) gains the optional `checks`,
+  `not_checked` and `tiles` fields under `graph_preview`; earlier payloads still
+  validate. The default text output adds a graph section with the remedy for an
+  ambiguous file, and the CLI reference now documents `--explain` and
+  `--format`.
+- A release gate for rendering resources and multi-tile throughput. `scripts/bench_ga.py`
+  benchmarks 1, 10, 100 and 1000 Y-series renders, repeated renders, CSV detection and
+  parsing, and tile planning and runs over large SmartTable, ExcelInvoice and
+  MultiDataTile batches. It runs each case in its own process and records the hardware,
+  Python and dependency versions, data sizes, commands and results (time, peak RSS,
+  figures left alive, image and tile counts, artifact manifest digest). The new
+  `v2 GA benchmark` workflow runs it against a clean wheel installation and fails when a
+  metric exceeds its threshold against `scripts/bench_ga_baseline.json`, or when a render
+  leaves a figure alive. Fast smoke tests in `tests/v2/perf/` check that repeated renders
+  release every figure, that the artifact manifest is deterministic, and that a 100-row
+  SmartTable run keeps the continue and fail_fast contracts and cleans up after an
+  interruption. All inputs are synthetic (#739).
+
+- `save_csv` accepts `preamble=` and `blank_line_after_preamble=` to write a
+  block of lines before the table, such as the `#title` / `#legend` metadata
+  header that `rdetoolkit.graph` parses. Rows may have different numbers of
+  fields and use the table's CSV dialect and line ending; a str is written
+  verbatim. The default `preamble=None` keeps the current bytes (#628).
+- The builtin `read_key_values(path, *, key="key", value="value",
+  encoding=None, missing_ok=False)` node reads a two-column CSV such as
+  `tasksupport/default_value.csv` into a `dict[str, str]`. With the default
+  options the result equals v1 `rde2util.get_default_values`, and it appears
+  in the call log and `rdetoolkit nodes list`. A missing column or a row
+  without its cell raises `ValueError` (#629).
+- Builtin node `save_html_figure(fig, out, filename, *, kind="struct",
+  include_plotlyjs="cdn", full_html=True, div_id=None)` writes a plotly figure
+  (or its dict form) as interactive HTML with `plotly.io.to_html`. Without
+  `div_id` the chart `<div>` id is derived from the filename
+  (`plotly-<stem>-<8 hex digits of its SHA-256>`) instead of plotly's random
+  one, so the artifact is identical on every run and fragments of different
+  files keep distinct ids on one page.
+  plotly is imported only when the node runs and a missing `rdetoolkit[plotly]`
+  extra raises an `ImportError` naming it (#625).
+- `rdetoolkit.nodes.artifact_logger(out, filename, *, name=None, kind="struct",
+  fmt=..., level=logging.DEBUG, mode="a", encoding="utf-8")` declares a log
+  file that a logger streams into during a tile, the v2 counterpart of v1
+  `rdelogger.get_logger(name, file_path=...)`. Use the returned
+  `ArtifactLogger` as a context manager: it attaches a `logging.FileHandler`
+  for `out.<kind>/<filename>` to the logger for the block and removes it when
+  the block ends, also on error, so a logger shared by every tile writes each
+  tile's records into that tile's file only. Records logged in the block's
+  context go to that block's file only, so concurrent in-process runs on one
+  logger do not mix their lines; records from other processes, including
+  workers forked inside the block, are never written. Lines use the v1 format
+  by default, an existing file is appended to, and no file is created when
+  nothing is logged. The call is a builtin node call, so it appears in the
+  call log and in the RunReport `node_calls` (#631).
+- `multidata_tile.order` (`name` | `filesystem`, default `name`) selects how
+  MultiDataTile numbers its tiles, in both the v1 `rdeconfig.yaml` and the v2
+  configuration. `filesystem` keeps the order `Path.glob("*")` lists
+  `inputdata/` in, so a rewrite of a v1 program that listed its inputs itself
+  can reproduce that program's `data/` / `divided/NNNN` layout. The default
+  keeps the name order and the v1 configuration dump unchanged. Adding the
+  section to `RdeConfig` changes `RunReport.config_digest` for every
+  configuration (#597).
+- The builtin node `run_program` runs an external converter from a flow and
+  returns a `CompletedProgram` (command line, exit code, output streams, run
+  time). A non-zero exit, a program that cannot start, or a timeout raises
+  `StructuredError` with the caller's `error_code` (default 1) instead of
+  surfacing as ErrorCode 3001; the default message names the command line, the
+  exit code and the end of stderr. `wine="auto"` runs a Windows program with
+  `wine` outside Windows and converts `Path` arguments, and `to_wine_path`
+  converts paths embedded in option strings (#630).
+- Builtin node `render_png(source_path, out, filename, *, kind="main_image",
+  page=1, dpi=350)` renders an image, a PDF page or an SVG drawing to PNG under
+  `main_image` (or `other_image` / `thumbnail`). PDF pages are rendered with
+  pypdfium2 and SVG drawings with cairosvg, both from the new optional extra
+  `rdetoolkit[render]`; SVG also needs the Cairo system library. A missing
+  backend raises an `ImportError` that names the extra and the library. Other
+  files are converted with Pillow like `to_png` (#627).
+- `plot_lines` accepts `xlim` / `ylim` (`(lower, upper)`, a `None` bound keeps
+  matplotlib's automatic limit, so `ylim=(0, None)` starts the axis at 0) and
+  `xscale`, so a fixed axis range no longer needs an own figure and
+  `save_figure`. It also takes a sequence of data frames: the `x` / `y` or
+  `pairs` selection applies to each frame, each frame keeps its own x values and
+  length, and `labels` name the series in frame order. With several frames the
+  default y axis label names a repeated y column once. Defaults keep the
+  current output (#626).
+- `@flow(prepare=fn)` declares run-level input preparation,
+  `fn(inputdata: Path, config: RdeConfig) -> None`, that the Runner calls after
+  config load and before mode resolution, so `workflows.run(flow=...)` and
+  `rdetoolkit run <pkg.mod:flow>` (including `--validate-only`) resolve the mode and
+  tiles from the prepared inputs. It is recorded as `prepare.started` /
+  `prepare.completed` / `prepare.failed` events. `--validate-only` runs it
+  too, so the pre-flight checks the same mode as the real run and may modify
+  `inputdata/`; the preparation must be idempotent. A failure is published
+  like a body failure: the flow's `error_code` / `error_message` declaration
+  maps it, a `StructuredError` keeps its own code, and otherwise an ordinary
+  exception fails the run with 3001 (naming the preparation) before any tile.
+  Only the flow the Runner executes is prepared, and direct calls of the flow
+  do not run it (#573).
+- `rdetoolkit.exceptions.ProcessingError(message, *, remediation=None)`
+  reports a processing failure without an error code. It is an
+  `RdeExecutionError` with the new catalog entry 3007 `ProcessingFailed`. Every
+  entry point (`@flow` body or `prepare`, and the v1 callback) publishes it as
+  3007 in `RunReport.error`, the iteration log and `job.failed`. The message is
+  followed by `Remediation: <remediation>`, and `remediation` defaults to the
+  catalog guidance. `@flow(error_code=..., error_message=...)` does not remap
+  it. A non-str or blank `message` / `remediation` raises `TypeError` /
+  `ValueError`. Ordinary exceptions stay 3001 and `StructuredError` keeps its
+  `ecode`/`emsg` (#634).
+
+
+### Changed
+
+- The `system.extended_mode` contract is documented and tested: the validated
+  value is always a `str`; `None` / YAML `null` in mapping input means "not set",
+  while typed Python code omits the argument (`V2SystemSettings(extended_mode=None)`
+  stays a type error, and the stub keeps `str`). An unset mode and an explicit
+  `"invoice"` stay distinct through normalization, `config_digest`, and `repro`
+  export → import → run (#609).
+- `set_custom_fields` no longer applies an empty or whitespace-only string: the
+  key keeps its current value in `invoice.custom` (or stays absent), as
+  `build_meta` omits empty strings. A blank cell read as `""` therefore no longer
+  fails an `integer` / `number` / `boolean` or date field. The new
+  `keep_empty_strings=True` restores the previous cast: `""` is stored for a
+  `string` field without a date format and is a type mismatch otherwise. The
+  docstring and the migration guides also state that a `string` field without
+  format keeps non-string values unconverted (#619).
+- The Runner now loads `tasksupport/invoice.schema.json` into the injected
+  `InvoiceData` in every mode. Before, only ExcelInvoice and SmartTable row tiles
+  carried it, so `set_custom_fields(invoice, updates)` raised
+  `ValueError: No invoice schema` in invoice, MultiDataTile and RDEformat mode
+  unless the flow passed `schema=`. The default now works in all modes; pass
+  `schema=` only to cast with a different schema (#620).
+- `set_custom_fields` and `resolve_custom_key` report schema mismatches with their
+  own error-catalog codes instead of code 1: 4011 `InvoiceCustomKeyUndefined` (key
+  not under `properties.custom.properties`), 4012 `InvoiceCustomLabelUnknown` (no
+  field has the label) and 4013 `InvoiceCustomLabelAmbiguous` (more than one field
+  has it). They are still raised as `StructuredError`, so code that catches it keeps
+  working, `@flow(error_code=...)` does not remap them, and `job.failed` shows the
+  code with the catalog remediation. An uncastable value stays code 1 with v1's
+  message (#621).
+- A top-level mapping section of a v1 `tasksupport/rdeconfig.yaml` that is not
+  a v1 section, such as a template's own `sem:` or `xps:` settings, is read as
+  `config.custom["<section>"]` without a `UserWarning` (#624). Before, every run
+  of an unchanged template warned `Legacy configuration key '<section>' is
+  preserved under custom.` An unknown top-level value that is not a mapping
+  still warns, and the message now says to move it under `custom:`. A section
+  named like a v1 section, such as `sytem:`, keeps warning and names the section
+  it resembles, because its settings are not applied. A v2-form
+  `rdeconfig.yaml` or `[tool.rdetoolkit]` still rejects unknown sections
+  (E1002); write template settings there as `custom: {<section>: {...}}`.
+- `rdetoolkit.graph` has one documented export inventory (CSV to Graph API →
+  Package Export Inventory). `__all__`, `dir()` and the package stub list only
+  the supported and compatibility exports. Twelve internal helpers
+  (`RenderResult`, `MatplotlibArtifact`, `NormalizedColumns`,
+  `RenderCollections`, `normalize_direction_filter`, `build_direction_config`,
+  `resolve_column_index`, `determine_titles`, `determine_formats`,
+  `normalize_axis_limits`, `collect_render_results`,
+  `build_matplotlib_artifacts`) are no longer exported from the package root;
+  they still resolve at runtime but are private, so import them from their
+  defining submodules if needed (#639).
+- Registering a flow under an id that another flow already owns raises
+  `RdeRegistryError` code 2007 (`DuplicateFlowId`) at decoration time, naming
+  the id and both source locations, instead of silently keeping the first
+  registration. Re-registering the same callable object is a no-op. Reloading
+  a module that defines a flow, or re-running a notebook cell that defines
+  one, also raises 2007; restart the interpreter instead. Tests that define a
+  flow inside a parametrized test function need a unique `id=` per case
+  (#640).
+- `AGENTS.md` and `CLAUDE.md` now point contributors to the checked-in
+  `docs/v2_architecture.md` summary instead of untracked local design notes,
+  and the Agent Skills guide (`docs/usage/agent_skills.*.md`) documents the
+  separately distributed Skills pack (#663, #665).
+- `repro export` warns that a full archive may contain confidential data
+  and prints the files and bytes per directory to stderr before writing it.
+  It no longer replaces an existing `-o` file, and refuses inputs that are
+  symbolic links or special files, and unreadable directories, instead of
+  following or skipping them (#671). The full manifest stays
+  `schema_version: "1"`.
+- The legacy traceback page is now a compatibility matrix (#673):
+  `handle_exception`, `CompactTraceFormatter`, `SecretsSanitizer`,
+  `TracebackSettings` and `TRACE_*` are kept unchanged without new warnings,
+  and `report diagnose --json` replaces `<STACKTRACE>` as the recommended
+  format for coding agents. The debugging Skill says which output can be
+  shared after review and never to share a full `repro export` zip without it.
+- V2 flows interpolate eligible invoice fields automatically unless explicitly disabled. The versioned strict contract adds independent filename/invoice/metadata sources, immutable original/current scopes, explicit missing-value behavior, transactional schema validation, and redacted pure previews. Legacy callbacks retain their existing interpolation behavior. Complete SmartTable preview integration remains dependent on #734 and does not close #727 or #704. (#721, #722, #724, #725, #726)
+- `ParserFactory.auto_detect` no longer guesses: it uses the new detector, so a headered
+  file whose first data row is numeric is read with its header (it was read as headerless),
+  transposed, tab-separated, Shift-JIS and metadata-block files get a matching parser, and
+  an ambiguous, empty or undecodable file raises `AmbiguousFormatError` or
+  `InvalidCSVFormatError` instead of returning `NoHeaderParser`. The default of
+  `csv2graph(csv_format=...)` and `rdetoolkit plot --csv-format` stays `standard` (#711).
+- Matplotlib and Plotly graphs are now drawn from one resolved series plan: column
+  positions, x/y pairing, direction splits and filters, legend entries and series
+  colours are decided once by the planner, and both renderers only draw that plan
+  (`MatplotlibRenderer.render` / `PlotlyRenderer.render`). An invalid column selection
+  fails before any figure exists. Duplicate column headers plot when addressed by
+  position or by the default selection, a direct `PlotlyRenderer.render_html` call pads
+  a short `direction_cols` list instead of raising, and series with equal legend labels
+  are listed once with position-based colours in images and HTML alike. Legend labels
+  keep their v1 form per backend (#712).
+- The `plot_lines` and `plot_scatter` nodes now share the Graph Engine: the planner
+  resolves their columns, pairs, frames and series labels, the shared limit validator
+  checks `xlim`/`ylim`, and the same Matplotlib series primitive as `render_graph`
+  draws them. Equivalent requests therefore select the same series with the same
+  labels and data through both APIs. Node ids, signatures, call-log records, output
+  kinds and images are unchanged, and the nodes still use plain Matplotlib defaults
+  instead of the csv2graph style. An unknown column now raises `PlotRequestError`
+  (`reason="unknown_column"`, a `ValueError`) instead of `KeyError`, a column name
+  carried by several columns raises `reason="ambiguous_column"`, and invalid limits,
+  including a bound `<= 0` on a `"log"` axis, raise `reason="invalid_axis_limits"`
+  before any figure exists. `save_figure` keeps saving caller-owned figures without
+  closing or restyling them. `new_figure(tight_layout=False)` in the Matplotlib
+  runtime no longer selects the tight layout (#714).
+- Graph overlays are unit aware. Units from column headers (`voltage (V)`) or
+  `SeriesSpec.unit` are compared as normalized text and never converted (`mV` and
+  `V` differ; spellings of arbitrary units such as `arb. units` count as `a.u.`); a
+  column without a unit is assumed compatible and reported with a `unit_unknown`
+  diagnostic. `GraphSpec.unit_policy` decides what an overlay with several known
+  units does: `error` (default) raises `PlotRequestError(reason="unit_mismatch")`
+  listing the unit groups, `split` plans one overlay per unit (`overlay_g0`,
+  `overlay_g1`, stems `{base}_{unit}`), `warn` and `allow` keep one overlay labelled
+  with every unit. `PlotPlan.unit_groups` and `SeriesPlan.unit_group` record the
+  grouping. `csv2graph`, `plot_from_dataframe` and `rdetoolkit plot` keep their
+  artifacts but warn with `GraphUserWarning` about a mixed-unit overlay, label its y
+  axis with every unit (`Voltage (V) / Current (A)`) and label each individual figure
+  after its own column; an explicit `y_label` is still used everywhere (#717).
+- Consolidate develop/v2 pull-request CI into one complete Python 3.12 suite with overall and Phase H coverage gates, Rust checks and clean-wheel validation; reduce ordinary v2 push builds while retaining the full main-bound matrix and existing required check names. (#748)
+- Split the develop/v2 pull-request test suite into four isolated path shards on separate runners, with a final shard that runs every directory the others do not name, so a new test directory is always selected. The `Code Coverage with pytest` check now proves that the shards together selected exactly the complete collection, combines their coverage, and applies the unchanged overall 80% and six Phase H 95% gates to the combined data; a failed, missing or empty shard fails it. (#748)
+- Make `uv.lock` the single source of development tool versions: tox installs from the lock (tox-uv `uv-venv-lock-runner`), develop/v2 CI runs `uv sync --locked` without a hand-pinned mypy, pre-commit runs the locked ruff, and CI fails when `requirements.lock` / `requirements-dev.lock` drift from `uv.lock` (regenerate them with `scripts/export_requirements_locks.sh`). ruff is now 0.17.1 and mypy 2.4.0 everywhere. (#752)
+- Document how ExcelInvoice assigns archive folders to workbook rows when identifiers are unique, unmatched, duplicated, or name an ancestor folder. The positional fallback shared with v1 is kept, and v2 matches archive-relative paths only, not the extraction directory. Tests compare the legacy checker, the `--explain` preview, and execution for each case. (#760)
+- On the v1 callback entry, a plain exception raised by the dataset callback
+  outside any node call still writes `ErrorCode=3001`, but the message now
+  names the callback instead of a node call:
+  `Dataset callback <module>.<qualname> failed (<ExceptionType>): <message> Remediation: ...`.
+  Before, it read `Node execution failed for call unknown: ...` and pointed at a
+  call-log entry the callback does not have. A `StructuredError` keeps its own
+  code and message, and a failure inside a node the callback calls still names
+  that call's id (#783).
+- The coding-agent readiness gate also runs on Windows for develop/v2 pull
+  requests, and the development wheel build uploads the gate's evidence when it
+  fails.
+
+- **The CLI uses `rdetoolkit <noun> <verb>` commands (#616).** Every command's
+  `--help` now lists its inputs, outputs and side effects, at least two
+  examples, its exit codes, and related commands, and the root `--help`
+  groups commands by workflow phase (Scaffold / Generate / Validate / Run /
+  Inspect / Package / Migrate / Info). Renamed commands:
+
+  | Before | Now | Old name in v2.0.x |
+  |---|---|---|
+  | `gen-config [DIR] [--template X] [--overwrite]` | `new config [-o DIR] [--preset X] [--force]` | deprecated alias, removed in v2.1 |
+  | `gen-invoice` | `new invoice` | deprecated alias, removed in v2.1 |
+  | `make-excelinvoice` | `new excelinvoice` | deprecated alias, removed in v2.1 |
+  | `csv2graph` | `plot` | deprecated alias, removed in v2.1 |
+  | `artifact --output-archive` | `package -o/--output` | deprecated alias, removed in v2.1 |
+  | `run module::attr` | `run --legacy module::attr` | still accepted; `--legacy` becomes required in v2.1 |
+  | `init --processing-template X` | `new processing X` | removed (v2 release candidates only) |
+  | `run --flow X` | `run X` | removed (v2 release candidates only) |
+  | `graph REPORT` | `report trace REPORT` | removed (v2 release candidates only) |
+  | `templates list` / `templates describe` | `skeletons list` / `skeletons show` | removed (v2 release candidates only) |
+  | `nodes describe` / `flows describe` | `nodes show` / `flows show` | removed (v2 release candidates only) |
+  | `migrate apply --out DIR` | `migrate apply -o/--output DIR` | removed (v2 release candidates only) |
+
+  A deprecated alias runs the same code as its replacement after printing a
+  warning with a `Remediation:` line on stderr; its options and exit codes are
+  unchanged. The v1.7 Python names in `rdetoolkit.cli.app` (`gen_invoice`,
+  `make_excelinvoice`, `csv2graph`, `gen_config`, `artifact`) stay importable
+  with their v1 keyword arguments and emit a `DeprecationWarning` naming the
+  replacement (removed in v2.1); `run(target=...)` keeps its v1 keyword.
+  `rdetoolkit migrate check` reports the old
+  names in Python string literals and argv lists (also when other arguments
+  are variables) and in shell, CI and container files (`*.sh`, `*.yml`,
+  `*.yaml`, `*.toml`, `*.cfg`, `Makefile`, `Dockerfile`; a command continued
+  with a trailing `\` is read as one line). Usage errors of the
+  v2 commands now end with a `Remediation:` line, and the remediation of
+  error 2102 (`TemplateSlotSignatureMismatch`) names
+  `rdetoolkit skeletons show <name>`.
+- `rdetoolkit run --legacy module_or_file::attr` reports a target that
+  cannot be loaded (missing file, attribute, or a non-function) with exit
+  code 3, like every other `run` usage error, instead of Click's exit code 2,
+  which `run` uses for a partial run.
+
+- `rdetoolkit init` generates `template/tasksupport/` instead of
+  `templates/tasksupport/`, matching the singular `container/` and `input/`
+  directories. In a directory that already has `templates/tasksupport/`, init
+  creates no `template/`, prints a warning, and points to
+  `rdetoolkit migrate apply`. `validate all` reads `templates/tasksupport/`
+  when `template/tasksupport/` does not exist and reports a
+  `deprecated_layout` warning, which fails only under `--strict`.
+  `migrate check` reports the old directory, and `migrate apply` previews the
+  rename and writes `template/` into its output directory; it exits 3 when
+  both directories exist (#615).
+
+
+### Deprecated
+
+- `rdetoolkit.errors.catch_exception_with_message` emits a
+  `DeprecationWarning` when it is applied; raise `ProcessingError` instead. It
+  keeps its v1 behavior and is not removed in v2, except that a
+  `ProcessingError` now propagates unchanged instead of being converted to a
+  `StructuredError`. rdetoolkit's own use of the decorator in `img2thumb` does
+  not warn (#634).
+
+
+### Removed
+
+- The package-embedded AI-agent guide is retired before GA: the
+  `rdetoolkit.get_agent_guide()` function, the `rdetoolkit agent-guide`
+  command, the private `rdetoolkit._agent` module with its bundled Markdown
+  guides, and the package-local `src/rdetoolkit/.agents/` guidance (whose
+  `preferred-apis.md` recommended `rdetoolkit.fileops` imports that do not
+  exist). The wheel and sdist no longer carry agent Markdown; `py.typed` and
+  the `.pyi` stubs still ship. This is an intentional pre-GA API removal with
+  no replacement in the package (#644).
+- The pre-GA draft error taxonomy of the retired Trace/Compile design is
+  removed from `rdetoolkit.errors` (and its stub): the string `ErrorCode` enum
+  (`E001`-`E025`), `RdeGraphError`, `RdeCompileError`, `RdeIOError`,
+  `UnconnectedInputError`, and the `E_CYCLE` / `E_UNCONNECTED_INPUT` /
+  `E_DUPLICATE_ID` / `E_AMBIGUOUS_DEPENDENCY` constants. None of them was in a
+  v1 release or raised by any v2 code path. Raise the canonical `RdeError`
+  subclasses with an int code from `ERROR_CATALOG` instead. The removed
+  identifiers are never reused for a new meaning. `RdeError.__init__` /
+  `to_dict` and `RdeExecutionError.__init__` are now defined in their classes
+  with unchanged behaviour, and the stub types `code` / `name` / `message` /
+  `detail` precisely (#646).
+- The Qodo PR-Agent integration is removed (#674): #654 deleted its workflow
+  and this change deletes the remaining `.pr_agent.toml`. The job used the moving
+  `qodo-ai/pr-agent@main` ref, ran on PR and unfiltered issue-comment events
+  with `OPENAI_KEY` and issue/PR write permissions, and had no recorded
+  provider authorization. `docs/development/tooling-policy.md` records the
+  audit and the conditions for any future opt-in integration; no CI job needs
+  external AI credentials. Revoking the old key and reviewing historical logs
+  are administrator actions outside this change.
+- The generated code index `docs/search/rdetoolkit_code_index.jsonl`, its
+  generator `tools/build_index.py` and the `build-index.yml` workflow that
+  pushed it back to the branch are removed (#675). No documentation, command,
+  test, agent instruction or release job read the index; MkDocs' native search
+  is unchanged. Tests keep the retired files and references from returning.
+- Dual-axis plotting is no longer advertised as a graph mode: it was never usable, and rendering a legacy `PlotConfig` with `PlotMode.DUAL_AXIS` or a `y2_axis` now raises `PlotRequestError` (`reason="dual_axis_unsupported"`) before any figure or file exists, instead of silently drawing individual figures or ignoring the secondary axis. The message names the alternatives (`GraphSpec(unit_policy="split")`, `mode="individual"`, or a Matplotlib `twinx` figure saved with the `save_figure` node). `PlotMode.DUAL_AXIS`, `PlotConfigBuilder.set_y2_axis`, `PlotConfig.y2_axis`, `DualAxisStrategy` and `DualAxisError` stay importable for compatibility; `DualAxisStrategy` leaves `rdetoolkit.graph.strategies.__all__`, and the `rdetoolkit plot --mode` help says dual-axis is not supported (#718).
+
+
+### Fixed
+
+- SmartTable runs back the original invoice up to `data/logs/invoice_org.json`
+  and pass that file as `invoice_org` to flows (`paths.invoice_org`) and to v1
+  callbacks (`resource_paths.invoice_org`). Before, `invoice_org` was
+  `data/invoice/invoice.json`, which tile 0 overwrites with its row-merged
+  invoice, so the original invoice could not be read from any tile processed
+  after that, and `${invoice:...}` magic variables resolved against tile 0's row.
+  The backup is kept out of `data/temp`, where SmartTable extracts the uploaded
+  ZIP, so an archive member named `invoice_org.json` is never overwritten. This
+  changes the v1 SmartTable contract on purpose: v1.7.1 passed
+  `data/invoice/invoice.json` and created no backup (#525).
+- `node` and `flow` are listed in `rdetoolkit.__all__`, and `__init__.pyi`
+  types every lazy top-level export, including `Result`, `Success`,
+  `Failure`, `try_result`, `DirectoryOps`, `ManagedDirectory`,
+  `detect_encoding` and the `storage`, `traceback`, `invoice` and `models`
+  modules. A test keeps the runtime exports, `__all__`, `dir()`, the stub and
+  the docs in sync. No top-level export was removed (#637).
+- The stubs declare `Success.is_failure()` and `Failure.is_failure()` and type
+  both result classes as frozen dataclasses, matching the runtime. The
+  `OutputContext` stub is factory-only: direct construction and
+  `dataclasses.replace()` are type errors, and
+  `OutputContext.from_resource_paths()` and its methods type-check. The stub no
+  longer declares `OutputContext` as a dataclass, so `dataclasses.fields()` /
+  `asdict()` on it are rejected by type checkers. Runtime behavior is unchanged
+  (#638).
+- The Runner summarizes tile outputs with the call log's implementation, so a
+  value's recorded type name no longer depends on the recording path (a flow
+  returning a `Path` is recorded as `pathlib.PosixPath`, not
+  `pathlib._local.PosixPath`, on Python 3.13). JSON shapes and schema versions
+  are unchanged (#641).
+- Removed the module-level stubs `rdetoolkit/cli.pyi`, `graph.pyi` and
+  `invoicefile.pyi`, which type checkers never selected over the packages and
+  which held stale declarations. The new `rdetoolkit/cli/__init__.pyi` types
+  the CLI command exports as `typer.core.TyperCommand` instead of `Any`. The
+  `rdetoolkit.graph.api.csv2graph` stub declared `csv2graph` twice and mypy
+  used the stale first declaration, which rejected `html_output_dir=`; it now
+  has one declaration matching the runtime signature (#639, #642).
+- A failed v2 run writes `<data_root>/job.failed` directly instead of going
+  through v1 `write_job_errorlog_file`, so v2 finalization no longer calls the
+  deprecated `StorageDir.get_datadir` or suppresses its `DeprecationWarning`.
+  The file content (`ErrorCode=<int>` and `ErrorMessage=<text>` lines, UTF-8, text mode), error-code
+  selection and `StructuredError` passthrough are unchanged, and
+  `write_job_errorlog_file` keeps its signature, cwd-relative `data/` location
+  and contents for v1 callers (#645).
+- An uploaded `invoice.json` whose required fields are filled by the
+  ExcelInvoice / SmartTable rows, or by a v1 callback, no longer fails with
+  4001 before the rows are applied or the callback runs. `Runner.pre_validate`
+  skips the source invoice's content in ExcelInvoice / SmartTable mode on both
+  entries and in every mode on the v1 callback entry; the final invoices are
+  still validated (4001). The file checks (4003) and the check of
+  `invoice.schema.json` itself (4001) still run first, and a flow in invoice /
+  MultiDataTile / RDEformat mode keeps the early source-invoice check. The
+  `pre_validate(config)` signature is unchanged (#647).
+- `repro import` checks every member before extracting anything (#671): it
+  accepts only the export layout and refuses absolute, `..` and
+  NUL-shortened names, backslashes and control characters, links and special
+  entries, encrypted or non-stored/deflate entries, names that differ only in
+  case or Unicode normalisation, more than 100,000 entries or 16 GiB, and
+  archives that expand beyond what deflate can (zip bombs); on Windows also
+  drive, stream and device names. It extracts into a staging directory next
+  to the target and renames it into place only after the archived config
+  reloads to the manifest's and the report's `config_digest`, so a failed
+  import leaves the target as it was. A matching digest shows consistency,
+  not authenticity.
+- A run that fails in post-validation (an invalid tile `metadata.json` or
+  invoice, 4001/4002/4003) no longer drops its executed tiles from the run
+  report. The report is `failed` with the validation error, keeps every tile
+  and node call summary with the status it ran with, and `report show` and
+  `report trace` can still read them. `job.failed`, the run report schema and
+  the shape of pre-validation, tile-failure, partial and successful runs are
+  unchanged (#685).
+- `execution.type_check` now accepts exactly `off`, `warn` or `strict`
+  (default `off`). Before, the setting was a free string, so a typo such as
+  `strcit` or a wrong-case `Strict` loaded silently and was treated like
+  `strict` at runtime. Any other value — including `null`, a list, a number or
+  a padded string — is now rejected when the configuration is loaded, through
+  the existing `ConfigLoadFailed` (1002) error, whose message names
+  `execution.type_check` and the valid options. This applies to an explicit
+  `RdeConfig`, discovered `rdeconfig.yaml` / `[tool.rdetoolkit]`, mapping and
+  `--config` overrides, and `rdetoolkit run REF --validate-only`, which now
+  fails without calling the flow. Valid values and v1-origin defaults behave
+  exactly as before (#695).
+- Combine strict interpolation with mode planning while preserving mode and interpolation intent in repro settings, original invoice snapshots, and frozen artifact stages. Preserve omitted interpolation settings when converting legacy Config models for flows. Pure preview and resolution apply the same schema format checks as invoice publication. Explain uses strict flow interpolation policy and checks eligible template syntax without writes. Interpolation syntax/source codes are 4009/4010, preserving the existing SmartTable/input-planning codes 4005/4006 and interpolation output code 4007. (#704)
+- Preserve referenced underscores during omission, enforce expanded-length limits after literal normalization, defer direct template-value schema constraints until publication, and retain redacted publication errors when temporary cleanup fails. Legacy validation timing and strict final invoice validation are preserved. (#704)
+- Keep ExcelInvoice parent-folder files paired with their workbook invoices in nested archives. Preserve the compatibility meaning of `RDEFormat` through config loading and reproduction, with a distinct digest from `rdeformat`. (#705)
+- On the v1 callback entry, the `title` of a successful status returned by
+  `workflows.run(custom_dataset_function=...)` is again the `basic.dataName`
+  saved in that tile's own `invoice.json`, as in v1.7.1. Before, it was the name
+  the invoice had before the callback ran, so a rename made by the callback or by
+  magic-variable expansion was missing. The same title appears in the run report
+  of a callback run. Failed status titles and native flow report titles are
+  unchanged. `RunReport.to_legacy_statuses()` now preserves an empty title even
+  for flow reports, where it previously substituted the tile ID (#706).
+- `csv2graph`, `plot_from_dataframe` and `rdetoolkit plot` reject an unsupported
+  `mode` with `PlotRequestError` (a `PlotConfigError` that is also a `ValueError`,
+  `reason="invalid_mode"`) instead of silently plotting individual figures, and
+  reject `mode="individual"` combined with `no_individual=True` (CLI:
+  `--mode individual --no-individual`, exit code 2) instead of finishing without
+  output. Both fail before any file or directory is created (#707).
+- `csv2graph`, `plot_from_dataframe` and `rdetoolkit plot` no longer let two series
+  overwrite each other's individual figure. File names are reserved for every series
+  before the first figure is rendered; names that collide case-insensitively (for
+  example `Voltage` and `voltage`, or `A B` and `A_B`) all get the stable series id
+  appended (`plot_voltage_s000.png`, `plot_voltage_s001.png`) and a `GraphUserWarning`
+  is emitted. `/`, `\` and `..` in a header or base name are sanitized instead of
+  failing after the overlay image was written. Names that do not collide are
+  unchanged (#708).
+- `csv2graph`, `plot_from_dataframe`, `rdetoolkit plot` and `render_graph` no longer
+  change the process-wide Matplotlib `rcParams`: the graph style is applied only while
+  a figure is drawn and saved, so later plots in the same process keep their own style.
+  Figures that are only saved are closed after saving, also when writing fails, so long
+  batch jobs no longer accumulate open figures. Figures returned with `return_fig=True`
+  stay open, belong to the caller and have their layout frozen, so saving them later at
+  300 dpi gives the same image as before. `render_graph` figures are not registered with
+  pyplot at all. Rendering never switches the Matplotlib backend. Call
+  `apply_matplotlib_config()` yourself if you relied on the old global style; a direct
+  `MatplotlibRenderer.render_overlay` or `render_individual` call still applies it
+  globally (#715).
+- `PlotConfigBuilder.set_figure_size` and `set_matplotlib_params` now take effect:
+  the built `PlotConfig` carries them as `PlotConfig.style` (a `StyleSpec`, `None` when
+  neither setter was called), and `MatplotlibRenderer` draws the figure at that size
+  with those rcParams. `GraphSpec.style` does the same for `render_graph`. Explicit
+  style is applied over the graph house style, key by key, and only to the figures of
+  that call: `rcParams` are the same afterwards as after a call without style, and a
+  returned figure keeps the style when it is saved later. HTML output gets the figure
+  size (inches x 100 pixels) only when a size was set explicitly. A figure size that is
+  not a pair of finite numbers greater than zero, an unknown or backend-related rcParam
+  (`backend`, `backend_fallback`, `interactive`, `toolbar`), or a value an rcParam
+  rejects raises `PlotRequestError` (`reason="invalid_figure_size"` or
+  `"invalid_rc_param"`) before any figure is created; the builder setters themselves
+  still accept any value. Without these settings the output is unchanged (#716).
+- `csv2graph`, `plot_from_dataframe`, `rdetoolkit plot` and `render_graph` apply
+  one-sided axis limits: `xlim=(0, None)` fixes only the lower bound and
+  `ylim=(None, 10)` only the upper bound, while the other side keeps Matplotlib's
+  automatic limit, matching the `plot_lines` node. Previously a one-sided limit was
+  silently dropped. The CLI gains `--xmin`, `--xmax`, `--ymin` and `--ymax`. Every
+  entry point validates limits with the same rule: a non-finite bound, equal bounds,
+  or a bound `<= 0` on a log axis raise `PlotRequestError`
+  (`reason="invalid_axis_limits"`, exit code 2 on the CLI) before anything is
+  written; reversed bounds still invert the axis. `normalize_axis_limits` is
+  unchanged (#719).
+- Add a bounded strict parser for v2 invoice expressions with exact source arity,
+  literal dollar escaping, immutable tokens, and privacy-safe position diagnostics.
+  The v1 magic-variable parser and supported public signatures remain unchanged.
+- `RuleBasedReplacer.get_apply_rules_obj` honors explicit `mapping_rules`, including an empty mapping. Invalid paths and overlapping destinations fail before source mutation; successful calls retain the legacy mutation contract and public imports. (#728)
+- Fixed type stubs that disagreed with the runtime. `rdetoolkit.domain.magic`
+  declared `schema_version` with a default that failed type checking, so the
+  stub was broken for checkers that read it. The stubs for `OutputLayout` and
+  `TileOutputPaths` now declare them as the frozen dataclasses they are, and the
+  stubs for `rdetoolkit.runner` and `rdetoolkit.runner.mode_resolver` now declare
+  `__all__`. Removed the stubs `rdetoolkit.pyi` and `graph/{api,io,parsers,renderers,strategies}.pyi`
+  and the module `graph/parsers.py`. Each one had a package directory of the same
+  name, so type checkers and the import system never used it. A stubtest drift
+  check over `rdetoolkit.graph`, `domain`, `runner` and `modes` now runs in the
+  test suite, and the built wheels are type-checked in CI (#736).
+- A run now owns its data root until its report is written. A second run started
+  on the same data root while the first is still running, in the same process or
+  another one, is refused at once with `ErrorCode=3008` (`RunRootBusy`) and writes
+  nothing to that root. Before, the two runs interleaved their writes of the
+  shared tile invoices: in MultiDataTile, RDEFormat and SmartTable mode one of
+  them could read an invoice the other was rewriting and fail with 4010, 4003 or 1.
+  Both the `run(flow=...)` and the v1 `run(custom_dataset_function=...)` entries
+  are affected; runs on different data roots are not (#737).
+- The `rdetoolkit` CLI works with typer 0.26 and later, which ship a vendored
+  copy of click as `typer._click` and no longer depend on the `click` package.
+  `rdetoolkit.cli.app` no longer imports `click`, so the CLI no longer fails
+  with `ModuleNotFoundError: No module named 'click'` where only typer is
+  installed, and its command classes type check against both typer lines (#740).
+- `rdetoolkit.config` now always means the `rdetoolkit.config` package, whatever
+  was imported first. Before, the lazy top-level export resolved it to
+  `rdetoolkit.models.config` until something imported the `rdetoolkit.config`
+  package, which then replaced it. The top-level stub declares the same package.
+  The package re-exports `Config`, `SystemSettings`, `MultiDataTileSettings`,
+  `SmartTableSettings`, `TracebackSettings` and the `MultiDataTileOrder` type
+  alias from `rdetoolkit.models.config`, so `rdetoolkit.config.Config` and the
+  other names still resolve to the same objects. Code that relies on `rdetoolkit.config is rdetoolkit.models.config`
+  should import `rdetoolkit.models.config` directly (#745).
+- `rdetoolkit package` (and the deprecated `rdetoolkit artifact` alias) no
+  longer writes an empty submission ZIP when run without `--exclude`. The
+  built-in exclusion `.*` was compiled as a regular expression and searched
+  against absolute paths, so it matched every file. The default now leaves out
+  only path components inside the source directory that start with `.` (such as
+  `.git`, `.env`, `.venv`) or are named `venv` or `site-packages`. Explicit
+  `--exclude` values stay regular expressions and still replace the default, but
+  are now searched against each path relative to the source directory, so a
+  hidden parent directory such as `.checkout/` no longer matches. Patterns that
+  start with a separator, such as `/tests/`, still match top-level entries. A
+  pattern that names directories above the source directory (for example
+  `^/home/...`) no longer matches anything. File
+  links whose target is outside the source directory are now skipped with a
+  warning instead of adding the target's contents, and the output ZIP and its
+  report are left out when they are written inside the source directory (#787).
+- RDEFormat tiles are split by the archive's own numbered directories in the v1
+  callback entry (`workflows.run(custom_dataset_function=...)` and
+  `run --legacy`). On Windows, and on any platform when a directory above the
+  project had a four-digit name such as `/srv/2026/`, every file was put into one
+  tile and the run still succeeded. v2 flows were not affected.
+
+- A run interrupted by SIGTERM (3004) inside a v1 utility now ends `failed`
+  with 3004 in the `RunReport` and in `job.failed`. These utilities caught every
+  exception and translated it (`StructuredError`, `ValueError`,
+  `DataRetrievalError`, a `Failure` value) or logged and skipped it, so the
+  interruption was reported with another code: `SmartTableFile.read_table` /
+  `generate_row_csvs_with_file_mapping`, `fileops.readf_json`,
+  `SystemFilesCleaner.clean_directory`, `img2thumb.resize_image`,
+  `ExcelInvoiceFile.save`, `invoice_generator.generate_invoice_from_schema`,
+  `Meta`, `SpecificTermRegistry.search`, `try_result` and
+  `workflows.check_files_result`. Only the interruption passes through;
+  every other exception keeps its v1 translation and `__cause__` (#635).
+- `rde2util.castval` converts a `string` value only for the date formats
+  `date` / `date-time` / `time`. Any other `format` (`uri`, `uuid`,
+  `markdown`, ...) keeps the value unchanged instead of failing in the date
+  parser, as `set_custom_fields` already did. This fixes ExcelInvoice custom
+  columns, SmartTable `custom/` and `meta/` columns, and metadata-def values
+  with such a format. Date formats are converted as before (#622).
+- The type stubs of `RdeConfig` and its `V2*Settings` sections, and of
+  `MultiDataTileSettings`, now declare `model_config` as a `ClassVar` and mark
+  defaulted fields, so `RdeConfig()` and `V2MultiDataTileSettings()` type check
+  for consumers as they already ran (#597).
+- `rdetoolkit nodes lint` no longer reports a node parameter annotated as
+  `typing.Any` (bare, qualified or as a string) as `Missing type annotation`;
+  only parameters with no annotation are reported. The NodeSpec
+  `input_schema` is unchanged (#601).
+- The v1 callback entry (`run(custom_dataset_function=...)`) again exposes a
+  `custom:` configuration section as `srcpaths.config.custom`, with the same
+  `Config` extras v1.7.1 built from the file; flows keep the flat
+  `RdeConfig.custom` from #566 (#586).
+- `system.extended_mode=None` (including YAML `null`) now means an unset
+  mode in `RdeConfig`, using the invoice default without a false W1001 when
+  SmartTable or ExcelInvoice input is detected (#600).
+- Added `rdetoolkit.runner.load_run_config(root=None, *, overrides=None)`
+  to load the Runner's effective configuration, including legacy tasksupport
+  discovery and recursive overrides, before calling `run(flow=..., config=...)`
+  (#600).
+- `@node` no longer fails, and no longer breaks the import of the defining
+  module, when a parameter default's `__repr__` raises: the NodeSpec records a
+  `<module.Class object>` placeholder for that default instead.
+- The v1 callback entry (`run(custom_dataset_function=...)`) writes the v1.7.1
+  stderr traceback for failures outside a tile as well (configuration, mode
+  resolution, invoice and output validation), for the error `job.failed`
+  reports and in the configured v1 format. `job.failed`, exit codes and the
+  flow entry are unchanged.
+- An `RdeConfig` object passed as the run config (`run(flow=..., config=RdeConfig(...))`,
+  `RunRequest(config_source=...)`) is used as the whole configuration, like a v1
+  `Config` object: config files are no longer merged in, and only the fields the
+  object set count as explicit. A plain `RdeConfig()` with SmartTable or
+  ExcelInvoice input no longer publishes a false W1001. Mappings are still merged
+  over the discovered files.
+- `RunReport.config_digest` no longer depends on key order: it is sha256 over
+  key-sorted, compact UTF-8 JSON of the effective config, so reordering keys in
+  `rdeconfig.yaml` or building `custom` in another order no longer makes
+  `repro export` reject the run. List order and value types still count.
+  **Incompatible with 2.0.0rc1 reports:** digests recorded by 2.0.0rc1 do not
+  match the new ones, so `rdetoolkit repro export` rejects a run report written
+  by 2.0.0rc1 (exit 3) even when the configuration is unchanged. Re-run the job
+  with this version to get an exportable report.
+- `build_meta` accepts a definition Mapping, including a filtered definition,
+  without temporary files. `match="key"` / `"original_name"` select explicit
+  source rules; the default `"both"` retains definition-key precedence. Empty
+  and whitespace-only strings are consistently omitted after trimming, or
+  retained with `keep_empty_strings=True` when the schema allows them (#598).
+  Missing or null `originalName` falls back to the definition key; explicit
+  empty aliases remain supported. Blank number, integer and boolean values
+  are omitted by default and raise conversion errors when retention is enabled.
+- `testing.make_input_paths(files=...)` now fills `rawfiles` with the requested
+  files in iterable order. Absolute paths, directory names and paths escaping
+  `inputdata` (including outward symlinks) fail with error 1003 before any
+  fixture files or directories are created; external files are not touched.
+  File/directory conflicts in either input order and symlinks replacing
+  `inputdata` itself are also rejected before writes; duplicates stay allowed (#602).
+- Builtin nodes close the remaining v1 byte-parity gaps. `plot_lines` and
+  `save_figure` accept `bbox_inches`/`pad_inches` (`bbox_inches=None` writes the
+  full canvas like `fig.savefig(path)`). `plot_lines` adds `(x, y, label)` pairs,
+  `labels=`, `grid` and `label_fontsize`; label sizes follow rcParams by default.
+  `save_meta` writes v1 four-space JSON and accepts `indent`. The new
+  `read_excel_fills` node reads fill colours aligned with `read_excel` rows, and
+  `unzip_inputs(include_dirs=True)` returns directory entries. The `build_meta`
+  originalName fallback and its v1 precedence are documented; temporary files use
+  `tempfile`. `@flow(error_message=)` supports `{error}`/`{error_type}`.
+  `testing.run_flow(flow, data_root=...)` runs a real RDE tree in place and keeps
+  it, `make_input_paths` defaults `invoice_org` like the Runner, writing
+  `job.failed` no longer emits rdetoolkit's own `get_datadir` DeprecationWarning,
+  and `rdetoolkit.nodes.cast` is no longer exported (#590).
+- The public `set_custom_fields` node returns an invoice whose `custom` values are
+  cast by `invoice.schema.json` `type` / `format` (v1 `castval` semantics, dates
+  normalized; `None`, NaN, NaT and `pd.NA` in any pandas / NumPy form are stored as
+  `None`, and NumPy scalars as their Python value), so rewrites no longer port their
+  own cast function. Undeclared keys
+  and uncastable values raise `StructuredError` (code 1). `resolve_custom_key` maps a
+  ja / en label to its key and rejects unknown or ambiguous labels. Writing the
+  run-level `invoice_org` so that later tiles inherit a value is documented as an
+  unsupported, intentional difference (#603).
+- `@flow(error_code=..., error_message=...)` no longer overrides a
+  `StructuredError` raised in the flow body: its own code and message reach
+  `RunReport.error` and `job.failed`, matching v1 `catch_exception_with_message`.
+  Ordinary exceptions are still mapped by the declaration (#589).
+- The migration guide maps v1 `catch_exception_with_message` to the flow
+  decorator with an explicit `error_code=1` (and the v1 `Error: ` message
+  prefix): a message-only `@flow(error_message=...)` keeps the default code
+  3001, so a literal rewrite would change the `job.failed` `ErrorCode` from 1.
+  Behaviour is unchanged (#596).
+- Python flow entries can opt into finalized process exits with
+  `run(flow=..., exit_on_failure=True)` (failed 1, partial 2). The public
+  `RunReport.exit_code` shares the CLI mapping without changing JSON schemas,
+  and generated template entries use it. Default report returns and the v1
+  traceback/exit contract remain unchanged (#572).
+- Template diagnostics show expected and actual slot signatures; project root
+  and `modules/` skeletons are discoverable without `--module`. Descriptions
+  include documentation and domain types, and init wires a guarded main entry (#579).
+- Unsupported cross-module migration entries and unrelated helpers remain
+  byte-identical with an explicit manual diagnostic. Supported callback edits
+  preserve comments, encoding semantics and neighboring main-guard logic (#562).
+- `migrate apply .` and the omitted path derive their external destination from
+  the resolved source directory, retaining dry-run and overwrite protections (#561).
+- Legacy tasksupport `custom` values are normalized into the same flat namespace
+  as explicit configuration, without warning about the supported section (#566).
+- Unrelated project TOML files no longer shadow tasksupport configuration;
+  an explicitly present empty `[tool.rdetoolkit]` table still takes priority (#565).
+- Both shipped agent guides document the v2 public entry, reserved types,
+  builtin nodes, ProcessingTemplate, testing and migration behavior, with an
+  executed flow example and the v1 frozen compatibility entry retained (#580).
+- Builtin nodes expose Excel/CSV/plot options and output kinds, and add
+  `read_json`, `save_text`, `save_invoice` and `save_figure`. Text decoding uses
+  the v1 encoding preference. `unzip_inputs` returns extracted file paths in
+  archive order, excluding directories and unsafe members (#576).
+- `@flow(error_code=..., error_message=...)` declares a Runner-only body failure
+  policy, with partial declarations supported and direct calls unchanged.
+  SIGTERM retains the Runner's 3004 interruption and stops further tiles (#577).
+- Header-only Excel invoices fail during input iteration: the v1 callback entry
+  retains 999 and its generic message; v2 flows report the input-specific
+  `EmptyExcelInvoice` validation error, 4004 (#568).
+- An Excel invoice without data rows is diagnosed before the
+  `invoice/invoice.json` pre-check. A blank form uploaded on its own, such as a
+  template whose rows hold only formulas evaluating to `""`, now reports
+  999 (v1 entry) / 4004 (flows) instead of 4003 RequiredArtifactMissing (#588).
+  Invalid extra files and multiple ZIPs retain the checker's existing input
+  errors; the empty-form preflight shares its file-layout validation (#593).
+- Flow input paths are relative to cwd, preserving v1 path spellings in
+  user-generated `job.failed` messages without changing internal root resolution (#567).
+- The public `build_meta` node constructs typed metadata from metadata-def.json,
+  including filtering, definition order, referenced units and repeated values.
+  `parse_invoice_meta` uses the same conversion and serialization rules (#575).
+- `Metadata.units`, `Metadata.variable` and `Metadata.set(..., unit=...)` retain
+  constant units and repeated cells when `save_meta` writes metadata.json (#563).
+- `rde2util.Meta.assign_vals` excludes `None` values before conversion and unit
+  reference registration, as documented. The 1.7 line has the same bug; no 1.7.x
+  release carries the fix yet (#570).
+- The migration guide lists the `Meta.assign_vals` `None` change as an intentional
+  difference from 1.7.1 on the v1 callback entry, in both languages (#587).
+- The injected `InvoiceData.mode` reflects the resolved mode on every tile (#574).
+- Flows receive the planner's mode-dependent run-level invoice source as
+  `InputPaths.invoice_org`, shared by every tile (#569).
+- `InvoiceData.get_custom_fields()` reads the invoice's nested `custom` object.
+  `testing.make_invoice` places bare measurement overrides in that object while
+  continuing to accept explicit invoice sections (#564).
+- StructuredError messages are converted to strings before aggregation, preserving
+  user error codes and messages in reports and `job.failed` on both entries (#571).
+
+
+### Security
+
+- The graph `PathValidator` decides containment on path components
+  (`Path.relative_to`) instead of a string prefix, so a symlink inside the output
+  directory that points into a sibling directory sharing the prefix (for example
+  `out2` next to `out`) is rejected with the existing "Security violation" message.
+  `render_graph` sinks use the same rule, and the legacy csv2graph saver checks every
+  destination before it writes the first file (#720).
+
 
 ### Session RC1-INT-CORE (rc1 review: runtime)
 
@@ -25,6 +1127,7 @@
 - A node whose return value fails `type_check: strict` is recorded as a failed call before 3002 is raised, so the report error carries the node's real `call_id` (not `unknown`) and a node-failure event is emitted. A node whose arguments fail the check is still not recorded, because its body never ran.
 - W1001 (mode overridden by file detection) is emitted only when the configuration sets `extended_mode` explicitly. Before this fix, the config loader marked the default mode as explicit, so a run without a config file, or with a v1 `Config()` that never set the mode, warned on every SmartTable or ExcelInvoice input. The resolved mode is unchanged.
 
+
 ### Session RC1-INT-CLI (rc1 review: CLI)
 
 #### Added
@@ -48,6 +1151,20 @@
   Attributes without a v2 equivalent (`invoice_org`, `temp`, ...) are left unchanged and marked with a `TODO(rdetoolkit-migrate)` line, and so is passing the whole object to a helper. Before this fix, `resource_paths.rawfiles` became `out.rawfiles`, which does not exist.
 - `rdetoolkit repro export` archives the effective configuration of the run as one v2 `rdeconfig.yaml`, so an imported archive re-runs with the same configuration and the same `config_digest`. The configuration may come from root YAML or `pyproject.toml`, data-root YAML, tasksupport files, or the v1 loader used by `run(custom_dataset_function=...)`. Before this fix, only `<data root>/../rdeconfig.yaml` was archived.
 - The builtin `unzip_inputs` node skips archive members whose destination resolves outside the extraction directory through an existing symlink, and logs a warning. Before this fix, such a member was written outside the directory.
+
+
+### Session RC1-INT-F03 (rc1 review: v1 traceback settings)
+
+#### Fixed
+
+- `run(custom_dataset_function=...)` honours the v1 traceback settings again. When a tile fails, stderr carries the traceback that 1.7.1 printed, written by the same v1 formatter.
+  - The settings come from, in order: `Config(traceback=TracebackSettings(...))`; else the `traceback` section of the v1 `rdeconfig.yaml`; else the `TRACE_*` environment variables; else the plain Python traceback.
+  - It honours the compact, python and duplex formats, as well as `include_locals`, `include_env` and `sensitive_patterns` masking.
+  - It is written between the existing "N iteration(s) failed" line and the final notice.
+  - For a callback that raises a plain exception, the outermost exception is the Runner's 3001 wrapper, matching `job.failed`; its cause is the callback's exception.
+  - `job.failed`, the exit status and the directory tree are unchanged.
+  - Not yet covered: a failure outside a tile, such as a configuration or validation error, prints no traceback.
+- The `traceback.*` configuration keys no longer emit a DeprecationWarning. Per the design, v2.0 emits none. The settings are used by the v1 entry point and are not part of the v2 `RdeConfig`.
 
 ## 2.0.0rc1 — 2026-10-19
 

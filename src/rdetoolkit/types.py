@@ -8,11 +8,13 @@ Note:
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import InitVar, dataclass, field
 from pathlib import Path
 from typing import Literal, Any
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic import model_validator
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +35,11 @@ class InputPaths:
             or ``None`` outside SmartTable mode and for the tile holding the
             original table (``save_table_file``). Mirrors v1.7
             ``RdeOutputResourcePath.smarttable_rawfile``.
+        invoice_org: Run-level invoice source selected by the Runner. Backup
+            modes use ``temp/invoice_org.json``; other modes use the input
+            ``invoice/invoice.json``. Unbound test bundles may leave it unset.
+            It is read-only input: tile invoices are seeded from it, and
+            writing it during processing is not supported (#603).
     """
 
     inputdata: Path
@@ -41,6 +48,7 @@ class InputPaths:
     raw: Path | None = None
     rawfiles: tuple[Path, ...] = ()
     smarttable_rawfile: Path | None = None
+    invoice_org: Path | None = None
 
 
 OutputKind = Literal[
@@ -218,19 +226,28 @@ class Metadata:
     Attributes:
         custom: User-defined metadata key-value pairs.
         basic: Optional basic/system metadata.
+        units: Optional unit for each constant custom field.
+        variable: Repeated rows of RDE cells, each shaped as
+            ``{"value": value, "unit": optional_unit}``.
     """
 
     custom: dict[str, Any] = field(default_factory=dict)
     basic: dict[str, Any] | None = None
+    units: dict[str, str] = field(default_factory=dict)
+    variable: list[dict[str, dict[str, Any]]] = field(default_factory=list)
 
-    def set(self, key: str, value: Any) -> None:
+    def set(self, key: str, value: Any, *, unit: str | None = None) -> None:
         """Set a custom metadata entry.
 
         Args:
             key: Metadata key.
             value: Metadata value.
+            unit: Unit to retain with the value. Omission preserves an
+                existing unit; remove it from ``units`` explicitly to clear it.
         """
         self.custom[key] = value
+        if unit is not None:
+            self.units[key] = unit
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get a custom metadata entry.
@@ -272,12 +289,13 @@ class InvoiceData:
         return self.raw.get(key, default)
 
     def get_custom_fields(self) -> dict[str, Any]:
-        """Extract custom (non-system) fields from the raw invoice data.
+        """Extract the custom section from the raw invoice data.
 
         Returns:
-            Dict of fields whose keys do not start with ``"_"``.
+            Custom fields, or an empty dict if the section is not an object.
         """
-        return {k: v for k, v in self.raw.items() if not k.startswith("_")}
+        custom = self.raw.get("custom")
+        return dict(custom) if isinstance(custom, dict) else {}
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,7 +314,16 @@ class IterationInfo:
 
 
 class V2SystemSettings(BaseModel):
-    """Strict v2 system settings normalized by the Runner."""
+    """Strict v2 system settings normalized by the Runner.
+
+    ``extended_mode`` is always a ``str`` after validation. Omitting it means
+    "not set": the ``"invoice"`` default applies and the field stays out of
+    ``model_fields_set``, which keeps it distinct from an explicit
+    ``"invoice"`` in mode resolution, the config digest and ``repro``.
+    Mapping and YAML input may spell "not set" as ``None`` / ``null``
+    (Design §6.2). Typed Python code omits the argument instead; ``None`` is
+    not part of the typed constructor signature (#609).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -308,13 +335,22 @@ class V2SystemSettings(BaseModel):
     save_invoice_to_structured: bool = False
     feature_description: bool = True
 
+    @model_validator(mode="before")
+    @classmethod
+    def _omit_null_mode(cls, data: Any) -> Any:
+        """Treat a null mode in mapping input as omitted (Design §6.2, #609)."""
+        if isinstance(data, Mapping) and data.get("extended_mode") is None:
+            data = dict(data)
+            data.pop("extended_mode", None)
+        return data
+
 
 class V2ExecutionSettings(BaseModel):
     """Strict v2 execution settings."""
 
     model_config = ConfigDict(extra="forbid")
 
-    type_check: str = "off"
+    type_check: Literal["off", "warn", "strict"] = "off"
     on_iteration_error: Literal["continue", "fail_fast"] = "continue"
 
 
@@ -339,10 +375,87 @@ class V2SmartTableSettings(BaseModel):
     save_table_file: bool = False
 
 
+class V2MultiDataTileSettings(BaseModel):
+    """Strict v2 MultiDataTile settings (issue #597).
+
+    ``order`` selects how tiles are numbered: ``name`` (default) sorts the
+    input files by name, as the v1 framework did; ``filesystem`` keeps the
+    order ``Path.glob("*")`` lists ``inputdata/`` in. The error policy is not
+    here: v1's ``multidata_tile.ignore_errors`` is ``execution.on_iteration_error``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    order: Literal["name", "filesystem"] = "name"
+
+
+RegistrationModeName = Literal["invoice", "excelinvoice", "multidatatile", "smarttable", "rdeformat"]
+
+#: Modes whose own input file (``smarttable_*`` / ``*_excel_invoice``) selects them.
+_DETECTABLE_MODES = frozenset({"smarttable", "excelinvoice"})
+
+
+class V2RegistrationSettings(BaseModel):
+    """Declared registration-mode selection policy of one template (#781).
+
+    ``selection: fixed`` requests exactly ``mode``. ``selection: auto`` selects
+    the one mode a SmartTable or ExcelInvoice input file indicates, when that
+    mode is in ``supported_modes``, and ``fallback_mode`` when no such file is
+    present. Every supported mode must be reachable: a detectable mode, or the
+    fallback. ZIP input never indicates RDEFormat, so RDEFormat is reachable
+    only as the fallback or a fixed mode.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    selection: Literal["auto", "fixed"]
+    mode: RegistrationModeName | None = None
+    supported_modes: list[RegistrationModeName] | None = None
+    fallback_mode: RegistrationModeName | None = None
+
+    @model_validator(mode="after")
+    def _check_policy(self) -> V2RegistrationSettings:
+        problem = self._fixed_problem() if self.selection == "fixed" else self._auto_problem()
+        if problem is not None:
+            raise _registration_error(problem)
+        return self
+
+    def _fixed_problem(self) -> str | None:
+        if self.mode is None:
+            return "selection: fixed requires registration.mode"
+        if self.supported_modes is not None or self.fallback_mode is not None:
+            return "selection: fixed takes only registration.mode; remove supported_modes and fallback_mode"
+        return None
+
+    def _auto_problem(self) -> str | None:
+        supported = self.supported_modes or []
+        fallback = self.fallback_mode
+        unreachable = ", ".join(mode for mode in supported if mode not in _DETECTABLE_MODES and mode != fallback)
+        rules = (
+            (self.mode is not None, "selection: auto does not take registration.mode; use fallback_mode"),
+            (not supported, "selection: auto requires a non-empty registration.supported_modes"),
+            (len(set(supported)) != len(supported), "registration.supported_modes lists a mode more than once"),
+            (fallback is None, "selection: auto requires registration.fallback_mode"),
+            (fallback not in supported, f"registration.fallback_mode={fallback} is not in registration.supported_modes"),
+            (fallback in _DETECTABLE_MODES, f"registration.fallback_mode={fallback} needs its own input file and cannot be a fallback"),
+            (bool(unreachable), f"registration.supported_modes contains {unreachable}, which no input file selects and which is not the fallback_mode"),
+        )
+        return next((message for broken, message in rules if broken), None)
+
+
+def _registration_error(reason: str) -> Exception:
+    from rdetoolkit.errors import ERROR_CATALOG, RdeConfigError  # noqa: PLC0415 -- keep the type layer free of import cycles
+
+    definition = ERROR_CATALOG[1002]
+    return RdeConfigError(code=1002, message=f"{definition.message_template.format(reason=reason)} Remediation: {definition.remediation}")
+
+
 class RdeConfig(BaseModel):
     """Strict v2 Runner configuration.
 
     This model is separate from the v1 ``models.config.Config`` contract.
+    ``registration`` and an explicit ``system.extended_mode`` are mutually
+    exclusive: neither silently overrides the other.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -352,6 +465,18 @@ class RdeConfig(BaseModel):
     provenance: V2RecordingSettings = Field(default_factory=V2RecordingSettings)
     custom: dict[str, Any] = Field(default_factory=dict)
     smarttable: V2SmartTableSettings = Field(default_factory=V2SmartTableSettings)
+    multidata_tile: V2MultiDataTileSettings = Field(default_factory=V2MultiDataTileSettings)
+    registration: V2RegistrationSettings | None = None
+
+    @model_validator(mode="after")
+    def _single_mode_source(self) -> RdeConfig:
+        if self.registration is not None and "extended_mode" in self.system.model_fields_set:
+            reason = (
+                "registration and system.extended_mode both declare the registration mode; keep only one. "
+                "When one comes from a configuration override, set the other to null in the same override"
+            )
+            raise _registration_error(reason)
+        return self
 
 
 def _build_output_context(

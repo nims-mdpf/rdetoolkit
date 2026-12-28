@@ -11,6 +11,7 @@ from rdetoolkit.impl._zip_encoding import extract_zip_with_encoding
 from rdetoolkit.impl.compressed_controller import SystemFilesCleaner
 from rdetoolkit.interfaces.filechecker import IInputFileChecker
 from rdetoolkit.invoicefile import ExcelInvoiceFile, SmartTableFile
+from rdetoolkit.models.config import MultiDataTileOrder
 from rdetoolkit.models.rde2types import (
     ExcelInvoicePathList,
     FileGroup,
@@ -148,16 +149,34 @@ class ExcelInvoiceChecker(IInputFileChecker):
             New implementations should consider FileGroup for enhanced type safety.
             Migration path: RawFiles -> list[FileGroup] in future version.
         """
-        input_files = list(src_dir_input.glob("*"))
-        # Filter out system files before processing
-        cleaner = SystemFilesCleaner()
-        input_files = [f for f in input_files if not cleaner.is_excluded(f)]
-        zipfiles, excel_invoice_files, other_files = self._get_group_by_files(input_files)
-        self._validate_files(zipfiles, excel_invoice_files, other_files)
+        zipfiles, excel_invoice_files, _ = self.validate_input_files(src_dir_input)
 
         rawfiles = self._get_rawfiles(zipfiles[0], excel_invoice_files[0]) if zipfiles else self._get_rawfiles(None, excel_invoice_files[0])
 
         return rawfiles, excel_invoice_files[0]
+
+    def validate_input_files(self, src_dir_input: Path) -> InputFilesGroup:
+        """Classify and validate the input layout without reading file contents.
+
+        Shared with the Runner's empty-form preflight so layout errors retain
+        precedence over workbook-content diagnostics.
+
+        Args:
+            src_dir_input: Directory containing the input files.
+
+        Returns:
+            ZIP, Excel invoice and other file groups, excluding system files.
+            A missing workbook remains the caller's responsibility.
+
+        Raises:
+            StructuredError: If archive counts, workbook counts or extra files
+                violate the existing Excel invoice input contract.
+        """
+        cleaner = SystemFilesCleaner()
+        input_files = [path for path in src_dir_input.glob("*") if not cleaner.is_excluded(path)]
+        groups = self._get_group_by_files(input_files)
+        self._validate_files(*groups)
+        return groups
 
     def _get_group_by_files(self, input_files: list[Path]) -> InputFilesGroup:
         """Group input files by type.
@@ -313,12 +332,11 @@ class RDEFormatChecker(IInputFileChecker):
     def _get_rawfiles(self, unpacked_files: list[Path]) -> RawFiles:
         _rdefmt_file_groups = defaultdict(list)
         for f in unpacked_files:
-            match = re.search(r"/(\d{4})/", str(f))
-            if match:
-                idx_folder_num = int(match.group(1))
-                _rdefmt_file_groups[idx_folder_num].append(f)
-            else:
-                _rdefmt_file_groups[0].append(f)
+            # Components below the unpack directory: ``str(f)`` has "\\" separators
+            # on Windows and exposes four-digit directories above the project.
+            directories = f.relative_to(self.out_dir_temp).parent.parts
+            idx_folder_num = next((int(name) for name in directories if re.fullmatch(r"\d{4}", name)), 0)
+            _rdefmt_file_groups[idx_folder_num].append(f)
 
         if _rdefmt_file_groups:
             return [tuple(_rdefmt_file_groups[key]) for key in sorted(_rdefmt_file_groups.keys())]
@@ -333,10 +351,13 @@ class MultiFileChecker(IInputFileChecker):
 
     Attributes:
         out_dir_temp (Path): Temporary directory used for certain operations.
+        order (str): Tile order. ``"name"`` (default) sorts the files by name; ``"filesystem"``
+            keeps the order ``Path.glob("*")`` lists them in.
     """
 
-    def __init__(self, unpacked_dir_basename: Path):
+    def __init__(self, unpacked_dir_basename: Path, order: MultiDataTileOrder = "name"):
         self.out_dir_temp = unpacked_dir_basename
+        self.order = order
 
     @property
     def checker_type(self) -> str:
@@ -369,6 +390,9 @@ class MultiFileChecker(IInputFileChecker):
             # Align with InvoiceChecker: ensure pipeline executes once even when inputdata is empty
             return [()], None
         _rawfiles: list[tuple[Path, ...]] = [(f,) for f in other_files]
+        if self.order == "filesystem":
+            # Keep the ``glob("*")`` listing order (issue #597).
+            return _rawfiles, None
         return sorted(_rawfiles, key=str), None
 
     def _get_group_by_files(self, input_files: list[Path]) -> OtherFilesPathList:

@@ -12,6 +12,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from typing import Any, Final, TypeAlias, TypedDict, cast
 
+from rdetoolkit._interrupt import is_run_interrupted
 from rdetoolkit.exceptions import StructuredError
 from rdetoolkit.fileops import readf_json, writef_json
 from rdetoolkit.models.rde2types import MetadataDefJson, MetaItem, MetaType, RdeFsPath, RepeatedMetaType, ValueUnitPair
@@ -439,6 +440,8 @@ class Meta:
                 continue
 
             vsrc = entry_dict_meta[keysrc]
+            if vsrc is None:
+                continue
             _vsrc = self.__convert_to_str(vsrc)
 
             if kdef:
@@ -463,6 +466,8 @@ class Meta:
 
         """
         for keysrc, vsrc in entry_dict_meta.items():
+            if vsrc is None:
+                continue
             _vsrc = self.__convert_to_str(vsrc)
             self.__registerd_refered_table(keysrc, _vsrc)
 
@@ -523,8 +528,28 @@ class Meta:
             return list(map(str, value))
         try:
             return str(value)
-        except Exception:
+        except Exception as exc:
+            if is_run_interrupted(exc):
+                raise
             return ""
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return assigned metadata with resolved units in definition order.
+
+        The returned JSON-compatible object is detached from assignment state.
+        Both the v1 writer and v2 metadata nodes use this serialization rule.
+
+        Returns:
+            The RDE constant and variable metadata object.
+        """
+        outdict: dict[str, Any] = json.loads(json.dumps({"constant": self.metaConst, "variable": self.metaVar}))
+        for idx, kvdict in [(None, outdict["constant"])] + list(enumerate(outdict["variable"])):
+            for key, cell in kvdict.items():
+                self._process_unit(cell, idx)
+                self._process_action(cell, key, idx)
+        outdict["constant"] = self.__sort_by_metadef(outdict["constant"])
+        outdict["variable"] = [self.__sort_by_metadef(row) for row in outdict["variable"]]
+        return outdict
 
     def writefile(self, meta_filepath: str, enc: str = "utf_8") -> dict[str, Any]:
         """Writes the metadata to a file after processing units and actions.
@@ -547,15 +572,7 @@ class Meta:
         Raises:
             CustomException: If the metadata generation fails, with a custom error message and error code.
         """
-        outdict = json.loads(json.dumps({"constant": self.metaConst, "variable": self.metaVar}))
-
-        for idx, kvdict in [(None, outdict["constant"])] + list(enumerate(outdict["variable"])):
-            for k, vobj in kvdict.items():
-                self._process_unit(vobj, idx)
-                self._process_action(vobj, k, idx)
-
-        outdict["constant"] = self.__sort_by_metadef(outdict["constant"])
-        outdict["variable"] = [self.__sort_by_metadef(dvOrg) for dvOrg in outdict["variable"]]
+        outdict = self.to_dict()
 
         with open(meta_filepath, "w", encoding=enc) as fout:
             json.dump(outdict, fout, indent=4, ensure_ascii=False)
@@ -794,20 +811,27 @@ def _cast_number(valstr: Any, outfmt: str | None) -> int | float:
     raise StructuredError(emsg)
 
 
+_DATE_FORMATS = frozenset({"date", "date-time", "time"})
+
+
 def _cast_string(valstr: Any, outfmt: str | None) -> Any:
-    """Cast value to string type with optional format conversion.
+    """Cast value to string type with optional date format conversion.
+
+    Only the date formats ("date", "date-time", "time") convert the value.
+    Any other format (e.g. "uri", "uuid", "markdown"), or none, leaves the
+    value unchanged.
 
     Args:
         valstr: Value to cast.
-        outfmt: Optional date format ("date-time", "date", "time").
+        outfmt: Optional JSON Schema ``format`` of the field.
 
     Returns:
-        Formatted string if outfmt is specified, otherwise valstr as-is.
+        Formatted string for a date format, otherwise valstr as-is.
 
     Note:
-        When outfmt=None, the original type of valstr is preserved.
+        Without a date format, the original type of valstr is preserved.
     """
-    if not outfmt:
+    if outfmt not in _DATE_FORMATS:
         return valstr
     return ValueCaster.convert_to_date_format(valstr, outfmt)
 

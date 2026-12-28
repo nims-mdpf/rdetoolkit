@@ -20,7 +20,7 @@ corrupt/missing archive, conflicting import target); never 1 or 2
 (Conflict #5).
 
 Reuses Session E1's ``tests/v2/cli/fixtures/run_flows.py`` (read-only,
-unmodified) via a real ``run --flow`` invocation to produce a genuine
+unmodified) via a real ``run`` invocation to produce a genuine
 on-disk ``RunReport`` + sibling ``data/{inputdata,invoice,tasksupport}``
 tree (golden principle) for the export source. The round-trip test
 (TC-CLI-REPRO-EP-003) additionally creates an empty ``data/temp`` scratch
@@ -48,8 +48,7 @@ import pytest
 from typer.testing import CliRunner
 
 from rdetoolkit.cli.app import app
-from rdetoolkit.runner.config_loader import load_config
-from rdetoolkit.runner.lifecycle import _config_digest
+from rdetoolkit.runner.config_loader import compute_config_digest, load_config
 
 FIXTURE_MODULE = "tests.v2.cli.fixtures.run_flows"
 
@@ -124,7 +123,7 @@ def isolated_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _run_success_flow_and_get_report_path(cli_runner: CliRunner, root: Path) -> Path:
     _build_data_fixture(root)
-    result = cli_runner.invoke(app, ["run", "--flow", f"{FIXTURE_MODULE}:success_pipeline"])
+    result = cli_runner.invoke(app, ["run", f"{FIXTURE_MODULE}:success_pipeline"])
     assert result.exit_code == 0, f"fixture flow run must succeed: {result.output}"
     report_data = json.loads(result.output)
     return root / "data" / "logs" / f"run_report_{report_data['run_id']}.json"
@@ -191,7 +190,7 @@ class TestReproImport:
         (root / "data" / "tasksupport").mkdir()
         # The report carries the digest a run of this tree would record: export
         # refuses a digest the discoverable config cannot reproduce (RC1 F09).
-        digest = _config_digest(load_config(root, data_root=root / "data"))
+        digest = compute_config_digest(load_config(root, data_root=root / "data"))
         report_path = logs / "run_report_empty.json"
         report_path.write_text(json.dumps({**_VALID_REPORT_TEMPLATE, "config_digest": digest}), encoding="utf-8")
         archive_path = tmp_path / "empty.zip"
@@ -214,7 +213,7 @@ class TestReproImport:
 
 class TestReproRoundTrip:
     """TC-CLI-REPRO-EP-003 (E2.4 acceptance criterion): export -> import ->
-    run --flow from the reconstructed directory reproduces an identical
+    run from the reconstructed directory reproduces an identical
     output directory tree to the original run's (excluding run-specific
     logs/ and scratch temp/, per this file's module docstring)."""
 
@@ -241,7 +240,7 @@ class TestReproRoundTrip:
         previous_cwd = Path.cwd()
         os.chdir(target_dir)
         try:
-            rerun_result = cli_runner.invoke(app, ["run", "--flow", f"{FIXTURE_MODULE}:success_pipeline"])
+            rerun_result = cli_runner.invoke(app, ["run", f"{FIXTURE_MODULE}:success_pipeline"])
         finally:
             os.chdir(previous_cwd)
 

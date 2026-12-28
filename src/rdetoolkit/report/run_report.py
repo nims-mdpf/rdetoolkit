@@ -9,6 +9,11 @@ from typing import Any
 
 RUN_REPORT_SCHEMA_VERSION = "2"
 
+#: Version of ``logs/iterations/iteration_<index>.json``. Independent of the
+#: RunReport version; the detail also carries ``run_id`` so a reader can tell a
+#: later run's detail (the files are reused by index) from this run's.
+ITERATION_DETAIL_SCHEMA_VERSION = "1"
+
 
 @dataclass(frozen=True, slots=True)
 class RunReport:
@@ -29,6 +34,7 @@ class RunReport:
         warnings: Warning summaries.
         error: Optional terminal error summary.
         schema_version: RunReport schema version.
+        exit_code: Derived process exit code: 0 success, 1 failed, 2 partial.
     """
 
     run_id: str
@@ -42,6 +48,18 @@ class RunReport:
     warnings: list[dict[str, Any]]
     error: dict[str, Any] | None = None
     schema_version: str = RUN_REPORT_SCHEMA_VERSION
+
+    @property
+    def exit_code(self) -> int:
+        """Return the shared Python and CLI process status for this outcome.
+
+        The value is derived from ``status`` and is not part of the serialized
+        report schema. Unknown future statuses conservatively signal failure.
+
+        Returns:
+            0 for success, 2 for partial, and 1 for failed or unknown status.
+        """
+        return {"success": 0, "failed": 1, "partial": 2}.get(self.status, 1)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the report to a plain dict.
@@ -98,7 +116,7 @@ class RunReport:
         if raw_index is not None and not isinstance(raw_index, int):
             legacy_run_id = str(raw_index)
         completed = iteration.get("status") == "completed"
-        title = iteration.get("title") or iteration.get("datatile_id") or ""
+        title = _legacy_success_title(iteration)
         message = error.get("message")
         if not completed:
             # v1 returned failed statuses from an ``ignore_errors`` run, so
@@ -142,6 +160,12 @@ class RunReport:
             warnings=data.get("warnings", []),
             error=data.get("error"),
         )
+
+
+def _legacy_success_title(iteration: dict[str, Any]) -> str:
+    """Return the recorded title; an empty one is a saved v1 name, not a gap (#706)."""
+    title = iteration.get("title")
+    return title if title is not None else iteration.get("datatile_id") or ""
 
 
 def _legacy_failure_label(mode: str) -> str:

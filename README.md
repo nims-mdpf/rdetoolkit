@@ -1,74 +1,81 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nims-mdpf/rdetoolkit/main/docs/public/logo/rdetoolkit-full-lite.svg">
+    <img alt="RDEToolKit" src="https://raw.githubusercontent.com/nims-mdpf/rdetoolkit/main/docs/public/logo/rdetoolkit-full-dark.svg" width="420">
+  </picture>
+</p>
+
 ![GitHub Release](https://img.shields.io/github/v/release/nims-mdpf/rdetoolkit)
 [![python.org](https://img.shields.io/badge/Python-3.10%7C3.11%7C3.12%7C3.13%7C3.14-%233776AB?logo=python)](https://www.python.org/downloads/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](https://github.com/nims-mdpf/rdetoolkit/blob/main/LICENSE)
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)
 ![workflow](https://github.com/nims-mdpf/rdetoolkit/actions/workflows/main.yml/badge.svg)
-![coverage](docs/img/coverage.svg)
+![coverage](https://raw.githubusercontent.com/nims-mdpf/rdetoolkit/main/docs/img/coverage.svg)
 
-> [日本語ドキュメント](docs/README_ja.md)
+> Documentation: [日本語](https://nims-mdpf.github.io/rdetoolkit/) | [English](https://nims-mdpf.github.io/rdetoolkit/en/)
 
 # RDEToolKit
 
-RDEToolKit is a fundamental Python package for creating workflows of RDE-structured programs.
-By utilizing various modules provided by RDEToolKit, you can easily build processes for registering research and experimental data into RDE.
-Additionally, by combining RDEToolKit with Python modules used in your research or experiments, you can achieve a wide range of tasks, from data registration to processing and visualization.
+RDEToolKit is a Python package for building structuring processes for
+RDE (Research Data Express). A structuring process
+reads the data that a user registers in RDE, converts it, and writes the
+structured data, metadata, and images that RDE stores.
 
-## Documents
+This README describes **rdetoolkit v2** (2.0.1). For the v1 series (up to
+1.7.1), see the [v1 documentation](https://nims-mdpf.github.io/rdetoolkit/v1/).
 
-See the [documentation](https://nims-mdpf.github.io/rdetoolkit/) for more details.
+## What's new in v2
 
-## Contributing
+- **Write processing as plain Python.** Decorate a function with `@flow` and
+  it runs as written: `if`, `for`, and f-strings work as usual. Reusable steps
+  are `@node` functions, and you can call them directly in tests.
+- **Values injected by type.** A flow declares the values it needs with
+  reserved types such as `InputPaths`, `OutputContext`, and `RdeConfig`. The
+  Runner reads the type annotations and passes them in.
+- **One Runner for every entry point.** The Runner handles the RDE
+  directory contract, the five registration modes (invoice, ExcelInvoice,
+  SmartTable, MultiDataTile, RDEFormat), validation, and `job.failed`.
+- **Run records.** Every run writes a RunReport and an event log. Inspect them
+  with `rdetoolkit report show`, `report trace`, and `report explain`.
+- **Diagnostics before you run.** `rdetoolkit doctor` and
+  `rdetoolkit run --validate-only --explain` check the input, configuration,
+  mode, and tiles without running the flow.
+- **Testing and reproduction.** `rdetoolkit.testing` provides pytest fixtures
+  for RDE runs, and `rdetoolkit repro` exports a run so that you can run it
+  again elsewhere.
+- **v1 programs keep running.** `workflows.run(custom_dataset_function=...)`
+  keeps the v1 contract, so existing structuring processes run on v2 without
+  a rewrite.
 
-If you wish to make changes, please read the following document first:
-
-- [CONTRIBUTING.md](https://github.com/nims-mdpf/rdetoolkit/blob/main/CONTRIBUTING.md)
+The full list is in [What's new in v2](https://nims-mdpf.github.io/rdetoolkit/en/whats-new/)
+and the [release notes](https://nims-mdpf.github.io/rdetoolkit/en/releases/).
 
 ## Requirements
 
-- **Python**: 3.10 or higher
-
-!!! note "Python 3.9 Support Removed"
-    Python 3.9 support was removed in rdetoolkit 1.6.x. If you need Python 3.9 support, use rdetoolkit 1.5.x or earlier.
+- Python 3.10 or later
 
 ## Install
-
-To install, run the following command:
 
 ```shell
 pip install rdetoolkit
 ```
 
-## Usage
+See [Installation](https://nims-mdpf.github.io/rdetoolkit/en/installation/)
+for optional dependencies and for installing a specific version.
 
-Below is an example of building an RDE-structured program.
+## Quick start
 
-### Create a Project
-
-First, prepare the necessary files for the RDE-structured program. Run the following command in your terminal or shell:
-
-```python
-python3 -m rdetoolkit init
-```
-
-If the command runs successfully, the following files and directories will be generated.
-
-In this example, development proceeds within a directory named `container`.
-
-- **requirements.txt**
-  - Add any Python packages you wish to use for building the structured program. Run `pip install` as needed.
-- **modules**
-  - Store programs you want to use for structuring processing here. Details are explained in a later section.
-- **main.py**
-  - Defines the entry point for the structured program.
-- **data/inputdata**
-  - Place data files to be processed here.
-- **data/invoice**
-  - Required even as an empty file for local execution.
-- **data/tasksupport**
-  - Place supporting files for structuring processing here.
+### 1. Create a project
 
 ```shell
+rdetoolkit init
+```
+
+The command creates `container/`, where you write the structuring process:
+
+```text
 container
+├── Dockerfile
 ├── data
 │   ├── inputdata
 │   ├── invoice
@@ -81,125 +88,123 @@ container
 └── requirements.txt
 ```
 
-### Implementing Structuring Processing
+### 2. Write a flow
 
-You can process input data (e.g., data transformation, visualization, creation of CSV files for machine learning) and register the results into RDE. By following the format below, you can incorporate your own processing into the RDE structured workflow.
-
-The recommended signature for the `dataset()` function accepts a single
-`RdeDatasetPaths` argument that bundles both input and output locations. The
-legacy two-argument style (`RdeInputDirPaths`, `RdeOutputResourcePath`) remains
-available for backward compatibility.
+Replace `container/main.py` with the following flow. It reads each input CSV
+file, adds a normalized column, and saves the result as structured data.
 
 ```python
-from rdetoolkit.models.rde2types import RdeDatasetPaths
+from rdetoolkit import flow, workflows
+from rdetoolkit.nodes import read_csv_with_header, save_csv
+from rdetoolkit.types import InputPaths, OutputContext
 
-def dataset(paths: RdeDatasetPaths) -> None:
-    ...
+
+@flow
+def pipeline(paths: InputPaths, out: OutputContext) -> None:
+    for src in paths.rawfiles:
+        df = read_csv_with_header(src)
+        df["intensity_norm"] = df["intensity"] / df["intensity"].max()
+        save_csv(df, out, f"{src.stem}_normalized.csv")
+
+
+if __name__ == "__main__":
+    workflows.run(flow=pipeline, exit_on_failure=True)
 ```
 
-In this example, we define a dummy function `display_message()` under `modules` to demonstrate how to implement custom structuring processing. Create a file named `modules/modules.py` as follows:
+- `paths: InputPaths` and `out: OutputContext` are reserved types. The Runner
+  passes in the input paths and the output destination by type, not by name.
+- `read_csv_with_header` and `save_csv` are built-in nodes. `save_csv` writes to
+  `data/structured/`.
+- `exit_on_failure=True` ends the process with exit code 1 on failure and 2
+  when only some tiles fail.
 
-```python
-# modules/modules.py
-from rdetoolkit.models.rde2types import RdeDatasetPaths
+### 3. Add input data
 
+Create `container/data/inputdata/sample.csv`:
 
-def display_message(path):
-    print(f"Test Message!: {path}")
-
-
-def dataset(paths: RdeDatasetPaths) -> None:
-    display_message(paths.inputdata)
-    display_message(paths.struct)
+```text
+angle,intensity
+10.0,120
+10.5,480
+11.0,240
 ```
 
-### About the Entry Point
-
-Next, use `rdetoolkit.workflow.run()` to define the entry point. The main tasks performed in the entry point are:
-
-- Checking input files
-- Obtaining various directory paths as specified by RDE structure
-- Executing user-defined structuring processing
-
-```python
-import rdetoolkit
-from modules.modules import dataset  # User-defined structuring processing function
-
-# Pass the user-defined structuring processing function as an argument
-rdetoolkit.workflows.run(custom_dataset_function=dataset)
-```
-
-If you do not wish to pass a custom structuring processing function, define as follows:
-
-```python
-import rdetoolkit
-
-rdetoolkit.workflows.run()
-```
-
-### Running in a Local Environment
-
-To debug or test the RDE structured process in your local environment, simply add the necessary input data to the `data` directory. As long as the `data` directory is placed at the same level as `main.py`, it will work as shown below:
+### 4. Check, then run
 
 ```shell
-container/
-├── main.py
-├── requirements.txt
-├── modules/
-│   └── modules.py
-└── data/
-    ├── inputdata/
-    │   └── <experimental data to process>
-    ├── invoice/
-    │   └── invoice.json
-    └── tasksupport/
-        ├── metadata-def.json
-        └── invoice.schema.json
+cd container
+rdetoolkit doctor --ref main:pipeline
+python main.py
 ```
 
-### Validating RDE Files
+`doctor` checks the project without running the flow. After the run,
+`data/structured/sample_normalized.csv` holds the result, and
+`data/logs/run_report_<run_id>.json` records which nodes ran, in which order,
+and whether each succeeded:
 
-RDEToolKit provides validation commands to verify the structure and correctness of your RDE project files. These commands help catch configuration errors early and can be integrated into CI/CD pipelines.
-
-#### Validate Invoice Schema
-
-```bash
-rdetoolkit validate invoice-schema data/tasksupport/invoice.schema.json
+```shell
+rdetoolkit report show data/logs/run_report_<run_id>.json
 ```
 
-#### Validate Invoice Data
+If the run fails, `data/job.failed` holds the error code and message, and
+`rdetoolkit report explain` shows where it failed.
 
-```bash
-rdetoolkit validate invoice data/invoice/invoice.json \
-  --schema data/tasksupport/invoice.schema.json
-```
+The [Quick start](https://nims-mdpf.github.io/rdetoolkit/en/quick-start/) walks
+through these steps with the expected output, and
+[Build your first flow](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/first-flow/)
+builds a structuring process from scratch.
 
-#### Validate Metadata Definition
+## Command line
 
-```bash
-rdetoolkit validate metadata-def data/tasksupport/metadata-def.json
-```
+`rdetoolkit` commands follow a `rdetoolkit <noun> <verb>` structure. Run
+`rdetoolkit --help` for the full list, grouped by workflow phase.
 
-#### Validate Metadata Data
+| Task | Command |
+|---|---|
+| Create a project or a file | `rdetoolkit init`, `rdetoolkit new config`, `rdetoolkit new invoice`, `rdetoolkit new excelinvoice` |
+| Check before running | `rdetoolkit doctor`, `rdetoolkit validate all`, `rdetoolkit run <module>:<flow> --validate-only --explain` |
+| Run | `python main.py`, `rdetoolkit run <module>:<flow>` |
+| Inspect a run | `rdetoolkit report show`, `report trace`, `report explain`, `report diagnose` |
+| Test and reproduce | `rdetoolkit test`, `rdetoolkit repro export`, `repro import`, `repro to-pytest` |
+| Discover | `rdetoolkit nodes list`, `rdetoolkit flows list`, `rdetoolkit skeletons list` |
+| Migrate from v1 | `rdetoolkit migrate check`, `rdetoolkit migrate apply` |
+| Package for submission | `rdetoolkit package` |
 
-```bash
-rdetoolkit validate metadata data/metadata.json \
-  --schema data/tasksupport/metadata-def.json
-```
+Commands renamed in v2 (such as `gen-config` → `new config` and `csv2graph` →
+`plot`) still work with a deprecation warning in v2.0.x. See
+[CLI command renames](https://nims-mdpf.github.io/rdetoolkit/en/migration/cli-renames/).
+Details are in the [CLI guide](https://nims-mdpf.github.io/rdetoolkit/en/usage/cli/).
 
-#### Batch Validation
+## Upgrading from v1
 
-Validate all standard files in your project at once:
+The v1 entry point `workflows.run(custom_dataset_function=...)` keeps its
+signature, return value, exit behavior, `job.failed` format, and output
+directory layout. Most v1 structuring processes run on v2 without changes.
 
-```bash
-# Validate all files in current directory
-rdetoolkit validate all
+1. Read [Migrating from v1 to v2](https://nims-mdpf.github.io/rdetoolkit/en/migration/),
+   which lists what was kept, what was removed, and the cases whose results
+   differ from v1.
+2. Run `rdetoolkit migrate check` in your project to find removed APIs and
+   renamed commands.
+3. Optionally, rewrite the callback as a `@flow` to gain run reports, call
+   records, and the test kit. `rdetoolkit migrate apply` previews the
+   conversion.
 
-# Validate all files in specific project
-rdetoolkit validate all /path/to/project
+To roll back, pin the last v1 release: `rdetoolkit==1.7.1`.
 
-# Use JSON output for CI/CD integration
-rdetoolkit validate all --format json
-```
+## Agent Skills for coding agents
 
-For more details, see the [validation documentation](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/validate/).
+Agent Skills teach coding agents such as Claude Code and Codex how to write,
+test, debug, and migrate v2 structuring processes. The Skills pack
+`rdetoolkit-skills-<version>.zip` is attached to each
+[GitHub Release](https://github.com/nims-mdpf/rdetoolkit/releases). See
+[Install the Agent Skills](https://nims-mdpf.github.io/rdetoolkit/en/usage/agent_skills/).
+
+## Contributing
+
+Read [CONTRIBUTING.md](https://github.com/nims-mdpf/rdetoolkit/blob/main/CONTRIBUTING.md)
+before you open an issue or a pull request.
+
+## License
+
+RDEToolKit is released under the [MIT License](https://github.com/nims-mdpf/rdetoolkit/blob/main/LICENSE).

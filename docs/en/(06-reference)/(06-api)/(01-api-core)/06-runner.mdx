@@ -1,0 +1,40 @@
+---
+title: rdetoolkit.runner
+slug: rdetoolkit/runner
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.runner` provides a function that loads the configuration with the same rules as the Runner, and functions that determine the data registration mode. When you pass the `RdeConfig` returned by `load_run_config()` to `run(flow=..., config=...)`, that value is used as the whole configuration.
+
+`resolve_mode_decision()` returns a `ModeDecision` that also records why the mode was chosen. A `ModeDecision` holds the mode set in the configuration (`configured_mode`), the chosen mode (`chosen_mode`), the evidence for the decision (`evidence`), the reason codes (`reason_codes`), and the selection policy (`selection`). The mode decision that `rdetoolkit run REF --validate-only --explain` shows is also built from this value. `resolve_mode()` returns only the chosen mode.
+
+The `Runner` class can also be imported from `rdetoolkit.runner`, but run a structuring process through `rdetoolkit.workflows.run()`. `run()` resolves the data root, then creates and runs a `Runner`.
+
+---
+
+<include>/_api/src.rdetoolkit.runner.load_run_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.load_config.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.resolve_mode.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.resolve_mode_decision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.ModeDecision.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.ModeKind.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.runner.Runner.md</include>

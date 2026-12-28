@@ -1,6 +1,7 @@
 import pandas as pd
 from _typeshed import Incomplete
 from pathlib import Path
+from collections.abc import Iterable
 from rdetoolkit.exceptions import StructuredError as StructuredError
 from rdetoolkit.interfaces.filechecker import IArtifactPackageCompressor as IArtifactPackageCompressor, ICompressedFileStructParser as ICompressedFileStructParser
 from rdetoolkit.invoicefile import check_exist_rawfiles as check_exist_rawfiles
@@ -31,22 +32,25 @@ class CompressedFolderParser(ICompressedFileStructParser):
 
 def parse_compressedfile_mode(xlsx_invoice: pd.DataFrame) -> ICompressedFileStructParser: ...
 
-class ZipArtifactPackageCompressor(IArtifactPackageCompressor):
-    source_dir: Incomplete
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str]) -> None: ...
+BUILTIN_EXCLUDED_DIR_NAMES: frozenset[str]
+
+def is_builtin_artifact_exclusion(rel_path: str) -> bool: ...
+
+class _ArtifactPackageCompressor(IArtifactPackageCompressor):
+    source_dir: Path
+    builtin_exclusions: bool
+    skip_paths: list[Path]
+    skipped_links: list[Path]
+    def __init__(self, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False, skip_paths: Iterable[str | Path] = ()) -> None: ...
     @property
     def exclude_patterns(self) -> list[str]: ...
     @exclude_patterns.setter
     def exclude_patterns(self, patterns: list[str]) -> None: ...
+
+class ZipArtifactPackageCompressor(_ArtifactPackageCompressor):
     def archive(self, output_zip: str | Path) -> list[Path]: ...
 
-class TarGzArtifactPackageCompressor(IArtifactPackageCompressor):
-    source_dir: Incomplete
-    def __init__(self, source_dir: str | Path, exclude_patterns: list[str]) -> None: ...
-    @property
-    def exclude_patterns(self) -> list[str]: ...
-    @exclude_patterns.setter
-    def exclude_patterns(self, patterns: list[str]) -> None: ...
+class TarGzArtifactPackageCompressor(_ArtifactPackageCompressor):
     def archive(self, output_tar: str | Path) -> list[Path]: ...
 
-def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: list[str]) -> IArtifactPackageCompressor: ...
+def get_artifact_archiver(fmt: str, source_dir: str | Path, exclude_patterns: list[str], *, builtin_exclusions: bool = False, skip_paths: Iterable[str | Path] = ()) -> _ArtifactPackageCompressor: ...

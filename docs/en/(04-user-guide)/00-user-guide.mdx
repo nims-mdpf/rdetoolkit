@@ -1,0 +1,37 @@
+---
+title: User guide
+slug: user-guide
+sidebar:
+  label: Overview
+---
+
+The user guide is a set of task-based instructions for building a structuring process with RDEToolKit. After you run your first `@flow` in the [tutorial](/tutorials/first-flow), read the pages you need for what you want to do. If you want to learn how it works first, start with [The v2 design and eager execution](/concepts/eager-execution) under [What's new in v2](/whats-new).
+
+## How the guide is organized
+
+The table shows what each sidebar group covers and which pages it contains.
+
+| Group | What it covers | Pages |
+|---|---|---|
+| Structuring process basics | What a structuring process is, the input and output directories, the paths a flow receives, and the configuration file | [What is a structuring process](/user-guide/structured-processing), [Supported directories](/usage/structured_process/directory), [Directory path access](/usage/structured_process/rdepath), [Configuration file](/user-guide/config) |
+| Reading and writing data | Reading and saving with built-in nodes, log files, and transcription to the description field | [Reading and writing with built-in nodes](/usage/builtin-nodes), [Log output](/usage/logging), [Automatic transcription to the data tile description](/usage/structured_process/feature_description) |
+| Plotting graphs | Creating graphs from CSV, a sample gallery, and detailed control with `render_graph` | [Turning CSV into graphs](/usage/structured_process/csv2graph), [csv2graph samples](/usage/structured_process/csv2graph_samples), [Plotting with the graph engine](/usage/structured_process/graph_engine) |
+| Invoices and metadata | How to write `invoice.schema.json` and `metadata-def.json`, validation, and magic variables | [Schema files](/usage/metadata_definition_file), [Validation](/usage/validation), [Magic variables](/usage/config/magic_variable) |
+| Data registration modes | The five modes for different input shapes, and per-file and per-folder handling | [Data registration modes](/usage/mode/mode), [invoice](/usage/mode/mode_invoice), [ExcelInvoice](/usage/mode/mode_excelinvoice), [SmartTableInvoice](/usage/mode/mode_smarttableinvoice), [MultiDataTile](/usage/mode/mode_multidatatile), [RDEFormat](/usage/mode/mode_rdeformat), [File mode/folder mode](/usage/config/file_folder_mode) |
+| Running and checking | Running from the command line, reading and reproducing run results, diagnosing failures, and error codes | [CLI](/usage/cli), [Inspecting and reproducing run results](/usage/run-reports), [Diagnostics](/usage/diagnostics), [Error handling](/usage/structured_process/errorhandling), [Traceback](/usage/structured_process/traceback) |
+| Testing and processing skeletons | Testing flows with pytest, and writing processing with processing skeletons | [Testing](/usage/testing), [Processing skeletons](/usage/processing-templates) |
+| Integrations | MinIO and Docker | [MinIO](/usage/object_storage), [Docker](/usage/docker) |
+
+To build a structuring process together with an AI agent, see the "Working with AI agents" chapter, which starts with [Installing Agent Skills](/usage/agent_skills).
+
+## Processing written with v1 callbacks
+
+Processing you wrote in v1 with `run(custom_dataset_function=...)` still works as is in v2. The callback signature, the returned JSON, `SystemExit(1)` on failure, the `job.failed` format, and the output directory layout are the same as in v1. The code examples in this guide use `@flow`, but if you keep using the v1 entry point, the pages on directories, schemas, configuration files, and registration modes still apply as written. Where behavior depends on the entry point (such as how the registration mode is chosen and how failed tiles are handled), each page describes the two cases separately.
+
+To decide which entry point to write against, see [How registration modes work](/concepts/registration-modes). For cases where the v1 and v2 entry points give different results, see [Cases where results differ from v1](/migration/differences). For the migration steps, see [Migrating from v1 to v2](/migration).
+
+## Next steps
+
+- New to RDEToolKit: [What is a structuring process](/user-guide/structured-processing)
+- Want to learn the terms and mechanisms first: [@node and @flow](/concepts/node-and-flow), [Reserved types and dependency injection](/concepts/reserved-types)
+- Want to look up configuration values: [Configuration file specification](/reference/config)

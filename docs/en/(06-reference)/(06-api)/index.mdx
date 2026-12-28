@@ -1,0 +1,107 @@
+---
+title: API reference
+slug: api
+sidebar:
+  label: Overview
+---
+
+This reference lists the public API of RDEToolKit by module. Each module page has a short introduction followed by the specification of its functions and classes, generated from the docstrings in the source code. The generated part is in English, as the docstrings are.
+
+## How to read a page
+
+Each function or class has a heading, its signature, and the body of its docstring. Google-style sections in a docstring are converted into the following tables.
+
+- `Parameters`: argument name, type, description, and default. An argument whose default column says *required* cannot be omitted.
+- `Returns` / `Yields`: the type and description of the return value.
+- `Raises`: the exceptions raised and when.
+- `Attributes`: the attributes of the class.
+
+Under a class, its public methods and attributes follow as headings one level deeper. Members whose names start with a single `_` are not listed.
+
+## Where to start
+
+A new structuring process written for v2 mainly uses `@flow` / `@node` from the [v2 core API](<./(01-api-core)/02-core.md>), the [reserved types](<./(01-api-core)/03-types.md>), and the [built-in nodes](<./(01-api-core)/04-nodes.mdx>). The modules carried over from v1 are for existing structuring processes written for the v1 entry point `run(custom_dataset_function=...)`, and for calling v1 components from inside a flow.
+
+The correspondence between the v1 and v2 APIs is summarized in [v1 → v2 API mapping](/migration/api-mapping).
+
+## Modules removed in v2
+
+The following modules and functions were removed in v2, so this reference does not include them. To read the v1 API pages, select v1 in the version switcher.
+
+- `rdetoolkit.modeproc`
+- The whole `rdetoolkit.processing` package (`Pipeline`, `ProcessingContext`, and every `Processor`)
+- The per-mode functions of `rdetoolkit.workflows` (`invoice_mode_process`, `excel_invoice_mode_process`, `multifile_mode_process`, `rdeformat_mode_process`, `smarttable_invoice_mode_process`)
+
+`rdetoolkit.impl` and `rdetoolkit.interfaces` remain as internal parts of the Runner, but they are no longer public API. This reference does not cover them.
+
+`rdetoolkit.get_agent_guide()`, which existed only in the v2 release candidates, and `ErrorCode`, `RdeIOError`, `RdeCompileError`, and similar names in `rdetoolkit.errors` were removed before the first stable release (2.0.1).
+
+## Module list
+
+### v2 core API
+
+- [rdetoolkit package](<./(01-api-core)/01-rdetoolkit.mdx>): names you can import from the top level, and where they are defined
+- [rdetoolkit.core](<./(01-api-core)/02-core.md>): the `@node` / `@flow` decorators (including `@flow(prepare=...)`) and the Rust extension functions
+- [rdetoolkit.types](<./(01-api-core)/03-types.md>): reserved types (`InputPaths`, `OutputContext`, and others) and `RdeConfig`
+- [rdetoolkit.nodes](<./(01-api-core)/04-nodes.mdx>): built-in nodes (reading, saving, invoice, metadata, images, raw, graphs, external programs, log files) and `as_node`
+- [rdetoolkit.workflows](<./(01-api-core)/05-workflows.mdx>): the entry point `run()` and functions that classify input files
+- [rdetoolkit.runner](<./(01-api-core)/06-runner.mdx>): loading the configuration (`load_run_config`) and determining the mode (`resolve_mode_decision`, `ModeDecision`)
+- [rdetoolkit.templates](<./(01-api-core)/07-templates.md>): `ProcessingTemplate` and `@slot`, for building processing skeletons
+- [rdetoolkit.testing](<./(01-api-core)/08-testing.mdx>): helpers for testing flows and nodes, integration tests with `RdeTestRunner` / `rde_case`, and pytest fixtures
+- [rdetoolkit.report](<./(01-api-core)/09-report.mdx>): `RunReport` and run events (`Event`, `EventSink`)
+- [rdetoolkit.plugin](<./(01-api-core)/10-plugin.md>): discovery of `rdetoolkit.plugins` entry points
+- [rdetoolkit.result](<./(01-api-core)/11-result.md>): the `Result` type, which returns success or failure without exceptions
+- [rdetoolkit.graph](<./(01-api-core)/12-graph.mdx>): the graph engine (`render_graph`, `GraphSpec`, table readers, renderers)
+- [rdetoolkit.domain.magic](<./(01-api-core)/13-magic.mdx>): an API that expands and checks magic variables without writing files
+
+### Errors and tracebacks
+
+- [rdetoolkit.errors](<./(02-api-errors)/01-errors.md>): the error catalog, the v2 exception hierarchy and `ProcessingError`, and the v1 error handling functions
+- [rdetoolkit.exceptions](<./(02-api-errors)/02-exceptions.md>): `StructuredError` and the per-mode exceptions
+- [rdetoolkit.traceback](<./(02-api-errors)/03-traceback.md>): settings for the traceback formatting carried over from v1
+- [rdetoolkit.traceback.formatter](<./(02-api-errors)/04-formatter.md>): `CompactTraceFormatter`
+- [rdetoolkit.traceback.masking](<./(02-api-errors)/05-masking.md>): `SecretsSanitizer`
+
+### Modules carried over from v1
+
+- [rdetoolkit.config](<./(03-api-v1-modules)/01-config.md>): loading v1 configuration files
+- [rdetoolkit.invoicefile](<./(03-api-v1-modules)/02-invoicefile.md>): reading and writing invoice.json and Excel invoices
+- [rdetoolkit.invoice_generator](<./(03-api-v1-modules)/03-invoice_generator.md>): generating invoice.json from invoice.schema.json
+- [rdetoolkit.rde2util](<./(03-api-v1-modules)/04-rde2util.md>): utilities such as writing metadata (`Meta`) and type conversion
+- [rdetoolkit.rdelogger](<./(03-api-v1-modules)/05-rdelogger.md>): getting loggers and logging decorators
+- [rdetoolkit.img2thumb](<./(03-api-v1-modules)/06-img2thumb.md>): creating thumbnail images from representative images
+- [rdetoolkit.graph (csv2graph)](<./(03-api-v1-modules)/07-csv2graph.md>): the v1-compatible `csv2graph` and `plot_from_dataframe`, which draw graphs from CSV
+- [rdetoolkit.validation](<./(03-api-v1-modules)/08-validation.md>): validating the invoice and metadata
+- [rdetoolkit.fileops](<./(03-api-v1-modules)/09-fileops.md>): reading and writing JSON with character encoding detection
+- [rdetoolkit.protocols](<./(03-api-v1-modules)/10-protocols.md>): Protocols for moving v1 class-based components to v2
+
+### Data models
+
+- [rdetoolkit.models.config](<./(04-api-models)/01-config.md>): the v1 configuration model `Config`
+- [rdetoolkit.models.invoice](<./(04-api-models)/02-invoice.md>): models for generating Excel invoice templates
+- [rdetoolkit.models.invoice_schema](<./(04-api-models)/03-invoice_schema.md>): models of invoice.schema.json
+- [rdetoolkit.models.metadata](<./(04-api-models)/04-metadata.md>): models of metadata.json
+- [rdetoolkit.models.rde2types](<./(04-api-models)/05-rde2types.md>): v1 path types (`RdeInputDirPaths`, `RdeOutputResourcePath`, and others)
+- [rdetoolkit.models.result](<./(04-api-models)/06-result.md>): models of the execution status returned by the v1 entry point
+- [rdetoolkit.models.reports](<./(04-api-models)/07-report.md>): models of the report items of `rdetoolkit package`
+
+### Command implementations
+
+- [rdetoolkit.cmd.command](<./(05-api-commands)/01-command.md>): implementation of the `init` and `version` commands
+- [rdetoolkit.cmd.archive](<./(05-api-commands)/02-archive.md>): implementation of the `package` command
+- [rdetoolkit.cmd.gen_config](<./(05-api-commands)/03-gen_config.md>): implementation of the `new config` command
+- [rdetoolkit.cmd.gen_excelinvoice](<./(05-api-commands)/04-gen_excelinvoice.md>): implementation of the `new excelinvoice` command
+- [rdetoolkit.cmd.gen_invoice](<./(05-api-commands)/05-gen_invoice.md>): implementation of the `new invoice` command
+- [rdetoolkit.cmd.validate](<./(05-api-commands)/06-validate.md>): implementation of the `validate` subcommands
+
+### Storage and artifacts
+
+- [rdetoolkit.storage.minio](<./(06-api-integrations)/01-minio.md>): client for MinIO (S3-compatible storage)
+- [rdetoolkit.artifact.report](<./(06-api-integrations)/02-artifact-report.md>): report generation and source code inspection for the `package` command
+
+## Related references
+
+- [CLI reference](<../02-cli.mdx>)
+- [Configuration file specification](<../01-config.mdx>)
+- [Error catalog](<../03-error-catalog.mdx>)
+- [RunReport / Events schema](<../04-run-report-schema.mdx>)

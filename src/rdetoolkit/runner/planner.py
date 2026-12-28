@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import chain
 from pathlib import Path
 from typing import Any, Literal
 
-from rdetoolkit.api.request import ExecutionTarget, LegacyCallbackTarget, RunRequest
+from rdetoolkit.api.request import ExecutionTarget, FlowTarget, LegacyCallbackTarget, RunRequest
 from rdetoolkit.core.calllog import CallSequence
 from rdetoolkit.domain.invoice_service import InvoiceService, invoice_source_for
+from rdetoolkit.domain.magic_policy import options_from_config
+from rdetoolkit.exceptions import StructuredError
+from rdetoolkit.fileops import readf_json
 from rdetoolkit.modes.protocol import PlanningContext
 from rdetoolkit.modes.registry import handler_for
-from rdetoolkit.runner.iterator import iterate_tiles
+from rdetoolkit.modes.stages import artifact_stage_order
+from rdetoolkit.runner.input_snapshot import discover_input_snapshot
+from rdetoolkit.runner.iterator import EmptyExcelInvoiceError, iterate_tiles, reject_empty_excelinvoice
 from rdetoolkit.runner.mode_resolver import ModeKind
 from rdetoolkit.types import InputPaths, InvoiceData, IterationInfo, OutputContext, RdeConfig
 
@@ -80,6 +86,8 @@ class ExecutionPlan:
     #: counter per run; every tile's recorder draws from it through
     #: ``TileMaterial`` so ``seq`` is run-global and ``call_id`` run-unique.
     call_sequence: CallSequence = field(default_factory=CallSequence)
+    artifact_stages: tuple[str, ...] | None = None
+    original_invoice_snapshot: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +166,12 @@ class RunPlanner:
         Returns:
             Frozen plan whose ``tiles`` iterable performs existing tile discovery lazily.
         """
+        if isinstance(request.target, FlowTarget):
+            options_from_config(config)
+        snapshot = (
+            None if isinstance(request.target, LegacyCallbackTarget)
+            else partial(discover_input_snapshot, mode, _resolve_path(self._inputdata_path), config)
+        )
         context = PlanningContext(
             root=request.root,
             inputdata_path=_resolve_path(self._inputdata_path),
@@ -165,22 +179,68 @@ class RunPlanner:
             invoice_service=self._invoice_service,
             config=config,
             data_root=data_root,
+            input_snapshot=snapshot,
         )
+        plan = ExecutionPlan(
+            run_id=self._run_id_factory(), target=request.target, mode=mode, config=config,
+            root=request.root, error_policy=_error_policy(request.target, mode, config),
+            tiles=(), data_root=data_root, invoice_source=invoice_source_for(mode, data_root=data_root),
+            original_invoice_snapshot=_original_invoice_snapshot(request.target, data_root),
+        )
+        stages = artifact_stage_order(plan)
         handler = handler_for(mode)
         tiles: Iterable[TilePlan] = (
             create_common_tiles(mode, context) if handler is None else handler.create_tiles(context)
         )
-        return ExecutionPlan(
-            run_id=self._run_id_factory(),
-            target=request.target,
-            mode=mode,
-            config=config,
-            root=request.root,
-            error_policy=_error_policy(request.target, mode, config),
-            tiles=tiles,
-            data_root=data_root,
-            invoice_source=invoice_source_for(mode, data_root=data_root),
-        )
+        if isinstance(request.target, LegacyCallbackTarget):
+            tiles = _legacy_input_tiles(tiles)
+        return replace(plan, tiles=tiles, artifact_stages=stages)
+
+
+def _original_invoice_snapshot(target: ExecutionTarget, data_root: Path) -> str | None:
+    if isinstance(target, LegacyCallbackTarget):
+        return None
+    path = data_root / "invoice" / "invoice.json"
+    return json.dumps(readf_json(path), ensure_ascii=False) if path.exists() else None
+
+
+def reject_empty_input(target: ExecutionTarget, mode: ModeKind, inputdata_path: Path) -> None:
+    """Diagnose an empty Excel invoice before pre-validation (#588).
+
+    The Runner calls this before ``pre_validate``, so a blank form is reported
+    as an empty input even when ``invoice/invoice.json`` is absent. The error
+    is entry-specific exactly as during tile discovery: 4004 for a flow and
+    the frozen v1 999 for a v1 callback.
+
+    Args:
+        target: Normalized execution target.
+        mode: Effective Runner mode.
+        inputdata_path: Directory containing input files.
+
+    Raises:
+        EmptyExcelInvoiceError: For a flow target whose form has no data rows.
+        StructuredError: Code 999, for a v1 callback target in the same case.
+    """
+    try:
+        reject_empty_excelinvoice(mode, inputdata_path)
+    except EmptyExcelInvoiceError as error:
+        if isinstance(target, LegacyCallbackTarget):
+            raise _legacy_empty_excelinvoice_error() from error
+        raise
+
+
+def _legacy_input_tiles(tiles: Iterable[TilePlan]) -> Iterator[TilePlan]:
+    """Preserve the frozen v1 empty-Excel failure at the entry adapter boundary."""
+    try:
+        yield from tiles
+    except EmptyExcelInvoiceError as error:
+        raise _legacy_empty_excelinvoice_error() from error
+
+
+def _legacy_empty_excelinvoice_error() -> StructuredError:
+    """Return the frozen v1 failure for an Excel invoice without data rows."""
+    message = "Error: Please check the logs and code, then try again."
+    return StructuredError(message, 999)
 
 
 def _error_policy(target: ExecutionTarget, mode: ModeKind, config: RdeConfig) -> Literal["continue", "fail_fast"]:
@@ -234,15 +294,19 @@ def create_common_tiles(mode: ModeKind, context: PlanningContext) -> Iterator[Ti
             context.unpacked_dir_path,
             data_root,
             context.config,
+            snapshot=context.input_snapshot,
         ),
     )
     # v1 backs the invoice up AFTER check_files (workflows.py), so
     # data/temp/invoice_org.json does not exist while an input checker scans
     # the unpack directory. Pulling the first tile forces the checker's parse
     # (including unpacking) to finish first, which keeps the backup out of the
-    # RDEFormat checker's data/temp/** glob.
+    # RDEFormat checker's data/temp/** glob. SmartTable backs up here too
+    # (#525): after its checker wrote the row CSVs, before tile 0's invoice
+    # overwrites data/invoice/invoice.json. Its backup lives in data/logs, out
+    # of the archive's extraction directory (see invoice_source_for).
     first = next(tiles, None)
-    if mode in {ModeKind.multidatatile, ModeKind.rdeformat}:
+    if mode in {ModeKind.multidatatile, ModeKind.rdeformat, ModeKind.smarttable}:
         _run_invoice_source(
             mode,
             data_root=data_root,
@@ -310,7 +374,14 @@ def _invariant_invoice(
     data_root: Path,
     invoice_service: InvoiceService | None = None,
 ) -> InvoiceData | None:
-    return (invoice_service or InvoiceService()).invariant_invoice(mode, data_root=data_root)
+    invoice = (invoice_service or InvoiceService()).invariant_invoice(mode, data_root=data_root)
+    return _invoice_for_mode(invoice, mode)
+
+
+def _invoice_for_mode(invoice: InvoiceData | None, mode: ModeKind) -> InvoiceData | None:
+    if invoice is None or invoice.mode == mode.value:
+        return invoice
+    return replace(invoice, mode=mode.value)
 
 
 def _tile_invoice(
@@ -331,7 +402,7 @@ def _tile_invoice(
         invariant_invoice=invariant_invoice,
         invoice_source=invoice_org,
     )
-    return TilePreparation(invoice=invoice, smarttable_row_data=row_data)
+    return TilePreparation(invoice=_invoice_for_mode(invoice, mode), smarttable_row_data=row_data)
 
 
 def _run_invoice_source(

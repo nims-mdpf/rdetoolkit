@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import difflib
 import sys
 import warnings
 from collections.abc import Mapping
@@ -12,6 +13,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import ValidationError
 
+from rdetoolkit.domain.mode_selection import _normalize_mode_setting
 from rdetoolkit.errors import ERROR_CATALOG, RdeConfigError
 from rdetoolkit.models.config import Config
 from rdetoolkit.types import RdeConfig
@@ -25,7 +27,12 @@ else:
 
 ConfigOrigin = Literal["v1", "v2"]
 
-_V1_TOP_LEVEL_KEYS = frozenset({"system", "multidata_tile", "smarttable", "traceback"})
+_V1_TOP_LEVEL_KEYS = frozenset({"system", "multidata_tile", "smarttable", "traceback", "custom"})
+
+
+def _is_registration_policy(value: object) -> bool:
+    """Tell the #781 policy from a v1 template section that is also named ``registration``."""
+    return isinstance(value, Mapping) and "selection" in value
 _SYSTEM_KEYS = (
     "extended_mode",
     "save_raw",
@@ -34,15 +41,6 @@ _SYSTEM_KEYS = (
     "magic_variable",
     "save_invoice_to_structured",
     "feature_description",
-)
-_TRACEBACK_KEYS = (
-    "enabled",
-    "format",
-    "include_context",
-    "include_locals",
-    "include_env",
-    "max_locals_size",
-    "sensitive_patterns",
 )
 
 
@@ -69,7 +67,7 @@ class ConfigNormalizer:
                 ``<data_root>/tasksupport/rdeconfig.yaml`` (ruling #4).
 
         Returns:
-            Strict canonical v2 configuration.
+            Validated configuration preserving target-dependent mode semantics.
 
         Raises:
             RdeConfigError: If the source cannot be loaded or normalized.
@@ -93,7 +91,8 @@ class ConfigNormalizer:
         try:
             return RdeConfig(**normalized)
         except ValidationError as exc:
-            raise _config_error(str(exc)) from exc
+            fields = [_safe_validation_issue(error) for error in exc.errors(include_input=False, include_url=False)]
+            raise _config_error("invalid fields: " + ", ".join(fields)) from exc
 
     def _normalize_tasksupport(self, root: Path, data_root: Path) -> RdeConfig:
         """Read the v1 tasksupport configuration with the v1 loader itself.
@@ -121,9 +120,11 @@ class ConfigNormalizer:
         try:
             legacy = parse_config_file(path=str(path))
         except ConfigError as exc:
-            reason = f"could not read {path}: {exc}"
+            reason = f"could not parse configuration file {path.name} ({type(exc).__name__})"
             raise _config_error(reason) from exc
-        return self._build(legacy.model_dump(exclude_none=True), origin="v1")
+        data = legacy.model_dump(exclude_none=True)
+        _preserve_magic_omission(data, legacy)
+        return self._build(data, origin="v1")
 
     def _source_data(
         self,
@@ -135,9 +136,11 @@ class ConfigNormalizer:
         if source is None:
             return _discover_config(root, origin)
         if isinstance(source, RdeConfig):
-            return source.model_dump()
+            return _canonical_model_data(source)
         if isinstance(source, Config):
-            return source.model_dump(exclude_none=True)
+            data = source.model_dump(exclude_none=True)
+            _preserve_magic_omission(data, source)
+            return data
         if isinstance(source, Mapping):
             return copy.deepcopy(dict(source))
         if isinstance(source, (str, Path)):
@@ -176,36 +179,86 @@ class ConfigNormalizer:
             result["execution"]["on_iteration_error"] = (
                 "continue" if multidata_tile["ignore_errors"] else "fail_fast"
             )
+        if "order" in multidata_tile:
+            result["multidata_tile"] = {"order": copy.deepcopy(multidata_tile["order"])}
 
-        traceback = _mapping_section(data, "traceback")
-        for key in _TRACEBACK_KEYS:
-            if key in traceback:
-                warnings.warn(
-                    f"traceback.{key} is deprecated; use TRACE_* environment configuration instead.",
-                    DeprecationWarning,
-                    stacklevel=3,
-                )
+        # The v1 loader keeps unknown top-level sections as extras, so the
+        # registration policy a tasksupport rdeconfig.yaml declares (#781)
+        # reaches the Runner. A template section of the same name without
+        # ``selection`` stays custom["registration"], as before #781.
+        if _is_registration_policy(data.get("registration")):
+            result["registration"] = copy.deepcopy(data["registration"])
 
-        custom: dict[str, Any] = {}
-        for key, value in data.items():
-            if key not in _V1_TOP_LEVEL_KEYS:
-                warnings.warn(
-                    f"Legacy configuration key {key!r} is preserved under custom.",
-                    UserWarning,
-                    stacklevel=3,
-                )
-                custom[key] = copy.deepcopy(value)
+        # ``traceback.*`` is formatter configuration for the v1 entry's stderr
+        # traceback, not Runner configuration: it is carried out of band (the
+        # v1 ``Config`` reaches ``workflows._run_callback_entry`` unchanged) and
+        # deliberately dropped here, silently -- Design §11 rules out new
+        # DeprecationWarnings in v2.0 (operator ruling 2026-11-08, F03).
+
+        custom = _legacy_custom(data)
         if custom:
             result["custom"] = custom
         return result
 
     def _convert_v2(self, data: Mapping[str, Any]) -> dict[str, Any]:
-        return copy.deepcopy(dict(data))
+        result = copy.deepcopy(dict(data))
+        system = result.get("system")
+        if isinstance(system, dict) and system.get("extended_mode") is not None:
+            system["extended_mode"] = _normalize_mode_setting(system["extended_mode"])
+        return result
+
+
+def _safe_validation_issue(error: Mapping[str, Any]) -> str:
+    field = ".".join(str(part) for part in error["loc"])
+    reason = error["type"]
+    if reason == "literal_error":
+        # Literal choices come from the model definition, never the rejected input.
+        reason += f"; expected {error['ctx']['expected']}"
+    return f"{field} ({reason})"
 
 
 def _mapping_section(data: Mapping[str, Any], key: str) -> Mapping[str, Any]:
     value = data.get(key)
     return value if isinstance(value, Mapping) else {}
+
+
+def _legacy_custom(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Merge legacy extensions while keeping the explicit custom namespace flat.
+
+    A top-level mapping section (``sem:``, ``xps:``, ...) is how v1 templates
+    keep their own settings, so it becomes ``custom[<section>]`` silently
+    (#624). A non-mapping value, or a mapping named like a v1 section
+    (``sytem:``), still warns: the latter is most likely a typo whose settings
+    would otherwise fall back to their defaults unnoticed.
+    """
+    custom: dict[str, Any] = {}
+    for key, value in data.items():
+        if key in _V1_TOP_LEVEL_KEYS or (key == "registration" and _is_registration_policy(value)):
+            continue
+        message = _legacy_key_warning(key, value)
+        if message is not None:
+            warnings.warn(message, UserWarning, stacklevel=4)
+        custom[key] = copy.deepcopy(value)
+    explicit = data.get("custom", {})
+    if not isinstance(explicit, Mapping):
+        reason = "custom must contain a mapping"
+        raise _config_error(reason)
+    custom.update(copy.deepcopy(explicit))
+    return custom
+
+
+def _legacy_key_warning(key: str, value: object) -> str | None:
+    """Return the warning for an unknown v1 top-level key, or ``None`` for a template section."""
+    preserved = f"Legacy configuration key {key!r} is preserved under custom"
+    near = difflib.get_close_matches(key, sorted(_V1_TOP_LEVEL_KEYS), n=1, cutoff=0.8)
+    if near:
+        return (
+            f"{preserved} and its settings are not applied; {key!r} looks like the v1 section "
+            f"{near[0]!r}. Fix the section name, or move it under `custom:` if it is template settings."
+        )
+    if not isinstance(value, Mapping):
+        return f"{preserved}; move it under `custom:` to silence this warning."
+    return None
 
 
 #: Filenames the v1 loader accepts, in its own priority order
@@ -219,7 +272,9 @@ def _discover_v2_config(root: Path) -> dict[str, Any] | None:
         return _load_mapping(root)
     for path in (root / "rdeconfig.yaml", root / "pyproject.toml"):
         if path.exists():
-            return _load_mapping(path)
+            discovered = _load_optional_mapping(path)
+            if discovered is not None:
+                return discovered
     return None
 
 
@@ -239,42 +294,53 @@ def _discover_config(root: Path, origin: ConfigOrigin) -> dict[str, Any]:
 
     candidates: tuple[Path, ...]
     if origin == "v2":
-        candidates = (root / "rdeconfig.yaml", root / "pyproject.toml")
-    else:
-        tasksupport_dirs = (root / "data" / "tasksupport", root / "tasksupport", root)
-        candidates = tuple(
-            directory / filename
-            for directory in tasksupport_dirs
-            for filename in ("rdeconfig.yaml", "rdeconfig.yml", "pyproject.toml")
-        )
+        return _discover_v2_config(root) or {}
+    candidates = _legacy_config_candidates(root)
     for path in candidates:
         if path.exists():
             return _load_mapping(path)
     return {}
 
 
+def _legacy_config_candidates(root: Path) -> tuple[Path, ...]:
+    directories = (root / "data" / "tasksupport", root / "tasksupport", root)
+    return tuple(directory / name for directory in directories for name in _V1_CONFIG_FILENAMES)
+
+
 def _load_mapping(path: Path) -> dict[str, Any]:
+    return _load_optional_mapping(path) or {}
+
+
+def _load_optional_mapping(path: Path) -> dict[str, Any] | None:
+    """Distinguish an absent TOML tool table from a present empty configuration."""
     if not path.exists():
         reason = f"configuration file does not exist: {path}"
         raise _config_error(reason)
     try:
-        if path.suffix.lower() in {".yaml", ".yml"}:
-            raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        elif path.suffix.lower() == ".toml":
-            document = tomllib.loads(path.read_text(encoding="utf-8"))
-            raw = document.get("tool", {}).get("rdetoolkit", {})
-        else:
-            reason = f"unsupported configuration file: {path.name}"
-            raise _config_error(reason)
-    except (OSError, tomllib.TOMLDecodeError, yaml.YAMLError) as exc:
-        reason = f"could not read {path}: {exc}"
+        raw = _read_configuration(path)
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, yaml.YAMLError) as exc:
+        reason = f"could not parse configuration file {path.name} ({type(exc).__name__})"
         raise _config_error(reason) from exc
     if raw is None:
-        return {}
+        return None if path.suffix.lower() == ".toml" else {}
     if not isinstance(raw, Mapping):
         reason = f"{path.name} must contain a mapping at the top level"
         raise _config_error(reason)
     return copy.deepcopy(dict(raw))
+
+
+def _read_configuration(path: Path) -> Any:
+    if path.suffix.lower() in {".yaml", ".yml"}:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    if path.suffix.lower() == ".toml":
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+        tool = document.get("tool", {})
+        if not isinstance(tool, Mapping):
+            reason = "pyproject.toml tool must be a table"
+            raise _config_error(reason)
+        return tool.get("rdetoolkit")
+    reason = f"unsupported configuration file: {path.name}"
+    raise _config_error(reason)
 
 
 def _config_error(reason: str) -> RdeConfigError:
@@ -283,3 +349,19 @@ def _config_error(reason: str) -> RdeConfigError:
     message = f"{message} Remediation: {error_def.remediation}"
     error_cls: Any = RdeConfigError
     return error_cls(code=1002, name=error_def.name, message=message)
+
+
+def _preserve_magic_omission(data: dict[str, Any], source: Config) -> None:
+    if "magic_variable" not in source.system.model_fields_set:
+        data.get("system", {}).pop("magic_variable", None)
+
+
+def _canonical_model_data(source: RdeConfig) -> dict[str, Any]:
+    data = source.model_dump()
+    if source.registration is None:
+        data.pop("registration")
+    if "extended_mode" not in source.system.model_fields_set:
+        data["system"].pop("extended_mode", None)
+    if "magic_variable" not in source.system.model_fields_set:
+        data["system"].pop("magic_variable", None)
+    return data

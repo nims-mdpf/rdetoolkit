@@ -1,0 +1,187 @@
+---
+title: rdetoolkit.nodes
+slug: rdetoolkit/nodes
+search:
+  boost: 0.5
+---
+
+`rdetoolkit.nodes` は flow から呼ぶ組込ノードを提供します。組込ノードは、入力の読み込みや成果物の保存のように、どの構造化処理でも必要になる作業を部品にしたものです。どのノードも `@node` で登録された普通の関数なので、flow の外から直接呼んでテストできます。使い方は [組込ノードで読み書きする](/usage/builtin-nodes) を参照してください。
+
+組込ノードはいつも登録されているので、`rdetoolkit nodes list` に `--module` を付けなくても一覧に出ます。表の「ノードではない」と書いた名前は、呼び出しがコールログに記録されない普通の関数やクラスです。
+
+| 用途 | 名前 |
+| --- | --- |
+| 入力の読み込み | `read_text`, `read_lines`, `detect_encoding`, `read_json`, `read_csv_with_header`, `read_excel`, `read_excel_fills`, `list_excel_sheets`, `read_key_values`, `unzip_inputs` |
+| 構造化ファイルと invoice の保存 | `save_csv`, `save_json`, `save_text`, `save_invoice` |
+| invoice の custom と説明欄 | `set_custom_fields`, `describe_features`, `resolve_custom_key`(ノードではない) |
+| メタデータ | `parse_invoice_meta`, `build_meta`, `save_meta` |
+| 画像 | `to_png`, `to_jpeg`, `render_png`, `make_thumbnail`, `save_main_image`, `save_image`, `copy_file` |
+| raw ディレクトリのコピー | `copy_raw`, `remove_raw_copy`, `replace_raw_copy` |
+| グラフ | `plot_lines`, `plot_scatter`, `save_figure`, `save_html_figure` |
+| 外部プログラムの実行 | `run_program`、戻り値の型 `CompletedProgram`(ノードではない)、`to_wine_path`(ノードではない) |
+| ログファイルの成果物 | `artifact_logger`、補助クラス `ArtifactLogger`(ノードではない) |
+| 移行補助 | `as_node`(ノードではない。既存クラスのメソッドをノードとして登録します) |
+
+`render_png` で PDF や SVG を変換するには追加パッケージ(`pip install "rdetoolkit[render]"`)が、`save_html_figure` には plotly(`pip install "rdetoolkit[plotly]"`)が必要です。
+
+CSV からグラフを描く仕様起点の API(`render_graph`)は組込ノードではなく、[rdetoolkit.graph](<./12-graph.mdx>) にあります。
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.detect_encoding.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_csv_with_header.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_excel_fills.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.list_excel_sheets.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.read_key_values.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.unzip_inputs.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_csv.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_json.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_text.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_invoice.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.set_custom_fields.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.resolve_custom_key.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.describe_features.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.parse_invoice_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.build_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_meta.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_jpeg.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.render_png.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.make_thumbnail.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_main_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_image.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_file.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.copy_raw.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.remove_raw_copy.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.replace_raw_copy.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_lines.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.plot_scatter.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.save_html_figure.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.run_program.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.CompletedProgram.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.to_wine_path.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.artifact_logger.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.ArtifactLogger.md</include>
+
+---
+
+<include>/_api/src.rdetoolkit.nodes.as_node.md</include>

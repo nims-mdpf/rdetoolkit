@@ -1,0 +1,20 @@
+{
+  "name": "rdetoolkit-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "api": "cd .. && uv run --frozen --only-group docs python tools/docs/gen_api_docs.py",
+    "predev": "npm run api",
+    "dev": "blume dev",
+    "prebuild": "npm run api",
+    "build": "blume build",
+    "preview": "blume preview",
+    "validate": "blume validate --strict"
+  },
+  "devDependencies": {
+    "blume": "2.2.7"
+  }
+}

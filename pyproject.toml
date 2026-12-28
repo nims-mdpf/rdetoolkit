@@ -1,11 +1,11 @@
 [project]
 name = "rdetoolkit"
-version = "2.0.0rc1"
+version = "2.0.1"
 description = "A module that supports the workflow of the RDE dataset construction program"
 authors = [{ name = "NIMS MDPF", email = "rde@nims.go" }]
 keywords = ["rdetoolkit", "RDE", "toolkit", "structure", "dataset"]
 classifiers = [
-    'Development Status :: 3 - Alpha',
+    'Development Status :: 5 - Production/Stable',
     'Programming Language :: Python',
     'Programming Language :: Python :: 3',
     'Programming Language :: Python :: 3 :: Only',
@@ -50,9 +50,11 @@ requires-python = ">= 3.10"
 [project.optional-dependencies]
 minio = ["minio>=7.2.15"]
 plotly = ["plotly>=6.3.1"]
+render = ["pypdfium2>=4.30", "cairosvg>=2.7"]
+testing = ["pytest>=7.4.0"]
 
 [tool.setuptools]
-package_data = { "rdetoolkit" = ["py.typed", "*.pyi", "_agent/*.md"] }
+package_data = { "rdetoolkit" = ["py.typed", "*.pyi"] }
 
 
 [project.scripts]
@@ -83,22 +85,20 @@ dev = [
     "pytest-mpl>=0.17.0",
     "tox>=4.6.4",
     "types-python-dateutil>=2.8.19.14",
-    "mkdocs>=1.6.1,<2.0.0",
-    "mkdocs-material>=9.5.1",
-    "mkdocstrings[crystal,python]>=0.27.0",
     "pre-commit>=3.6.0",
     "types-PyYAML>=6.0.12.20240311",
-    "mkdocs-mermaid2-plugin>=1.1.1",
     "ruff>=0.5.5",
     "jsonschema-markdown>=0.3.8",
-    "mike>=2.1.3",
-    "mkdocs-static-i18n>=1.3.0",
-    "mkdocs-redirects>=1.2.2",
     "plotly>=6.3.1",
     "minio>=7.2.15",
     "superclaude>=4.1.5",
     "tox-uv>=1.28.0",
     "hypothesis>=6.102.0",
+    # tests/test_cli.py imports distutils, which Python 3.12 provides only through setuptools.
+    "setuptools>=80.9.0",
+]
+docs = [
+    "griffe>=1.15.0",
 ]
 # requires = ["hatchling"]
 # build-backend = "hatchling.build"
@@ -107,6 +107,7 @@ dev = [
 python-source = "src"
 module-name = "rdetoolkit._core"
 features = ["pyo3/extension-module"]
+exclude = [".agents/**"]
 
 # The team has agreed not to enforce a maximum character limit per line.
 [tool.ruff]
@@ -330,6 +331,49 @@ markers = [
 ]
 
 
+[tool.towncrier]
+# Changelog fragments for CHANGELOG_v2.md; see changelog.d/README.md (#740).
+directory = "changelog.d"
+filename = "CHANGELOG_v2.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## {version} — {project_date}"
+template = "changelog.d/template.md.jinja"
+underlines = ["", "", ""]
+# Files in changelog.d/ that are not fragments. Setting this list also makes
+# towncrier reject a fragment with an unknown type instead of dropping it.
+ignore = ["README.md", "template.md.jinja"]
+
+# Fragment types, in Keep a Changelog order (the order of the release headings).
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "deprecated"
+name = "Deprecated"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "security"
+name = "Security"
+showcontent = true
+
 [tool.rye]
 managed = true
 
@@ -345,20 +389,13 @@ dev-dependencies = [
     "pytest-mock>=3.11.1",
     "tox>=4.6.4",
     "types-python-dateutil>=2.8.19.14",
-    "mkdocs>=1.6.1,<2.0.0",
-    "mkdocs-material>=9.5.1",
-    "mkdocstrings[crystal,python]>=0.27.0",
     "pre-commit>=3.6.0",
     "types-PyYAML>=6.0.12.20240311",
-    "mkdocs-mermaid2-plugin>=1.1.1",
     "ruff>=0.5.5",
     "jsonschema-markdown>=0.3.8",
-    "mike>=2.1.3",
     "minio>=7.2.15",
-    "mkdocs-static-i18n>=1.3.0",
-    "mkdocs-redirects>=1.2.2",
 ]
 
 [tool.rye.scripts]
 generate-stubs = "stubgen -o src/ src/rdetoolkit/"
-export-locks = "bash -c 'uv lock && uv export --no-dev --extra minio --format requirements-txt --no-editable > requirements.lock && uv export --group dev --extra minio --format requirements-txt --no-editable > requirements-dev.lock && sed -i '' \"/^\\.$/d\" requirements-dev.lock'"
+export-locks = "bash -c 'uv lock && scripts/export_requirements_locks.sh'"

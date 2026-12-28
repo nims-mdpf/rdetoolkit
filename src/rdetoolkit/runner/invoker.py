@@ -2,18 +2,92 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import replace
 from typing import Protocol
 
 from typing import TYPE_CHECKING
 
 from rdetoolkit.api.request import ExecutionTarget, FlowTarget, LegacyCallbackTarget
 from rdetoolkit.core.context import RunContext
+from rdetoolkit.core.flow import flow_for_runner
+from rdetoolkit.domain.paths import relative_input_paths
 from rdetoolkit.report.events import EventSink
 from rdetoolkit.runner.execute import ExecutionResult, run_tile
 from rdetoolkit.types import RdeConfig
 
 if TYPE_CHECKING:
     from rdetoolkit.runner.planner import TileMaterial
+
+
+#: The failure list of the innermost active :func:`capture_target_failures`.
+#: A context variable rather than Runner state: the v1 entry needs the exception
+#: object of a failed tile, which ``TileExecutor`` normalizes into a JSON-ready
+#: record, and a ContextVar keeps concurrent in-process runs apart.
+_TARGET_FAILURES: ContextVar[list[Exception] | None] = ContextVar("rdetoolkit_target_failures", default=None)
+
+
+@contextmanager
+def capture_target_failures() -> Iterator[list[Exception]]:
+    """Hold the latest exception an invoked target raised while the context is active.
+
+    This is the seam the v1 entry (``workflows.run(custom_dataset_function=...)``)
+    uses to obtain the primary exception of a failed tile, so it can write the
+    stderr traceback v1.7.1 wrote. Execution is unaffected: every exception is
+    still re-raised to ``TileExecutor`` exactly as before.
+
+    Yields:
+        A list holding at most one exception: the most recent failure. Earlier
+        failures are dropped so their tracebacks are released.
+    """
+    failures: list[Exception] = []
+    token = _TARGET_FAILURES.set(failures)
+    try:
+        yield failures
+    finally:
+        _TARGET_FAILURES.reset(token)
+
+
+#: The failure list of the innermost active :func:`capture_run_failures`.
+#: Kept apart from the target failures: a run-level error (configuration,
+#: mode, pre/post validation, a fail-fast iteration wrapper) is reported
+#: without a ``call_id``, so the v1 entry pairs each kind of report error only
+#: with the exception of the same kind.
+_RUN_FAILURES: ContextVar[list[Exception] | None] = ContextVar("rdetoolkit_run_failures", default=None)
+
+
+@contextmanager
+def capture_run_failures() -> Iterator[list[Exception]]:
+    """Hold the exception behind a run-level failure while the context is active.
+
+    The Runner turns an exception raised outside a tile into the failed
+    ``RunReport`` it returns, which drops the exception object. The v1 entry
+    opens this context so it can still write the stderr traceback v1.7.1
+    wrote for such failures (for example an invoice that violates its schema).
+    The run's outcome is unaffected.
+
+    Yields:
+        A list holding at most one exception: the run's failure, if any.
+    """
+    failures: list[Exception] = []
+    token = _RUN_FAILURES.set(failures)
+    try:
+        yield failures
+    finally:
+        _RUN_FAILURES.reset(token)
+
+
+def record_run_failure(exc: Exception) -> None:
+    """Record ``exc`` in the innermost active :func:`capture_run_failures`, if any.
+
+    Args:
+        exc: The exception the Runner converted into a failed report.
+    """
+    failures = _RUN_FAILURES.get()
+    if failures is not None:
+        failures[:] = [exc]
 
 
 class TargetInvoker(Protocol):
@@ -67,8 +141,10 @@ class FlowInvoker:
         if not isinstance(target, FlowTarget):
             msg = "FlowInvoker requires a FlowTarget; a LegacyCallbackTarget belongs to LegacyCallbackInvoker"
             raise TypeError(msg)
+        if context.paths is not None:
+            context.paths = relative_input_paths(replace(context.paths, invoice_org=material.invoice_source))
         return run_tile(
-            target.function,
+            flow_for_runner(target.function),
             context,
             event_sink=event_sink,
             run_id=run_id,
@@ -146,11 +222,20 @@ class InvokerRegistry:
         Returns:
             Primary execution result produced by the selected invoker.
         """
-        return self.for_target(target).invoke(
-            target,
-            context,
-            event_sink=event_sink,
-            run_id=run_id,
-            config=config,
-            material=material,
-        )
+        try:
+            return self.for_target(target).invoke(
+                target,
+                context,
+                event_sink=event_sink,
+                run_id=run_id,
+                config=config,
+                material=material,
+            )
+        except Exception as exc:
+            failures = _TARGET_FAILURES.get()
+            if failures is not None:
+                # Keep only the latest failure: the v1 entry formats the last
+                # one, and holding every tile's traceback (frames, locals) for
+                # the whole run would keep large objects alive under continue.
+                failures[:] = [exc]
+            raise

@@ -19,6 +19,12 @@ class Event:
     @classmethod
     def iteration_completed(cls, *, run_id: str, index: int) -> Event: ...
     @classmethod
+    def prepare_started(cls, *, run_id: str, prepare_id: str) -> Event: ...
+    @classmethod
+    def prepare_completed(cls, *, run_id: str, prepare_id: str, duration_ms: float = ...) -> Event: ...
+    @classmethod
+    def prepare_failed(cls, *, run_id: str, prepare_id: str, error: BaseException) -> Event: ...
+    @classmethod
     def node_started(cls, *, run_id: str, node_id: str, call_id: str) -> Event: ...
     @classmethod
     def node_completed(
@@ -39,6 +45,40 @@ class Event:
         error: Exception | None = None,
         error_type: str = ...,
         error_msg: str = ...,
+    ) -> Event: ...
+    @classmethod
+    def node_argument_rejected(
+        cls,
+        *,
+        run_id: str,
+        node_id: str,
+        iteration_index: int,
+        parameter: str,
+        expected_type: str,
+        actual_type: str,
+    ) -> Event: ...
+    @classmethod
+    def node_invocation_started(
+        cls,
+        *,
+        run_id: str,
+        node_id: str,
+        invocation_id: str,
+        iteration_index: int,
+        parent_invocation_id: str | None = None,
+    ) -> Event: ...
+    @classmethod
+    def node_invocation_finished(
+        cls,
+        *,
+        run_id: str,
+        node_id: str,
+        invocation_id: str,
+        iteration_index: int,
+        outcome: str,
+        call_id: str,
+        duration_ms: float,
+        error_type: str = "",
     ) -> Event: ...
     @classmethod
     def warning(cls, *, run_id: str, code: int, message: str) -> Event: ...
