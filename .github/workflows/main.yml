@@ -8,6 +8,8 @@ on:
     branches:
       - main
       - 'develop*'
+      # `*` does not match `/`, so develop/v2 needs its own pattern.
+      - 'develop/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -29,13 +31,7 @@ jobs:
         run: pipx run --spec towncrier==26.9.0 towncrier build --draft --version Unreleased
       - name: Reject new entries written into CHANGELOG_v2.md
         if: ${{ startsWith(github.base_ref, 'develop') }}
-        run: |
-          # HEAD is the merge commit of the pull request; HEAD^1 is its base.
-          # An added top-level bullet is a new entry; other edits are allowed.
-          if git diff --unified=0 HEAD^1 HEAD -- CHANGELOG_v2.md | grep -q '^+- '; then
-            echo "::error file=CHANGELOG_v2.md::Add the entry as a file in changelog.d/ instead (see changelog.d/README.md)."
-            exit 1
-          fi
+        run: bash scripts/check_changelog_entries.sh
 
   test:
     runs-on: ubuntu-latest
