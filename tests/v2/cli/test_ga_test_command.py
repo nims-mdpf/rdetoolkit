@@ -42,7 +42,6 @@ import os
 import subprocess
 import sys
 import textwrap
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -50,6 +49,11 @@ from typer.testing import CliRunner
 
 from rdetoolkit.cli import test_cmd
 from rdetoolkit.cli.app import app
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # tomli is a dependency on Python 3.10 (pyproject.toml)
+    import tomli as tomllib
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = REPO_ROOT / "tests" / "v2" / "testing" / "fixtures" / "rde_case" / "sample"
