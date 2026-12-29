@@ -229,7 +229,8 @@ def _mismatch_error(node_id: str, param_name: str, detail: dict[str, Any] | None
 
 def _annotation_text(annotation: Any) -> str:
     """Render an annotation as type text (``int``, ``str | None``, ``pathlib.Path``)."""
-    if isinstance(annotation, type):
+    # Python 3.10 treats list[int] as a type; get_origin keeps its arguments.
+    if isinstance(annotation, type) and typing.get_origin(annotation) is None:
         return type_name_of(annotation)
     try:
         text = str(annotation)

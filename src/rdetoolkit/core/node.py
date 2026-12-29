@@ -72,7 +72,8 @@ def _annotation_type_name(annotation: Any) -> str:
         return "None"
     if isinstance(annotation, str):
         return annotation
-    if isinstance(annotation, type):
+    # Python 3.10 treats list[int] as a type; get_origin keeps its arguments.
+    if isinstance(annotation, type) and typing.get_origin(annotation) is None:
         return type_name(annotation)
     return str(annotation).replace("typing.", "")
 
