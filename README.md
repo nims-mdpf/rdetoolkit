@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-![GitHub Release](https://img.shields.io/github/v/release/nims-mdpf/rdetoolkit)
+[![PyPI](https://img.shields.io/pypi/v/rdetoolkit)](https://pypi.org/project/rdetoolkit/)
 [![python.org](https://img.shields.io/badge/Python-3.10%7C3.11%7C3.12%7C3.13%7C3.14-%233776AB?logo=python)](https://www.python.org/downloads/)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](https://github.com/nims-mdpf/rdetoolkit/blob/main/LICENSE)
 [![Issue](https://img.shields.io/badge/issue_tracking-github-orange)](https://github.com/nims-mdpf/rdetoolkit/issues)

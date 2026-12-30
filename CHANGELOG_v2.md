@@ -5,7 +5,7 @@
 
 <!-- towncrier release notes start -->
 
-## 2.0.1 — 2026-12-29
+## 2.0.1 — 2026-12-30
 
 First general availability release of v2. The version number 2.0.0 is
 skipped because it is unusable on PyPI. Run reports written by 2.0.0rc1 are
