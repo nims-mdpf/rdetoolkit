@@ -46,7 +46,7 @@ jobs:
           source .venv/bin/activate
           coverage-badge -o docs/img/coverage.svg -f
       - name: Upload coverage badge and reports
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-badge-and-reports
           path: |
