@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/v1/usage/mode/mode_invoice.json",
+  "lastModified": null,
+  "locale": "ja",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_invoice.md",
+  "route": "/v1/usage/mode/mode_invoice",
+  "title": "Invoiceモードとは",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_invoice",
+  "version": "v1",
+  "markdown": "---\ntitle: Invoiceモードとは\nslug: usage/mode/mode_invoice\nsidebar:\n  label: invoiceモード\n---\n\n## 目的\n\nRDEデータ登録における、最も基本的な処理モードです。RDEの送り状(Web上の登録画面)を利用して、データを1つずつ登録するモードのことを指します。\n\n![invoice_mode](/rdetoolkit/blume-assets/content/v1/img/invoice_mode.svg)\n\n### 特徴\n\n- 1つの実験結果を1つのデータセットとして登録\n- シンプルな設定と操作\n- 初心者に最適\n\n## 使用場面\n\n- 単発の実験データ登録\n\n## 設定例\n\nInvoiceモードを使用する場合、設定ファイルの変更等は不要です。\n\n## ディレクトリ構造\n\n構造化処理実行前後のディレクトリ構造は、以下のとおりです。\n\n```bash\ndata\n├── inputdata\n│   └── 20250101_myexp.dat\n├── invoice\n│   └── invoice.json\n└── tasksupport\n    ├── invoice.schema.json\n    ├── metadata-def.json\n    └── rdeconfig.yml\n```\n\n実行後のディレクトリは以下の通りです。\n\n> ファイル等は出力例です。構造化処理の定義によって変化します。\n\n```bash\ndata\n├── attachment\n├── inputdata\n│   └── 20250101_myexp.dat\n├── invoice\n│   └── invoice.json\n├── invoice_patch\n├── logs\n│   └── rdesys_20260106_092845.log\n├── main_image\n│   └── 20250101.png\n├── meta\n├── nonshared_raw\n├── other_image\n│   └── 20250101_log_scale.png\n├── raw\n│   └── 20250101_myexp.dat\n├── structured\n│   └── 20250101_myexp.csv\n├── tasksupport\n│   ├── default_value.csv\n│   ├── invoice.schema.json\n│   ├── metadata-def.json\n│   └── rdeconfig.yml\n├── temp\n└── thumbnail\n```\n"
+}

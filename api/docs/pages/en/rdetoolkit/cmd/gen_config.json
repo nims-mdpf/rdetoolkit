@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/en/rdetoolkit/cmd/gen_config.json",
+  "lastModified": null,
+  "locale": "en",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/gen_config.md",
+  "route": "/en/rdetoolkit/cmd/gen_config",
+  "title": "rdetoolkit.cmd.gen_config",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/gen_config",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.cmd.gen_config\nslug: rdetoolkit/cmd/gen_config\n---\n\n`rdetoolkit.cmd.gen_config` implements the CLI command `new config` (its deprecated alias `gen-config` runs the same code). The `rdeconfig.yaml` it writes is in the v1 format, so place it in `data/tasksupport/`. At the project root it is read as the v2 format, and v1 keys such as `traceback:` cause E1002.\n\n---\n\n## `GenerateConfigCommand` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand]\n\n```python\nclass GenerateConfigCommand(\n    output_dir: Path,\n    template: Literal['minimal', 'full', 'multitile', 'rdeformat', 'smarttable', 'interactive'],\n    overwrite: bool,\n    lang: Literal['en', 'ja'],\n)\n```\n\nCreate rdeconfig.yaml files from predefined templates.\n\n### `lang` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.lang]\n\n```python\nlang: Literal['en', 'ja'] = lang\n```\n\n### `logger` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.logger]\n\n```python\nlogger: Logger = get_logger(__name__)\n```\n\n### `output_dir` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.output_dir]\n\n```python\noutput_dir: Path = output_dir\n```\n\n### `overwrite` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.overwrite]\n\n```python\noverwrite: bool = overwrite\n```\n\n### `template` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.template]\n\n```python\ntemplate: Literal['minimal', 'full', 'multitile', 'rdeformat', 'smarttable', 'interactive'] = template\n```\n\n### `invoke` [#src.rdetoolkit.cmd.gen_config.GenerateConfigCommand.invoke]\n\n```python\ndef invoke(self) -> None\n```\n\nGenerate the configuration file at the resolved output path.\n\nEnsures the output directory exists, optionally prompts before overwriting an\nexisting file, renders the configuration template, writes it to disk, and logs\nthe operation. Raises a `typer.BadParameter` if the directory creation or\nfile write fails, and raises `typer.Abort` if the user declines to overwrite.\n"
+}

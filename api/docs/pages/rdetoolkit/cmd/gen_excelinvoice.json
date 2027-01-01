@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/rdetoolkit/cmd/gen_excelinvoice.json",
+  "lastModified": null,
+  "locale": "ja",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/gen_excelinvoice.md",
+  "route": "/rdetoolkit/cmd/gen_excelinvoice",
+  "title": "rdetoolkit.cmd.gen_excelinvoice",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/gen_excelinvoice",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.cmd.gen_excelinvoice\nslug: rdetoolkit/cmd/gen_excelinvoice\n---\n\n`rdetoolkit.cmd.gen_excelinvoice` は CLI の `new excelinvoice` の実装です(非推奨の別名 `make-excelinvoice` も同じ処理です)。`invoice.schema.json` から Excel invoice のテンプレートを作ります。\n\n---\n\n## `GenerateExcelInvoiceCommand` [#src.rdetoolkit.cmd.gen_excelinvoice.GenerateExcelInvoiceCommand]\n\n```python\nclass GenerateExcelInvoiceCommand(\n    invoice_schema_file: pathlib.Path,\n    output_path: pathlib.Path,\n    mode: Literal['file', 'folder'],\n)\n```\n\n### `invoice_schema_file` [#src.rdetoolkit.cmd.gen_excelinvoice.GenerateExcelInvoiceCommand.invoice_schema_file]\n\n```python\ninvoice_schema_file = invoice_schema_file\n```\n\n### `mode` [#src.rdetoolkit.cmd.gen_excelinvoice.GenerateExcelInvoiceCommand.mode]\n\n```python\nmode = mode\n```\n\n### `output_path` [#src.rdetoolkit.cmd.gen_excelinvoice.GenerateExcelInvoiceCommand.output_path]\n\n```python\noutput_path = output_path\n```\n\n### `invoke` [#src.rdetoolkit.cmd.gen_excelinvoice.GenerateExcelInvoiceCommand.invoke]\n\n```python\ndef invoke(self) -> None\n```\n\nGenerate an Excel invoice template from the provided schema.\n"
+}

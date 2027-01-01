@@ -1,0 +1,981 @@
+{
+  "redirects": [
+    {
+      "destination": "/rdetoolkit",
+      "source": "/rdetoolkit/README_ja",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/index.md",
+      "source": "/rdetoolkit/README_ja.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/index.mdx",
+      "source": "/rdetoolkit/README_ja.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en",
+      "source": "/rdetoolkit/en/README_ja",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en.md",
+      "source": "/rdetoolkit/en/README_ja.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en.mdx",
+      "source": "/rdetoolkit/en/README_ja.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/documents_contributing",
+      "source": "/rdetoolkit/contribute/documents_contributing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/documents_contributing.md",
+      "source": "/rdetoolkit/contribute/documents_contributing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/documents_contributing.mdx",
+      "source": "/rdetoolkit/contribute/documents_contributing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/documents_contributing",
+      "source": "/rdetoolkit/en/contribute/documents_contributing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/documents_contributing.md",
+      "source": "/rdetoolkit/en/contribute/documents_contributing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/documents_contributing.mdx",
+      "source": "/rdetoolkit/en/contribute/documents_contributing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/home",
+      "source": "/rdetoolkit/contribute/home",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/home.md",
+      "source": "/rdetoolkit/contribute/home.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/home.mdx",
+      "source": "/rdetoolkit/contribute/home.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/home",
+      "source": "/rdetoolkit/en/contribute/home",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/home.md",
+      "source": "/rdetoolkit/en/contribute/home.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/home.mdx",
+      "source": "/rdetoolkit/en/contribute/home.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/sourcecode_contributing",
+      "source": "/rdetoolkit/contribute/sourcecode_contributing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/sourcecode_contributing.md",
+      "source": "/rdetoolkit/contribute/sourcecode_contributing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/contribute/sourcecode_contributing.mdx",
+      "source": "/rdetoolkit/contribute/sourcecode_contributing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/sourcecode_contributing",
+      "source": "/rdetoolkit/en/contribute/sourcecode_contributing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/sourcecode_contributing.md",
+      "source": "/rdetoolkit/en/contribute/sourcecode_contributing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/contribute/sourcecode_contributing.mdx",
+      "source": "/rdetoolkit/en/contribute/sourcecode_contributing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/development/type_checking",
+      "source": "/rdetoolkit/development/type_checking",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/development/type_checking.md",
+      "source": "/rdetoolkit/development/type_checking.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/development/type_checking.mdx",
+      "source": "/rdetoolkit/development/type_checking.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/development/type_checking",
+      "source": "/rdetoolkit/en/development/type_checking",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/development/type_checking.md",
+      "source": "/rdetoolkit/en/development/type_checking.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/development/type_checking.mdx",
+      "source": "/rdetoolkit/en/development/type_checking.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/migration",
+      "source": "/rdetoolkit/migration_v1_to_v2",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/migration.md",
+      "source": "/rdetoolkit/migration_v1_to_v2.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/migration.mdx",
+      "source": "/rdetoolkit/migration_v1_to_v2.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/migration",
+      "source": "/rdetoolkit/en/migration_v1_to_v2",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/migration.md",
+      "source": "/rdetoolkit/en/migration_v1_to_v2.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/migration.mdx",
+      "source": "/rdetoolkit/en/migration_v1_to_v2.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/reference/error-catalog",
+      "source": "/rdetoolkit/error_catalog",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/reference/error-catalog.md",
+      "source": "/rdetoolkit/error_catalog.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/reference/error-catalog.mdx",
+      "source": "/rdetoolkit/error_catalog.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/reference/error-catalog",
+      "source": "/rdetoolkit/en/rdetoolkit/error_catalog",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/reference/error-catalog.md",
+      "source": "/rdetoolkit/en/rdetoolkit/error_catalog.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/reference/error-catalog.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/error_catalog.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/compressed_controller",
+      "source": "/rdetoolkit/impl/compressed_controller",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/compressed_controller.md",
+      "source": "/rdetoolkit/impl/compressed_controller.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/compressed_controller.mdx",
+      "source": "/rdetoolkit/impl/compressed_controller.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/compressed_controller",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/compressed_controller",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/compressed_controller.md",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/compressed_controller.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/compressed_controller.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/compressed_controller.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/input_controller",
+      "source": "/rdetoolkit/impl/input_controller",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/input_controller.md",
+      "source": "/rdetoolkit/impl/input_controller.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/impl/input_controller.mdx",
+      "source": "/rdetoolkit/impl/input_controller.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/input_controller",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/input_controller",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/input_controller.md",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/input_controller.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/impl/input_controller.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/impl/input_controller.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/interface/filechecker",
+      "source": "/rdetoolkit/interface/filechecker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/interface/filechecker.md",
+      "source": "/rdetoolkit/interface/filechecker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/interface/filechecker.mdx",
+      "source": "/rdetoolkit/interface/filechecker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/interface/filechecker",
+      "source": "/rdetoolkit/en/rdetoolkit/interface/filechecker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/interface/filechecker.md",
+      "source": "/rdetoolkit/en/rdetoolkit/interface/filechecker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/interface/filechecker.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/interface/filechecker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/modeproc",
+      "source": "/rdetoolkit/modeproc",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/modeproc.md",
+      "source": "/rdetoolkit/modeproc.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/modeproc.mdx",
+      "source": "/rdetoolkit/modeproc.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/modeproc",
+      "source": "/rdetoolkit/en/rdetoolkit/modeproc",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/modeproc.md",
+      "source": "/rdetoolkit/en/rdetoolkit/modeproc.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/modeproc.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/modeproc.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing",
+      "source": "/rdetoolkit/processing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing.md",
+      "source": "/rdetoolkit/processing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing.mdx",
+      "source": "/rdetoolkit/processing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing",
+      "source": "/rdetoolkit/en/rdetoolkit/processing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/context",
+      "source": "/rdetoolkit/processing/context",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/context.md",
+      "source": "/rdetoolkit/processing/context.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/context.mdx",
+      "source": "/rdetoolkit/processing/context.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/context",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/context",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/context.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/context.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/context.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/context.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/factories",
+      "source": "/rdetoolkit/processing/factories",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/factories.md",
+      "source": "/rdetoolkit/processing/factories.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/factories.mdx",
+      "source": "/rdetoolkit/processing/factories.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/factories",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/factories",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/factories.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/factories.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/factories.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/factories.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/pipeline",
+      "source": "/rdetoolkit/processing/pipeline",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/pipeline.md",
+      "source": "/rdetoolkit/processing/pipeline.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/pipeline.mdx",
+      "source": "/rdetoolkit/processing/pipeline.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/pipeline",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/pipeline",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/pipeline.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/pipeline.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/pipeline.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/pipeline.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors",
+      "source": "/rdetoolkit/processing/processors",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors.md",
+      "source": "/rdetoolkit/processing/processors.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors.mdx",
+      "source": "/rdetoolkit/processing/processors.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/datasets",
+      "source": "/rdetoolkit/processing/processors/datasets",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/datasets.md",
+      "source": "/rdetoolkit/processing/processors/datasets.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/datasets.mdx",
+      "source": "/rdetoolkit/processing/processors/datasets.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/datasets",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/datasets",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/datasets.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/datasets.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/datasets.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/datasets.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/descriptions",
+      "source": "/rdetoolkit/processing/processors/descriptions",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/descriptions.md",
+      "source": "/rdetoolkit/processing/processors/descriptions.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/descriptions.mdx",
+      "source": "/rdetoolkit/processing/processors/descriptions.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/descriptions",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/descriptions",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/descriptions.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/descriptions.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/descriptions.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/descriptions.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/files",
+      "source": "/rdetoolkit/processing/processors/files",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/files.md",
+      "source": "/rdetoolkit/processing/processors/files.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/files.mdx",
+      "source": "/rdetoolkit/processing/processors/files.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/files",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/files",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/files.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/files.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/files.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/files.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/invoice",
+      "source": "/rdetoolkit/processing/processors/invoice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/invoice.md",
+      "source": "/rdetoolkit/processing/processors/invoice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/invoice.mdx",
+      "source": "/rdetoolkit/processing/processors/invoice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/invoice",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/invoice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/invoice.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/invoice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/invoice.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/invoice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/thumbnails",
+      "source": "/rdetoolkit/processing/processors/thumbnails",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/thumbnails.md",
+      "source": "/rdetoolkit/processing/processors/thumbnails.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/thumbnails.mdx",
+      "source": "/rdetoolkit/processing/processors/thumbnails.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/thumbnails",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/thumbnails",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/thumbnails.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/thumbnails.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/thumbnails.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/thumbnails.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/validation",
+      "source": "/rdetoolkit/processing/processors/validation",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/validation.md",
+      "source": "/rdetoolkit/processing/processors/validation.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/validation.mdx",
+      "source": "/rdetoolkit/processing/processors/validation.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/validation",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/validation",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/validation.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/validation.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/validation.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/validation.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/variables",
+      "source": "/rdetoolkit/processing/processors/variables",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/variables.md",
+      "source": "/rdetoolkit/processing/processors/variables.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/rdetoolkit/processing/processors/variables.mdx",
+      "source": "/rdetoolkit/processing/processors/variables.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/variables",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/variables",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/variables.md",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/variables.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/rdetoolkit/processing/processors/variables.mdx",
+      "source": "/rdetoolkit/en/rdetoolkit/processing/processors/variables.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/tutorials/first-flow",
+      "source": "/rdetoolkit/tutorial_v2",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/tutorials/first-flow.md",
+      "source": "/rdetoolkit/tutorial_v2.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/tutorials/first-flow.mdx",
+      "source": "/rdetoolkit/tutorial_v2.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/tutorials/first-flow",
+      "source": "/rdetoolkit/en/tutorial_v2",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/tutorials/first-flow.md",
+      "source": "/rdetoolkit/en/tutorial_v2.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/tutorials/first-flow.mdx",
+      "source": "/rdetoolkit/en/tutorial_v2.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/config",
+      "source": "/rdetoolkit/usage/config/config",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/config.md",
+      "source": "/rdetoolkit/usage/config/config.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/config.mdx",
+      "source": "/rdetoolkit/usage/config/config.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/config",
+      "source": "/rdetoolkit/en/usage/config/config",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/config.md",
+      "source": "/rdetoolkit/en/usage/config/config.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/config.mdx",
+      "source": "/rdetoolkit/en/usage/config/config.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/usage/quickstart",
+      "source": "/rdetoolkit/usage/quickstart",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/usage/quickstart.md",
+      "source": "/rdetoolkit/usage/quickstart.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/v1/usage/quickstart.mdx",
+      "source": "/rdetoolkit/usage/quickstart.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/usage/quickstart",
+      "source": "/rdetoolkit/en/usage/quickstart",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/usage/quickstart.md",
+      "source": "/rdetoolkit/en/usage/quickstart.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/v1/usage/quickstart.mdx",
+      "source": "/rdetoolkit/en/usage/quickstart.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing",
+      "source": "/rdetoolkit/usage/structured_process/development_guide",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing.md",
+      "source": "/rdetoolkit/usage/structured_process/development_guide.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing.mdx",
+      "source": "/rdetoolkit/usage/structured_process/development_guide.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing",
+      "source": "/rdetoolkit/en/usage/structured_process/development_guide",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing.md",
+      "source": "/rdetoolkit/en/usage/structured_process/development_guide.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing.mdx",
+      "source": "/rdetoolkit/en/usage/structured_process/development_guide.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing",
+      "source": "/rdetoolkit/usage/structured_process/structured",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing.md",
+      "source": "/rdetoolkit/usage/structured_process/structured.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/user-guide/structured-processing.mdx",
+      "source": "/rdetoolkit/usage/structured_process/structured.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing",
+      "source": "/rdetoolkit/en/usage/structured_process/structured",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing.md",
+      "source": "/rdetoolkit/en/usage/structured_process/structured.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/rdetoolkit/en/user-guide/structured-processing.mdx",
+      "source": "/rdetoolkit/en/usage/structured_process/structured.mdx",
+      "statusCode": 301
+    }
+  ],
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ],
+      "source": "/rdetoolkit/(.*).md"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ],
+      "source": "/rdetoolkit/(.*).mdx"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ],
+      "source": "/rdetoolkit/(.*).txt"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ],
+      "source": "/rdetoolkit/(.*).md"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ],
+      "source": "/rdetoolkit/(.*).mdx"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Powered-By",
+          "value": "Blume"
+        }
+      ],
+      "source": "/rdetoolkit/:path(.*)?"
+    },
+    {
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</rdetoolkit/.well-known/api-catalog>; rel=\"api-catalog\"; type=\"application/linkset+json; profile=\\\"https://www.rfc-editor.org/info/rfc9727\\\"\", </rdetoolkit/.well-known/ai-catalog.json>; rel=\"ai-catalog\"; type=\"application/ai-catalog+json\", </rdetoolkit/openapi.json>; rel=\"service-desc\"; type=\"application/json\", </rdetoolkit/agent-readability.json>; rel=\"describedby\"; type=\"application/json\", </rdetoolkit/llms.txt>; rel=\"describedby\"; type=\"text/plain\", </rdetoolkit/index.md>; rel=\"alternate\"; type=\"text/markdown\""
+        }
+      ],
+      "source": "/rdetoolkit"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\""
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/api-catalog"
+    },
+    {
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/ai-catalog.json"
+    },
+    {
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/ard.json"
+    },
+    {
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/api-catalog"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/agent-skills/(.*).md"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/gzip"
+        }
+      ],
+      "source": "/rdetoolkit/.well-known/agent-skills/(.*).tar.gz"
+    },
+    {
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "sandbox"
+        }
+      ],
+      "source": "/rdetoolkit/blume-assets/(.*).svg"
+    },
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ],
+      "source": "/rdetoolkit/blume-assets/(.*).svg"
+    }
+  ]
+}

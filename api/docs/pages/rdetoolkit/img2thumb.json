@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/rdetoolkit/img2thumb.json",
+  "lastModified": null,
+  "locale": "ja",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/img2thumb.md",
+  "route": "/rdetoolkit/img2thumb",
+  "title": "rdetoolkit.img2thumb",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/img2thumb",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.img2thumb\nslug: rdetoolkit/img2thumb\n---\n\n`rdetoolkit.img2thumb` は代表画像をサムネイル用ディレクトリへコピーし、縮小します。flow では組込ノード `make_thumbnail` が使えます([rdetoolkit.nodes](</rdetoolkit/rdetoolkit/nodes>))。\n\n---\n\n## `copy_images_to_thumbnail` [#src.rdetoolkit.img2thumb.copy_images_to_thumbnail]\n\n```python\ndef copy_images_to_thumbnail(\n    out_dir_thumb_img: str | Path,\n    out_dir_main_img: str | Path,\n    *,\n    target_image_name: str | None = None,\n    img_ext: str | None = None,\n) -> None\n```\n\nCopy the image files in the other image folder and the main image folder to the thumbnail folder.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `out_dir_thumb_img` | `str` | directory path where thumbnail image is saved | *required* |\n| `out_dir_main_img` | `str` | directory path where main image is saved | *required* |\n| `target_image_name` | `str` | Specify the name of the image file to be copied to the thumbnail folder. | `None` |\n| `img_ext` | `str` | image file extension. | `None` |\n\n---\n\n## `resize_image` [#src.rdetoolkit.img2thumb.resize_image]\n\n```python\ndef resize_image(\n    path: str | Path,\n    width: int = 640,\n    height: int = 480,\n    output_path: str | Path | None = None,\n) -> str\n```\n\nResize an image to the specified width and height while maintaining its aspect ratio.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `path` | `str \\| Path` | The path to the image file. | *required* |\n| `width` | `int` | The target width of the resized image. Defaults to 640. | `640` |\n| `height` | `int` | The target height of the resized image. Defaults to 480. | `480` |\n| `output_path` | `str \\| Path \\| None` | The path where the resized image will be saved. If None, the original image will be overwritten. | `None` |\n\n**Raises:**\n\n| Type | Description |\n| --- | --- |\n| `StructuredError` | If the width or height is less than or equal to 0. |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `str` | This function does not return a value. |\n"
+}

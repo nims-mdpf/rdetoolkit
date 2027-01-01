@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 236" width="1040" height="236" role="img" aria-labelledby="t d" font-family="'Noto Sans JP', 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">RDEToolKit workflow</title>
+  <desc id="d">Input data goes through RDEToolKit pre-processing, your own processing function, and RDEToolKit post-processing, and comes out as an RDE dataset ready to register.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a94a6"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <g stroke="#8a94a6" stroke-width="2.5" marker-end="url(#arrow)">
+    <line x1="172" y1="118" x2="206" y2="118"/>
+    <line x1="398" y1="118" x2="432" y2="118"/>
+    <line x1="624" y1="118" x2="658" y2="118"/>
+    <line x1="850" y1="118" x2="884" y2="118"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="12" y="38" width="160" height="160" rx="14" fill="#64748b"/>
+    <rect x="210" y="22" width="188" height="192" rx="14" fill="#4051b5"/>
+    <rect x="436" y="22" width="188" height="192" rx="14" fill="#d9682b"/>
+    <rect x="662" y="22" width="188" height="192" rx="14" fill="#4051b5"/>
+    <rect x="888" y="38" width="140" height="160" rx="14" fill="#15803d"/>
+  </g>
+
+  <g fill="#ffffff" text-anchor="middle">
+    <text x="92" y="92" font-size="19" font-weight="700">Input data</text>
+    <g font-size="13.5" opacity="0.92">
+      <text x="92" y="124">inputdata</text>
+      <text x="92" y="146">invoice</text>
+      <text x="92" y="168">tasksupport</text>
+    </g>
+
+    <text x="304" y="54" font-size="12" font-weight="600" letter-spacing="1.5" opacity="0.85">STEP 1 · RDEToolKit</text>
+    <text x="304" y="84" font-size="20" font-weight="700">Pre-processing</text>
+    <g font-size="14" opacity="0.92">
+      <text x="304" y="126">Mode detection</text>
+      <text x="304" y="150">Directory setup</text>
+      <text x="304" y="174">Input file loading</text>
+    </g>
+
+    <text x="530" y="54" font-size="12" font-weight="600" letter-spacing="1.5" opacity="0.85">STEP 2 · YOUR CODE</text>
+    <text x="530" y="84" font-size="20" font-weight="700">Custom processing</text>
+    <g font-size="14" opacity="0.92">
+      <text x="530" y="126" font-family="'SFMono-Regular', Menlo, Consolas, monospace">dataset(paths)</text>
+      <text x="530" y="150">Convert &amp; analyze</text>
+      <text x="530" y="174">Plots, CSV, metadata</text>
+    </g>
+
+    <text x="756" y="54" font-size="12" font-weight="600" letter-spacing="1.5" opacity="0.85">STEP 3 · RDEToolKit</text>
+    <text x="756" y="84" font-size="20" font-weight="700">Post-processing</text>
+    <g font-size="14" opacity="0.92">
+      <text x="756" y="126">Validation</text>
+      <text x="756" y="150">Thumbnails</text>
+      <text x="756" y="174">Description transfer</text>
+    </g>
+
+    <text x="958" y="98" font-size="19" font-weight="700">RDE</text>
+    <text x="958" y="122" font-size="19" font-weight="700">dataset</text>
+    <text x="958" y="156" font-size="13.5" opacity="0.92">ready to</text>
+    <text x="958" y="176" font-size="13.5" opacity="0.92">register</text>
+  </g>
+</svg>

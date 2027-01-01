@@ -1,0 +1,26 @@
+{
+  "artifacts": {
+    "markdown": {
+      "pattern": "https://nims-mdpf.github.io/rdetoolkit/{route}.md"
+    },
+    "api": {
+      "openapi": "https://nims-mdpf.github.io/rdetoolkit/openapi.json",
+      "pages": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages.json"
+    },
+    "llmsFullTxt": "https://nims-mdpf.github.io/rdetoolkit/llms-full.txt",
+    "llmsTxt": "https://nims-mdpf.github.io/rdetoolkit/llms.txt",
+    "aiCatalog": "https://nims-mdpf.github.io/rdetoolkit/.well-known/ai-catalog.json",
+    "apiCatalog": "https://nims-mdpf.github.io/rdetoolkit/.well-known/api-catalog",
+    "agentSkills": "https://nims-mdpf.github.io/rdetoolkit/.well-known/agent-skills/index.json",
+    "sitemap": "https://nims-mdpf.github.io/rdetoolkit/sitemap.xml"
+  },
+  "generator": "blume@2.3.2",
+  "name": "RDEToolKit Documentation",
+  "site": "https://nims-mdpf.github.io",
+  "contentUsage": {
+    "search": true,
+    "ai-input": true,
+    "ai-train": true
+  },
+  "repository": "https://github.com/nims-mdpf/rdetoolkit"
+}

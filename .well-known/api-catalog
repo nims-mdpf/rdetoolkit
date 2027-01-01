@@ -1,0 +1,19 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://nims-mdpf.github.io/rdetoolkit/api/docs",
+      "service-desc": [
+        {
+          "href": "https://nims-mdpf.github.io/rdetoolkit/openapi.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://nims-mdpf.github.io/rdetoolkit",
+          "type": "text/html"
+        }
+      ]
+    }
+  ]
+}

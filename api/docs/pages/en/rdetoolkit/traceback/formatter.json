@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/en/rdetoolkit/traceback/formatter.json",
+  "lastModified": null,
+  "locale": "en",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/traceback/formatter.md",
+  "route": "/en/rdetoolkit/traceback/formatter",
+  "title": "rdetoolkit.traceback.formatter",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/traceback/formatter",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.traceback.formatter\nslug: rdetoolkit/traceback/formatter\n---\n\n`rdetoolkit.traceback.formatter` defines `CompactTraceFormatter`, which formats an exception in the `compact`, `python`, or `duplex` format. For configuration, see [rdetoolkit.traceback](</rdetoolkit/en/rdetoolkit/traceback>).\n\n---\n\n## `CompactTraceFormatter` [#src.rdetoolkit.traceback.formatter.CompactTraceFormatter]\n\n```python\nclass CompactTraceFormatter(config: TracebackSettings | None = None)\n```\n\nFormats exception traceback in compact format, machine-readable format.\n\nThis formatter generates strucured stacktraces optimized for LLMs\nconsumptions while maintaining human readability through key=value pairs.\n\n### `config` [#src.rdetoolkit.traceback.formatter.CompactTraceFormatter.config]\n\n```python\nconfig = config or TracebackSettings()\n```\n\n### `masker` [#src.rdetoolkit.traceback.formatter.CompactTraceFormatter.masker]\n\n```python\nmasker = SecretsSanitizer(custom_patterns=(self.config.sensitive_patterns))\n```\n\n### `format` [#src.rdetoolkit.traceback.formatter.CompactTraceFormatter.format]\n\n```python\ndef format(self, exc: Exception) -> str\n```\n\nFormat an exceptino into compact stacktrace format.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `exc` | `Exception` | The exception to format. | *required* |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `str` | Formatted stacktrace string wrapped in \\<STACKTRACE\\> sentinels. |\n"
+}

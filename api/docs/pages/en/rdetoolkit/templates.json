@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/en/rdetoolkit/templates.json",
+  "lastModified": null,
+  "locale": "en",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/templates.md",
+  "route": "/en/rdetoolkit/templates",
+  "title": "rdetoolkit.templates",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/templates",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.templates\nslug: rdetoolkit/templates\n---\n\n`rdetoolkit.templates` provides `ProcessingTemplate` and `@slot` for building processing skeletons. In a processing skeleton, a domain package owns the frame of the processing, and you write only the methods that fill its holes (slots). The CLI calls it a skeleton: `rdetoolkit skeletons list` / `rdetoolkit skeletons show` list skeletons and show their details, and `rdetoolkit new processing` creates starter code.\n\nFor usage, see [Use and create processing skeletons](/rdetoolkit/en/usage/processing-templates). For the concepts, see [Processing skeletons and writing in stages](/rdetoolkit/en/concepts/templates).\n\nrdetoolkit itself ships no registered processing skeletons. Install a package that provides skeletons, or pass a module that declares your own with `--module`.\n\n---\n\n## `ProcessingTemplate` [#src.rdetoolkit.templates.ProcessingTemplate]\n\n```python\nclass ProcessingTemplate()\n```\n\nBase class for one-level domain processing template skeletons.\n\n### `__init_subclass__` [#src.rdetoolkit.templates.ProcessingTemplate.__init_subclass__]\n\n```python\ndef __init_subclass__(cls, **kwargs: Any = {}) -> None\n```\n\nValidate and register template subclasses at definition time.\n\n---\n\n## `slot` [#src.rdetoolkit.templates.slot]\n\n```python\ndef slot(func: F) -> F\n```\n\nMark a skeleton method as a required template slot.\n\nThe marker deliberately does not register a node. Concrete overrides are\nregistered only when a depth-2 user class is defined.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `func` | `F` | Required slot declaration on a template skeleton. | *required* |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `F` | The declaration unchanged apart from private marker metadata. |\n"
+}

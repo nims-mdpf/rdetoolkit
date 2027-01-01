@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "displayName": "rdetoolkit-documentation",
+      "identifier": "urn:air:nims-mdpf.github.io:skill:rdetoolkit-documentation",
+      "representativeQueries": [
+        "load the rdetoolkit-documentation agent skill",
+        "how do I use rdetoolkit-documentation"
+      ],
+      "type": "application/agent-skills+md",
+      "url": "https://nims-mdpf.github.io/rdetoolkit/.well-known/agent-skills/rdetoolkit-documentation/SKILL.md",
+      "description": "Read the RDEToolKit Documentation instead of answering from memory. Use when a task involves RDEToolKit Documentation: how it works, how to set it up or configure it, or its API."
+    },
+    {
+      "displayName": "RDEToolKit Documentation API",
+      "identifier": "urn:air:nims-mdpf.github.io:api:docs",
+      "representativeQueries": [
+        "fetch a page of the RDEToolKit Documentation as JSON",
+        "list the pages in the RDEToolKit Documentation",
+        "get the navigation tree of the RDEToolKit Documentation"
+      ],
+      "type": "application/vnd.oai.openapi+json",
+      "url": "https://nims-mdpf.github.io/rdetoolkit/openapi.json",
+      "description": "REST API over the RDEToolKit Documentation: the page index, each page as JSON or Markdown, and the navigation tree, described by this OpenAPI document."
+    },
+    {
+      "displayName": "RDEToolKit Documentation llms.txt",
+      "identifier": "urn:air:nims-mdpf.github.io:docs:llms-txt",
+      "representativeQueries": [
+        "what is RDEToolKit Documentation",
+        "overview of the RDEToolKit Documentation"
+      ],
+      "type": "text/plain",
+      "url": "https://nims-mdpf.github.io/rdetoolkit/llms.txt",
+      "description": "llms.txt index of the RDEToolKit Documentation: every page with a one-line summary, plus the agent-facing resources on this site."
+    }
+  ],
+  "host": {
+    "displayName": "RDEToolKit Documentation",
+    "documentationUrl": "https://nims-mdpf.github.io/rdetoolkit",
+    "identifier": "did:web:nims-mdpf.github.io"
+  },
+  "specVersion": "1.0"
+}

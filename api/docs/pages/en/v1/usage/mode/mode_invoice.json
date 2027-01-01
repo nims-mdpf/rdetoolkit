@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/en/v1/usage/mode/mode_invoice.json",
+  "lastModified": null,
+  "locale": "en",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_invoice.md",
+  "route": "/en/v1/usage/mode/mode_invoice",
+  "title": "What Is Invoice Mode",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_invoice",
+  "version": "v1",
+  "markdown": "---\ntitle: What Is Invoice Mode\nslug: usage/mode/mode_invoice\nsidebar:\n  label: Invoice Mode\n---\n\n## Purpose\n\nThis is the most basic processing mode for RDE data registration. It refers to the mode in which you use the RDE invoice (the web-based registration screen) to register data one item at a time.\n\n![invoice_mode](/rdetoolkit/blume-assets/content/v1/img/invoice_mode.svg)\n\n### Features\n\n- Register one experimental result as one dataset\n- Simple configuration and operation\n- Ideal for beginners\n\n## When to Use\n\n- Registering one-off experimental data\n\n## Configuration Example\n\nWhen using Invoice Mode, no changes to configuration files are required.\n\n## Directory Structure\n\nThe directory structure before and after running the structuring process is as follows.\n\n```bash\ndata\n├── inputdata\n│   └── 20250101_myexp.dat\n├── invoice\n│   └── invoice.json\n└── tasksupport\n    ├── invoice.schema.json\n    ├── metadata-def.json\n    └── rdeconfig.yml\n```\n\nAfter execution, the directory is as follows.\n\n> The files shown are example outputs. They may vary depending on the definition of the structuring process.\n\n```bash\ndata\n├── attachment\n├── inputdata\n│   └── 20250101_myexp.dat\n├── invoice\n│   └── invoice.json\n├── invoice_patch\n├── logs\n│   └── rdesys_20260106_092845.log\n├── main_image\n│   └── 20250101.png\n├── meta\n├── nonshared_raw\n├── other_image\n│   └── 20250101_log_scale.png\n├── raw\n│   └── 20250101_myexp.dat\n├── structured\n│   └── 20250101_myexp.csv\n├── tasksupport\n│   ├── default_value.csv\n│   ├── invoice.schema.json\n│   ├── metadata-def.json\n│   └── rdeconfig.yml\n├── temp\n└── thumbnail\n```\n"
+}

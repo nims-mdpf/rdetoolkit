@@ -1,0 +1,670 @@
+# RDEToolKit Documentation
+
+## Docs
+
+- [RDEToolKit](https://nims-mdpf.github.io/rdetoolkit)
+- [リリースノート](https://nims-mdpf.github.io/rdetoolkit/releases)
+
+## はじめに
+
+- [RDEToolKit とは](https://nims-mdpf.github.io/rdetoolkit/overview)
+- [インストール](https://nims-mdpf.github.io/rdetoolkit/installation)
+- [クイックスタート](https://nims-mdpf.github.io/rdetoolkit/quick-start)
+
+### v2 の新機能
+
+- [v2 の新機能](https://nims-mdpf.github.io/rdetoolkit/whats-new)
+
+- [v2 の設計思想と eager 実行](https://nims-mdpf.github.io/rdetoolkit/concepts/eager-execution)
+- [@node と @flow](https://nims-mdpf.github.io/rdetoolkit/concepts/node-and-flow)
+- [予約型と依存性注入](https://nims-mdpf.github.io/rdetoolkit/concepts/reserved-types)
+- [Runner と実行の流れ](https://nims-mdpf.github.io/rdetoolkit/concepts/runner)
+- [登録モードの考え方](https://nims-mdpf.github.io/rdetoolkit/concepts/registration-modes)
+- [エラーコードの考え方](https://nims-mdpf.github.io/rdetoolkit/concepts/error-codes)
+- [実行記録: コールログ・RunReport・Events](https://nims-mdpf.github.io/rdetoolkit/concepts/run-records)
+- [処理スケルトンと段階的な書き方](https://nims-mdpf.github.io/rdetoolkit/concepts/templates)
+
+## チュートリアル
+
+- [v2 で構造化処理を 1 から作る](https://nims-mdpf.github.io/rdetoolkit/tutorials/first-flow)
+- [flow とノードをテストする](https://nims-mdpf.github.io/rdetoolkit/tutorials/testing)
+- [失敗した実行の原因を調べる](https://nims-mdpf.github.io/rdetoolkit/tutorials/debugging)
+
+### 実装事例
+
+- [XRD データの構造化処理を作る](https://nims-mdpf.github.io/rdetoolkit/tutorials/examples/xrd)
+
+## ユーザーガイド
+
+- [ユーザーガイド](https://nims-mdpf.github.io/rdetoolkit/user-guide)
+
+### 構造化処理の基本
+
+- [構造化処理とは](https://nims-mdpf.github.io/rdetoolkit/user-guide/structured-processing)
+- [サポートするディレクトリ構造](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/directory)
+- [構造化処理中のディレクトリパスのアクセス](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/rdepath)
+- [設定ファイル](https://nims-mdpf.github.io/rdetoolkit/user-guide/config)
+
+### データの読み書き
+
+- [組込ノードで読み書きする](https://nims-mdpf.github.io/rdetoolkit/usage/builtin-nodes)
+- [ログを残す](https://nims-mdpf.github.io/rdetoolkit/usage/logging)
+- [データタイル説明欄への自動転記とは](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/feature_description)
+
+### グラフを描く
+
+- [CSV をグラフにする(csv2graph と rdetoolkit plot)](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/csv2graph)
+- [csv2graph サンプル集](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/csv2graph_samples)
+- [グラフエンジンで描く](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/graph_engine)
+
+### 送り状とメタデータ
+
+- [スキーマファイル](https://nims-mdpf.github.io/rdetoolkit/usage/metadata_definition_file)
+- [バリデーション機能](https://nims-mdpf.github.io/rdetoolkit/usage/validation)
+- [マジック変数で送り状の値を自動で埋める](https://nims-mdpf.github.io/rdetoolkit/usage/config/magic_variable)
+
+### データ登録モード
+
+- [データ登録モードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode)
+- [Invoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode_invoice)
+- [ExcelInvoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode_excelinvoice)
+- [SmartTableInvoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode_smarttableinvoice)
+- [MultiDataTileモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode_multidatatile)
+- [RDEFormatモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/mode/mode_rdeformat)
+- [ファイルモードとフォルダモードとは](https://nims-mdpf.github.io/rdetoolkit/usage/config/file_folder_mode)
+
+### 実行と確認
+
+- [CLI の使い方](https://nims-mdpf.github.io/rdetoolkit/usage/cli)
+- [実行結果を確認・再現する](https://nims-mdpf.github.io/rdetoolkit/usage/run-reports)
+- [診断コマンドで原因を調べる](https://nims-mdpf.github.io/rdetoolkit/usage/diagnostics)
+- [エラーハンドリングする方法](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/errorhandling)
+- [従来のトレースバック機能との互換性](https://nims-mdpf.github.io/rdetoolkit/usage/structured_process/traceback)
+
+### テストと処理スケルトン
+
+- [構造化処理のテスト](https://nims-mdpf.github.io/rdetoolkit/usage/testing)
+- [処理スケルトンを使う・作る](https://nims-mdpf.github.io/rdetoolkit/usage/processing-templates)
+
+### 外部ツールとの連携
+
+- [オブジェクトストレージ（MinIO）の利用方法](https://nims-mdpf.github.io/rdetoolkit/usage/object_storage)
+- [DockerでRDEToolKitを使用する方法](https://nims-mdpf.github.io/rdetoolkit/usage/docker)
+
+## リファレンス
+
+- [設定ファイル仕様](https://nims-mdpf.github.io/rdetoolkit/reference/config)
+- [CLI リファレンス](https://nims-mdpf.github.io/rdetoolkit/reference/cli)
+- [エラーカタログ](https://nims-mdpf.github.io/rdetoolkit/reference/error-catalog)
+- [RunReport / Events スキーマ](https://nims-mdpf.github.io/rdetoolkit/reference/run-report)
+- [診断のスキーマ](https://nims-mdpf.github.io/rdetoolkit/reference/diagnostics)
+
+### API リファレンス
+
+- [API リファレンス](https://nims-mdpf.github.io/rdetoolkit/api)
+
+#### v2 コア API
+
+- [rdetoolkit パッケージ](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit)
+- [rdetoolkit.core](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/core)
+- [rdetoolkit.types](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/types)
+- [rdetoolkit.nodes](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/nodes)
+- [rdetoolkit.workflows](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/workflows)
+- [rdetoolkit.runner](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/runner)
+- [rdetoolkit.templates](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/templates)
+- [rdetoolkit.testing](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/testing)
+- [rdetoolkit.report](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/report)
+- [rdetoolkit.plugin](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/plugin)
+- [rdetoolkit.result](https://nims-mdpf.github.io/rdetoolkit/api/result)
+- [rdetoolkit.graph](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/graph)
+- [rdetoolkit.domain.magic](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/domain/magic)
+
+#### エラーとトレースバック
+
+- [rdetoolkit.errors](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/errors)
+- [rdetoolkit.exceptions](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/exceptions)
+- [rdetoolkit.traceback](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/traceback)
+- [rdetoolkit.traceback.formatter](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/traceback/formatter)
+- [rdetoolkit.traceback.masking](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/traceback/masking)
+
+#### v1 から続くモジュール
+
+- [rdetoolkit.config](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/config)
+- [rdetoolkit.invoicefile](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/invoicefile)
+- [rdetoolkit.invoice_generator](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/invoice_generator)
+- [rdetoolkit.rde2util](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/rde2util)
+- [rdetoolkit.rdelogger](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/rdelogger)
+- [rdetoolkit.img2thumb](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/img2thumb)
+- [rdetoolkit.graph (csv2graph)](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/csv2graph)
+- [rdetoolkit.validation](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/validation)
+- [rdetoolkit.fileops](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/fileops)
+- [rdetoolkit.protocols](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/protocols)
+
+#### データモデル
+
+- [rdetoolkit.models.config](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/config)
+- [rdetoolkit.models.invoice](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/invoice)
+- [rdetoolkit.models.invoice_schema](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/invoice_schema)
+- [rdetoolkit.models.metadata](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/metadata)
+- [rdetoolkit.models.rde2types](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/rde2types)
+- [rdetoolkit.models.result](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/result)
+- [rdetoolkit.models.reports](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/models/report)
+
+#### コマンド
+
+- [rdetoolkit.cmd.command](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/command)
+- [rdetoolkit.cmd.archive](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/archive)
+- [rdetoolkit.cmd.gen_config](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/gen_config)
+- [rdetoolkit.cmd.gen_excelinvoice](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/gen_excelinvoice)
+- [rdetoolkit.cmd.gen_invoice](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/gen_invoice)
+- [rdetoolkit.cmd.validate](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/cmd/validate)
+
+#### ストレージとアーティファクト
+
+- [rdetoolkit.storage.minio](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/storage/minio)
+- [rdetoolkit.artifact.report](https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/artifact/report)
+
+## 移行ガイド
+
+- [v1 から v2 への移行](https://nims-mdpf.github.io/rdetoolkit/migration)
+- [v1 → v2 API 対応表](https://nims-mdpf.github.io/rdetoolkit/migration/api-mapping)
+- [migrate check で移行箇所を探す](https://nims-mdpf.github.io/rdetoolkit/migration/migrate-command)
+- [v1 と結果が変わるケース](https://nims-mdpf.github.io/rdetoolkit/migration/differences)
+- [CLI コマンド名の変更](https://nims-mdpf.github.io/rdetoolkit/migration/cli-renames)
+
+### 実装レシピ
+
+- [実装レシピ](https://nims-mdpf.github.io/rdetoolkit/migration/recipes)
+
+- [複数の装置形式を 1 つのテンプレートで扱う](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/format-dispatch)
+- [解析せずにファイルを登録する](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/register-files)
+- [モードの判定の前に入力を作り替える](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/prepare-inputs)
+- [測定データから CSV、メタデータ、グラフを作る](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/measurement-outputs)
+- [外部の変換プログラムを呼ぶ](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/external-converter)
+- [変換できない入力で明示的に止める](https://nims-mdpf.github.io/rdetoolkit/migration/recipes/stop-on-unsupported)
+
+#### 公開テンプレートの書き直し
+
+- [公開テンプレートの書き直し](https://nims-mdpf.github.io/rdetoolkit/migration/cases)
+
+- [RDE_SIMPLE_REGISTRATION: 解析の無いテンプレートを移す](https://nims-mdpf.github.io/rdetoolkit/migration/cases/simple_registration)
+- [RDE_ELN: モード判定の前の前処理と、入力の消費](https://nims-mdpf.github.io/rdetoolkit/migration/cases/eln)
+- [RDE_XRD: 領域ごとの状態を値の受け渡しにする](https://nims-mdpf.github.io/rdetoolkit/migration/cases/xrd)
+- [RDE_SAXS: 重い計算と書き出しを分ける](https://nims-mdpf.github.io/rdetoolkit/migration/cases/saxs)
+- [RDE_SEM: 形式ごとの振り分けと Runner の raw コピー](https://nims-mdpf.github.io/rdetoolkit/migration/cases/sem)
+- [RDE_VSM: ファクトリとクラス階層を分岐に置き換える](https://nims-mdpf.github.io/rdetoolkit/migration/cases/vsm)
+- [RDE_XPS: 行単位のパーサと、検証できない経路の止め方](https://nims-mdpf.github.io/rdetoolkit/migration/cases/xps)
+- [RDE_ELECTRON_MICROSCOPE_STANDARD: 設定で分かれる 2 系統とライブラリの書き込み](https://nims-mdpf.github.io/rdetoolkit/migration/cases/electron_microscope_standard)
+
+## AI エージェントとの連携
+
+- [Agent Skills を導入する](https://nims-mdpf.github.io/rdetoolkit/usage/agent_skills)
+- [AI エージェントで構造化処理を 1 から作る](https://nims-mdpf.github.io/rdetoolkit/ai/build-from-scratch)
+- [AI エージェントで v1 の処理を v2 に置き換える](https://nims-mdpf.github.io/rdetoolkit/ai/migrate-v1)
+
+## コントリビューション
+
+- [開発者ガイド](https://nims-mdpf.github.io/rdetoolkit/development)
+- [ドキュメント作成方法](https://nims-mdpf.github.io/rdetoolkit/development/docs)
+- [コントリビューション方法](https://nims-mdpf.github.io/rdetoolkit/development/contributing)
+
+## English
+
+### Docs
+
+- [RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/en)
+- [Release notes](https://nims-mdpf.github.io/rdetoolkit/en/releases)
+
+### Getting started
+
+- [What is RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/en/overview)
+- [Installation](https://nims-mdpf.github.io/rdetoolkit/en/installation)
+- [Quick start](https://nims-mdpf.github.io/rdetoolkit/en/quick-start)
+
+#### What's new in v2
+
+- [What's new in v2](https://nims-mdpf.github.io/rdetoolkit/en/whats-new)
+
+- [The v2 design and eager execution](https://nims-mdpf.github.io/rdetoolkit/en/concepts/eager-execution)
+- [@node and @flow](https://nims-mdpf.github.io/rdetoolkit/en/concepts/node-and-flow)
+- [Reserved types and dependency injection](https://nims-mdpf.github.io/rdetoolkit/en/concepts/reserved-types)
+- [The Runner and the execution flow](https://nims-mdpf.github.io/rdetoolkit/en/concepts/runner)
+- [How registration modes work](https://nims-mdpf.github.io/rdetoolkit/en/concepts/registration-modes)
+- [How error codes work](https://nims-mdpf.github.io/rdetoolkit/en/concepts/error-codes)
+- [Run records: call log, RunReport, and events](https://nims-mdpf.github.io/rdetoolkit/en/concepts/run-records)
+- [Processing skeletons and step-by-step writing](https://nims-mdpf.github.io/rdetoolkit/en/concepts/templates)
+
+### Tutorials
+
+- [Build a structuring process from scratch with v2](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/first-flow)
+- [Test your flow and nodes](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/testing)
+- [Find the cause of a failed run](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/debugging)
+
+#### Worked examples
+
+- [Build a structuring process for XRD data](https://nims-mdpf.github.io/rdetoolkit/en/tutorials/examples/xrd)
+
+### User guide
+
+- [User guide](https://nims-mdpf.github.io/rdetoolkit/en/user-guide)
+
+#### Structuring process basics
+
+- [What is a structuring process](https://nims-mdpf.github.io/rdetoolkit/en/user-guide/structured-processing)
+- [Supported directory structure](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/directory)
+- [Accessing directory paths in a structuring process](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/rdepath)
+- [Configuration file](https://nims-mdpf.github.io/rdetoolkit/en/user-guide/config)
+
+#### Reading and writing data
+
+- [Reading and writing with built-in nodes](https://nims-mdpf.github.io/rdetoolkit/en/usage/builtin-nodes)
+- [Keeping logs](https://nims-mdpf.github.io/rdetoolkit/en/usage/logging)
+- [What is automatic transcription to the data tile description?](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/feature_description)
+
+#### Plotting graphs
+
+- [Plotting CSV files (csv2graph and rdetoolkit plot)](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/csv2graph)
+- [csv2graph sample gallery](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/csv2graph_samples)
+- [Drawing with the graph engine](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/graph_engine)
+
+#### Invoices and metadata
+
+- [Schema files](https://nims-mdpf.github.io/rdetoolkit/en/usage/metadata_definition_file)
+- [Validation](https://nims-mdpf.github.io/rdetoolkit/en/usage/validation)
+- [Fill invoice values automatically with magic variables](https://nims-mdpf.github.io/rdetoolkit/en/usage/config/magic_variable)
+
+#### Data registration modes
+
+- [What are data registration modes](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode)
+- [What is invoice mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode_invoice)
+- [What is ExcelInvoice mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode_excelinvoice)
+- [What is SmartTableInvoice mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode_smarttableinvoice)
+- [What is MultiDataTile mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode_multidatatile)
+- [What is RDEFormat mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/mode/mode_rdeformat)
+- [What are file mode and folder mode](https://nims-mdpf.github.io/rdetoolkit/en/usage/config/file_folder_mode)
+
+#### Running and checking
+
+- [Using the CLI](https://nims-mdpf.github.io/rdetoolkit/en/usage/cli)
+- [Inspecting and reproducing run results](https://nims-mdpf.github.io/rdetoolkit/en/usage/run-reports)
+- [Finding the cause with the diagnostic commands](https://nims-mdpf.github.io/rdetoolkit/en/usage/diagnostics)
+- [How to handle errors](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/errorhandling)
+- [Compatibility with the legacy traceback feature](https://nims-mdpf.github.io/rdetoolkit/en/usage/structured_process/traceback)
+
+#### Testing and processing skeletons
+
+- [Testing structuring processes](https://nims-mdpf.github.io/rdetoolkit/en/usage/testing)
+- [Use and create processing skeletons](https://nims-mdpf.github.io/rdetoolkit/en/usage/processing-templates)
+
+#### Integrations
+
+- [Using object storage (MinIO)](https://nims-mdpf.github.io/rdetoolkit/en/usage/object_storage)
+- [Using RDEToolKit with Docker](https://nims-mdpf.github.io/rdetoolkit/en/usage/docker)
+
+### Reference
+
+- [Configuration file specification](https://nims-mdpf.github.io/rdetoolkit/en/reference/config)
+- [CLI reference](https://nims-mdpf.github.io/rdetoolkit/en/reference/cli)
+- [Error catalog](https://nims-mdpf.github.io/rdetoolkit/en/reference/error-catalog)
+- [RunReport / events schema](https://nims-mdpf.github.io/rdetoolkit/en/reference/run-report)
+- [Diagnostics schema](https://nims-mdpf.github.io/rdetoolkit/en/reference/diagnostics)
+
+#### API reference
+
+- [API reference](https://nims-mdpf.github.io/rdetoolkit/en/api)
+
+##### v2 core API
+
+- [rdetoolkit package](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit)
+- [rdetoolkit.core](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/core)
+- [rdetoolkit.types](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/types)
+- [rdetoolkit.nodes](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/nodes)
+- [rdetoolkit.workflows](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/workflows)
+- [rdetoolkit.runner](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/runner)
+- [rdetoolkit.templates](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/templates)
+- [rdetoolkit.testing](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/testing)
+- [rdetoolkit.report](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/report)
+- [rdetoolkit.plugin](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/plugin)
+- [rdetoolkit.result](https://nims-mdpf.github.io/rdetoolkit/en/api/result)
+- [rdetoolkit.graph](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/graph)
+- [rdetoolkit.domain.magic](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/domain/magic)
+
+##### Errors and tracebacks
+
+- [rdetoolkit.errors](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/errors)
+- [rdetoolkit.exceptions](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/exceptions)
+- [rdetoolkit.traceback](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/traceback)
+- [rdetoolkit.traceback.formatter](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/traceback/formatter)
+- [rdetoolkit.traceback.masking](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/traceback/masking)
+
+##### Modules carried over from v1
+
+- [rdetoolkit.config](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/config)
+- [rdetoolkit.invoicefile](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/invoicefile)
+- [rdetoolkit.invoice_generator](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/invoice_generator)
+- [rdetoolkit.rde2util](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/rde2util)
+- [rdetoolkit.rdelogger](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/rdelogger)
+- [rdetoolkit.img2thumb](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/img2thumb)
+- [rdetoolkit.graph (csv2graph)](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/csv2graph)
+- [rdetoolkit.validation](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/validation)
+- [rdetoolkit.fileops](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/fileops)
+- [rdetoolkit.protocols](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/protocols)
+
+##### Data models
+
+- [rdetoolkit.models.config](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/config)
+- [rdetoolkit.models.invoice](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/invoice)
+- [rdetoolkit.models.invoice_schema](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/invoice_schema)
+- [rdetoolkit.models.metadata](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/metadata)
+- [rdetoolkit.models.rde2types](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/rde2types)
+- [rdetoolkit.models.result](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/result)
+- [rdetoolkit.models.reports](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/models/report)
+
+##### Commands
+
+- [rdetoolkit.cmd.command](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/command)
+- [rdetoolkit.cmd.archive](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/archive)
+- [rdetoolkit.cmd.gen_config](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/gen_config)
+- [rdetoolkit.cmd.gen_excelinvoice](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/gen_excelinvoice)
+- [rdetoolkit.cmd.gen_invoice](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/gen_invoice)
+- [rdetoolkit.cmd.validate](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/cmd/validate)
+
+##### Storage and artifacts
+
+- [rdetoolkit.storage.minio](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/storage/minio)
+- [rdetoolkit.artifact.report](https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/artifact/report)
+
+### Migration guide
+
+- [Migrating from v1 to v2](https://nims-mdpf.github.io/rdetoolkit/en/migration)
+- [v1 → v2 API mapping](https://nims-mdpf.github.io/rdetoolkit/en/migration/api-mapping)
+- [Find what to migrate with migrate check](https://nims-mdpf.github.io/rdetoolkit/en/migration/migrate-command)
+- [Cases where results differ from v1](https://nims-mdpf.github.io/rdetoolkit/en/migration/differences)
+- [CLI command renames](https://nims-mdpf.github.io/rdetoolkit/en/migration/cli-renames)
+
+#### Implementation recipes
+
+- [Implementation recipes](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes)
+
+- [Handle several instrument formats in one template](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/format-dispatch)
+- [Register files without analysis](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/register-files)
+- [Rework the input before mode detection](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/prepare-inputs)
+- [Write CSV, metadata and graphs from measurement data](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/measurement-outputs)
+- [Call an external converter](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/external-converter)
+- [Stop explicitly on input you cannot convert](https://nims-mdpf.github.io/rdetoolkit/en/migration/recipes/stop-on-unsupported)
+
+##### Rewriting the public templates
+
+- [Rewriting the public templates](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases)
+
+- [RDE_SIMPLE_REGISTRATION: migrating a template with no analysis](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/simple_registration)
+- [RDE_ELN: preprocessing before mode detection, and consuming the input](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/eln)
+- [RDE_XRD: turning per-region state into values passed between nodes](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/xrd)
+- [RDE_SAXS: separating heavy computation from writing output](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/saxs)
+- [RDE_SEM: dispatching by format and the Runner's raw copy](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/sem)
+- [RDE_VSM: replacing a factory and a class hierarchy with branches](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/vsm)
+- [RDE_XPS: a line-by-line parser, and how to stop paths that cannot be verified](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/xps)
+- [RDE_ELECTRON_MICROSCOPE_STANDARD: two branches split by a setting, and writes by a library](https://nims-mdpf.github.io/rdetoolkit/en/migration/cases/electron_microscope_standard)
+
+### Working with AI agents
+
+- [Install the Agent Skills](https://nims-mdpf.github.io/rdetoolkit/en/usage/agent_skills)
+- [Build a structuring process from scratch with an AI agent](https://nims-mdpf.github.io/rdetoolkit/en/ai/build-from-scratch)
+- [Replace v1 processing with v2 using an AI agent](https://nims-mdpf.github.io/rdetoolkit/en/ai/migrate-v1)
+
+### Contributing
+
+- [Developer guide](https://nims-mdpf.github.io/rdetoolkit/en/development)
+- [How to create documentation](https://nims-mdpf.github.io/rdetoolkit/en/development/docs)
+- [How to contribute](https://nims-mdpf.github.io/rdetoolkit/en/development/contributing)
+
+## v1 (archived)
+
+### Docs
+
+- [RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/v1)
+- [Changelog](https://nims-mdpf.github.io/rdetoolkit/v1/releases)
+
+### はじめに
+
+- [RDEToolKitをインストールする方法](https://nims-mdpf.github.io/rdetoolkit/v1/installation)
+- [RDEToolKitクイックスタート](https://nims-mdpf.github.io/rdetoolkit/v1/quick-start)
+
+### ユーザーガイド
+
+- [ユーザーガイド](https://nims-mdpf.github.io/rdetoolkit/v1/user-guide)
+- [構造化処理とは](https://nims-mdpf.github.io/rdetoolkit/v1/user-guide/structured-processing)
+- [サポートするディレクトリ構造](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/directory)
+- [構造化処理中のディレクトリパスのアクセスとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/rdepath)
+- [設定ファイル](https://nims-mdpf.github.io/rdetoolkit/v1/user-guide/config)
+- [ファイルモードとフォルダモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/config/file_folder_mode)
+- [Magic Variable機能とは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/config/magic_variable)
+- [エラーハンドリングする方法](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/errorhandling)
+- [get_loggerを使ったログ記録](https://nims-mdpf.github.io/rdetoolkit/v1/usage/logging)
+- [データタイル説明欄への自動転記とは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/feature_description)
+- [コマンドライン機能について](https://nims-mdpf.github.io/rdetoolkit/v1/usage/cli)
+- [LLM/AI向けトレースバック機能](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/traceback)
+
+#### スキーマファイルと検証
+
+- [テンプレートファイル](https://nims-mdpf.github.io/rdetoolkit/v1/usage/metadata_definition_file)
+- [バリデーション機能](https://nims-mdpf.github.io/rdetoolkit/v1/usage/validation)
+
+#### データ登録モード
+
+- [データ処理モードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode)
+- [Invoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_invoice)
+- [ExcelInvoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_excelinvoice)
+- [SmartTableInvoiceモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_smarttableinvoice)
+- [MultiDataTileモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_multidatatile)
+- [RDEFormatモードとは](https://nims-mdpf.github.io/rdetoolkit/v1/usage/mode/mode_rdeformat)
+
+#### csvをグラフ化する
+
+- [csv2graph ユーザーマニュアル](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/csv2graph)
+
+- [csv2graph サンプル集](https://nims-mdpf.github.io/rdetoolkit/v1/usage/structured_process/csv2graph_samples)
+
+#### 統合
+
+- [オブジェクトストレージ（MinIO）の利用方法](https://nims-mdpf.github.io/rdetoolkit/v1/usage/object_storage)
+- [DockerでRDEToolKitを使用する方法](https://nims-mdpf.github.io/rdetoolkit/v1/usage/docker)
+- [AIコーディングアシスタント向け Agent Skills](https://nims-mdpf.github.io/rdetoolkit/v1/usage/agent_skills)
+
+### API リファレンス
+
+- [API リファレンス](https://nims-mdpf.github.io/rdetoolkit/v1/api)
+- [API Documentation](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit)
+
+#### コアモジュール
+
+- [Config API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/config)
+- [Core API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/core)
+- [Workflows API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/workflows)
+- [ModeProc API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/modeproc)
+- [InvoiceFile API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/invoicefile)
+- [Invoice Generator Module](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/invoice_generator)
+- [RDE2Util API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/rde2util)
+- [RdeLogger API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/rdelogger)
+- [Img2Thumb API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/img2thumb)
+- [CSV to Graph API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/csv2graph)
+- [Validation API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/validation)
+- [Exceptions API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/exceptions)
+- [Errors API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/errors)
+- [FileOps API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/fileops)
+
+#### 処理パイプライン
+
+- [Processing Module](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing)
+- [Processing Context](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/context)
+- [Pipeline Factory](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/factories)
+- [Pipeline Architecture](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/pipeline)
+
+##### プロセッサ
+
+- [Processors](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors)
+- [Dataset Processor](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/datasets)
+- [Description Processor](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/descriptions)
+- [File Processors](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/files)
+- [Invoice Processors](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/invoice)
+- [Thumbnail Processing Processor](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/thumbnails)
+- [Validation Processors](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/validation)
+- [Variable Processing Processor](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/processing/processors/variables)
+
+#### トレースバック
+
+- [Traceback API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/traceback)
+- [Formatter API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/traceback/formatter)
+- [Masking API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/traceback/masking)
+
+#### データモデル
+
+- [Config Models API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/config)
+- [Invoice Models API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/invoice)
+- [Invoice Schema Models API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/invoice_schema)
+- [Metadata Models API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/metadata)
+- [RDE2Types API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/rde2types)
+- [Result Models API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/result)
+- [Reports Module](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/models/report)
+
+#### 実装
+
+- [Compressed Controller API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/impl/compressed_controller)
+- [Input Controller API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/impl/input_controller)
+
+#### インターフェース
+
+- [FileChecker Interface API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/interface/filechecker)
+
+#### コマンド
+
+- [Command API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/command)
+- [Archive Module](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/archive)
+- [gen-config コマンド](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/gen_config)
+- [Excel Invoice Generator API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/gen_excelinvoice)
+- [Invoice Generator API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/gen_invoice)
+- [Validate Command](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/cmd/validate)
+
+#### ストレージ
+
+- [MinIO Storage API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/storage/minio)
+
+#### アーティファクト
+
+- [Report Generator API](https://nims-mdpf.github.io/rdetoolkit/v1/rdetoolkit/artifact/report)
+
+### コントリビューション
+
+- [開発者ガイド](https://nims-mdpf.github.io/rdetoolkit/v1/development)
+- [ドキュメント作成方法](https://nims-mdpf.github.io/rdetoolkit/v1/development/docs)
+- [コントリビューション方法](https://nims-mdpf.github.io/rdetoolkit/v1/development/contributing)
+- [Contributing to RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/v1/contribute/documents_contributing)
+- [Contributing to RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/v1/contribute/home)
+- [Contributing to RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/v1/contribute/sourcecode_contributing)
+
+## English — v1 (archived)
+
+### Docs
+
+- [RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/en/v1)
+- [Changelog](https://nims-mdpf.github.io/rdetoolkit/en/v1/releases)
+
+### Getting Started
+
+- [How to Install RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/en/v1/installation)
+- [RDEToolKit Quick Start](https://nims-mdpf.github.io/rdetoolkit/en/v1/quick-start)
+
+### User Guide
+
+- [User Guide](https://nims-mdpf.github.io/rdetoolkit/en/v1/user-guide)
+- [What is Structuring Processing](https://nims-mdpf.github.io/rdetoolkit/en/v1/user-guide/structured-processing)
+- [Directory Structure Specification](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/directory)
+- [Accessing Directory Paths During Structuring Processing](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/rdepath)
+- [Configuration File](https://nims-mdpf.github.io/rdetoolkit/en/v1/user-guide/config)
+- [What are File Mode and Folder Mode](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/config/file_folder_mode)
+- [What Is the Magic Variable Feature?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/config/magic_variable)
+- [Error Handling Methods](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/errorhandling)
+- [Logging with get_logger](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/logging)
+- [What is Automatic Transfer to Data Tile Description](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/feature_description)
+- [Command Line Interface](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/cli)
+- [LLM/AI-Friendly Traceback System](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/traceback)
+
+#### Schema Files and Validation
+
+- [Template Files](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/metadata_definition_file)
+- [Validation Features](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/validation)
+
+#### Data Registration Modes
+
+- [What Are Data Processing Modes?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode)
+- [What Is Invoice Mode](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_invoice)
+- [What Is ExcelInvoice Mode?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_excelinvoice)
+- [What is SmartTableInvoice Mode?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_smarttableinvoice)
+- [What Is MultiDataTile Mode?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_multidatatile)
+- [What is RDEFormat Mode?](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/mode/mode_rdeformat)
+
+#### Visualizing CSV as Graphs
+
+- [csv2graph User Manual](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/csv2graph)
+
+- [csv2graph Sample Gallery](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/structured_process/csv2graph_samples)
+
+#### Integrations
+
+- [Using Object Storage (MinIO) with RDEToolKit](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/object_storage)
+- [Using RDEToolKit with Docker](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/docker)
+- [Agent Skills for AI Coding Assistants](https://nims-mdpf.github.io/rdetoolkit/en/v1/usage/agent_skills)
+
+### API Reference
+
+- [API Reference](https://nims-mdpf.github.io/rdetoolkit/en/v1/api)
+
+#### Data Models
+
+- [Configuration Models API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/config)
+- [Invoice Models API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/invoice)
+- [Invoice Schema Models API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/invoice_schema)
+- [Metadata Models API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/metadata)
+- [Type Definitions API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/rde2types)
+- [Result Models API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/models/result)
+
+#### Implementation
+
+- [Input Controller API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/impl/input_controller)
+
+#### Commands
+
+- [Base Commands API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/cmd/command)
+- [Config Generator Command](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/cmd/gen_config)
+- [Excel Invoice Generation API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/cmd/gen_excelinvoice)
+- [Invoice Generator API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/cmd/gen_invoice)
+- [Validate Command](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/cmd/validate)
+
+#### Storage
+
+- [MinIO Integration API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/storage/minio)
+
+#### Artifacts
+
+- [Report Generation API](https://nims-mdpf.github.io/rdetoolkit/en/v1/rdetoolkit/artifact/report)
+
+### Contributing
+
+- [Developer Guide](https://nims-mdpf.github.io/rdetoolkit/en/v1/development)
+- [How to Create Documentation](https://nims-mdpf.github.io/rdetoolkit/en/v1/development/docs)
+- [How to Contribute](https://nims-mdpf.github.io/rdetoolkit/en/v1/development/contributing)
+
+## Agent skills
+
+- [rdetoolkit-documentation](https://nims-mdpf.github.io/rdetoolkit/.well-known/agent-skills/rdetoolkit-documentation/SKILL.md): Read the RDEToolKit Documentation instead of answering from memory. Use when a task involves RDEToolKit Documentation: how it works, how to set it up or configure it, or its API.
+
+## Agent resources
+
+- [llms-full.txt](https://nims-mdpf.github.io/rdetoolkit/llms-full.txt): The full Markdown of every page in one file.
+- [Page Markdown](https://nims-mdpf.github.io/rdetoolkit/index.md): Append `.md` to any page URL to fetch that page as raw Markdown.
+- [JSON API](https://nims-mdpf.github.io/rdetoolkit/api/docs/pages.json): Page index of the JSON docs API; each entry links the page's JSON and Markdown forms. Described by the OpenAPI document at https://nims-mdpf.github.io/rdetoolkit/openapi.json.
+- [Agent skills](https://nims-mdpf.github.io/rdetoolkit/.well-known/agent-skills/index.json): Agent Skills discovery index of the skills this site publishes.
+- [API catalog](https://nims-mdpf.github.io/rdetoolkit/.well-known/api-catalog): RFC 9727 linkset of the APIs documented here.
+- [AI catalog](https://nims-mdpf.github.io/rdetoolkit/.well-known/ai-catalog.json): ARD manifest of the agent-facing resources on this site (MCP server, skills, APIs).
+- [agent-readability.json](https://nims-mdpf.github.io/rdetoolkit/agent-readability.json): Manifest of every agent-facing artifact on this site.
+- [Sitemap](https://nims-mdpf.github.io/rdetoolkit/sitemap.xml): Every indexable page URL with its last-modified date.

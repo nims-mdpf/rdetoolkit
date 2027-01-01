@@ -1,0 +1,30 @@
+/rdetoolkit/*.md
+  Content-Type: text/markdown; charset=utf-8
+/rdetoolkit/*.mdx
+  Content-Type: text/markdown; charset=utf-8
+/rdetoolkit/*.txt
+  Content-Type: text/plain; charset=utf-8
+/rdetoolkit/*.md
+  X-Robots-Tag: noindex
+/rdetoolkit/*.mdx
+  X-Robots-Tag: noindex
+/rdetoolkit/*
+  X-Powered-By: Blume
+/rdetoolkit/
+  Link: </rdetoolkit/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\"", </rdetoolkit/.well-known/ai-catalog.json>; rel="ai-catalog"; type="application/ai-catalog+json", </rdetoolkit/openapi.json>; rel="service-desc"; type="application/json", </rdetoolkit/agent-readability.json>; rel="describedby"; type="application/json", </rdetoolkit/llms.txt>; rel="describedby"; type="text/plain", </rdetoolkit/index.md>; rel="alternate"; type="text/markdown"
+/rdetoolkit/.well-known/api-catalog
+  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
+/rdetoolkit/.well-known/ai-catalog.json
+  Access-Control-Allow-Origin: *
+/rdetoolkit/.well-known/ard.json
+  Access-Control-Allow-Origin: *
+/rdetoolkit/.well-known/api-catalog
+  Access-Control-Allow-Origin: *
+/rdetoolkit/.well-known/agent-skills/*.md
+  Content-Type: text/markdown; charset=utf-8
+/rdetoolkit/.well-known/agent-skills/*.tar.gz
+  Content-Type: application/gzip
+/rdetoolkit/blume-assets/*.svg
+  Content-Security-Policy: sandbox
+/rdetoolkit/blume-assets/*.svg
+  X-Content-Type-Options: nosniff

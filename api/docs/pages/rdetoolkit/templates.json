@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/rdetoolkit/templates.json",
+  "lastModified": null,
+  "locale": "ja",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/templates.md",
+  "route": "/rdetoolkit/templates",
+  "title": "rdetoolkit.templates",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/rdetoolkit/templates",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.templates\nslug: rdetoolkit/templates\n---\n\n`rdetoolkit.templates` は処理スケルトンを作るための `ProcessingTemplate` と `@slot` を提供します。処理スケルトンは、処理の骨組みをドメインパッケージ側が持ち、利用者は穴(スロット)にあたるメソッドだけを書く仕組みです。CLI では skeleton と呼び、`rdetoolkit skeletons list` / `rdetoolkit skeletons show` で一覧と詳細を、`rdetoolkit new processing` で雛形のコードを作ります。\n\n使い方は [処理スケルトンを使う・作る](/rdetoolkit/usage/processing-templates)、考え方は [処理スケルトンと段階的な書き方](/rdetoolkit/concepts/templates) を参照してください。\n\nrdetoolkit 本体には登録済みの処理スケルトンは含まれていません。スケルトンを提供するパッケージを入れるか、自分で宣言したモジュールを `--module` で指定します。\n\n---\n\n## `ProcessingTemplate` [#src.rdetoolkit.templates.ProcessingTemplate]\n\n```python\nclass ProcessingTemplate()\n```\n\nBase class for one-level domain processing template skeletons.\n\n### `__init_subclass__` [#src.rdetoolkit.templates.ProcessingTemplate.__init_subclass__]\n\n```python\ndef __init_subclass__(cls, **kwargs: Any = {}) -> None\n```\n\nValidate and register template subclasses at definition time.\n\n---\n\n## `slot` [#src.rdetoolkit.templates.slot]\n\n```python\ndef slot(func: F) -> F\n```\n\nMark a skeleton method as a required template slot.\n\nThe marker deliberately does not register a node. Concrete overrides are\nregistered only when a depth-2 user class is defined.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `func` | `F` | Required slot declaration on a template skeleton. | *required* |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `F` | The declaration unchanged apart from private marker metadata. |\n"
+}

@@ -1,0 +1,12 @@
+{
+  "contentType": "doc",
+  "json": "https://nims-mdpf.github.io/rdetoolkit/api/docs/pages/en/rdetoolkit/fileops.json",
+  "lastModified": null,
+  "locale": "en",
+  "markdownUrl": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/fileops.md",
+  "route": "/en/rdetoolkit/fileops",
+  "title": "rdetoolkit.fileops",
+  "url": "https://nims-mdpf.github.io/rdetoolkit/en/rdetoolkit/fileops",
+  "version": "",
+  "markdown": "---\ntitle: rdetoolkit.fileops\nslug: rdetoolkit/fileops\n---\n\n`rdetoolkit.fileops` provides `readf_json`, which reads a JSON file after detecting its character encoding, and `writef_json`, which writes a JSON file. In a flow, you can also use the built-in nodes `read_json` / `save_json` ([rdetoolkit.nodes](</rdetoolkit/en/rdetoolkit/nodes>)).\n\n---\n\n## `readf_json` [#src.rdetoolkit.fileops.readf_json]\n\n```python\ndef readf_json(path: str | Path) -> dict[str, Any]\n```\n\nA function that reads a JSON file and returns the JSON object.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `path` | `str \\| Path` | The path to the JSON file. | *required* |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `dict[str, Any]` | dict[str, Any]: The parsed json object. |\n\n**Raises:**\n\n| Type | Description |\n| --- | --- |\n| `StructuredError` | If an error occurs while processing the file. |\n\n---\n\n## `writef_json` [#src.rdetoolkit.fileops.writef_json]\n\n```python\ndef writef_json(\n    path: str | Path,\n    obj: dict[str, Any],\n    *,\n    enc: str = 'utf_8',\n) -> dict[str, Any]\n```\n\nWrites an content to a JSON file.\n\n**Parameters:**\n\n| Name | Type | Description | Default |\n| --- | --- | --- | --- |\n| `path` | `str \\| Path` | Path to the destination JSON file. | *required* |\n| `obj` | `dict[str, Any]` | Invoice object to be serialized and written. | *required* |\n| `enc` | `str` | Encoding to use when writing the file. Defaults to \"utf_8\". | `'utf_8'` |\n\n**Returns:**\n\n| Type | Description |\n| --- | --- |\n| `dict[str, Any]` | dict[str, Any]: The parsed json object. |\n"
+}

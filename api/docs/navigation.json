@@ -1,0 +1,967 @@
+{
+  "actions": [],
+  "cta": null,
+  "featured": [],
+  "root": "/",
+  "selectors": [],
+  "sidebar": [
+    {
+      "kind": "page",
+      "label": "RDEToolKit",
+      "pageId": "filesystem:index.mdx",
+      "route": "/"
+    },
+    {
+      "kind": "page",
+      "label": "リリースノート",
+      "pageId": "filesystem:00-releases.mdx",
+      "route": "/releases"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "RDEToolKit とは",
+          "pageId": "filesystem:(01-getting-started)/01-overview.mdx",
+          "route": "/overview"
+        },
+        {
+          "kind": "page",
+          "label": "インストール",
+          "pageId": "filesystem:(01-getting-started)/02-installation.mdx",
+          "route": "/installation"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "新機能の一覧",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/index.mdx",
+              "route": "/whats-new"
+            },
+            {
+              "kind": "page",
+              "label": "設計思想と eager 実行",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/01-eager-execution.mdx",
+              "route": "/concepts/eager-execution"
+            },
+            {
+              "kind": "page",
+              "label": "@node と @flow",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/02-node-and-flow.mdx",
+              "route": "/concepts/node-and-flow"
+            },
+            {
+              "kind": "page",
+              "label": "予約型と依存性注入",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/03-reserved-types.mdx",
+              "route": "/concepts/reserved-types"
+            },
+            {
+              "kind": "page",
+              "label": "Runner と実行の流れ",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/04-runner.mdx",
+              "route": "/concepts/runner"
+            },
+            {
+              "kind": "page",
+              "label": "登録モードの考え方",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/05-registration-modes.mdx",
+              "route": "/concepts/registration-modes"
+            },
+            {
+              "kind": "page",
+              "label": "エラーコードの考え方",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/06-error-codes.mdx",
+              "route": "/concepts/error-codes"
+            },
+            {
+              "kind": "page",
+              "label": "実行記録",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/07-run-records.mdx",
+              "route": "/concepts/run-records"
+            },
+            {
+              "kind": "page",
+              "label": "処理スケルトン",
+              "pageId": "filesystem:(01-getting-started)/(03-whats-new)/08-templates-and-levels.mdx",
+              "route": "/concepts/templates"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "v2 の新機能",
+          "path": "/",
+          "route": "/whats-new"
+        },
+        {
+          "kind": "page",
+          "label": "クイックスタート",
+          "pageId": "filesystem:(01-getting-started)/04-quick-start.mdx",
+          "route": "/quick-start"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "はじめに",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "v2 で構造化処理を 1 から作る",
+          "pageId": "filesystem:(03-tutorials)/01-first-flow.mdx",
+          "route": "/tutorials/first-flow"
+        },
+        {
+          "kind": "page",
+          "label": "flow とノードをテストする",
+          "pageId": "filesystem:(03-tutorials)/02-test-your-flow.mdx",
+          "route": "/tutorials/testing"
+        },
+        {
+          "kind": "page",
+          "label": "失敗した実行の原因を調べる",
+          "pageId": "filesystem:(03-tutorials)/03-debug-a-failure.mdx",
+          "route": "/tutorials/debugging"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "XRD",
+              "pageId": "filesystem:(03-tutorials)/(04-examples)/01-xrd.mdx",
+              "route": "/tutorials/examples/xrd"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "実装事例",
+          "path": "/"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "チュートリアル",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "概要",
+          "pageId": "filesystem:(04-user-guide)/00-user-guide.mdx",
+          "route": "/user-guide"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "構造化処理とは",
+              "pageId": "filesystem:(04-user-guide)/(01-basics)/01-structured-processing.mdx",
+              "route": "/user-guide/structured-processing"
+            },
+            {
+              "kind": "page",
+              "label": "対応ディレクトリ",
+              "pageId": "filesystem:(04-user-guide)/(01-basics)/02-directory.mdx",
+              "route": "/usage/structured_process/directory"
+            },
+            {
+              "kind": "page",
+              "label": "ディレクトリパスのアクセス",
+              "pageId": "filesystem:(04-user-guide)/(01-basics)/03-rdepath.mdx",
+              "route": "/usage/structured_process/rdepath"
+            },
+            {
+              "kind": "page",
+              "label": "設定ファイル",
+              "pageId": "filesystem:(04-user-guide)/(01-basics)/04-config.mdx",
+              "route": "/user-guide/config"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "構造化処理の基本",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "組込ノードで読み書きする",
+              "pageId": "filesystem:(04-user-guide)/(02-io)/01-builtin-nodes.mdx",
+              "route": "/usage/builtin-nodes"
+            },
+            {
+              "kind": "page",
+              "label": "ログ出力",
+              "pageId": "filesystem:(04-user-guide)/(02-io)/02-logging.md",
+              "route": "/usage/logging"
+            },
+            {
+              "kind": "page",
+              "label": "データタイル説明欄の自動転記",
+              "pageId": "filesystem:(04-user-guide)/(02-io)/03-feature_description.mdx",
+              "route": "/usage/structured_process/feature_description"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "データの読み書き",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "CSV をグラフにする",
+              "pageId": "filesystem:(04-user-guide)/(03-graphs)/01-csv2graph.md",
+              "route": "/usage/structured_process/csv2graph"
+            },
+            {
+              "kind": "page",
+              "label": "csv2graphサンプル集",
+              "pageId": "filesystem:(04-user-guide)/(03-graphs)/02-csv2graph_samples.mdx",
+              "route": "/usage/structured_process/csv2graph_samples"
+            },
+            {
+              "kind": "page",
+              "label": "グラフエンジン(render_graph)",
+              "pageId": "filesystem:(04-user-guide)/(03-graphs)/03-graph-engine.mdx",
+              "route": "/usage/structured_process/graph_engine"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "グラフを描く",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "スキーマファイル",
+              "pageId": "filesystem:(04-user-guide)/(04-invoice-metadata)/01-metadata_definition_file.mdx",
+              "route": "/usage/metadata_definition_file"
+            },
+            {
+              "kind": "page",
+              "label": "バリデーション機能",
+              "pageId": "filesystem:(04-user-guide)/(04-invoice-metadata)/02-validation.mdx",
+              "route": "/usage/validation"
+            },
+            {
+              "kind": "page",
+              "label": "マジック変数",
+              "pageId": "filesystem:(04-user-guide)/(04-invoice-metadata)/03-magic_variable.mdx",
+              "route": "/usage/config/magic_variable"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "送り状とメタデータ",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "概要",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/01-mode.mdx",
+              "route": "/usage/mode/mode"
+            },
+            {
+              "kind": "page",
+              "label": "invoiceモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/02-mode_invoice.md",
+              "route": "/usage/mode/mode_invoice"
+            },
+            {
+              "kind": "page",
+              "label": "ExcelInvoiceモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/03-mode_excelinvoice.mdx",
+              "route": "/usage/mode/mode_excelinvoice"
+            },
+            {
+              "kind": "page",
+              "label": "SmartTableInvoiceモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/04-mode_smarttableinvoice.mdx",
+              "route": "/usage/mode/mode_smarttableinvoice"
+            },
+            {
+              "kind": "page",
+              "label": "MultiDataTileモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/05-mode_multidatatile.mdx",
+              "route": "/usage/mode/mode_multidatatile"
+            },
+            {
+              "kind": "page",
+              "label": "RDEFormatモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/06-mode_rdeformat.md",
+              "route": "/usage/mode/mode_rdeformat"
+            },
+            {
+              "kind": "page",
+              "label": "ファイル/フォルダモード",
+              "pageId": "filesystem:(04-user-guide)/(05-modes)/07-file_folder_mode.mdx",
+              "route": "/usage/config/file_folder_mode"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "データ登録モード",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "CLI の使い方",
+              "pageId": "filesystem:(04-user-guide)/(06-run-and-check)/01-cli.mdx",
+              "route": "/usage/cli"
+            },
+            {
+              "kind": "page",
+              "label": "実行結果を確認・再現する",
+              "pageId": "filesystem:(04-user-guide)/(06-run-and-check)/02-run-reports.mdx",
+              "route": "/usage/run-reports"
+            },
+            {
+              "kind": "page",
+              "label": "診断コマンドで原因を調べる",
+              "pageId": "filesystem:(04-user-guide)/(06-run-and-check)/03-diagnostics.mdx",
+              "route": "/usage/diagnostics"
+            },
+            {
+              "kind": "page",
+              "label": "エラーハンドリング",
+              "pageId": "filesystem:(04-user-guide)/(06-run-and-check)/04-errorhandling.mdx",
+              "route": "/usage/structured_process/errorhandling"
+            },
+            {
+              "kind": "page",
+              "label": "従来のトレースバック機能",
+              "pageId": "filesystem:(04-user-guide)/(06-run-and-check)/05-traceback.md",
+              "route": "/usage/structured_process/traceback"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "実行と確認",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "構造化処理のテスト",
+              "pageId": "filesystem:(04-user-guide)/(07-advanced)/01-testing.mdx",
+              "route": "/usage/testing"
+            },
+            {
+              "kind": "page",
+              "label": "処理スケルトンを使う・作る",
+              "pageId": "filesystem:(04-user-guide)/(07-advanced)/02-processing-templates.mdx",
+              "route": "/usage/processing-templates"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "テストと処理スケルトン",
+          "path": "/"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "オブジェクトストレージ (MinIO)",
+              "pageId": "filesystem:(04-user-guide)/(08-integrations)/01-object_storage.md",
+              "route": "/usage/object_storage"
+            },
+            {
+              "kind": "page",
+              "label": "Docker の使用",
+              "pageId": "filesystem:(04-user-guide)/(08-integrations)/02-docker.mdx",
+              "route": "/usage/docker"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "外部ツールとの連携",
+          "path": "/"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "ユーザーガイド",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "設定ファイル仕様",
+          "pageId": "filesystem:(06-reference)/01-config.mdx",
+          "route": "/reference/config"
+        },
+        {
+          "kind": "page",
+          "label": "CLI リファレンス",
+          "pageId": "filesystem:(06-reference)/02-cli.mdx",
+          "route": "/reference/cli"
+        },
+        {
+          "kind": "page",
+          "label": "エラーカタログ",
+          "pageId": "filesystem:(06-reference)/03-error-catalog.mdx",
+          "route": "/reference/error-catalog"
+        },
+        {
+          "kind": "page",
+          "label": "RunReport / Events スキーマ",
+          "pageId": "filesystem:(06-reference)/04-run-report-schema.mdx",
+          "route": "/reference/run-report"
+        },
+        {
+          "kind": "page",
+          "label": "診断のスキーマ",
+          "pageId": "filesystem:(06-reference)/05-diagnostics-schema.mdx",
+          "route": "/reference/diagnostics"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "概要",
+              "pageId": "filesystem:(06-reference)/(06-api)/index.mdx",
+              "route": "/api"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit パッケージ",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/01-rdetoolkit.mdx",
+                  "route": "/rdetoolkit"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.core",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/02-core.md",
+                  "route": "/rdetoolkit/core"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.types",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/03-types.md",
+                  "route": "/rdetoolkit/types"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.nodes",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/04-nodes.mdx",
+                  "route": "/rdetoolkit/nodes"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.workflows",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/05-workflows.mdx",
+                  "route": "/rdetoolkit/workflows"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.runner",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/06-runner.mdx",
+                  "route": "/rdetoolkit/runner"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.templates",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/07-templates.md",
+                  "route": "/rdetoolkit/templates"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.testing",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/08-testing.mdx",
+                  "route": "/rdetoolkit/testing"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.report",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/09-report.mdx",
+                  "route": "/rdetoolkit/report"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.plugin",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/10-plugin.md",
+                  "route": "/rdetoolkit/plugin"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.result",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/11-result.md",
+                  "route": "/api/result"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.graph",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/12-graph.mdx",
+                  "route": "/rdetoolkit/graph"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.domain.magic",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(01-api-core)/13-magic.mdx",
+                  "route": "/rdetoolkit/domain/magic"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "v2 コア API",
+              "path": "/"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.errors",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(02-api-errors)/01-errors.md",
+                  "route": "/rdetoolkit/errors"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.exceptions",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(02-api-errors)/02-exceptions.md",
+                  "route": "/rdetoolkit/exceptions"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.traceback",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(02-api-errors)/03-traceback.md",
+                  "route": "/rdetoolkit/traceback"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.traceback.formatter",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(02-api-errors)/04-formatter.md",
+                  "route": "/rdetoolkit/traceback/formatter"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.traceback.masking",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(02-api-errors)/05-masking.md",
+                  "route": "/rdetoolkit/traceback/masking"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "エラーとトレースバック",
+              "path": "/"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.config",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/01-config.md",
+                  "route": "/rdetoolkit/config"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.invoicefile",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/02-invoicefile.md",
+                  "route": "/rdetoolkit/invoicefile"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.invoice_generator",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/03-invoice_generator.md",
+                  "route": "/rdetoolkit/invoice_generator"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.rde2util",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/04-rde2util.md",
+                  "route": "/rdetoolkit/rde2util"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.rdelogger",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/05-rdelogger.md",
+                  "route": "/rdetoolkit/rdelogger"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.img2thumb",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/06-img2thumb.md",
+                  "route": "/rdetoolkit/img2thumb"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.graph (csv2graph)",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/07-csv2graph.md",
+                  "route": "/rdetoolkit/csv2graph"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.validation",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/08-validation.md",
+                  "route": "/rdetoolkit/validation"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.fileops",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/09-fileops.md",
+                  "route": "/rdetoolkit/fileops"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.protocols",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(03-api-v1-modules)/10-protocols.md",
+                  "route": "/rdetoolkit/protocols"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "v1 から続くモジュール",
+              "path": "/"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.config",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/01-config.md",
+                  "route": "/rdetoolkit/models/config"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.invoice",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/02-invoice.md",
+                  "route": "/rdetoolkit/models/invoice"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.invoice_schema",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/03-invoice_schema.md",
+                  "route": "/rdetoolkit/models/invoice_schema"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.metadata",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/04-metadata.md",
+                  "route": "/rdetoolkit/models/metadata"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.rde2types",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/05-rde2types.md",
+                  "route": "/rdetoolkit/models/rde2types"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.result",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/06-result.md",
+                  "route": "/rdetoolkit/models/result"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.models.reports",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(04-api-models)/07-report.md",
+                  "route": "/rdetoolkit/models/report"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "データモデル",
+              "path": "/"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.command",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/01-command.md",
+                  "route": "/rdetoolkit/cmd/command"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.archive",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/02-archive.md",
+                  "route": "/rdetoolkit/cmd/archive"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.gen_config",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/03-gen_config.md",
+                  "route": "/rdetoolkit/cmd/gen_config"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.gen_excelinvoice",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/04-gen_excelinvoice.md",
+                  "route": "/rdetoolkit/cmd/gen_excelinvoice"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.gen_invoice",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/05-gen_invoice.md",
+                  "route": "/rdetoolkit/cmd/gen_invoice"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.cmd.validate",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(05-api-commands)/06-validate.md",
+                  "route": "/rdetoolkit/cmd/validate"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "コマンド",
+              "path": "/"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.storage.minio",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(06-api-integrations)/01-minio.md",
+                  "route": "/rdetoolkit/storage/minio"
+                },
+                {
+                  "kind": "page",
+                  "label": "rdetoolkit.artifact.report",
+                  "pageId": "filesystem:(06-reference)/(06-api)/(06-api-integrations)/02-artifact-report.md",
+                  "route": "/rdetoolkit/artifact/report"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "ストレージとアーティファクト",
+              "path": "/"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "API リファレンス",
+          "path": "/",
+          "route": "/api"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "リファレンス",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "v1 から v2 への移行",
+          "pageId": "filesystem:(07-migration)/01-overview.mdx",
+          "route": "/migration"
+        },
+        {
+          "kind": "page",
+          "label": "v1 → v2 API 対応表",
+          "pageId": "filesystem:(07-migration)/02-api-mapping.mdx",
+          "route": "/migration/api-mapping"
+        },
+        {
+          "kind": "page",
+          "label": "migrate check",
+          "pageId": "filesystem:(07-migration)/03-migrate-command.mdx",
+          "route": "/migration/migrate-command"
+        },
+        {
+          "kind": "page",
+          "label": "v1 と結果が変わるケース",
+          "pageId": "filesystem:(07-migration)/04-behavior-differences.mdx",
+          "route": "/migration/differences"
+        },
+        {
+          "kind": "page",
+          "label": "CLI コマンド名の変更",
+          "pageId": "filesystem:(07-migration)/05-cli-renames.mdx",
+          "route": "/migration/cli-renames"
+        },
+        {
+          "children": [
+            {
+              "kind": "page",
+              "label": "レシピの一覧",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/index.mdx",
+              "route": "/migration/recipes"
+            },
+            {
+              "kind": "page",
+              "label": "装置形式の振り分け",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/01-format-dispatch.mdx",
+              "route": "/migration/recipes/format-dispatch"
+            },
+            {
+              "kind": "page",
+              "label": "解析なしの登録",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/02-register-files.mdx",
+              "route": "/migration/recipes/register-files"
+            },
+            {
+              "kind": "page",
+              "label": "入力の前処理",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/03-prepare-inputs.mdx",
+              "route": "/migration/recipes/prepare-inputs"
+            },
+            {
+              "kind": "page",
+              "label": "CSV、メタデータ、グラフ",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/04-measurement-outputs.mdx",
+              "route": "/migration/recipes/measurement-outputs"
+            },
+            {
+              "kind": "page",
+              "label": "外部の変換プログラム",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/05-external-converter.mdx",
+              "route": "/migration/recipes/external-converter"
+            },
+            {
+              "kind": "page",
+              "label": "対応しない入力で止める",
+              "pageId": "filesystem:(07-migration)/(06-recipes)/06-stop-on-unsupported.mdx",
+              "route": "/migration/recipes/stop-on-unsupported"
+            },
+            {
+              "children": [
+                {
+                  "kind": "page",
+                  "label": "事例の一覧",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/index.mdx",
+                  "route": "/migration/cases"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_SIMPLE_REGISTRATION",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/01-simple-registration.mdx",
+                  "route": "/migration/cases/simple_registration"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_ELN",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/02-eln.mdx",
+                  "route": "/migration/cases/eln"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_XRD",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/03-xrd.mdx",
+                  "route": "/migration/cases/xrd"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_SAXS",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/04-saxs.mdx",
+                  "route": "/migration/cases/saxs"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_SEM",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/05-sem.mdx",
+                  "route": "/migration/cases/sem"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_VSM",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/06-vsm.mdx",
+                  "route": "/migration/cases/vsm"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_XPS",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/07-xps.mdx",
+                  "route": "/migration/cases/xps"
+                },
+                {
+                  "kind": "page",
+                  "label": "RDE_ELECTRON_MICROSCOPE_STANDARD",
+                  "pageId": "filesystem:(07-migration)/(06-recipes)/(07-cases)/08-electron-microscope-standard.mdx",
+                  "route": "/migration/cases/electron_microscope_standard"
+                }
+              ],
+              "display": "group",
+              "kind": "group",
+              "label": "公開テンプレートの書き直し",
+              "path": "/",
+              "route": "/migration/cases"
+            }
+          ],
+          "display": "group",
+          "kind": "group",
+          "label": "実装レシピ",
+          "path": "/",
+          "route": "/migration/recipes"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "移行ガイド",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "Agent Skills を導入する",
+          "pageId": "filesystem:(08-ai-agents)/01-agent-skills.mdx",
+          "route": "/usage/agent_skills"
+        },
+        {
+          "kind": "page",
+          "label": "構造化処理を 1 から作る",
+          "pageId": "filesystem:(08-ai-agents)/02-build-with-agent.mdx",
+          "route": "/ai/build-from-scratch"
+        },
+        {
+          "kind": "page",
+          "label": "v1 の処理を v2 に置き換える",
+          "pageId": "filesystem:(08-ai-agents)/03-migrate-with-agent.mdx",
+          "route": "/ai/migrate-v1"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "AI エージェントとの連携",
+      "path": "/"
+    },
+    {
+      "children": [
+        {
+          "kind": "page",
+          "label": "概要",
+          "pageId": "filesystem:(09-contributing)/01-development.mdx",
+          "route": "/development"
+        },
+        {
+          "kind": "page",
+          "label": "ドキュメントへの貢献",
+          "pageId": "filesystem:(09-contributing)/02-docs.mdx",
+          "route": "/development/docs"
+        },
+        {
+          "kind": "page",
+          "label": "ソースコードへの貢献",
+          "pageId": "filesystem:(09-contributing)/03-contributing.mdx",
+          "route": "/development/contributing"
+        }
+      ],
+      "display": "group",
+      "kind": "group",
+      "label": "コントリビューション",
+      "path": "/"
+    }
+  ],
+  "tabs": [],
+  "brandHref": "/"
+}
