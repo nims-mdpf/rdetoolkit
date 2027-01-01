@@ -110,7 +110,7 @@ jobs:
           PY
       - name: Upload the benchmark result
         if: ${{ always() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: v2-ga-benchmark
           path: ci-results/
