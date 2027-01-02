@@ -506,9 +506,11 @@ class SmartTableChecker(IInputFileChecker):
             zip_path (Path): Path to the zip file to extract.
 
         Returns:
-            list[Path]: List of extracted file paths.
+            list[Path]: The files extracted from this zip. Files already in the
+            extraction directory, such as those left by an earlier run, are not
+            included, so they can never satisfy an inputdata reference.
         """
-        extract_zip_with_encoding(zip_path, self.out_dir_temp)
+        extracted = extract_zip_with_encoding(zip_path, self.out_dir_temp)
 
         # Clean up system files after extraction
         cleaner = SystemFilesCleaner()
@@ -516,4 +518,4 @@ class SmartTableChecker(IInputFileChecker):
         if removed_paths:
             logger.info(f"Removed {len(removed_paths)} system/temporary files after extraction")
 
-        return [f for f in self.out_dir_temp.glob("**/*") if f.is_file()]
+        return [f for f in extracted if f.is_file()]

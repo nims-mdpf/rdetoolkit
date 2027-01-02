@@ -81,7 +81,7 @@ def resolve_filename(zip_info: zipfile.ZipInfo) -> str:
         return zip_info.filename
 
 
-def extract_zip_with_encoding(zip_path: Path | str, extract_path: Path | str) -> None:
+def extract_zip_with_encoding(zip_path: Path | str, extract_path: Path | str) -> list[Path]:
     """Extract a ZIP archive, repairing filenames that are not UTF-8.
 
     Each entry's name is resolved via :func:`resolve_filename` before extraction,
@@ -92,10 +92,18 @@ def extract_zip_with_encoding(zip_path: Path | str, extract_path: Path | str) ->
         zip_path (Path | str): Path to the ZIP archive to extract.
         extract_path (Path | str): Directory to extract the archive into.
 
+    Returns:
+        list[Path]: The files written from this archive, in archive order, as
+        ``extract_path`` joined with each file's path below it. Directory
+        entries and skipped entries are not included, and neither are files
+        that were already in ``extract_path``.
+
     Example:
         >>> extract_zip_with_encoding("archive.zip", "outdir")
+        [PosixPath('outdir/data/a.txt')]
     """
     base_dir = Path(extract_path).resolve()
+    extracted: list[Path] = []
 
     with zipfile.ZipFile(zip_path, "r") as zip_ref:
         for zip_info in zip_ref.infolist():
@@ -111,4 +119,10 @@ def extract_zip_with_encoding(zip_path: Path | str, extract_path: Path | str) ->
             if resolved != zip_info.filename:
                 zip_info.filename = resolved
 
-            zip_ref.extract(zip_info, base_dir)
+            # extract() returns where the entry actually landed after zipfile's own
+            # sanitising, which can differ from ``destination`` (e.g. "a/../b").
+            written = Path(zip_ref.extract(zip_info, base_dir))
+            if not zip_info.is_dir():
+                extracted.append(Path(extract_path) / written.relative_to(base_dir))
+
+    return extracted
