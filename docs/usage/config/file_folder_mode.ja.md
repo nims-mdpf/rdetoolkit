@@ -21,12 +21,14 @@ ExcelInvoiceを使用した一括データ登録において、以下のよう�
 
 ```mermaid
 flowchart TD
-    A[ZIPファイル解凍] --> B{ディレクトリ構造確認}
-    B -->|フラット構造| C[ファイルモード]
-    B -->|階層構造| D[フォルダモード]
+    A[ExcelInvoiceを読み込む] --> B{A列の見出し}
+    B -->|data_file_names/name| C[ファイルモード]
+    B -->|それ以外 例: data_folder| D[フォルダモード]
     C --> E[ファイル単位で処理]
     D --> F[フォルダ単位で処理]
 ```
+
+モードは、ExcelInvoiceのA列の見出しで決まります。ZIPファイルの構造からは判定しません。
 
 ### 2つのモードの比較
 
@@ -36,7 +38,7 @@ flowchart TD
 | **ZIP構造**  | フラット（ファイルが直接配置） | 階層（フォルダで分類）    |
 | **適用場面** | 単純なデータファイル           | 複合的なデータセット      |
 | **処理単位** | ファイル                       | フォルダ                  |
-| **自動判定** | ○                              | ○                         |
+| **A列の見出し** | `data_file_names/name`     | `data_folder`             |
 
 ## ファイルモード
 
@@ -164,33 +166,18 @@ def process_folder_mode_data(srcpaths, resource_paths):
             process_file_group(raw_files, divided_path)
 ```
 
-## 自動モード判定
-
-### 判定ロジック
-
-RDEToolKitは、ZIPファイルの構造を自動的に分析してモードを決定します：
-
-```python title="モード判定例"
-def determine_excel_invoice_mode(zip_path):
-    with zipfile.ZipFile(zip_path, 'r') as zip_file:
-        file_list = zip_file.namelist()
-
-        # ディレクトリが含まれているかチェック
-        has_directories = any('/' in name for name in file_list)
-
-        if has_directories:
-            return "フォルダモード"
-        else:
-            return "ファイルモード"
-```
+## モードの判定
 
 ### 判定基準
 
-| 条件                            | 判定結果               |
-| ------------------------------- | ---------------------- |
-| ZIPファイル直下にファイルのみ   | ファイルモード         |
-| ZIPファイル直下にフォルダが存在 | フォルダモード         |
-| 混在（ファイルとフォルダ両方）  | フォルダモード（優先） |
+RDEToolKitは、ExcelInvoiceのA列の見出しでモードを決めます。ZIPファイルの構造は判定に使いません。
+
+| ExcelInvoiceのA列の見出し | 判定結果       |
+| ------------------------- | -------------- |
+| `data_file_names/name`    | ファイルモード |
+| それ以外（`data_folder`） | フォルダモード |
+
+同じZIPファイルでも、A列の見出しを変えるとモードが変わります。ZIPファイルの構造がモードに合わない場合（ファイルモードなのにA列のファイル名がZIPファイル内に見つからない場合など）は、エラーになります。
 
 ## 実践的な使用例
 
@@ -238,19 +225,7 @@ def process_experiment_folders(srcpaths, resource_paths):
 
 #### 期待したモードで処理されない
 
-```python title="モード確認"
-def check_processing_mode(zip_path):
-    with zipfile.ZipFile(zip_path, 'r') as zip_file:
-        file_list = zip_file.namelist()
-
-        print("ZIPファイル内容:")
-        for name in file_list:
-            print(f"  {name}")
-
-        # モード判定結果
-        mode = determine_excel_invoice_mode(zip_path)
-        print(f"判定されたモード: {mode}")
-```
+ExcelInvoiceのA列の見出しを確認してください。ファイルモードにするには`data_file_names/name`、フォルダモードにするには`data_folder`にします。
 
 #### ファイルが見つからない
 
@@ -275,7 +250,7 @@ def verify_file_structure(divided_dir):
 
 | 問題             | 確認項目          | 解決方法                    |
 | ---------------- | ----------------- | --------------------------- |
-| モード判定エラー | ZIP構造           | ZIPファイル内容を確認       |
+| 想定と違うモード | ExcelInvoiceのA列 | A列の見出しを確認           |
 | ファイル不足     | divided/00xx/raw/ | ファイル展開を確認          |
 | 処理エラー       | ログファイル      | data/logs/rdesys_*.log (最新のログファイル) を確認 |
 
@@ -283,7 +258,7 @@ def verify_file_structure(divided_dir):
 
 ファイルモードとフォルダモードの特徴：
 
-- **自動判定**: ZIP構造に基づく自動モード選択
+- **見出しで選択**: ExcelInvoiceのA列の見出しでモードを選択
 - **柔軟性**: 多様な入力形式への対応
 - **効率性**: 大量データの一括処理
 - **透明性**: 明確な処理ルールと予測可能な結果

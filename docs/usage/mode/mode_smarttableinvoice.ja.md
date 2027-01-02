@@ -61,16 +61,24 @@ basic/dataName,inputdata1,custom/cycle,custom/thickness,custom/temperature,sampl
 - `sample/generalAttributes.<termId>`: `generalAttributes`配列内の該当する`termId`の`value`にマッピング
 - `sample/specificAttributes.<classId>.<termId>`: `specificAttributes`配列内の該当する`classId`と`termId`の`value`にマッピング
 - `meta/<metadata-defのキー>`: `metadata-def.json`の定義に従って`metadata.json`の`constant`セクションへ書き込み（`schema.type`で型変換し、`unit`があれば付与）。`variable`定義は現時点では対応しません。`meta/`列を1つでも指定する場合は`tasksupport/metadata-def.json`ファイルの配置が必須です。ファイル自体が存在しない場合や、指定したキーが定義に存在しない場合はエラー（`StructuredError`）となります。
-- `inputdataX`: zipファイル内のファイルパスを指定（X=1,2,3...）
+- `inputdataX`: zipファイル内のファイルまたはフォルダのパスを指定（X=1,2,3...）
 
 > 現在自動でテーブルデータの情報が展開される先は、invoice.json と metadata.json（`meta/`列）です。それ以外のデータは、構造化処理で使用できるように展開されます。
 
 #### 入力ファイルの取り扱いについて
 
-`inputdata[数値]`というキーは、1データタイルに含めたいファイルパスを入力します。zipファイル内のパスを指定します。
+`inputdata[数値]`というキーには、1データタイルに含めたいファイルまたはフォルダのパスを、zipファイル内のパスで入力します。
 
-- 例えば、`inputdata1`に`data1/file1.txt`と記載した場合、zipファイル内に`file1.txt`が存在する必要があります。
+- 例えば、`inputdata1`に`data1/file1.txt`と記載した場合、zipファイル内に`data1/file1.txt`が存在する必要があります。zipファイル全体を1つのフォルダが包んでいる場合（`wrap/data1/file1.txt`）も、同じ書き方で指定できます。
 - `inputdata1`と`inputdata2`に`data1/file1.txt`を`data1/file2.txt`と記載した場合、構造化処理内で、2つのファイルを読み取ることができるようにグルーピングされます。
+- どのファイルにも一致しない値は、フォルダとして扱います（v1.7.2以降）。`inputdata1`に`folder1`または`folder1/`と記載すると、zipファイル内の`folder1`にあるファイルを、サブフォルダ内のものも含めてすべて1つのデータタイルに登録します。ファイルはパスの順に並びます。
+- ファイルの指定とフォルダの指定は、1つの表の中でも、1つの行の中でも混在できます。ExcelInvoiceのようなモードの切り替えはありません。
+- 同じ名前のフォルダがzipファイル内の2か所以上にある場合は、どちらを指すか決められないためエラーになります。`a/folder1`のように親フォルダまで書いてください。
+- ファイルを1つも含まないフォルダや、ファイルにもフォルダにも一致しない値は、エラーになります。
+
+!!! note "同じ名前のファイルを含むフォルダ"
+    フォルダを指定した結果、1つのデータタイルに同じ名前のファイルが複数含まれる場合（`001/data.bin`と`002/data.bin`など）も、登録できます。構造化処理には、すべてのファイルが渡されます。
+    ただし、`raw`・`nonshared_raw`フォルダへはファイル名だけで保存するため、同じ名前のファイルはパスの順で最後のものだけが残ります。すべてのファイルを残す必要がある場合は、構造化処理の中で保存してください。
 
 ### 3行目以降
 
