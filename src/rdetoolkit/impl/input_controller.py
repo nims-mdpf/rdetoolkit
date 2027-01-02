@@ -465,6 +465,7 @@ class SmartTableChecker(IInputFileChecker):
         csv_file_mappings = st_handler.generate_row_csvs_with_file_mapping(
             self.out_dir_temp,
             extracted_files,
+            extract_root=self.out_dir_temp,
         )
 
         # (row_csv, user_files) pairs, preserving table order: row1, row2, ..., rowN.
