@@ -4,8 +4,8 @@
 
 | Version | Release Date | Key Changes | Details |
 | ------- | ------------ | ----------- | ------- |
-| v1.7.2  | unreleased   | Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates / Keep categorical and datetime tick labels under the default csv2graph axis formatting / Cap `polars` below 2.0 and `charset-normalizer` below 3.5 / Stop `artifact` from writing an empty ZIP by default | [v1.7.2](#v172-unreleased) |
-| v1.7.1  | unreleased   | Decode cp932 filenames correctly when extracting ZIP archives created on Japanese Windows / Protect ZIP extraction from path traversal | [v1.7.1](#v171-unreleased) |
+| v1.7.2  | unreleased   | Let SmartTable `inputdataN` name a folder in the ZIP / Keep `uri` / `uuid` / `markdown` string values unchanged instead of parsing them as dates / Keep categorical and datetime tick labels under the default csv2graph axis formatting / Cap `polars` below 2.0 and `charset-normalizer` below 3.5 / Stop `artifact` from writing an empty ZIP by default | [v1.7.2](#v172-unreleased) |
+| v1.7.1  | 2026-07-29   | Decode cp932 filenames correctly when extracting ZIP archives created on Japanese Windows / Protect ZIP extraction from path traversal | [v1.7.1](#v171-2026-07-29) |
 | v1.7.0  | 2026-07-13   | **BREAKING**: SmartTable row CSV excluded from `rawfiles` / `smarttable_rowfile` renamed to `smarttable_rawfile` / `save_table_file: true` original file now registers at `divided/0001` / SmartTable `meta/` columns now require `metadata-def.json` / csv2graph legend placement policy and axis tick label formatting added | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4  | 2026-06-03   | Fix SmartTable data registration order to follow table row order / Remove direct click dependency from CLI | [v1.6.4](#v164-2026-06-03) |
 | v1.6.3  | 2026-04-13   | Fix SmartTable new sample `sampleId` set to None instead of empty string / Support uppercase image extensions in thumbnail copy | [v1.6.3](#v163-2026-04-13) |
@@ -31,7 +31,7 @@
 ## v1.7.2 (unreleased)
 
 !!! info "References"
-    - Key issues: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622), [#787](https://github.com/nims-mdpf/rdetoolkit/issues/787)
+    - Key issues: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622), [#787](https://github.com/nims-mdpf/rdetoolkit/issues/787), [#789](https://github.com/nims-mdpf/rdetoolkit/issues/789)
     - Pull requests: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650),
       [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551),
       [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544),
@@ -41,6 +41,8 @@
 
 #### Highlights
 
+- The SmartTable `inputdataN` columns can name a folder in the ZIP. Every file
+  in the folder, subfolders included, is registered in one data tile
 - String fields with `format: "uri"`, `"uuid"` or `"markdown"` no longer fail
   in Excel invoice, SmartTable `custom/` and `meta/` columns, and metadata-def
   values; the value is kept as given
@@ -51,6 +53,42 @@
   environment that has polars 2.x
 - `charset-normalizer` is capped below 3.5
 - Wheels for 32-bit Linux (glibc, manylinux i686) are no longer provided
+
+### New Features
+
+#### Folder Paths in SmartTable `inputdataN` (Issue #789)
+
+**Background**: The `inputdataN` columns accepted only files in the ZIP. A
+folder failed with `SmartTable row N references missing file in uploaded zip`,
+so registering a folder written by an instrument as one data tile meant listing
+each of its files in its own column.
+
+**Changes**:
+
+- An `inputdataN` value is still matched against files first. Only a value
+  that matches no file is matched against the folders of the ZIP, so inputs
+  that succeed today give the same result
+- A matching folder puts every file below it, subfolders included, at the
+  position of its cell, in path order. `rawfiles` holds files only
+- Folders are matched by whole path components (`folder1` matches
+  `wrap/folder1` but not `xfolder1`). `/` and `\` around the value are ignored
+- A name found at two or more folders is a new error,
+  `SmartTable row N references folder that matches multiple folders in uploaded zip`.
+  Writing the parent folder too resolves it
+- A folder without files, and a value that matches neither a file nor a folder,
+  keep the existing error message
+- A folder that holds several files with the same name is accepted. Files are
+  saved to the `raw` and `nonshared_raw` folders under their file name only, so
+  of files with the same name only the last one in path order remains there
+  (as in ExcelInvoice folder mode)
+
+### Documentation
+
+- The File Mode and Folder Mode page now matches the implementation: the header
+  of column A in the ExcelInvoice (`data_file_names/name` or anything else)
+  selects the mode, not the structure of the ZIP
+- The SmartTable `inputdataN` description now states the ZIP path that
+  `data1/file1.txt` requires
 
 ### Bug Fixes
 
@@ -149,7 +187,7 @@ bound, so a new installation resolves to 2.x.
   (port of PR #557 from the v2 line). Under pytest 9.2.0 the patch could not
   be undone, and the stub stayed in place for later tests
 
-## v1.7.1 (unreleased)
+## v1.7.1 (2026-07-29)
 
 !!! info "References"
     - Key issue: [#515](https://github.com/nims-mdpf/rdetoolkit/issues/515)

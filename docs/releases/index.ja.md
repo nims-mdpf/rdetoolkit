@@ -4,8 +4,8 @@
 
 | バージョン | リリース日 | 主な変更点 | 詳細セクション |
 | ---------- | ---------- | ---------- | -------------- |
-| v1.7.2     | unreleased | `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 / csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 / `polars`を2.0未満、`charset-normalizer`を3.5未満に制限 / `artifact`が既定で空のZIPを作成する問題を修正 | [v1.7.2](#v172-unreleased) |
-| v1.7.1     | unreleased | 日本語Windowsで作成されたZIPのcp932ファイル名を正しくデコード / ZIP展開時のパストラバーサルを防止 | [v1.7.1](#v171-unreleased) |
+| v1.7.2     | unreleased | SmartTableの`inputdataN`でzip内のフォルダを指定可能に / `uri` / `uuid` / `markdown`形式の文字列を日付として解釈せずそのまま保持 / csv2graphの既定の軸フォーマットで文字列軸・日時軸の目盛りラベルを保持 / `polars`を2.0未満、`charset-normalizer`を3.5未満に制限 / `artifact`が既定で空のZIPを作成する問題を修正 | [v1.7.2](#v172-unreleased) |
+| v1.7.1     | 2026-07-29 | 日本語Windowsで作成されたZIPのcp932ファイル名を正しくデコード / ZIP展開時のパストラバーサルを防止 | [v1.7.1](#v171-2026-07-29) |
 | v1.7.0     | 2026-07-13 | **破壊的変更**: SmartTableの行CSVを`rawfiles`から除外 / `smarttable_rowfile`を`smarttable_rawfile`に改名 / `save_table_file: true`時の元ファイル登録先を`divided/0001`に変更 / SmartTableの`meta/`列に`metadata-def.json`を必須化 / csv2graphに凡例配置ポリシーと軸目盛りフォーマットを追加 | [v1.7.0](#v170-2026-07-13) |
 | v1.6.4     | 2026-06-03 | SmartTableデータ登録順序をテーブル行順に修正 / CLIからclick直接依存を除去 | [v1.6.4](#v164-2026-06-03) |
 | v1.6.3     | 2026-04-13 | SmartTable新規試料登録時の`sampleId`を空文字ではなく`None`に修正 / サムネイルコピーで大文字画像拡張子をサポート | [v1.6.3](#v163-2026-04-13) |
@@ -31,7 +31,7 @@
 ## v1.7.2 (unreleased)
 
 !!! info "参照"
-    - 主な課題: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)、[#787](https://github.com/nims-mdpf/rdetoolkit/issues/787)
+    - 主な課題: [#622](https://github.com/nims-mdpf/rdetoolkit/issues/622)、[#787](https://github.com/nims-mdpf/rdetoolkit/issues/787)、[#789](https://github.com/nims-mdpf/rdetoolkit/issues/789)
     - プルリクエスト: [#650](https://github.com/nims-mdpf/rdetoolkit/pull/650)、
       [#551](https://github.com/nims-mdpf/rdetoolkit/pull/551)、
       [#544](https://github.com/nims-mdpf/rdetoolkit/pull/544)、
@@ -41,6 +41,8 @@
 
 #### ハイライト
 
+- SmartTableの`inputdataN`列に、zip内のフォルダを指定できるように変更。
+  フォルダ内のファイルを、サブフォルダ内のものも含めて1つのデータタイルに登録する
 - `format`が`"uri"`、`"uuid"`、`"markdown"`の文字列項目が、Excelインボイス、
   SmartTableの`custom/`・`meta/`列、metadata-defの値で失敗しなくなり、
   値がそのまま保持されるように修正
@@ -51,6 +53,44 @@
   2.0未満に制限
 - `charset-normalizer`を3.5未満に制限
 - 32bit Linux(glibc、manylinux i686)向けwheelの提供を終了
+
+### 新機能
+
+#### SmartTableの`inputdataN`でフォルダを指定 (Issue #789)
+
+**背景**: これまで`inputdataN`列はzip内のファイルだけを受け付け、フォルダを
+指定すると`SmartTable row N references missing file in uploaded zip`で
+失敗していました。装置が出力するフォルダをそのまま1つのデータタイルに
+するには、フォルダ内のファイルを1つずつ列に書く必要がありました。
+
+**変更内容**:
+
+- `inputdataN`の値は、これまでどおりまずファイルとして照合する。どの
+  ファイルにも一致しない場合だけ、zip内のフォルダとして照合する。現在
+  成功している入力の結果は変わらない
+- フォルダに一致した場合、そのフォルダ内のファイルをサブフォルダ内の
+  ものも含めてすべて、セルの位置にパスの順で入れる。`rawfiles`には
+  ファイルだけが入る
+- フォルダの照合はパス要素の単位で行う(`folder1`は`wrap/folder1`に一致し、
+  `xfolder1`には一致しない)。値の前後の`/`・`\`は無視する
+- 同じ名前のフォルダが2か所以上にある場合は、新しいエラー
+  `SmartTable row N references folder that matches multiple folders in uploaded zip`
+  になる。親フォルダまで書けば指定できる
+- ファイルを含まないフォルダ、ファイルにもフォルダにも一致しない値は、
+  これまでと同じメッセージのエラー
+- フォルダ内に同じ名前のファイルが複数あっても登録できる。`raw`・
+  `nonshared_raw`フォルダへはファイル名だけで保存するため、同じ名前の
+  ファイルはパスの順で最後のものだけが残る(ExcelInvoiceのフォルダモードと
+  同じ)
+
+### ドキュメント
+
+- ファイルモードとフォルダモードの説明を実装に合わせて修正。モードは
+  ExcelInvoiceのA列の見出し(`data_file_names/name`かそれ以外か)で決まり、
+  zipの構造では判定しない。存在しない`determine_excel_invoice_mode`関数の
+  例を削除
+- SmartTableの`inputdataN`の説明で、`data1/file1.txt`と書いた場合に必要な
+  zip内のパスを正しい記述に修正
 
 ### バグ修正
 
@@ -149,7 +189,7 @@
   移植)。pytest 9.2.0では差し替えの解除に失敗し、スタブが後続のテストに
   残っていた
 
-## v1.7.1 (unreleased)
+## v1.7.1 (2026-07-29)
 
 !!! info "参照"
     - 主な課題: [#515](https://github.com/nims-mdpf/rdetoolkit/issues/515)

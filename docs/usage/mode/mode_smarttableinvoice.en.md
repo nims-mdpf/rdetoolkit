@@ -61,16 +61,24 @@ This row is read and automatically mapped to `invoice.json` and metadata. The ma
 - `sample/generalAttributes.<termId>`: mapped to the `value` of the matching `termId` in the `generalAttributes` array.
 - `sample/specificAttributes.<classId>.<termId>`: mapped to the `value` of the matching `classId` and `termId` in the `specificAttributes` array.
 - `meta/<metadata-def key>`: written to the `constant` section of `metadata.json` according to `metadata-def.json` (values are cast using `schema.type`, and `unit` is copied when provided). Entries marked with `variable` are not supported at this time. Specifying at least one `meta/` column requires the `tasksupport/metadata-def.json` file to be present. If the file itself is absent, or the specified key is not defined in it, a `StructuredError` is raised.
-- `inputdataX`: specifies a file path inside the ZIP file (X = 1, 2, 3, …).
+- `inputdataX`: specifies a file or folder path inside the ZIP file (X = 1, 2, 3, …).
 
 > Currently, table data is automatically expanded into `invoice.json` and `metadata.json` (for `meta/` columns). Other data is exposed so it can be used by the structured processing.
 
 #### About Input File Handling
 
-The key `inputdata[number]` is for entering the file paths you want to include in a single data tile. Specify paths inside the ZIP file.
+The key `inputdata[number]` is for entering the paths of the files or folders you want to include in a single data tile. Specify paths inside the ZIP file.
 
-- For example, if you put `data1/file1.txt` in `inputdata1`, `file1.txt` must exist inside the ZIP file.
+- For example, if you put `data1/file1.txt` in `inputdata1`, `data1/file1.txt` must exist inside the ZIP file. The same value also works when one folder wraps the whole ZIP content (`wrap/data1/file1.txt`).
 - If you put `data1/file1.txt` in `inputdata1` and `data1/file2.txt` in `inputdata2`, they will be grouped so that both files can be read within the structured processing.
+- A value that matches no file is read as a folder (v1.7.2 and later). If you put `folder1` or `folder1/` in `inputdata1`, every file in the ZIP's `folder1`, including files in its subfolders, is registered in one data tile, in path order.
+- File paths and folder paths can be mixed in one table and in one row. There is no mode switch like the one in ExcelInvoice.
+- If two or more folders in the ZIP file have the same name, the value is an error because it is unclear which one it means. Write the parent folder too, as in `a/folder1`.
+- A folder that holds no files, or a value that matches neither a file nor a folder, is an error.
+
+!!! note "Folders that hold files with the same name"
+    A folder can be registered even when its data tile then holds several files with the same name (for example, `001/data.bin` and `002/data.bin`). The structured processing receives every file.
+    However, files are saved to the `raw` and `nonshared_raw` folders under their file name only, so of files with the same name only the last one in path order remains there. If every file must be kept, save them in the structured processing.
 
 ### Row 3 and Onward
 

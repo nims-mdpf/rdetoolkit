@@ -17,17 +17,19 @@ File Mode and Folder Mode were developed to address these needs.
 
 ## Key Concepts
 
-### Automatic Mode Detection Mechanism
+### How the Mode Is Selected
 
 ```mermaid
 flowchart TD
-    A[Analyze zip file] --> B{Folders exist at top level?}
-    B -->|Yes| C[Folder Mode]
-    B -->|No| D[File Mode]
+    A[Read ExcelInvoice] --> B{Header of column A}
+    B -->|data_file_names/name| D[File Mode]
+    B -->|anything else, e.g. data_folder| C[Folder Mode]
 
     C --> E[Compare folder count with ExcelInvoice rows]
     D --> F[Compare file count with ExcelInvoice rows]
 ```
+
+The header of column A in the ExcelInvoice selects the mode. The structure of the zip file is not used to select it. With the same zip file, changing the header changes the mode.
 
 ### Comparison of Two Modes
 
@@ -115,7 +117,7 @@ In the ExcelInvoice file, each row corresponds to each folder:
 
 Key features of File Mode and Folder Mode:
 
-- **Automatic Detection**: Automatic mode detection based on zip file structure
+- **Header-based Selection**: The header of column A in the ExcelInvoice selects the mode
 - **Flexible Support**: Support for both individual files and folder structures
 - **Batch Processing**: Efficient batch registration via ExcelInvoice
 - **Data Integrity**: Consistency check between file count and row count

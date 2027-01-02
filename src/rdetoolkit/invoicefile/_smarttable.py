@@ -6,7 +6,8 @@ files, which are used in extended_mode for intelligent tabular data handling.
 
 from __future__ import annotations
 
-from pathlib import Path
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from rdetoolkit.exceptions import StructuredError
@@ -14,9 +15,87 @@ from rdetoolkit.invoicefile._helpers import _ensure_pandas
 from rdetoolkit.rdelogger import get_logger
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     import pandas as pd
 
 logger = get_logger(__name__)
+
+
+def _normalize_reference(reference: str) -> str:
+    """Return an inputdata cell value as a relative POSIX path without surrounding separators."""
+    return reference.replace("\\", "/").strip("/")
+
+
+def match_folders(reference: str, relative_paths: Iterable[str]) -> list[str]:
+    r"""Return the folders of an archive that an inputdata cell value names.
+
+    The folders of an archive are the parent directories of its files, so a
+    folder without files is never returned. The caller decides what the number
+    of results means: none is a missing reference, one is the folder to expand
+    with :func:`list_folder_files`, more than one is an ambiguous reference.
+
+    Args:
+        reference: Cell value as written in the table. Surrounding ``/`` and
+            ``\`` are ignored and ``\`` is read as ``/``.
+        relative_paths: Paths of the archive's files relative to the archive
+            root, with ``/`` separators.
+
+    Returns:
+        Paths of the matching folders relative to the archive root, sorted.
+
+    Example:
+        >>> match_folders("folder1/", ["wrap/folder1/a.txt", "wrap/folder2/c.txt"])
+        ['wrap/folder1']
+    """
+    target = _normalize_reference(reference)
+    if not target:
+        return []
+    folders = {
+        parent.as_posix()
+        for relative_path in relative_paths
+        for parent in PurePosixPath(relative_path).parents
+        if parent.name
+    }
+    # Compare whole path components: "folder1" names "wrap/folder1" but not "xfolder1".
+    return sorted(folder for folder in folders if folder == target or folder.endswith(f"/{target}"))
+
+
+def list_folder_files(folder: str, relative_paths: Iterable[str]) -> list[str]:
+    """Return the files below a folder of an archive, subfolders included.
+
+    Args:
+        folder: Folder path relative to the archive root, as returned by
+            :func:`match_folders`.
+        relative_paths: Paths of the archive's files relative to the archive
+            root, with ``/`` separators.
+
+    Returns:
+        Paths of the files below the folder, each once, ordered by comparing
+        path components (``a/y.txt`` comes before ``a-b/x.txt``).
+
+    Example:
+        >>> list_folder_files("folder1", ["folder1/sub/c.txt", "folder1/a.txt", "folder10/b.txt"])
+        ['folder1/a.txt', 'folder1/sub/c.txt']
+    """
+    prefix = f"{folder}/"
+    members = {relative_path for relative_path in relative_paths if relative_path.startswith(prefix)}
+    return sorted(members, key=lambda relative_path: PurePosixPath(relative_path).parts)
+
+
+@dataclass
+class _ReferenceProblems:
+    """inputdata references that could not be resolved, collected over all rows.
+
+    Attributes:
+        missing: ``(row number, column, cell value)`` for values that name
+            neither a file nor a folder.
+        ambiguous: ``(row number, column, cell value, matching folders)`` for
+            values that name more than one folder.
+    """
+
+    missing: list[tuple[int, str, str]] = field(default_factory=list)
+    ambiguous: list[tuple[int, str, str, tuple[str, ...]]] = field(default_factory=list)
 
 
 class SmartTableFile:
@@ -110,15 +189,28 @@ class SmartTableFile:
         self,
         output_dir: Path,
         extracted_files: list[Path] | None = None,
+        *,
+        extract_root: Path | None = None,
     ) -> list[tuple[Path, tuple[Path, ...]]]:
         """Generate individual CSV files for each row with file mapping.
 
         This method creates a CSV file for each data row and maps inputdata<N> columns
         to actual file paths from extracted zip files.
 
+        Each non-empty inputdata<N> value is resolved as a file first. A value that
+        matches no file is resolved as a folder of the zip when ``extract_root`` is
+        given: the folder's files, subfolders included, take the place of the value
+        in path order. A value that matches neither is a missing reference.
+
+        Files with the same name are all kept in the row, as in ExcelInvoice folder
+        mode. Raw storage copies files under their file name, so only the last of
+        them in row order remains there.
+
         Args:
             output_dir: Directory to save individual CSV files.
             extracted_files: List of extracted files from zip (optional).
+            extract_root: Directory the zip was extracted into. Folder references
+                are resolved relative to it; without it no value is read as a folder.
 
         Returns:
             List of tuples where each tuple contains:
@@ -126,11 +218,13 @@ class SmartTableFile:
             - Tuple of related file paths based on inputdata<N> columns
 
         Raises:
-            StructuredError: If CSV generation or file mapping fails.
+            StructuredError: If CSV generation or file mapping fails, a value
+                names neither a file nor a folder, or a value names more than
+                one folder.
         """
         data = self.read_table()
         csv_file_mappings = []
-        missing_references: list[tuple[int, str, str]] = []
+        problems = _ReferenceProblems()
         zip_was_uploaded = extracted_files is not None
 
         pd = _ensure_pandas()
@@ -138,6 +232,7 @@ class SmartTableFile:
             output_dir.mkdir(parents=True, exist_ok=True)
             inputdata_columns = [col for col in data.columns if col.startswith("inputdata")]
             available_files = extracted_files if extracted_files is not None else []
+            files_by_relative_path = self._index_by_relative_path(available_files, extract_root)
 
             for idx, row in data.iterrows():
                 # New naming convention: smarttable_<original_filename>_XXXX.csv
@@ -148,30 +243,22 @@ class SmartTableFile:
                 single_row_df.to_csv(csv_path, index=False)
 
                 # Map inputdata<N> values to actual file paths
-                related_files = []
-                for col in inputdata_columns:
-                    file_relative_path = row[col]
-                    if pd.isna(file_relative_path) or file_relative_path == "":
-                        continue
-
-                    matching_file = self._find_file_by_relative_path(
-                        str(file_relative_path), available_files,
-                    )
-                    if matching_file:
-                        related_files.append(matching_file)
-                        continue
-
-                    missing_references.append(
-                        (self._to_smarttable_row_number(idx), col, str(file_relative_path)),
-                    )
+                references = [
+                    (col, str(row[col]))
+                    for col in inputdata_columns
+                    if not (pd.isna(row[col]) or row[col] == "")
+                ]
+                related_files = self._resolve_row_references(
+                    self._to_smarttable_row_number(idx),
+                    references,
+                    available_files,
+                    files_by_relative_path,
+                    problems,
+                )
 
                 csv_file_mappings.append((csv_path, tuple(related_files)))
 
-            if missing_references:
-                self._raise_missing_reference_error(
-                    missing_references,
-                    zip_was_uploaded=zip_was_uploaded,
-                )
+            self._raise_for_reference_problems(problems, zip_was_uploaded=zip_was_uploaded)
             return csv_file_mappings
 
         except StructuredError:
@@ -179,6 +266,92 @@ class SmartTableFile:
         except Exception as e:
             error_msg = f"Failed to generate CSV files with file mapping: {str(e)}"
             raise StructuredError(error_msg) from e
+
+    def _index_by_relative_path(
+        self,
+        extracted_files: list[Path],
+        extract_root: Path | None,
+    ) -> dict[str, Path]:
+        """Map each extracted file's path relative to the extraction root to the file.
+
+        Returns an empty mapping when no extraction root is known, which turns
+        folder resolution off. A file listed more than once is kept once.
+        """
+        if extract_root is None:
+            return {}
+        files_by_relative_path: dict[str, Path] = {}
+        for file_path in extracted_files:
+            if extract_root in file_path.parents:
+                files_by_relative_path.setdefault(file_path.relative_to(extract_root).as_posix(), file_path)
+        return files_by_relative_path
+
+    def _resolve_row_references(
+        self,
+        row_number: int,
+        references: list[tuple[str, str]],
+        extracted_files: list[Path],
+        files_by_relative_path: dict[str, Path],
+        problems: _ReferenceProblems,
+    ) -> list[Path]:
+        """Resolve the inputdata values of one row to files, in column order.
+
+        Args:
+            row_number: SmartTable display row number, used in problem reports.
+            references: ``(column, cell value)`` for each non-empty inputdata cell.
+            extracted_files: Files extracted from the uploaded zip.
+            files_by_relative_path: Extracted files by path relative to the
+                extraction root; empty when folder resolution is off.
+            problems: Collector the unresolved references of this row are added to.
+
+        Returns:
+            The files of the row. A folder contributes its files at the position
+            of its cell.
+        """
+        related_files: list[Path] = []
+        for column, reference in references:
+            matching_file = self._find_file_by_relative_path(reference, extracted_files)
+            if matching_file:
+                related_files.append(matching_file)
+                continue
+
+            folders = match_folders(reference, files_by_relative_path)
+            if len(folders) == 1:
+                related_files.extend(
+                    files_by_relative_path[relative_path]
+                    for relative_path in list_folder_files(folders[0], files_by_relative_path)
+                )
+            elif folders:
+                problems.ambiguous.append((row_number, column, reference, tuple(folders)))
+            else:
+                problems.missing.append((row_number, column, reference))
+        return related_files
+
+    def _raise_for_reference_problems(self, problems: _ReferenceProblems, *, zip_was_uploaded: bool) -> None:
+        """Log every unresolved reference, then raise for the first one.
+
+        All rows are resolved before this is called, so the log lists every
+        problem of the table. A missing reference is raised before an ambiguous
+        folder.
+        """
+        if problems.ambiguous:
+            logger.error(
+                "SmartTable references folders that match more than one folder in the uploaded zip:\n%s",
+                "\n".join(
+                    f"row {row_number}: {self._sanitize_text(column)}={self._sanitize_text(reference)}"
+                    f" -> {', '.join(self._sanitize_text(folder) for folder in folders)}"
+                    for row_number, column, reference, folders in problems.ambiguous
+                ),
+            )
+
+        if problems.missing:
+            self._raise_missing_reference_error(problems.missing, zip_was_uploaded=zip_was_uploaded)
+        if problems.ambiguous:
+            row_number, column, reference, _ = problems.ambiguous[0]
+            error_msg = (
+                f"SmartTable row {row_number} references folder that matches multiple folders in uploaded zip: "
+                f"{self._sanitize_text(column)}={self._basename_for_message(reference)}"
+            )
+            raise StructuredError(error_msg, eobj=problems.ambiguous)
 
     def _find_file_by_relative_path(self, relative_path: str, extracted_files: list[Path]) -> Path | None:
         """Find extracted file by relative path.

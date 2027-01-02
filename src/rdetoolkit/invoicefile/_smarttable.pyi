@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+
+def match_folders(reference: str, relative_paths: Iterable[str]) -> list[str]:
+    """Return the folders of an archive that an inputdata cell value names."""
+    ...
+
+def list_folder_files(folder: str, relative_paths: Iterable[str]) -> list[str]:
+    """Return the files below a folder of an archive, subfolders included."""
+    ...
 
 class SmartTableFile:
     """Handles SmartTable files (Excel/CSV/TSV) for invoice generation."""
@@ -29,6 +38,8 @@ class SmartTableFile:
         self,
         output_dir: Path,
         extracted_files: list[Path] | None = None,
+        *,
+        extract_root: Path | None = None,
     ) -> list[tuple[Path, tuple[Path, ...]]]:
         """Generate individual CSV files for each row with file mapping."""
         ...
